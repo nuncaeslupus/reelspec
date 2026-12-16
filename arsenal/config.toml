@@ -42,14 +42,14 @@ config-acknowledged = "5.55.0"
 # branch. Pick one of the others once you know what your CI and reviewers
 # actually check. (Upgrades never rewrite this file; a repo that already has a
 # value keeps it, and a file with no key at all still reads as `after-ci`.)
-merge-policy = "never"
+merge-policy = "after-ci-and-review"
 
 # Shell command run before any task PR is opened; a non-zero exit means no PR.
 # Point it at everything your repo actually checks, not just lint — whatever is
 # not named here is enforced by nobody. `"none"` records that this repo has no
 # gate; empty means nobody has decided yet, and `/init` says so until someone does.
 #   host-gate = "make lint test evidence"
-host-gate = ""
+host-gate = "none"
 
 # The fast, change-scoped slice of the gate above: lint/typecheck the changed
 # files, run the tests the change selects. `open_task_pr.sh <task> --preflight`
@@ -149,6 +149,20 @@ attribution = true
 
 branch-protection = "off"
 
+autonomy = "ask-when-blocked"
+
+verification = "balanced"
+
+review-budget-min = 10
+
+bot-wait-min = 20
+
+bot-triggers = ["coderabbitai[bot]=@coderabbitai review"]
+
+review-bots = ["coderabbitai[bot]"]
+
+setup-interview = "2026-12-16"
+
 [models]
 orchestrator = ""
 workers = "sonnet"
@@ -185,7 +199,7 @@ reviewers = ""
 # auto | agent | human:<N> | human-after.
 [review]
 reviewer-identity = "distinct-session"
-preset = ""
+preset = "solo-trust"
 
 [skills]
 android = false
