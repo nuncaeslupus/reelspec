@@ -1,0 +1,8 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "{{name}}",
+  "description": "{{description}}",
+  "folders": ["docs"],
+  "excludeFolders": ["tests", "node_modules", ".github", ".claude"],
+  "excludeFiles": ["CHANGELOG.md"]
+}
