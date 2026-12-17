@@ -21,3 +21,15 @@ tmp/*-notes.md
 tmp/.arsenal-sessions/
 
 __pycache__/
+
+# Python
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
