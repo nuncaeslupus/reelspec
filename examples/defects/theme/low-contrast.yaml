@@ -1,0 +1,6 @@
+# expect: W-CONTRAST /scenes/0/title/text
+version: 1
+title: Light grey text on a white background
+theme: { bg: "#ffffff", ink: "#dddddd" }
+scenes:
+  - title: { text: Hello }
