@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from reelspec.actions import stream_durs
 from reelspec.elements import elements_of
 from reelspec.elements_frames import resolve_skins
 from reelspec.fonts import FontMode, embed
@@ -283,6 +284,7 @@ def resolve(
         return Resolved(data, var_findings + schema_findings)
     data, theme_findings = resolve_theme(data, base, _file)
     apply_motion(data)
+    stream_durs(data)
     skin_findings = resolve_skins(data)
     board, asset_findings = inline_assets(data, base, font_mode)
     return Resolved(board, var_findings + theme_findings + skin_findings + asset_findings)
