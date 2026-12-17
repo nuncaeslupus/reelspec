@@ -171,7 +171,7 @@
     // Geometry once, before any seek: at / in / % against the parent's content box, then
     // targeted elements on their targets (in dependency order).
     function layout() {
-      if (tpl) tpl(ctx.settle); // the template at rest, so its field boxes are final
+      if (tpl) { tpl.layout?.(); tpl(ctx.settle); } // the template's own layout, then at rest, so its field boxes are final
       const o = world.getBoundingClientRect();
       const boxOf = (r) => ({ x: (r.left - o.left) / k, y: (r.top - o.top) / k, w: r.width / k, h: r.height / k });
       for (const it of items) {

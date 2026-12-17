@@ -260,3 +260,15 @@ def test_annotation_elements_registered() -> None:
     assert set(ANNOTATIONS) <= set(ELEMENTS)
     for name in ANNOTATIONS:
         assert ELEMENTS[name].example.get("type") == name
+
+
+def test_overlay_on_template_with_own_layout(session: Session) -> None:
+    # gallery zoomIn reads its cells' geometry in its own layout hook; the overlay wrapper
+    # must forward it, or the first frame finds no geometry
+    items = [{"html": "<b>one</b>"}, {"html": "<b>two</b>"}]
+    gallery = {"gallery": {"items": items, "zoomIn": True}, "dur": 3}
+    board = _board([{**gallery, "overlays": [{"id": "fn", "type": "footnote", "text": "note"}]}])
+    _load(session, board)
+    for t in (0.5, 2.5, 0.1):
+        session.seek(t)
+    assert _boxes(session, 1.0)["fn"]["box"]["w"] > 0
