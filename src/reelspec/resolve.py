@@ -17,6 +17,7 @@ from typing import Any
 from reelspec.actions import stream_durs
 from reelspec.canvas import expand_board, to_source
 from reelspec.elements import elements_of
+from reelspec.elements_extra import qr_matrices
 from reelspec.elements_frames import resolve_skins
 from reelspec.fonts import FontMode, embed
 from reelspec.model import Finding, _pointer, _validator, parse, validate
@@ -288,6 +289,7 @@ def resolve(
     data, theme_findings = resolve_theme(data, base, _file)
     apply_motion(data)
     stream_durs(data)
+    qr_matrices(data)
     skin_findings = resolve_skins(data)
     board, asset_findings = inline_assets(data, base, font_mode)
     found = var_findings + theme_findings + skin_findings + asset_findings

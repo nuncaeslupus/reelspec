@@ -140,6 +140,7 @@ Elements (`reelspec describe <name>` for props and accepted actions):
 | AI | `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |
 | Annotations | `arrow`, `callout`, `balloon`, `highlight`, `badge`, `footnote`, `cursor` |
 | Data | `counter`, `bar` |
+| Extras | `qr` (QR code of `text`), `extension-popup` (browser skin, holds elements `in` it), `sparkle`, `model-badge`, `sticker` |
 
 Actions:
 
@@ -149,6 +150,7 @@ Actions:
 | Emphasis | `pulse`, `wiggle`, `glow`, `spotlight` |
 | In place | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send` |
 | Data | `count`, `grow` |
+| Extras | `burst` (sparkle), `stick` (sticker) |
 | Cursor | `move`, `hover`, `click`, `tap`, `swipe`, `type`, `scroll` |
 | Camera (`target: camera`) | `zoom-to`, `pan`, `follow`, `shake` |
 

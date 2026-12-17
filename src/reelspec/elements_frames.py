@@ -27,6 +27,8 @@ FRAME_KINDS = {
     "frame-device": "device",
     "frame-terminal": "terminal",
 }
+# Frames, and other elements drawn from a skin of a frame kind (`elements_extra.py`).
+SKINNED = {**FRAME_KINDS, "extension-popup": "browser"}
 DEFAULT_SKIN = {
     "window": "macos-light",
     "browser": "chrome",
@@ -96,7 +98,7 @@ def resolve_skins(board: Json) -> "list[Finding]":
         default = None
     for i, scene in enumerate(board["scenes"]):
         for parts, el in elements_of(scene):
-            kind = FRAME_KINDS.get(el["type"])
+            kind = SKINNED.get(el["type"])
             if kind is None:
                 continue
             name = el.get("skin")

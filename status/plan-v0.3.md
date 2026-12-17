@@ -171,6 +171,7 @@ one browser session.
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
+| T9 | `element_action_pairs_failing_reverse_seek == 0` | 0 of 74 pairs | `uv run pytest tests/test_elements_extra.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
