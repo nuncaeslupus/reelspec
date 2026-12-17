@@ -121,7 +121,9 @@ def test_cli_render_locale_all_names_each_output(
 
     calls: list[tuple[Path | None, str | None]] = []
 
-    def fake(path: Path, base: Path | None, *args: Any, locale: str | None = None) -> Any:
+    def fake(
+        path: Path, base: Path | None, *args: Any, locale: str | None = None, **kw: Any
+    ) -> Any:
         calls.append((base, locale))
         return render.Outcome(outputs={"gif": Path(f"{base}.gif")})
 

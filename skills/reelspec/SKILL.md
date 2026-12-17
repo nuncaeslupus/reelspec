@@ -34,6 +34,7 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
+| `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}" [--format gif,mp4] [--locale X|all] [--json]` | one render per row (CSV, JSON, JSONL, YAML); columns are vars; with `--locale all` each row renders per locale, `{{locale}}` in `-o` naming each (else `.<locale>` is added); `--json` prints one line per row; exit 1 if any row failed |
 
 Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--preset <name>`, `--json`,
 `--offline` (Google Fonts from the cache only), `--update-fonts` (download `google:` fonts
@@ -193,6 +194,8 @@ panels are drawn) fill `defaults.transition` and `defaults.bg` unless the board 
 | `E-SAFE-AREA` | Text under platform UI: move or shorten it (vertical presets keep big margins). |
 | `E-LENGTH` | Board longer than the preset allows: drop scenes or shorten `dur`. |
 | `E-SIZE-BUDGET` | Estimated file too big: fewer/shorter scenes, smaller images, another preset. |
+| `E-BATCH-NAME` | `batch -o` must use a row column (`{{row.col}}`) that every row has, with no `/` or `..` in its value. |
+| `E-BATCH-DUP` | Two batch rows give the same output name: make the `-o` columns unique. |
 | `E-RUNTIME` | The page threw: check field values; the message holds the stack. |
 | `W-READING-TIME` | `dur` shorter than reading + animation time: omit `dur` or raise it. |
 | `W-STATIC-HOLD` | over 2.5 s with nothing moving or revealed (`defaults.pace: reveal`): omit `dur` or shorten it. |

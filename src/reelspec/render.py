@@ -10,8 +10,8 @@ import hashlib
 import math
 import shutil
 import tempfile
-from collections.abc import Sequence
-from contextlib import ExitStack
+from collections.abc import Iterator, Sequence
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -160,6 +160,17 @@ def check(
     return out
 
 
+@contextmanager
+def _session(preset: Preset, shared: Session | None) -> Iterator[Session]:
+    """A new browser session at the preset's size, or `shared` reset to it (batch)."""
+    if shared is None:
+        with Session(preset.size) as session:
+            yield session
+    else:
+        shared.reset(preset.size)
+        yield shared
+
+
 def one_locale(path: Path, locale: str | None) -> str:
     """The single locale `still`, `sheet` and `render_one` draw."""
     chosen = locales(path, locale)
@@ -187,24 +198,36 @@ def render(
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
     locale: str | None = None,
+    session: Session | None = None,
 ) -> Outcome:
     """Render each chosen locale (`--locale X` or `all`; default: the board's first) with
     `render_one`. With several, each base gets `.<locale>` unless it names `{{locale}}`, and
-    the outputs are keyed `<locale>.<fmt>`."""
+    the outputs are keyed `<locale>.<fmt>`. `session` reuses an open browser (batch)."""
     chosen = locales(path, locale)
     multi = len(chosen) > 1
     base = base or path.with_suffix("")
     if not multi:
         b = i18n.output_base(base, chosen[0], False)
         return render_one(
-            path, b, formats, preset_name, force, variables, font_mode, locale=chosen[0]
+            path,
+            b,
+            formats,
+            preset_name,
+            force,
+            variables,
+            font_mode,
+            locale=chosen[0],
+            session=session,
         )
     merged = Outcome()
     for loc in chosen:
         b = i18n.output_base(base, loc, True)
-        one = render_one(path, b, formats, preset_name, force, variables, font_mode, locale=loc)
+        one = render_one(
+            path, b, formats, preset_name, force, variables, font_mode, locale=loc, session=session
+        )
         merged.findings += one.findings
         merged.outputs |= {f"{loc}.{fmt}": p for fmt, p in one.outputs.items()}
+        merged.frame_hashes += one.frame_hashes
     return merged
 
 
@@ -217,9 +240,10 @@ def render_one(
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
     locale: str | None = None,
+    session: Session | None = None,
 ) -> Outcome:
     """Render `path` in one locale to `<base>.<fmt>`; outputs stay empty when findings stop
-    the render."""
+    the render. `session` reuses an open browser (batch); by default it opens its own."""
     loc = one_locale(path, locale)
     resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
     chosen = formats_for(preset, formats)
@@ -227,7 +251,7 @@ def render_one(
     if _blocked(out.findings, force):
         return out
     base = base or path.with_suffix("")
-    with Session(preset.size) as session:
+    with _session(preset, session) as session:
         if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
             return out
         frames = Path(tempfile.mkdtemp(prefix="reelspec-frames-"))

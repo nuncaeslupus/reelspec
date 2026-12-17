@@ -180,6 +180,7 @@ one browser session.
 | T11 | `html_field_style_losses == 0` | 0 (compare from+to, window, chat: padding 40px kept, text inset 40px) | `uv run pytest tests/test_templates_html.py -q` | [HERE] | local | 2026-12-17 |
 | T15 | `min_theme_pair_distance >= 0.08` | 0.084 (retro-terminal vs mono; 12 themes, 66 pairs; 11 tests pass) | `uv run pytest tests/test_styles.py -q` | [HERE] | local | 2026-12-17 |
 | T6 | `i18n_defect_recall >= 1.0` | 1.0 (7/7 boards in `examples/defects/i18n/`, code + pointer + locale; 22 tests pass) | `uv run pytest tests/test_i18n.py -q` | [HERE] | local | 2026-12-17 |
+| T5 | `batch_rows_wrong_output == 0` | 0 (4-row CSV, 1 bad row: 3 GIFs frame-identical to single renders, 1 `E-VAR-TYPE` failure; 3 tests pass) | `uv run pytest tests/test_batch.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 

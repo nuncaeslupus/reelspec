@@ -23,7 +23,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/actions_basic.py`, `actions_inplace.py`, `actions_ai.py`, `actions_cursor.py`, `actions_camera.py`, `actions_extra.py`, `actions_genie.py` | action groups: enter/exit and emphasis, in place, AI and data, cursor, camera, extras, genie |
 | `src/reelspec/canvas_presets/` | templates expanded to canvas scenes: `steps` (`steps.py`), `features` (`features.py`), `device` (`device.py`), `quote` (`quote.py`); shared helpers in `build.py` |
 | `src/reelspec/checks/` | `static.py` (Python-only checks), `motion.py` (`W-MOTION-*` from page boxes), `browser.py` (fit and contrast checks measured in the page) |
-| `src/reelspec/render.py`, `runtime.py`, `encode.py`, `sheet.py` | Playwright session, frame capture, ffmpeg, contact sheet |
+| `src/reelspec/render.py`, `runtime.py`, `encode.py`, `sheet.py`, `batch.py` | Playwright session, frame capture, ffmpeg, contact sheet, one render per row |
 | `src/reelspec/presets.py`, `presets.yaml` | output presets; each has `source` and `verified` |
 | `runtime/` | the page: `index.html`, `reelspec.js`, `templates/<name>.js`, `base.css`; `reveal.js` (reveal of `[data-read]` text at t, `reads()`); `canvas.js` (canvas engine: timeline at t, easing, layout, camera, `boxes(t)`, `registry()`); `backgrounds.js` (animated `bg` layers) |
 | `runtime/elements/*.js` | `runtime/elements/basic.js`, `runtime/elements/frames.js`, `runtime/elements/uikit.js`, `runtime/elements/ai.js`, `runtime/elements/annotations.js`, `runtime/elements/extra.js`: element builders, one file per Python group |
