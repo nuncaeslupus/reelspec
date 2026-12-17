@@ -4,7 +4,7 @@
 **Ticket / PR**: #1
 **Author**: project owner (decisions), Claude (draft)
 **Revision**: 4
-**Status**: approved (2026-12-17, revision 4) — Option B
+**Status**: approved (2026-12-17, revision 4) — without annotations (Option B, accepted by the owner in the project thread)
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
@@ -244,4 +244,108 @@ v0.4 captures and `frame`; v0.5 MCP, plugin API, drawspec scene. Audio later.
 
 ---
 
-> Sections 5–6 (contracts, risks) are appended by `design`.
+## 5. Contracts
+
+reelspec has no network API or database in v0.1. Its contracts are the storyboard format,
+the CLI, the Python ↔ runtime-page bridge, the presets file and the findings format.
+
+### Storyboard (input)
+
+- **Format**: YAML or JSON, one JSON Schema (draft 2020-12) at `src/reelspec/schema/storyboard.schema.json`, published as `reelspec schema`.
+- **Example**:
+  ```yaml
+  $schema: https://reelspec.dev/schema/v1/storyboard.json
+  version: 1
+  title: drawspec in 20 seconds
+  description: A prompt becomes a diagram, then the install command.   # alt text
+  preset: readme-gif
+  theme: { accent: "#7c9cff", fonts: { heading: "Inter", code: "JetBrains Mono" } }
+  defaults: { transition: fade, pace_wpm: 180 }
+  scenes:
+    - title: { text: drawspec, sub: Diagrams an agent can check }
+    - terminal: { lines: [{ cmd: "pip install drawspec" }, { out: "done" }] }
+    - outro: { text: Try it, cmd: "uvx drawspec", url: github.com/owner/drawspec }
+  ```
+- **Scene shape**: a one-key object, `{<template>: {...fields}, dur?, transition?, id?}`; `dur` omitted means computed (reading time per locale + animation time).
+- **v0.1 templates**: the promo.cjs set under D-6 names: `title`, `outro`, `chat`, `split`, `terminal`, `stack`, `gallery`, `layers`, `window` (was `screens`), `zoom`, `compare` (was `morph`), `numbers` (was `bars`), `board`. Other R3 templates arrive with the canvas engine (v0.2+). `evidence` becomes an example plugin (v0.5).
+- **Paths** are relative to the storyboard file. `{{var}}` placeholders resolve from `--var` in v0.1 (resolvers in v0.3).
+- **Backwards compatible**: `version: 1` is fixed for the 0.x line; any breaking field change bumps `version` and the loader rejects unknown versions with `E-VERSION`.
+
+### Findings (output of `check`, and of load errors)
+
+```json
+{"ok": false,
+ "findings": [
+  {"pointer": "/scenes/2/title/text", "code": "E-OVERFLOW", "severity": "error",
+   "message": "text needs 3 lines at 28px; box holds 2", "locale": "en", "scene": 2}
+ ]}
+```
+
+- `severity`: `error` (fails `check`, exit 1) or `warning` (exit 0, printed).
+- v0.1 codes: `E-SCHEMA`, `E-VERSION`, `E-ASSET`, `E-VAR`, `E-TARGET`, `E-OVERFLOW`, `E-FONT-MIN`, `E-SAFE-AREA`, `E-LENGTH`, `E-SIZE-BUDGET`, `E-RUNTIME`, `W-READING-TIME`. Codes are stable: new ones are added, none renamed.
+
+### CLI
+
+| Verb | Input | Output | Exit |
+|------|-------|--------|------|
+| `reelspec scenes` | — | template names + one docs line each | 0 |
+| `reelspec describe <template>` | name | fields with types and defaults | 0 / 2 unknown |
+| `reelspec schema` | — | JSON Schema on stdout | 0 |
+| `reelspec example [name]` | — | an example storyboard | 0 |
+| `reelspec check <board> [--json]` | storyboard | findings (text or JSON above) | 0 ok / 1 errors / 2 usage |
+| `reelspec still <board> --t <s> -o f.png` | storyboard | PNG of the frame at t | 0 / 1 / 2 |
+| `reelspec sheet <board> -o f.png` | storyboard | one contact-sheet PNG, one tile per scene | 0 / 1 / 2 |
+| `reelspec render <board> [-o base] [--format gif,mp4]` | storyboard | `<base>.gif` / `<base>.mp4` | 0 / 1 / 2 |
+
+`still`, `sheet` and `render` run `check` first and stop on errors (`--force` overrides).
+Common flags: `--var k=v` (repeatable), `--preset`, `--json`.
+
+### Python ↔ runtime page
+
+| Caller | Callee | Protocol | Contract | Failure handling |
+|--------|--------|----------|----------|-----------------|
+| `reelspec.render` (Python) | `runtime/index.html` in Chromium | Playwright `page.evaluate` | `reelspec.load(board) -> {scenes:[{id, start, dur}], total}`; `reelspec.seek(t) -> void` (synchronous, frame = f(t)); `reelspec.load` also returns each scene's `anim` seconds; `reelspec.measure() -> [{pointer, locale, box, needed, lines, fontPx}]` per text node | JS exception → `E-RUNTIME` finding with the stack; timeout 30 s per call |
+| `reelspec.render` | `ffmpeg` on PATH | subprocess | JPEG frames dir → MP4 (H.264, yuv420p) and GIF (palettegen + paletteuse) at the preset's fps and GIF width | missing binary → exit 2 with install hint; non-zero ffmpeg exit → stderr tail |
+| `reelspec.resolve` | board files | filesystem | fonts and images are embedded as data URLs before `load`, so the page makes no network requests | missing file → `E-ASSET` |
+
+The board passed to `load` is the resolved board: vars substituted, assets inlined,
+durations still optional (the page computes animation time, Python adds reading time).
+
+### Presets file
+
+`src/reelspec/presets.yaml`, one entry per preset:
+
+```yaml
+readme-gif:
+  size: [1280, 720]
+  fps: 15
+  gif_width: 800
+  max_seconds: 30
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]      # top, right, bottom, left in px
+  outputs: [gif, mp4]
+  source: https://docs.github.com/...   # where the numbers come from
+  verified: 2026-12-17
+```
+
+Every preset carries a `source` URL and a `verified` date (the open question on sizes is
+closed by T3).
+
+### Database migrations
+
+None: reelspec stores no data.
+
+## 6. Risks & Validation
+
+| Risk | Likelihood | Impact | Mitigation | Validation |
+|------|-----------|--------|------------|------------|
+| Frames differ between runs (fonts load late, animations use wall-clock, random seeds) | Med | High | Fonts inlined and awaited (`document.fonts.ready`) before the first seek; no `Date`/`requestAnimationFrame` in the runtime; seeded PRNG. Rollback: none needed, the test fails before merge | unit: byte-identical frames test on the reference example |
+| Text measured in Python disagrees with the browser | Med | High | All fit checks measure in the page (`measure()`); Python only does static checks | integration: seeded overflow corpus, recall 1.0 |
+| Playwright/Chromium version drift changes rendering | Med | Med | Pin `playwright` in `pyproject.toml`; golden frames compared with a small tolerance, not bytes, across machines | integration in CI |
+| GIF over budget at README size | Med | Med | `E-SIZE-BUDGET` estimate before encoding; palette and fps from the preset; encoder settings in one place | perf: reference GIF `<= 5 MB` |
+| Platform sizes go stale | High | Low | `source` + `verified` date per preset; a check warns when `verified` is older than a year | unit: every preset has both fields |
+| Porting promo.cjs loses a scene's behaviour | Low | Med | Port scene by scene; a still per scene compared by eye in the sheet; promo.cjs stays in the repo until v0.1 ships (D-7) | manual: sheet review per template |
+| CI lacks Chromium or ffmpeg time budget | Med | Med | CI installs both once with cache; render tests use a 2-scene board at low fps | CI job duration `<= 5 min` |
+| Rendering differs between CI and local machines (fonts, GPU, Chromium build) | Med | Med | Byte-identical is required only on one machine (criterion 2); cross-machine tests compare with a tolerance; fonts always embedded | integration in CI |
+| ffmpeg or Chromium missing where reelspec runs | Med | Med | `check` needs only Chromium; render prints an install hint and exits 2; CI installs both | unit: missing-binary test |
+| Agents write invalid boards (token cost) | Med | Med | Short schema docs per template (`describe`), examples, findings with pointers; measured by the eval task | eval: 4 of 5 trials pass in ≤ 2 tries |
