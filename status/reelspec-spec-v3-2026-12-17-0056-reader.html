@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="arsenal-source-sha256" content="027df88f74b85cadc3a2cdf262ea3f42bf0ce7d6a1213e47e8bfbcd00c185fdf">
+<meta name="arsenal-source-sha256" content="e8d49373c333259129bb2d7bf15eda28cfcf825fd958badb854f9e268800590d">
 <title>Reelspec — Specification: reelspec — promo videos from a checked storyboard (annotatable)</title>
 <style>:root{
   --bg:#fbfaf7;--fg:#1d1c1a;--muted:#5f5c56;--line:#e3ded4;
@@ -269,11 +269,11 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <strong>Ticket / PR</strong>: #1<br />
 <strong>Author</strong>: Ivan (decisions), Claude (draft)<br />
 <strong>Revision</strong>: 3<br />
-<strong>Status</strong>: draft (revision 2 approved 2026-12-17; r3 adds R19, pending approval)<br />
+<strong>Status</strong>: approved (2026-12-17, revision 3) — without annotations<br />
 <strong>Revision log</strong>:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by Ivan in the project thread
-- r3 — R19 product-walkthrough style proposed, from the Anthropic GIF reference Ivan shared</p></div>
+- r3 — R19 product-walkthrough style proposed, from the Anthropic GIF reference Ivan shared; approved by Ivan with user-chosen fonts added</p></div>
 <div class="note" data-for="s-spec-intro"><label class="note-head" for="n-s-spec-intro"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC · intro</span></label><textarea class="note-ta" data-key="s-spec-intro" id="n-s-spec-intro" data-label="Preamble &amp; scope" data-part="Specification" rows="1" placeholder="Add a note on this section…"></textarea></div>
 </article>
 <article class="sec l2" id="s-spec-1" data-ref="SPEC §1" data-label="§1 Problem statement" data-part="Specification">
@@ -555,10 +555,11 @@ conventions, shared theme code and in-process diagrams. The browser work is JS e
 - Frames are JPEG while stepping.
 - Encoding happens once.
 - The same input gives the same frames.</p>
-<p><em>R19. Product-walkthrough style</em> (proposed in r3; reference: Anthropic's product GIFs, 1080×608, about 18 s).
-- Recreated UI is first-class, alongside screenshots. A UI kit of clean vector components themed by the brand: composer/input (with typing), chat bubbles, buttons, cards, lists, modal over a dimmed backdrop, browser-window popup, consent dialog, toast, checklist, connector/plugin row. If approved, this replaces R11's "html mock UI as a last resort".
+<p><em>R19. Product-walkthrough style</em> (approved by Ivan in r3; reference: Anthropic's product GIFs, 1080×608, about 18 s).
+- Recreated UI is first-class, alongside screenshots. A UI kit of clean vector components themed by the brand: composer/input (with typing), chat bubbles, buttons, cards, lists, modal over a dimmed backdrop, browser-window popup, consent dialog, toast, checklist, connector/plugin row. This replaces R11's "html mock UI as a last resort".
 - One continuous camera that eases in on the active element and back out, instead of hard cuts.
 - Cursor choreography: move, hover, click with a press state, and a typed prompt that is sent.
+- Fonts are part of the user style: any font family (local file, Google Fonts name or system font) for headings, body, UI and code, set in the theme and embedded in the render so output never depends on the machine.
 - A calm motion theme preset: soft easing, small scale-in for modals, short fades, whitespace, warm neutral background, serif closing title.
 - <code>check</code> flags motion too fast to follow (cursor speed, cuts per second).</p>
 <p><strong>Milestones</strong>: v0.1 format + schema + runtime port + presets + check + still + sheet + skill;
@@ -1137,7 +1138,7 @@ v0.4 captures and <code>frame</code>; v0.5 MCP, plugin API, drawspec scene. Audi
     // Which picture files belong to which note. Its own block, so a reader or
     // seeder from before pictures reads the notes and ignores it.
     if(files.length){lines.push('<!-- SPEC-NOTES-PICTURES');lines.push(JSON.stringify(picmap));lines.push('-->');}
-    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-v3',built:'2026-12-17T00:49Z',source:'027df88f74b85cadc3a2cdf262ea3f42bf0ce7d6a1213e47e8bfbcd00c185fdf',items:items}));
+    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-v3',built:'2026-12-17T00:56Z',source:'e8d49373c333259129bb2d7bf15eda28cfcf825fd958badb854f9e268800590d',items:items}));
     lines.push('<!-- SPEC-NOTES-DATA');
     lines.push(JSON.stringify(data));
     lines.push('-->');

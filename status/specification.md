@@ -4,11 +4,11 @@
 **Ticket / PR**: #1
 **Author**: Ivan (decisions), Claude (draft)
 **Revision**: 3
-**Status**: draft (revision 2 approved 2026-12-17; r3 adds R19, pending approval)
+**Status**: approved (2026-12-17, revision 3) — without annotations
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by Ivan in the project thread
-- r3 — R19 product-walkthrough style proposed, from the Anthropic GIF reference Ivan shared
+- r3 — R19 product-walkthrough style proposed, from the Anthropic GIF reference Ivan shared; approved by Ivan with user-chosen fonts added
 
 ---
 
@@ -197,10 +197,11 @@ conventions, shared theme code and in-process diagrams. The browser work is JS e
 - Encoding happens once.
 - The same input gives the same frames.
 
-*R19. Product-walkthrough style* (proposed in r3; reference: Anthropic's product GIFs, 1080×608, about 18 s).
-- Recreated UI is first-class, alongside screenshots. A UI kit of clean vector components themed by the brand: composer/input (with typing), chat bubbles, buttons, cards, lists, modal over a dimmed backdrop, browser-window popup, consent dialog, toast, checklist, connector/plugin row. If approved, this replaces R11's "html mock UI as a last resort".
+*R19. Product-walkthrough style* (approved by Ivan in r3; reference: Anthropic's product GIFs, 1080×608, about 18 s).
+- Recreated UI is first-class, alongside screenshots. A UI kit of clean vector components themed by the brand: composer/input (with typing), chat bubbles, buttons, cards, lists, modal over a dimmed backdrop, browser-window popup, consent dialog, toast, checklist, connector/plugin row. This replaces R11's "html mock UI as a last resort".
 - One continuous camera that eases in on the active element and back out, instead of hard cuts.
 - Cursor choreography: move, hover, click with a press state, and a typed prompt that is sent.
+- Fonts are part of the user style: any font family (local file, Google Fonts name or system font) for headings, body, UI and code, set in the theme and embedded in the render so output never depends on the machine.
 - A calm motion theme preset: soft easing, small scale-in for modals, short fades, whitespace, warm neutral background, serif closing title.
 - `check` flags motion too fast to follow (cursor speed, cuts per second).
 
