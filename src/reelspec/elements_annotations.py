@@ -9,15 +9,12 @@ scene overlays move with the camera, except `footnote`, which stays in the safe 
 
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
-from reelspec.templates import NUM, POS, STR, Json, obj
+from reelspec.templates import POS, STR, TARGET, Json, obj
 
-TARGET: Json = {
-    "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
-    "anyOf": [STR, {"type": "array", "items": NUM, "minItems": 2, "maxItems": 4}],
-}
 SIDE: Json = {"enum": ["top", "bottom", "left", "right"]}
 TEXTUAL = (*COMMON, "typewriter")
 DRAWN = (*COMMON, "draw")
+CURSOR = ("move", "hover", "click", "tap", "swipe", "type", "scroll")
 
 
 def _label(name: str, doc: str) -> Element:
@@ -88,9 +85,10 @@ ANNOTATIONS: list[Element] = [
     ),
     Element(
         "cursor",
-        "A pointer, hand or touch cursor; its tip sits on `at` [x, y] or its target's centre.",
+        "A pointer, hand or touch cursor; its tip sits on `at` [x, y] or its target's centre."
+        " Its actions: move, hover, click, tap, swipe, type, scroll.",
         obj([], kind={"enum": ["pointer", "hand", "touch"]}, target=TARGET),
-        COMMON,
+        (*COMMON, *CURSOR),
         (32, 32),
         {"type": "cursor", "kind": "pointer", "target": "/title/text"},
         ("target",),

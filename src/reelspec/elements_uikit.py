@@ -8,9 +8,9 @@ objects (`{text, meta}`, `{text, done}`), one fixed-height row each, so `insert`
 """
 
 from reelspec.elements import Element
-from reelspec.elements_annotations import SIDE, TARGET
+from reelspec.elements_annotations import SIDE
 from reelspec.elements_basic import COMMON
-from reelspec.templates import BOOL, STR, Json, obj
+from reelspec.templates import BOOL, STR, TARGET, Json, obj
 
 UNIT: Json = {"type": "number", "minimum": 0, "maximum": 1}
 LABELS: Json = {"type": "array", "items": STR}
@@ -26,7 +26,7 @@ UIKIT: list[Element] = [
         "composer",
         "A message input: `text` as typed, else the dimmed `placeholder`.",
         obj([], text=STR, placeholder=STR),
-        SET,
+        (*SET, "type"),
         (560, 64),
         {"type": "composer", "placeholder": "Reply…"},
     ),
@@ -48,7 +48,7 @@ UIKIT: list[Element] = [
         "card",
         "A panel with an optional `title` and `text`; its content box holds `in` elements.",
         obj([], title=STR, text=STR),
-        SET,
+        (*SET, "scroll"),
         (320, 200),
         {"type": "card", "title": "Connectors", "text": "Tools the assistant can use"},
     ),
@@ -64,7 +64,7 @@ UIKIT: list[Element] = [
         "A dialog over a dimmed backdrop (`dim`, default 0.45): `title`, `text`, `buttons`"
         " (the last is primary); its content box holds `in` elements.",
         obj([], title=STR, text=STR, buttons=LABELS, dim=UNIT),
-        SET,
+        (*SET, "scroll"),
         (480, 280),
         {
             "type": "modal",
@@ -78,7 +78,7 @@ UIKIT: list[Element] = [
         "A small browser-window popup with a `title` and an address `url`; its content box"
         " holds `in` elements.",
         obj([], title=STR, url=STR),
-        SET,
+        (*SET, "scroll"),
         (420, 320),
         {"type": "popup", "title": "Sign in", "url": "accounts.example.com"},
     ),

@@ -2,7 +2,10 @@
 // timeline of actions, drawn as a pure function of t (no frame-to-frame state).
 //
 //   reelspec.element(name, {size?: [w, h], build(node, el, ctx) -> {content?, update?(st)}?})
-//   reelspec.action(name, {dur, enter?, apply(st, p, entry, ctx)})
+//   reelspec.action(name, {dur, enter?, targets?: [params], apply(st, p, entry, ctx)})
+//                          ctx: {W, H, box(id), point(entry, param) -> a target param's
+//                          centre, state(ref) -> the state of the element an id or
+//                          pointer names, this frame}
 //   reelspec.registry() -> {elements: [names], actions: [names]}
 //   reelspec.boxes(t)   -> [{scene, target, box, tip?, content?}] element boxes at t in page
 //                          px, camera applied, on canvas and overlay scenes; tip: a cursor's
@@ -11,10 +14,13 @@
 //                          overlay layer around its update, and the overlay timeline's seconds
 //
 // An element's build may also return fit(anchors, {safe, at, W, H}) -> [x, y, w, h] | null:
-// its box from its targets' boxes (def `targets`: field names) or the safe area.
+// its box from its targets' boxes (def `targets`: field names) or the safe area, and
+// home(box) -> [x, y]: its rest point (default the box centre; a cursor's tip).
 //
 // Each seek resets every element's state ({tx, ty, scale, rotate, opacity, blur, clip,
-// glow: null | {px, color}, spot: 0..1 dims the rest of the canvas, props}; props is a deep copy of the element, so in-place edits never outlive the seek)
+// glow: null | {px, color}, spot: 0..1 dims the rest of the canvas, scroll: px its content
+// box (the elements `in` it) is scrolled, home: [x, y] its rest point in design space,
+// props}; props is a deep copy of the element, so in-place edits never outlive the seek)
 // and the camera's ({x, y, scale}: the design point at the frame centre), then
 // applies every entry that has started, at eased progress p, in start order. An element
 // whose first entry is an `enter` action gets that entry at p = 0 until it starts.
@@ -51,7 +57,9 @@
     if (!actions[name]) throw new Error('unknown action ' + JSON.stringify(name));
     return actions[name];
   };
-  const entryDur = (e) => (e.dur != null ? e.dur : actions[e.action] ? actions[e.action].dur : 0);
+  // dur, else len(text) / cps for a typing rate, else the action's default.
+  const entryDur = (e) => (e.dur != null ? e.dur : e.cps && typeof e.text === 'string' ? Array.from(e.text).length / e.cps
+    : actions[e.action] ? actions[e.action].dur : 0);
 
   // [{e, start, end}] with "+s" resolved after the previous entry's end.
   function times(timeline) {
@@ -134,7 +142,7 @@
       if (el.id) node.dataset.el = el.id;
       parent.appendChild(node);
       const made = def.build(node, el, ctx) || {};
-      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, box: null };
+      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, homeOf: made.home, box: null, j: items.length, up: el.in ? byId[el.in] : null };
       items.push(item);
       if (item.key != null) byId[item.key] = item;
       return item;
@@ -226,14 +234,32 @@
         placed.add(it);
         return it.box;
       }
-      for (const it of items) place(it);
+      for (const it of items) {
+        place(it);
+        it.home = it.homeOf ? it.homeOf(it.box) : [it.box.x + it.box.w / 2, it.box.y + it.box.h / 2];
+        it.maxScroll = Math.max(0, it.content.scrollHeight - it.content.clientHeight);
+      }
+      for (const x of tl) {
+        const fs = actionOf(x.e.action).targets || [];
+        if (fs.length) points.set(x.e, Object.fromEntries(fs.filter((f) => x.e[f] != null).map((f) => [f, centre(anchor(x.e[f]))])));
+      }
     }
-    const actx = { W: dw, H: dh, box: (id) => { if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; } };
+    const points = new Map(); // timeline entry -> {param: centre of its target}
+    const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    let cur = []; // this frame's states, by item
+    const named = (ref) => (it) => (ref.startsWith('/') ? it.ptr && (ref === it.ptr || ref.startsWith(it.ptr + '/')) : it.key === ref);
+    const actx = {
+      W: dw, H: dh,
+      box: (id) => { if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; },
+      point: (e, f) => points.get(e)[f],
+      state: (ref) => (typeof ref === 'string' ? cur[items.findIndex(named(ref))] : undefined),
+    };
 
     function update(t) {
       if (tpl) tpl(t);
-      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, props: structuredClone(it.el) }));
+      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, scroll: 0, home: it.home, props: structuredClone(it.el) }));
       const states = new Map(items.map((it, j) => [it.key, st[j]]));
+      cur = st;
       const cam = { x: dw / 2, y: dh / 2, scale: 1 };
       for (const x of tl) {
         if (t < x.start && !x.first) continue;
@@ -242,7 +268,9 @@
       }
       items.forEach((it, j) => {
         const s1 = st[j], ns = it.node.style;
-        ns.transform = 'translate(' + s1.tx + 'px,' + s1.ty + 'px) scale(' + s1.scale + ') rotate(' + s1.rotate + 'deg)';
+        // a scrolled parent's content moves up (clamped to its overflow, like scrollTop)
+        const lift = it.up ? Math.max(0, Math.min(it.up.maxScroll, st[it.up.j].scroll)) : 0;
+        ns.transform = 'translate(' + s1.tx + 'px,' + (s1.ty - lift) + 'px) scale(' + s1.scale + ') rotate(' + s1.rotate + 'deg)';
         ns.opacity = s1.opacity;
         ns.filter = (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '');
         ns.clipPath = s1.clip;
