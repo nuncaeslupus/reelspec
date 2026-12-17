@@ -148,3 +148,4 @@ def ttl_of(raw: Any) -> float:
 
 
 from reelspec.resolvers import local as local  # noqa: E402  (registers count:, json:, env:)
+from reelspec.resolvers import net as net  # noqa: E402  (registers gh:*, npm:*, pypi:version)
