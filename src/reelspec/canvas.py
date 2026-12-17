@@ -6,9 +6,11 @@
   `/title/text` (resolved in the scene) or a region `[x, y, w, h]`. An element's target
   fields (`Element.targets`) take the same, plus a point `[x, y]`. In a canvas scene a
   pointer must lie in an element (`/canvas/elements/<i>...`); the page draws no other field.
+  An action's target params (`Action.targets`, a `move`'s `to`) take the same as those.
 - `E-ACTION`: the action is not registered, or the target does not accept it (an
   element's accepted actions; camera actions only on `camera`), or a `set` entry's
   `props` do not fit the target element's own fields (unknown key or wrong type).
+  A cursor's `type` needs an earlier click or tap on that cursor (the field it fills).
 - `E-TIMELINE`: an entry ends after the scene's fixed `dur`.
 
 `E-ELEMENT` (unknown element type) comes from `model.validate`, beside the schema.
@@ -61,9 +63,12 @@ def kind_of(name: str) -> str | None:
 
 
 def entry_dur(entry: Json) -> float:
-    """The entry's `dur`, else its action's default (0 for an unknown action)."""
+    """The entry's `dur`, else len(text) / cps for a typing rate, else its action's
+    default (0 for an unknown action)."""
     if "dur" in entry:
         return float(entry["dur"])
+    if "cps" in entry and isinstance(entry.get("text"), str):
+        return len(entry["text"]) / float(entry["cps"])
     action = ACTIONS.get(entry["action"])
     return action.dur if action else 0.0
 
@@ -137,6 +142,37 @@ def _bad_props(element: str, props: Json) -> str | None:
     return None if error is None else error.message
 
 
+TYPED = ("composer",)  # what a cursor's `type` fills (runtime/actions/cursor.js TYPED)
+
+
+def _clicked_field(scene: Json, entries: list[Json], j: int, types: dict[str, str]) -> bool:
+    """True if the last click or tap of entry j's cursor before it lands on a TYPED element.
+
+    The cursor is at its own `target`, then at each move's `to`, and at nothing after a
+    swipe; an id or a pointer into an element names that element, anything else none."""
+    times, cursor = resolve_at(entries), entries[j]["target"]
+    els = elements_of(scene)
+    at: Any = next((e.get("target") for _, e in els if e.get("id") == cursor), None)
+    clicked: Any = None
+    for k in sorted(range(len(entries)), key=lambda k: times[k][0]):
+        e = entries[k]
+        if e["target"] != cursor or times[k][0] >= times[j][0]:
+            continue
+        if e["action"] == "move":
+            at = e.get("to")
+        elif e["action"] == "swipe":
+            at = None
+        elif e["action"] in ("click", "tap"):
+            clicked = at
+    if not isinstance(clicked, str):
+        return False
+    if not clicked.startswith("/"):
+        return types.get(clicked) in TYPED
+    hits = (e for p, e in els if clicked == _pointer(p) or clicked.startswith(_pointer(p) + "/"))
+    el: Json = next(hits, {})
+    return el.get("type") in TYPED
+
+
 def _scene_checks(i: int, scene: Json) -> list[Finding]:
     out: list[Finding] = []
 
@@ -180,6 +216,17 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                 bad = _bad_props(kind.removeprefix("element:"), entry["props"])
                 if bad:
                     err([*at, "props"], "E-ACTION", f"set props do not fit {target!r}: {bad}")
+            elif (
+                kind == "element:cursor"
+                and action == "type"
+                and not _clicked_field(scene, entries, j, types)
+            ):
+                where = "a field (" + ", ".join(TYPED) + ")"
+                err([*at, "action"], "E-ACTION", f"{target!r} types before a click on {where}")
+            for key in ACTIONS[action].targets if action in ACTIONS else ():
+                where = "an element id, a field pointer, a point or a region"
+                if key in entry and _target(scene, True, entry[key], types) is None:
+                    err([*at, key], "E-TARGET", f"{key} {entry[key]!r} names nothing; use {where}")
             if fixed is not None and end > fixed + EPS:
                 msg = f"entry ends at {end:g} s, after the scene's dur {fixed:g} s"
                 err(at, "E-TIMELINE", msg)

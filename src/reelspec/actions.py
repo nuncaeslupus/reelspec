@@ -22,6 +22,7 @@ class Action:
     enter: bool = False  # an element whose first entry is this starts hidden
     ease: str | None = None  # built-in ease (runtime's own); the theme's motion.ease skips it
     example: Json = field(default_factory=dict)
+    targets: tuple[str, ...] = ()  # params naming an element id, a field pointer or a region
 
 
 ACTIONS: dict[str, Action] = {}
@@ -30,6 +31,9 @@ ACTIONS: dict[str, Action] = {}
 from reelspec.actions_ai import AI_ACTIONS  # noqa: E402  (entries need Action)
 from reelspec.actions_ai import stream_durs as stream_durs  # noqa: E402  (for resolve)
 from reelspec.actions_basic import BASIC_ACTIONS  # noqa: E402
+from reelspec.actions_cursor import CURSOR_ACTIONS  # noqa: E402
 from reelspec.actions_inplace import INPLACE_ACTIONS  # noqa: E402
 
-ACTIONS.update((a.name, a) for a in [*BASIC_ACTIONS, *INPLACE_ACTIONS, *AI_ACTIONS])
+ACTIONS.update(
+    (a.name, a) for a in [*BASIC_ACTIONS, *INPLACE_ACTIONS, *AI_ACTIONS, *CURSOR_ACTIONS]
+)

@@ -32,6 +32,10 @@ BOOL: Json = {"type": "boolean"}
 ASSET: Json = {"$ref": "#/$defs/asset"}
 CODE: Json = {"$ref": "#/$defs/code"}
 XY: Json = {"type": "array", "items": NUM, "minItems": 2, "maxItems": 2}
+TARGET: Json = {
+    "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+    "anyOf": [STR, {"type": "array", "items": NUM, "minItems": 2, "maxItems": 4}],
+}
 
 
 def obj(required: list[str], **props: Json) -> Json:

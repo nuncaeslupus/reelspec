@@ -1,7 +1,8 @@
 // Annotation elements: arrow, callout, balloon, highlight, badge, footnote, cursor.
 // Targeted ones return fit(anchors, ctx) -> [x, y, w, h]: the engine (canvas.js) passes the
 // boxes of their `targets` fields once the scene is laid out, so a frame still depends on t
-// alone. st.props.text (typewriter) and st.props.draw (0..1, draw) come from actions/basic.js.
+// alone. st.props.text (typewriter) and st.props.draw (0..1, draw) come from actions/basic.js;
+// a cursor's moves, presses and ripple from actions/cursor.js.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -218,11 +219,23 @@
       const tip = document.createElement('i');
       tip.dataset.tip = '';
       tip.style.cssText = 'position:absolute;width:0;height:0;left:' + c.tip[0] + 'px;top:' + c.tip[1] + 'px';
-      node.append(g, tip);
+      // a click's ripple (props._ripple 0..1 sized by props._ring, actions/cursor.js) around the tip
+      const ring = document.createElement('i');
+      ring.style.cssText = 'position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.25);visibility:hidden';
+      node.append(ring, g, tip);
+      node.style.transformOrigin = c.tip[0] + 'px ' + c.tip[1] + 'px'; // presses shrink about the tip
       return {
         fit(a, ctx) {
           const p = a.target ? centre(a.target) : { x: ctx.at[0], y: ctx.at[1] };
           return [p.x - c.tip[0], p.y - c.tip[1], c.size[0], c.size[1]];
+        },
+        home: (b) => [b.x + c.tip[0], b.y + c.tip[1]],
+        update(st) {
+          const r = st.props._ripple;
+          ring.style.visibility = r > 0 && r < 1 ? '' : 'hidden';
+          if (!(r > 0 && r < 1)) return;
+          const d = 8 + 40 * r * (st.props._ring || 1);
+          ring.style.cssText += ';left:' + (c.tip[0] - d / 2) + 'px;top:' + (c.tip[1] - d / 2) + 'px;width:' + d + 'px;height:' + d + 'px;opacity:' + (1 - r);
         },
       };
     },
