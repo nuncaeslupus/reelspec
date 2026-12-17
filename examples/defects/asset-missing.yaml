@@ -1,0 +1,6 @@
+# expect: E-ASSET /scenes/1/split/result
+version: 1
+title: A split scene whose result file is missing
+scenes:
+  - title: { text: render, sub: "Code on the left, picture on the right" }
+  - split: { code: "print('hello')", result: missing.svg, caption: The picture is not there }

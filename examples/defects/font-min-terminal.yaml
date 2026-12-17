@@ -1,0 +1,10 @@
+# expect: E-FONT-MIN /scenes/0/terminal/lines/0/cmd
+version: 1
+title: Terminal text too small at the GIF's 800 px width
+preset: readme-gif
+scenes:
+  - terminal:
+      fontSize: 8
+      lines:
+        - { cmd: "pipx install tidyup" }
+        - { out: "installed tidyup 1.4.0" }

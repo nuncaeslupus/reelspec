@@ -1,0 +1,7 @@
+# expect: E-LENGTH /scenes
+version: 1
+title: Longer than the preset allows
+preset: readme-mp4
+scenes:
+  - { dur: 40, title: { text: tidyup, sub: "A messy folder, sorted" } }
+  - { dur: 25, outro: { text: Try it, cmd: pipx install tidyup } }

@@ -1,0 +1,6 @@
+# expect: E-TARGET /scenes/1/id
+version: 1
+title: Two scenes with the same id
+scenes:
+  - { id: intro, title: { text: tidyup } }
+  - { id: intro, outro: { text: Try it, cmd: pipx install tidyup } }

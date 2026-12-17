@@ -5,6 +5,7 @@ label: "T8: Static checks and defect"
 priority: 5
 deps: [t-087643f3, t-797fcec4, t-baab9502]
 tags: [v0.1]
+status: merged
 ---
 
 ## Description

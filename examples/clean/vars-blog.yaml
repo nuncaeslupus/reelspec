@@ -1,0 +1,6 @@
+version: 1
+title: A wide blog GIF with resolved variables
+preset: blog-wide
+vars: { name: tidyup, stars: 1200 }
+scenes:
+  - { dur: 3, title: { text: "{{name}}", sub: "{{stars}} stars" } }

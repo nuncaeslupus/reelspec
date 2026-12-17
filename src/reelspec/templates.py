@@ -1,5 +1,8 @@
 """Template registry: name -> schema fragment, docs line, default animation seconds.
 
+The default seconds are the page's `anims` for each template's small example, rounded up to
+half a second; static checks time a board with them when no page is at hand.
+
 The storyboard JSON Schema is assembled from these fragments; regenerate the committed
 file with `uv run python -m reelspec.templates` after changing one.
 """
@@ -51,21 +54,21 @@ _T = [
     Template(
         "title",
         "Big heading with an optional subtitle.",
-        1.5,
+        1.0,
         obj(["text"], text=STR, sub=STR),
         {"text": "reelspec"},
     ),
     Template(
         "outro",
         "Closing card: text, install command and URL.",
-        2.0,
+        1.5,
         obj(["text"], text=STR, sub=STR, cmd=STR, url=STR),
         {"text": "Try it", "cmd": "uvx reelspec"},
     ),
     Template(
         "chat",
         "Ask an assistant, see its answer and the result.",
-        5.0,
+        2.5,
         obj(
             ["user", "agent"],
             user=STR,
@@ -82,7 +85,7 @@ _T = [
     Template(
         "split",
         "Source code typed on the left, its result on the right.",
-        5.0,
+        3.0,
         obj(
             ["code", "result"],
             title=STR,
@@ -104,7 +107,7 @@ _T = [
     Template(
         "terminal",
         "A short shell session in large type.",
-        4.0,
+        2.0,
         obj(
             ["lines"],
             title=STR,
@@ -132,7 +135,7 @@ _T = [
     Template(
         "stack",
         "Code and result cards piling up, tilted.",
-        3.0,
+        1.5,
         obj(
             ["items"],
             title=STR,
@@ -154,7 +157,7 @@ _T = [
     Template(
         "gallery",
         "A grid of results popping in.",
-        3.0,
+        1.5,
         obj(
             ["items"],
             title=STR,
@@ -180,7 +183,7 @@ _T = [
     Template(
         "layers",
         "Sheets stacking, each with a tab label.",
-        4.0,
+        1.5,
         obj(
             ["items"],
             title=STR,
@@ -197,7 +200,7 @@ _T = [
     Template(
         "window",
         "Screenshots in turn, slowly drifting.",
-        4.0,
+        2.0,
         obj(
             ["items"],
             title=STR,
@@ -210,7 +213,7 @@ _T = [
     Template(
         "zoom",
         "Two renderings side by side, zooming into the same point.",
-        5.0,
+        6.0,
         obj(
             ["a", "b"],
             title=STR,
@@ -228,7 +231,7 @@ _T = [
     Template(
         "compare",
         "Before/after: a divider sweeps across from one to the other.",
-        4.0,
+        3.5,
         obj(
             ["from", "to"],
             title=STR,
@@ -246,7 +249,7 @@ _T = [
     Template(
         "numbers",
         "Horizontal bars growing in turn, with an optional counter.",
-        5.0,
+        2.0,
         obj(
             ["items"],
             title=STR,
@@ -268,7 +271,7 @@ _T = [
     Template(
         "board",
         "A task board: cards move between columns, one step at a time.",
-        6.0,
+        3.5,
         obj(
             ["data"],
             title=STR,

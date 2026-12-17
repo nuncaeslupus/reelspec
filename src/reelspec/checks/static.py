@@ -1,0 +1,110 @@
+"""Checks that need no browser: assets, variables, targets, length and size budget.
+
+`E-ASSET` and `E-VAR` come from `resolve`. The rest run on the resolved board:
+
+- `E-TARGET`: something names an element that does not exist. In v0.1 the targets are
+  scene `id`s (unique, since later versions reference scenes by them), board card `id`s
+  (unique) and the columns a card's `stages` name, and a zoom `focus` point, which must lie
+  inside the picture (both coordinates in 0..1).
+- `E-LENGTH`: total seconds over the preset's `max_seconds`.
+- `E-SIZE-BUDGET`: estimated GIF bytes over the preset's `budget_bytes` (GIF presets only).
+
+Timing uses the page's animation seconds when given, else the registry defaults.
+"""
+
+from pathlib import Path
+from typing import Any
+
+from reelspec import timeline
+from reelspec.estimate import estimate_gif_bytes
+from reelspec.model import Finding
+from reelspec.presets import load_presets
+from reelspec.resolve import load_board
+from reelspec.templates import TEMPLATES
+
+STATIC_CODES = {"E-ASSET", "E-VAR", "E-TARGET", "E-LENGTH", "E-SIZE-BUDGET"}
+DEFAULT_PRESET = "readme-gif"
+
+Json = dict[str, Any]
+
+
+def _err(pointer: str, code: str, message: str, scene: int | None = None) -> Finding:
+    return Finding(pointer, code, "error", message, scene=scene)
+
+
+def _board_targets(i: int, data: Json) -> list[Finding]:
+    at = f"/scenes/{i}/board/data"
+    out: list[Finding] = []
+    seen: set[str] = set()
+    columns = set(data["columns"])
+    for j, card in enumerate(data["cards"]):
+        if card["id"] in seen:
+            msg = f"duplicate card id {card['id']!r}"
+            out.append(_err(f"{at}/cards/{j}/id", "E-TARGET", msg, i))
+        seen.add(card["id"])
+        for k, stage in enumerate(card["stages"]):
+            if stage not in columns:
+                msg = f"stage {stage!r} is not a column; columns: {', '.join(data['columns'])}"
+                out.append(_err(f"{at}/cards/{j}/stages/{k}", "E-TARGET", msg, i))
+    return out
+
+
+def target_checks(board: Json) -> list[Finding]:
+    """E-TARGET: duplicate scene or card ids, unknown board columns, zoom focus off the picture."""
+    out: list[Finding] = []
+    ids: set[str] = set()
+    for i, scene in enumerate(board["scenes"]):
+        sid = scene.get("id")
+        if sid is not None:
+            if sid in ids:
+                out.append(_err(f"/scenes/{i}/id", "E-TARGET", f"duplicate scene id {sid!r}", i))
+            ids.add(sid)
+        name = timeline.template_of(scene)
+        fields = scene[name]
+        focus = fields.get("focus") if name == "zoom" else None
+        if focus is not None and not all(0 <= v <= 1 for v in focus):
+            msg = f"focus {focus} is outside the picture; x and y run from 0 to 1"
+            out.append(_err(f"/scenes/{i}/zoom/focus", "E-TARGET", msg, i))
+        if name == "board" and isinstance(fields.get("data"), dict):
+            out += _board_targets(i, fields["data"])
+    return out
+
+
+def budget_checks(board: Json, anims: list[float] | None = None) -> list[Finding]:
+    """E-LENGTH and E-SIZE-BUDGET; `anims` are the page's, else the registry defaults."""
+    name = board.get("preset", DEFAULT_PRESET)
+    pointer = "/preset" if "preset" in board else ""
+    p = load_presets().get(name)
+    if p is None:
+        known = ", ".join(load_presets())
+        return [_err(pointer, "E-SCHEMA", f"unknown preset {name!r}; presets: {known}")]
+    if anims is None:
+        anims = [TEMPLATES[timeline.template_of(s)].anim for s in board["scenes"]]
+    total = timeline.compute(board, anims).total
+    out: list[Finding] = []
+    if p.max_seconds is not None and total > p.max_seconds:
+        msg = f"{total:.1f} s is longer than {p.max_seconds} s, the {name} limit"
+        out.append(_err("/scenes", "E-LENGTH", msg))
+    if "gif" in p.outputs:
+        size = estimate_gif_bytes(p, total)
+        if size > p.budget_bytes:
+            msg = f"estimated GIF {size / 1e6:.1f} MB is over the {name} budget of"
+            out.append(_err(pointer, "E-SIZE-BUDGET", f"{msg} {p.budget_bytes / 1e6:g} MB"))
+    return out
+
+
+def static_checks(board: Json, anims: list[float] | None = None) -> list[Finding]:
+    """Target, length and size findings for a resolved, schema-valid board.
+
+    Pass the page's `anims(board)` when a page is loaded; without them the registry's
+    default animation seconds stand in.
+    """
+    return target_checks(board) + budget_checks(board, anims)
+
+
+def check_file(path: Path, variables: dict[str, Any] | None = None) -> list[Finding]:
+    """Resolve a board file, then run the static checks if it is valid enough to time."""
+    resolved = load_board(path, variables)
+    if any(f.code in ("E-SCHEMA", "E-VERSION") for f in resolved.findings):
+        return resolved.findings
+    return resolved.findings + static_checks(resolved.board)

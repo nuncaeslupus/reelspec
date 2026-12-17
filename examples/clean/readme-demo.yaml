@@ -1,0 +1,32 @@
+$schema: https://reelspec.dev/schema/v1/storyboard.json
+version: 1
+title: tidyup in 20 seconds
+description: >-
+  tidyup sorts a messy downloads folder: install it, ask for a plan, see the
+  space it frees, then the install command.
+preset: readme-gif
+defaults: { transition: fade, pace_wpm: 180 }
+scenes:
+  - title: { text: tidyup, sub: "A messy folder, sorted in one command" }
+  - terminal:
+      title: install
+      lines:
+        - { cmd: "pipx install tidyup" }
+        - { out: "installed tidyup 1.4.0" }
+        - { cmd: "tidyup ~/Downloads --dry-run" }
+        - { out: "412 files -> 9 folders, 38 duplicates" }
+  - chat:
+      user: Tidy my downloads, but keep this week's files.
+      agent: Done. Sorted by type; duplicates are in the bin.
+  - numbers:
+      title: Space freed
+      unit: GB
+      decimals: 1
+      items:
+        - { label: duplicates, value: 6.2 }
+        - { label: old installers, value: 3.8 }
+        - { label: caches, value: 1.5 }
+  - outro:
+      text: Try it
+      cmd: pipx install tidyup
+      url: github.com/owner/tidyup
