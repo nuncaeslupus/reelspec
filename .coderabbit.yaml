@@ -1,0 +1,21 @@
+# managed by claude-arsenal init: keeps the vendored bundle out of review
+reviews:
+  path_filters:
+    - "!claude-arsenal/**"
+    - "!.claude/skills/arsenal-init/**"
+    - "!.claude/skills/design/**"
+    - "!.claude/skills/execution/**"
+    - "!.claude/skills/explore-idea/**"
+    - "!.claude/skills/gate-check/**"
+    - "!.claude/skills/github/**"
+    - "!.claude/skills/init/**"
+    - "!.claude/skills/proofsheet/**"
+    - "!.claude/skills/public-ready/**"
+    - "!.claude/skills/queue-add/**"
+    - "!.claude/skills/queue-next/**"
+    - "!.claude/skills/queue-status/**"
+    - "!.claude/skills/review/**"
+    - "!.claude/skills/session-end/**"
+    - "!.claude/skills/ship/**"
+    - "!.claude/skills/showcase/**"
+    - "!.claude/skills/specify/**"
