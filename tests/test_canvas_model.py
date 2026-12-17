@@ -8,6 +8,7 @@ against them (each starts with `# expect: CODE POINTER`).
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -148,7 +149,7 @@ def test_relative_at_resolves_after_previous_end() -> None:
 
 @pytest.mark.usefixtures("registry")
 def test_relative_at_takes_the_action_default_dur() -> None:
-    entries = [
+    entries: list[dict[str, Any]] = [
         {"at": 0, "target": "a", "action": "pulse"},
         {"at": "+1", "target": "a", "action": "fade-in"},
     ]
