@@ -1,0 +1,49 @@
+/* reelspec runtime page: ported from promo.cjs. Theme values arrive as CSS variables from load(). */
+:root {
+  --bg: #0f1222; --panel: #171b30; --ink: #e8eaf6; --dim: #9aa3c7;
+  --ac: #7c9cff; --ac2: #5ee6c5; --me: #2f47b8; --k: #8fb4ff; --s: #a5e8a0; --n: #ffb86c;
+  --font-body: Inter, 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif;
+  --font-heading: var(--font-body);
+  --font-ui: var(--font-body);
+  --font-code: 'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace;
+}
+* { box-sizing: border-box; margin: 0 }
+html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-body) }
+#root { position: absolute; inset: 0; overflow: hidden }
+.scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 56px }
+.bgglow { position: absolute; inset: -20%; background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--ac) 22%, transparent), transparent 45%), radial-gradient(circle at 80% 90%, color-mix(in srgb, var(--ac2) 16%, transparent), transparent 45%) }
+h1 { font-family: var(--font-heading); font-size: 62px; font-weight: 800; letter-spacing: -1.5px; text-align: center; line-height: 1.1 }
+h2 { font-family: var(--font-heading); font-size: 34px; font-weight: 700; letter-spacing: -.5px; text-align: center; margin-bottom: 22px }
+.sub { font-size: 28px; color: var(--dim); margin-top: 18px; text-align: center }
+.hl { background: linear-gradient(90deg, var(--ac), var(--ac2)); -webkit-background-clip: text; background-clip: text; color: transparent }
+.mono, pre, kbd { font-family: var(--font-code) }
+.panel { background: var(--panel); border-radius: 16px; box-shadow: 0 18px 50px var(--shadow, rgba(0,0,0,.45)); overflow: hidden; border: 1px solid var(--line, rgba(255,255,255,.08)) }
+.bar { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: var(--line, rgba(255,255,255,.05)); font-size: 15px; color: var(--dim) }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57 }
+.dot:nth-child(2) { background: #febc2e }
+.dot:nth-child(3) { background: #28c840 }
+pre { font-size: 19px; line-height: 1.45; padding: 16px 20px; white-space: pre; color: var(--ink) }
+.k { color: var(--k) } .s { color: var(--s) } .n { color: var(--n) } .c { color: var(--dim) } .p { color: var(--ac2) }
+.result { background: #fff; border-radius: 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 18px 50px var(--shadow, rgba(0,0,0,.45)) }
+.result img { width: 100%; height: 100%; object-fit: contain }
+.result .htm { width: 100%; height: 100%; overflow: hidden; color: #111; background: #fff }
+.chat { width: 900px; display: flex; flex-direction: column; gap: 18px; font-family: var(--font-ui) }
+.bub { max-width: 78%; padding: 16px 22px; border-radius: 22px; font-size: 26px; line-height: 1.35 }
+.me { align-self: flex-end; background: var(--me); color: #fff; border-bottom-right-radius: 6px }
+.ai { align-self: flex-start; background: var(--panel); border: 1px solid var(--line, rgba(255,255,255,.1)); border-bottom-left-radius: 6px }
+.who { font-size: 16px; color: var(--dim); margin-bottom: 6px; font-weight: 600 }
+.typing span { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--dim); margin-right: 6px }
+.cap { position: absolute; bottom: 34px; left: 0; right: 0; text-align: center; font-size: 26px; font-weight: 600 }
+.cap b { color: var(--ac2) }
+.pill { display: inline-block; margin-top: 28px; padding: 14px 26px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line, rgba(255,255,255,.12)); font-size: 26px }
+.url { margin-top: 18px; font-size: 22px; color: var(--dim) }
+.card { position: absolute; left: 50%; top: 54%; transform-origin: center }
+kbd { font-size: .82em; padding: 2px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line, rgba(255,255,255,.22)); border-bottom-width: 3px; color: var(--ink) }
+.compare { position: relative; border-radius: 14px; overflow: hidden; box-shadow: 0 18px 50px var(--shadow, rgba(0,0,0,.45)); border: 1px solid var(--line, rgba(255,255,255,.1)); background: #fff }
+.compare > * { position: absolute; inset: 0 }
+.compare img { width: 100%; height: 100%; display: block }
+.compare > div > div { position: static }
+.compare .div { inset: 0 auto 0 0; width: 4px; margin-left: -2px; background: var(--ac2); box-shadow: 0 0 18px var(--ac2) }
+.compare .chip { inset: auto; top: 14px; padding: 6px 16px; border-radius: 999px; font-size: 21px; font-weight: 700; background: rgba(0,0,0,.72); color: #fff }
+.compare .chip.r { right: 14px; background: var(--ac2); color: #16110c }
+.compare .chip.l { left: 14px }

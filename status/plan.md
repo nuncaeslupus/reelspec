@@ -143,6 +143,7 @@ from the total length) → for each frame `seek(t)` + JPEG screenshot → `encod
 | T1 | `ci_check_failures == 0` | 0 (ruff, ruff format, mypy, pytest 1 passed, node --check) | `uv run ruff check . && uv run mypy src && uv run pytest -q` | [HERE] | local | 2026-12-17 |
 | T2 | `schema_errors_without_pointer == 0` | 0 (17 invalid boards in `examples/invalid/`, each one finding at its exact pointer; 25 passed) | `uv run pytest tests/test_model.py -q` | [HERE] | local | 2026-12-17 |
 | T3 | `presets_missing_source == 0` | 0 (22 presets, all with `source` + `verified`; pytest 3 passed) | `uv run pytest tests/test_presets.py -q` | [HERE] | local | 2026-12-17 |
+| T4 | `nondeterministic_frames == 0` | 0 (52 frames: 13 templates × 4 times, re-seeked in reverse order, byte-identical JPEG; 5 repeat runs; all 13 templates nonblank; pytest 8 passed) | `uv run pytest tests/test_runtime.py -q` | [HERE] | local | 2026-12-17 |
 | T10 | `reference_storyboard_lines <= 40` | 32 (5 scenes, preset readme-gif, `model.validate` finds nothing; 9 passed) | `uv run pytest tests/test_examples.py -q` | [HERE] | local | 2026-12-17 |
 
 ---

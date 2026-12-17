@@ -1,0 +1,235 @@
+// reelspec runtime page: draws a resolved storyboard as a pure function of time.
+//
+//   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
+//   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
+//   reelspec.measure()    -> [{pointer, locale, box, needed, lines, fontPx}] per marked text node
+//
+// Templates register with reelspec.define(name, {anim(s), build(s, el, ctx)}); build returns
+// update(t) for the scene's local time. No wall clock, no requestAnimationFrame, no
+// Math.random: a seeded rnd(i) stands in for randomness.
+'use strict';
+(() => {
+  const TRANSITION = 0.5; // seconds a non-cut transition overlaps two scenes
+  const HOLD = 1.5; // placeholder reading time for a scene without dur (the timeline owns real timing)
+  const THEME_VARS = {
+    bg: '--bg', panel: '--panel', ink: '--ink', dim: '--dim', accent: '--ac', accent2: '--ac2',
+    userBubble: '--me', line: '--line', shadow: '--shadow', k: '--k', s: '--s', n: '--n',
+  };
+
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+  const pr = (t, a, b) => ease((t - a) / (b - a));
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const rnd = (i) => { const x = Math.sin(i * 9301 + 49297) * 233280; return x - Math.floor(x); };
+
+  function hi(src, lang) {
+    const h = esc(src);
+    if (lang === 'sh') {
+      return h.split('\n').map((l) => (l.startsWith('$ ') ? '<span class="p">$</span> ' + l.slice(2) : '<span class="c">' + l + '</span>')).join('\n');
+    }
+    if (lang === 'md') {
+      return h.split('\n').map((l) => {
+        if (/^\s*(&lt;!--|-->)/.test(l) || /^\s*```/.test(l)) return '<span class="c">' + l + '</span>';
+        if (/^#{1,6} /.test(l)) return '<span class="p"><b>' + l + '</b></span>';
+        l = l.replace(/\*\*([^*]+)\*\*/g, '<span class="n"><b>$1</b></span>').replace(/\|/g, '<span class="c">|</span>');
+        return l.replace(/^(\s*[a-z_0-9]+:)/, '<span class="k">$1</span>');
+      }).join('\n');
+    }
+    return h.replace(/("(?:[^"\\]|\\.)*")(\s*:)?|\b(-?\d+(?:\.\d+)?|true|false|null)\b|(#[^\n]*|\/\/[^\n]*)/g,
+      (m, str, colon, num, com) => (str ? (colon ? '<span class="k">' + str + '</span>' + colon : '<span class="s">' + str + '</span>')
+        : num ? '<span class="n">' + num + '</span>' : '<span class="c">' + com + '</span>'));
+  }
+
+  // Let an inline <svg> scale to its box: keep its drawing area as a viewBox, drop its fixed size.
+  function svgFit(g, css) {
+    if (!g) return;
+    const w = parseFloat(g.getAttribute('width')), h = parseFloat(g.getAttribute('height'));
+    if (!g.getAttribute('viewBox') && w > 0 && h > 0) g.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    g.removeAttribute('width'); g.removeAttribute('height'); g.style.cssText = css;
+  }
+
+  // A resolved asset: {html} | {svg} | {text} | {src: data URL}.
+  function res(r, w, h) {
+    const d = document.createElement('div'); d.className = 'result'; d.style.width = w + 'px'; d.style.height = h + 'px';
+    if (!r) return d;
+    if (r.svg) {
+      d.innerHTML = r.svg; svgFit(d.querySelector('svg'), 'width:100%;height:100%;padding:16px;color:#111');
+    } else if (r.text) {
+      const x = document.createElement('pre'); x.textContent = r.text.replace(/\s+$/, '');
+      x.style.cssText = 'color:#111;font-size:13px;line-height:1.15;padding:10px'; d.appendChild(x);
+    } else if (r.src) {
+      const i = new Image(); i.src = r.src; i.style.padding = '14px'; d.appendChild(i);
+    } else {
+      const x = document.createElement('div'); x.className = 'htm'; x.innerHTML = r.html || ''; d.appendChild(x);
+    }
+    return d;
+  }
+
+  function codePanel(txt, lang, title, w, h) {
+    const p = document.createElement('div'); p.className = 'panel'; p.style.width = w + 'px'; if (h) p.style.height = h + 'px';
+    p.innerHTML = '<div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span style="margin-left:8px">' + esc(title || '') + '</span></div>';
+    const pre = document.createElement('pre'); if (lang === 'md') pre.style.whiteSpace = 'pre-wrap';
+    p.appendChild(pre); p._pre = pre; p._lines = hi(txt || '', lang).split('\n');
+    return p;
+  }
+
+  // An element holding storyboard text; `pointer` names the field so measure() can report it.
+  // Board text is always set as text: HTML reaches the page only through an {html} asset.
+  function node(tag, cls, text, pointer) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    if (pointer) e.dataset.pointer = pointer;
+    return e;
+  }
+  const heading = (s, el, ctx) => (s.title ? el.appendChild(node('h2', '', s.title, ctx.ptr + '/title')) : null);
+  const caption = (s, el, ctx) => (s.caption ? el.appendChild(node('div', 'cap', s.caption, ctx.ptr + '/caption')) : null);
+
+  const templates = {};
+  let state = { board: null, scenes: [], total: 0, t: 0 };
+
+  function applyTheme(board) {
+    const theme = board.theme || {};
+    const root = document.documentElement.style;
+    for (const [k, v] of Object.entries(THEME_VARS)) if (theme[k]) root.setProperty(v, theme[k]);
+    if (theme.radius != null) root.setProperty('--radius', theme.radius + 'px');
+    const fonts = theme.fonts || {};
+    for (const k of ['heading', 'body', 'ui', 'code']) {
+      if (fonts[k]) root.setProperty('--font-' + k, '"' + fonts[k] + '", ' + (k === 'code' ? 'monospace' : 'sans-serif'));
+    }
+    const faces = (board._fonts || []).map((f) => '@font-face{font-family:"' + f.family + '";src:url(' + f.src + ')}').join('\n');
+    let style = document.getElementById('reelspec-fonts');
+    if (!style) { style = document.createElement('style'); style.id = 'reelspec-fonts'; document.head.appendChild(style); }
+    style.textContent = faces;
+  }
+
+  async function settle(root) {
+    await document.fonts.ready;
+    await Promise.all([...root.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
+    await document.fonts.ready;
+  }
+
+  // Trim each drawing's canvas to what is drawn, and fit text results to their frame.
+  function fitResults(root) {
+    root.querySelectorAll('.result > svg').forEach((g) => {
+      try {
+        const b = g.getBBox();
+        if (b.width > 0 && b.height > 0) {
+          const m = Math.max(b.width, b.height) * 0.04;
+          g.setAttribute('viewBox', [b.x - m, b.y - m, b.width + 2 * m, b.height + 2 * m].join(' '));
+        }
+      } catch (e) { /* not rendered: keep the drawing's own viewBox */ }
+    });
+    root.querySelectorAll('.result > pre').forEach((x) => {
+      const d = x.parentElement, f = parseFloat(x.style.fontSize);
+      const k = Math.min((d.clientWidth - 8) / x.scrollWidth, (d.clientHeight - 8) / x.scrollHeight);
+      if (isFinite(k) && k > 0) x.style.fontSize = (f * k) + 'px';
+    });
+  }
+
+  async function load(board) {
+    const root = document.getElementById('root');
+    root.innerHTML = '';
+    applyTheme(board);
+    const W = window.innerWidth, H = window.innerHeight;
+    const defaults = board.defaults || {};
+    const scenes = [];
+    let end = 0;
+    board.scenes.forEach((scene, i) => {
+      const name = Object.keys(templates).find((k) => k in scene);
+      if (!name) throw new Error('scene ' + i + ': no known template in ' + JSON.stringify(Object.keys(scene)));
+      const tpl = templates[name], s = scene[name];
+      const anim = tpl.anim(s);
+      const dur = scene.dur != null ? scene.dur : anim + HOLD;
+      const kind = i === 0 ? 'cut' : (scene.transition || defaults.transition || 'fade');
+      const tr = kind === 'cut' ? 0 : Math.min(TRANSITION, dur / 2, i ? scenes[i - 1].dur / 2 : 0);
+      const start = Math.max(0, end - tr);
+      const el = document.createElement('div'); el.className = 'scene'; root.appendChild(el);
+      scenes.push({ id: scene.id || 'scene' + (i + 1), name, s, el, start, dur, anim, kind, tr, ptr: '/scenes/' + i + '/' + name });
+      end = start + dur;
+    });
+    await settle(root); // fonts first, so builders that read layout see final metrics
+    for (const sc of scenes) sc.upd = templates[sc.name].build(sc.s, sc.el, { W, H, dur: sc.dur, ptr: sc.ptr });
+    await settle(root);
+    fitResults(root);
+    for (const sc of scenes) if (sc.upd.layout) sc.upd.layout(); // geometry read once, before any seek
+    state = { board, scenes, total: end, t: 0 };
+    seek(0);
+    return { scenes: scenes.map((sc) => ({ id: sc.id, start: sc.start, dur: sc.dur, anim: sc.anim })), total: end };
+  }
+
+  // How a scene looks while a transition of `kind` is at eased progress e (0..1).
+  function transitionStyle(kind, e, incoming, W) {
+    const p = incoming ? e : 1 - e; // visibility share of this scene
+    switch (kind) {
+      case 'fade': return { opacity: p, transform: '', clip: '' };
+      case 'slide': return { opacity: 1, transform: 'translateX(' + (incoming ? (1 - e) * W : -e * W) + 'px)', clip: '' };
+      case 'zoom': return { opacity: p, transform: 'scale(' + (incoming ? 0.92 + 0.08 * e : 1 + 0.08 * e) + ')', clip: '' };
+      case 'wipe': return { opacity: 1, transform: '', clip: incoming ? 'inset(0 ' + (1 - e) * 100 + '% 0 0)' : 'inset(0 0 0 ' + e * 100 + '%)' };
+      default: return { opacity: 1, transform: '', clip: '' };
+    }
+  }
+
+  function seek(t) {
+    const { scenes, total } = state;
+    t = Math.max(0, Math.min(total, t));
+    state.t = t;
+    const W = window.innerWidth;
+    scenes.forEach((sc, i) => {
+      const lt = t - sc.start, last = i === scenes.length - 1;
+      const on = lt >= 0 && (lt < sc.dur || (last && lt <= sc.dur));
+      sc.el.style.visibility = on ? 'visible' : 'hidden';
+      if (!on) { sc.el.style.opacity = 0; return; }
+      let style = { opacity: 1, transform: '', clip: '' };
+      if (sc.tr > 0 && lt < sc.tr) style = transitionStyle(sc.kind, ease(lt / sc.tr), true, W);
+      const next = scenes[i + 1];
+      if (next && next.tr > 0 && t >= next.start) style = transitionStyle(next.kind, ease((t - next.start) / next.tr), false, W);
+      sc.el.style.opacity = style.opacity;
+      sc.el.style.transform = style.transform;
+      sc.el.style.clipPath = style.clip;
+      sc.el.style.zIndex = i;
+      sc.upd(Math.min(lt, sc.dur));
+    });
+    // Re-attach the scenes so Chromium rebuilds their layout and paint layers: its compositing
+    // heuristics remember earlier transforms, which would make a frame depend on the frames before.
+    const root = document.getElementById('root');
+    for (const sc of scenes) root.appendChild(sc.el);
+  }
+
+  function lineCount(e) {
+    const range = document.createRange(); range.selectNodeContents(e);
+    const tops = new Set();
+    for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0) tops.add(Math.round(r.top));
+    return tops.size;
+  }
+
+  // Text boxes at each scene's final state, untransformed; restores the current frame afterwards.
+  function measure() {
+    const { board, scenes } = state;
+    const locale = (board && board.locales && board.locales[0]) || 'en';
+    const out = [];
+    for (const sc of scenes) {
+      const st = sc.el.style, saved = [st.visibility, st.opacity, st.transform, st.clipPath];
+      st.visibility = 'visible'; st.transform = ''; st.clipPath = '';
+      sc.upd(sc.dur);
+      sc.el.querySelectorAll('[data-pointer]').forEach((e) => {
+        const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+        out.push({
+          pointer: e.dataset.pointer, locale,
+          box: { x: r.left, y: r.top, w: e.clientWidth, h: e.clientHeight },
+          needed: { w: e.scrollWidth, h: e.scrollHeight },
+          lines: lineCount(e), fontPx: parseFloat(cs.fontSize),
+        });
+      });
+      [st.visibility, st.opacity, st.transform, st.clipPath] = saved;
+    }
+    seek(state.t);
+    return out;
+  }
+
+  const define = (name, tpl) => { templates[name] = tpl; };
+  window.reelspec = {
+    load, seek, measure, define, templates,
+    util: { svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, heading, caption },
+  };
+})();
