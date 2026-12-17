@@ -26,7 +26,7 @@ UIKIT: list[Element] = [
         "composer",
         "A message input: `text` as typed, else the dimmed `placeholder`.",
         obj([], text=STR, placeholder=STR),
-        SET,
+        (*SET, "send"),
         (560, 64),
         {"type": "composer", "placeholder": "Reply…"},
     ),

@@ -27,7 +27,9 @@ class Action:
 ACTIONS: dict[str, Action] = {}
 
 
-from reelspec.actions_basic import BASIC_ACTIONS  # noqa: E402  (entries need Action)
+from reelspec.actions_ai import AI_ACTIONS  # noqa: E402  (entries need Action)
+from reelspec.actions_ai import stream_durs as stream_durs  # noqa: E402  (for resolve)
+from reelspec.actions_basic import BASIC_ACTIONS  # noqa: E402
 from reelspec.actions_inplace import INPLACE_ACTIONS  # noqa: E402
 
-ACTIONS.update((a.name, a) for a in [*BASIC_ACTIONS, *INPLACE_ACTIONS])
+ACTIONS.update((a.name, a) for a in [*BASIC_ACTIONS, *INPLACE_ACTIONS, *AI_ACTIONS])
