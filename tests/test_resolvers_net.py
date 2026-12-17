@@ -6,6 +6,7 @@ touches the network: `net.transport` is replaced by a fake that serves
 `tests/fixtures/resolvers/net/recorded.json`.
 """
 
+import http.client
 import io
 import json
 import urllib.error
@@ -202,3 +203,57 @@ def test_views_needs_token_and_others_work_without(
     with resolvers.session(tmp_path):
         assert vars.resolve_source("gh:stars owner/tabby") == 1234
     assert "authorization" not in fake.requests[0][2]
+
+
+def _like_http_client(fake: Fake) -> Fake:
+    """Validate headers the way http.client does, so its errors (which quote them) surface."""
+    inner = fake.__call__
+
+    def call(req: urllib.request.Request, timeout: float) -> tuple[Message, bytes]:
+        for _, value in req.header_items():
+            if value != value.strip() or "\n" in value:
+                raise ValueError(f"Invalid header value {value.encode('latin-1')!r}")
+            value.encode("latin-1")  # UnicodeEncodeError, like putheader
+        return inner(req, timeout)
+
+    return call  # type: ignore[return-value]
+
+
+@pytest.mark.parametrize("token", ["abc\n", "ghp_bad\u00e9token", "ghp_\u20actoken"])
+def test_malformed_token_never_leaks(
+    fake: Fake, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, token: str
+) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", token)
+    monkeypatch.setattr(net, "transport", _like_http_client(fake))
+    res = resolve(_board(s={"from": "gh:stars owner/tabby"}), tmp_path)
+    secret = token.strip()
+    for f in res.findings:
+        assert secret not in f.message, f.message
+    cache = tmp_path / ".reelspec" / "cache.json"
+    assert not cache.exists() or secret not in cache.read_text()
+    codes = [f.code for f in res.findings if f.code.startswith("E-VAR")]
+    if token.strip().isascii():  # a stray newline is trimmed and the request goes through
+        assert codes == [] and fake.requests[0][2]["authorization"] == "Bearer abc"
+    else:  # refused before any request, without echoing the value
+        assert codes == ["E-VAR-RESOLVE"] and fake.requests == []
+
+
+def test_any_transport_error_is_redacted(fake: Fake, tmp_path: Path) -> None:
+    fake.error = http.client.InvalidURL(f"bad header Bearer {TOKEN}")
+    res = resolve(_board(s={"from": "gh:stars owner/other"}), tmp_path)
+    assert [f.code for f in res.findings] == ["E-VAR-RESOLVE"]
+    assert TOKEN not in res.findings[0].message and "InvalidURL" in res.findings[0].message
+
+
+def test_fetch_redacts_token_from_any_resolver_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", TOKEN)
+
+    def boom(arg: str, base: Path) -> Any:
+        raise RuntimeError(f"leaked Bearer {TOKEN}")
+
+    res = resolvers.Resolver("x:", "d", "a", "", boom, network=False)
+    with pytest.raises(vars.ResolveError) as exc:
+        resolvers._fetch(res, "a", tmp_path)
+    assert TOKEN not in str(exc.value) and exc.value.__cause__ is None

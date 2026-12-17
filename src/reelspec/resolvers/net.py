@@ -81,9 +81,20 @@ def _open(req: urllib.request.Request, timeout: float) -> tuple[Message, bytes]:
 transport: Callable[[urllib.request.Request, float], tuple[Message, bytes]] = _open
 
 
-def _redact(text: str) -> str:
-    token = os.environ.get(TOKEN_ENV)
-    return text.replace(token, "***") if token else text
+def redact(text: str) -> str:
+    """`text` with the GitHub token (as set, and trimmed) replaced by `***`."""
+    raw = os.environ.get(TOKEN_ENV) or ""
+    for token in {raw, raw.strip()} - {""}:
+        text = text.replace(token, "***")
+    return text
+
+
+def _token() -> str | None:
+    """The trimmed token, or None; one that is not printable ASCII is refused, unechoed."""
+    token = (os.environ.get(TOKEN_ENV) or "").strip()
+    if token and not (token.isascii() and token.isprintable()):
+        raise ResolveError(f"{TOKEN_ENV} holds characters a token cannot have")
+    return token or None
 
 
 def get_json(url: str, hosts: tuple[str, ...]) -> tuple[Any, Message]:
@@ -92,8 +103,8 @@ def get_json(url: str, hosts: tuple[str, ...]) -> tuple[Any, Message]:
         raise ResolveError(f"{url!r} is not allowed; this resolver reaches only {hosts}")
     host = urllib.parse.urlsplit(url).hostname
     headers = {"User-Agent": f"reelspec/{__version__}", "Accept": "application/json"}
-    token = os.environ.get(TOKEN_ENV)
-    if token and host == GITHUB:
+    token = _token() if host == GITHUB else None
+    if token:
         headers["Authorization"] = f"Bearer {token}"
     try:
         reply, body = transport(urllib.request.Request(url, headers=headers), TIMEOUT_S)
@@ -101,11 +112,13 @@ def get_json(url: str, hosts: tuple[str, ...]) -> tuple[Any, Message]:
         hint = f" (rate limit or private repo? set {TOKEN_ENV})" if host == GITHUB else ""
         raise ResolveError(f"HTTP {exc.code} from {host}{hint}") from None
     except urllib.error.URLError as exc:
-        raise ResolveError(_redact(f"{host}: {exc.reason}")) from None
+        raise ResolveError(redact(f"{host}: {exc.reason}")) from None
     except TimeoutError:
         raise ResolveError(f"{host}: no answer in {TIMEOUT_S:g} s") from None
     except OSError as exc:
-        raise ResolveError(_redact(f"{host}: {exc}")) from None
+        raise ResolveError(redact(f"{host}: {exc}")) from None
+    except Exception as exc:  # http.client errors (ValueError, HTTPException) quote headers
+        raise ResolveError(f"{host}: {type(exc).__name__}") from None
     if len(body) > MAX_BYTES:
         raise ResolveError(f"{host}: response larger than {MAX_BYTES} bytes")
     try:
@@ -151,7 +164,7 @@ def gh_contributors(repo: str, base: Path) -> int:
 
 def gh_views(repo: str, base: Path) -> int:
     """Views in the last 14 days; GitHub shows traffic only to a token with push access."""
-    if not os.environ.get(TOKEN_ENV):
+    if not _token():
         raise ResolveError(f"gh:views needs {TOKEN_ENV} (a token with push access)")
     return int(_pick(_gh("gh:views", repo, "/traffic/views")[0], "count"))
 

@@ -124,7 +124,7 @@ def _fetch(res: Resolver, arg: str, base: Path) -> Any:
     except ResolveError:
         raise
     except Exception as exc:
-        raise ResolveError(f"{res.name} {arg}: {exc}") from exc
+        raise ResolveError(net.redact(f"{res.name} {arg}: {exc}")) from None
 
 
 @contextmanager
