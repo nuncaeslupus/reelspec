@@ -6,6 +6,7 @@
 //   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, color, bg, scale?}] per marked text node
 //                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
+//   reelspec.reads()      -> [{end, words, lines}] each scene's reading-paced reveal (reveal.js)
 //
 // Templates register with reelspec.define(name, {anim(s), build(s, el, ctx)}); build returns
 // update(t) for the scene's local time. No wall clock, no requestAnimationFrame, no
@@ -89,8 +90,10 @@
     if (pointer) e.dataset.pointer = pointer;
     return e;
   }
-  const heading = (s, el, ctx) => (s.title ? el.appendChild(node('h2', '', s.title, ctx.ptr + '/title')) : null);
-  const caption = (s, el, ctx) => (s.caption ? el.appendChild(node('div', 'cap', s.caption, ctx.ptr + '/caption')) : null);
+  // A block of text a viewer reads: revealed as it is read under pace: reveal (reveal.js).
+  const read = (e) => { e.dataset.read = ''; return e; };
+  const heading = (s, el, ctx) => (s.title ? el.appendChild(read(node('h2', '', s.title, ctx.ptr + '/title'))) : null);
+  const caption = (s, el, ctx) => (s.caption ? el.appendChild(read(node('div', 'cap', s.caption, ctx.ptr + '/caption'))) : null);
 
   const templates = {};
   let state = { board: null, scenes: [], total: 0, t: 0 };
@@ -175,13 +178,14 @@
     await settle(root); // fonts first, so builders that read layout see final metrics
     const builds = [...scenes.map((sc, i) => [sc, i]), ...(loop ? [[loop, 0]] : [])];
     for (const [sc, i] of builds) {
-      const ctx = { W, H, dur: sc.dur, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe: board._safe, design: board._design };
+      const ctx = { W, H, dur: sc.dur, pace: window.reelspec.reveal.pace(board, sc.scene), ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe: board._safe, design: board._design };
       const upd = templates[sc.name].build(sc.s, sc.el, ctx);
       sc.upd = sc.scene.overlays && sc.name !== 'canvas' ? window.reelspec.overlay(upd, sc.el, ctx) : upd;
     }
     await settle(root);
     fitResults(root);
     for (const [sc] of builds) if (sc.upd.layout) sc.upd.layout(); // geometry read once, before any seek
+    for (const [sc] of builds) sc.plan = window.reelspec.reveal.plan(sc, board); // reading pace
     state = { board, scenes, loop, total: end, t: 0 };
     seek(0);
     return { scenes: scenes.map((sc) => ({ id: sc.id, start: sc.start, dur: sc.dur, anim: sc.anim })), total: end };
@@ -204,6 +208,7 @@
     t = Math.max(0, Math.min(total, t));
     state.t = t;
     const W = window.innerWidth;
+    window.reelspec.reveal.clear();
     scenes.forEach((sc, i) => {
       const lt = t - sc.start, last = i === scenes.length - 1;
       const on = lt >= 0 && (lt < sc.dur || (last && lt <= sc.dur));
@@ -223,13 +228,14 @@
       sc.el.style.clipPath = style.clip;
       sc.el.style.zIndex = i;
       sc.upd(Math.min(lt, sc.dur));
+      window.reelspec.reveal.apply(sc.plan, Math.min(lt, sc.dur));
     });
     // Re-attach the scenes so Chromium rebuilds their layout and paint layers: its compositing
     // heuristics remember earlier transforms, which would make a frame depend on the frames before.
     if (loop) {
       const on = t >= loop.start, e = loop.tr > 0 ? ease((t - loop.start) / loop.tr) : 1;
       Object.assign(loop.el.style, { visibility: on ? 'visible' : 'hidden', opacity: on ? e : 0, zIndex: scenes.length });
-      if (on) loop.upd(0);
+      if (on) { loop.upd(0); window.reelspec.reveal.apply(loop.plan, 0); }
     }
     const root = document.getElementById('root');
     for (const sc of scenes) root.appendChild(sc.el);
@@ -342,6 +348,6 @@
   window.reelspec = {
     anims, load, seek, measure, define, templates,
     scenes: () => state.scenes, now: () => state.t,
-    util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, heading, caption, textRect },
+    util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, read, heading, caption, textRect },
   };
 })();

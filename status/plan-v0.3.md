@@ -171,6 +171,7 @@ one browser session.
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
+| T1 | `max_static_hold_s <= 2.0` | 1.80 s (vars-blog; others 1.13–1.60; reveal totals ≤ hold +5.4 %) | `uv run pytest tests/test_pacing.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 

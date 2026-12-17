@@ -11,6 +11,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/templates.py` | template registry: schema fragment, docs line, example per template; builds the JSON Schema |
 | `src/reelspec/schema/storyboard.schema.json` | generated schema (never edit by hand) |
 | `src/reelspec/model.py`, `resolve.py`, `timeline.py`, `estimate.py` | load + validate, vars/assets, durations, size estimate |
+| `src/reelspec/pacing.py` | reading pace (`defaults.pace` `reveal`/`hold`, `reveal`, `hold`, scene `pace`), capped holds, `W-STATIC-HOLD` |
 | `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
 | `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`; OS, browser, device, terminal skins) |
 | `src/reelspec/canvas.py` | canvas scenes: `"+s"` times, targets, `E-DUP-ID`/`E-ACTION`/`E-TIMELINE`, canvas-preset expansion, one name space for every registry |
@@ -21,7 +22,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/checks/` | `static.py` (Python-only checks), `motion.py` (`W-MOTION-*` from page boxes), `browser.py` (fit and contrast checks measured in the page) |
 | `src/reelspec/render.py`, `runtime.py`, `encode.py`, `sheet.py` | Playwright session, frame capture, ffmpeg, contact sheet |
 | `src/reelspec/presets.py`, `presets.yaml` | output presets; each has `source` and `verified` |
-| `runtime/` | the page: `index.html`, `reelspec.js`, `templates/<name>.js`, `base.css`; `canvas.js` (canvas engine: timeline at t, easing, layout, camera, `boxes(t)`, `registry()`) |
+| `runtime/` | the page: `index.html`, `reelspec.js`, `templates/<name>.js`, `base.css`; `reveal.js` (reveal of `[data-read]` text at t, `reads()`); `canvas.js` (canvas engine: timeline at t, easing, layout, camera, `boxes(t)`, `registry()`) |
 | `runtime/elements/*.js` | `runtime/elements/basic.js`, `runtime/elements/frames.js`, `runtime/elements/uikit.js`, `runtime/elements/ai.js`, `runtime/elements/annotations.js`: element builders, one file per Python group |
 | `runtime/actions/*.js` | `runtime/actions/basic.js`, `runtime/actions/inplace.js`, `runtime/actions/ai.js`, `runtime/actions/cursor.js`, `runtime/actions/camera.js`: action appliers |
 | `examples/clean/`, `examples/defects/`, `examples/invalid/` | boards that must pass, must raise one finding, must fail to load |

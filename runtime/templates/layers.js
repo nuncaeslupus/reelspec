@@ -1,7 +1,7 @@
 // layers { items: [{label, result, note?, h?}], title?, cardW?, step?, every?, caption? }: sheets stacking, each with a tab label.
 'use strict';
 (() => {
-  const { pr, res, node, heading, caption } = reelspec.util;
+  const { pr, res, node, read, heading, caption } = reelspec.util;
   const st = (s, i) => 0.4 + i * (s.every || 1.6);
   reelspec.define('layers', {
     anim: (s) => st(s, s.items.length - 1) + (s.caption ? 1.8 : 0.8),
@@ -16,10 +16,10 @@
       const cards = s.items.map((it, i) => {
         const c = stage.appendChild(document.createElement('div'));
         c.style.cssText = 'position:absolute;left:0;top:' + ((n - 1) * step) + 'px;width:' + cw + 'px;background:#fff;border-radius:14px;padding-top:' + step + 'px;box-shadow:0 18px 50px var(--shadow,rgba(0,0,0,.45))';
-        const tab = c.appendChild(node('div', 'mono', null, ctx.ptr + '/items/' + i + '/label')); tab.textContent = it.label || '';
+        const tab = c.appendChild(read(node('div', 'mono', null, ctx.ptr + '/items/' + i + '/label'))); tab.textContent = it.label || '';
         tab.style.cssText = 'position:absolute;top:-38px;left:' + (18 + i * 130) + 'px;height:38px;padding:0 18px;line-height:38px;font-size:24px;font-weight:700;border-radius:12px 12px 0 0;background:var(--ac);color:var(--bg)';
         const rb = c.appendChild(res(it.result, cw, it.h || 300)); rb.style.boxShadow = 'none'; rb.style.borderRadius = '0 0 14px 14px';
-        const nt = note.appendChild(node('div', '', it.note || '', it.note ? ctx.ptr + '/items/' + i + '/note' : null));
+        const nt = note.appendChild(read(node('div', '', it.note || '', it.note ? ctx.ptr + '/items/' + i + '/note' : null)));
         nt.style.cssText = 'position:absolute;left:0;right:0;text-align:center;font-size:25px;color:var(--ink)';
         return { c, nt };
       });

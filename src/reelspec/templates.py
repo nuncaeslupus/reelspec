@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from reelspec import pacing
+
 Json = dict[str, Any]
 # A canvas preset: template fields -> (canvas, sources); sources[j] maps the j-th element's
 # fields ("" for the element itself) to the template field pointer it draws.
@@ -448,6 +450,7 @@ def build_schema() -> Json:
         "dur": POS,
         "transition": {"enum": TRANSITIONS},
         "id": {"type": "string", "pattern": ID_PATTERN},
+        **pacing.SCENE_SCHEMA,
     }
     colors = ["bg", "panel", "ink", "dim", "accent", "accent2", "userBubble", "line", "shadow"]
     colors += ["k", "s", "n"]  # code colours: keyword, string, number
@@ -497,6 +500,7 @@ def build_schema() -> Json:
                 pace_wpm=POS,
                 skin={**STR, "description": "Skin of frames that name none."},
                 loop={**BOOL, "default": False},
+                **pacing.DEFAULTS_SCHEMA,
             ),
             "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}},
         },

@@ -46,7 +46,8 @@ def test_scene_words_counts_text_fields_only() -> None:
 
 
 def test_timeline_omitted_dur_uses_reading_time(session: Session, tmp_path: Path) -> None:
-    res = load_board(_write(tmp_path, _board({"title": {"text": THIRTY}})))
+    board = _board({"title": {"text": THIRTY}}, defaults={"pace": "hold"})  # v0.2 timing
+    res = load_board(_write(tmp_path, board))
     assert res.ok, res.findings
     tl = timeline.load(session, res.board)
     sc = tl.scenes[0]
