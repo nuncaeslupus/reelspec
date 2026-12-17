@@ -33,6 +33,7 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec check <board> [--json] [--info]` | findings; exit 0 / 1 / 2; `--info` adds `info` findings |
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
+| `reelspec styles <board> -o f.png` | the board in every built-in theme, a tile each; `style: auto` + `--seed N` picks a look (`check --info` prints it as `I-STYLE`) |
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
 | `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}" [--format gif,mp4] [--locale X|all] [--json]` | one render per row (CSV, JSON, JSONL, YAML); columns are vars; with `--locale all` each row renders per locale, `{{locale}}` in `-o` naming each (else `.<locale>` is added); `--json` prints one line per row; exit 1 if any row failed |
 | `reelspec build <glob…> [--manifest .reelspec/manifest.json] [--format gif,mp4] [--json]` | renders only boards whose input hash (board, i18n, assets, resolved vars, preset, locale, version) changed; the GitHub Action (`docs/action.md`) runs it |
