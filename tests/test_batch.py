@@ -126,3 +126,33 @@ def test_all_row_formats_load(tmp_path: Path) -> None:
         (tmp_path / bad).write_text(text)
         with pytest.raises(batch.BatchError):
             batch.load_rows(tmp_path / bad)
+
+
+def test_csv_bom_quoted_newline_and_ragged_rows(tmp_path: Path) -> None:
+    path = tmp_path / "rows.csv"
+    path.write_bytes('\ufeffslug,name\na,"two\nlines"\n'.encode())
+    assert batch.load_rows(path) == [{"slug": "a", "name": "two\nlines"}]
+    for text in ("slug,name\na,b,extra\n", "slug,name\na\n"):
+        path.write_text(text)
+        with pytest.raises(batch.BatchError):
+            batch.load_rows(path)
+
+
+def test_fill_none_is_missing_and_locale_is_kept() -> None:
+    with pytest.raises(batch.BatchError) as err:
+        batch.output_names("out/{{row.slug}}", [{"slug": None}])
+    assert [f.code for f in err.value.findings] == ["E-BATCH-NAME"]
+    names = batch.output_names("out/{{locale}}/{{row.slug}}", [{"slug": "a"}, {"slug": "b"}])
+    assert names == [Path("out/{{locale}}/a"), Path("out/{{locale}}/b")]
+
+
+def test_render_row_value_error_fails_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def bad_mkdir(*args: Any, **kwargs: Any) -> None:
+        raise ValueError("embedded null byte")
+
+    monkeypatch.setattr(Path, "mkdir", bad_mkdir)
+    findings, out = batch._render_row(tmp_path / "b.json", tmp_path / "x" / "y", {}, None)  # type: ignore[arg-type]
+    assert out is None
+    assert [f.code for f in findings] == ["E-RUNTIME"]

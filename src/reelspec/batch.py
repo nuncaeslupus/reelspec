@@ -6,6 +6,7 @@ vars ranked `--var` > row columns > `--vars` (each column also as `{{row.col}}`)
 """
 
 import csv
+import io
 import json
 import os
 from collections.abc import Callable, Mapping, Sequence
@@ -50,7 +51,13 @@ class RowResult:
 def _parse(path: Path, text: str) -> Any:
     suffix = path.suffix.lower()
     if suffix == ".csv":
-        return list(csv.DictReader(text.splitlines()))
+        rows = list(csv.DictReader(io.StringIO(text, newline="")))
+        for i, r in enumerate(rows, 1):
+            if None in r or None in r.values():
+                raise ValueError(
+                    f"row {i} has {'more' if None in r else 'fewer'} cells than the header"
+                )
+        return rows
     if suffix == ".json":
         return json.loads(text)
     if suffix == ".jsonl":
@@ -63,7 +70,7 @@ def load_rows(path: Path) -> list[Row]:
     if path.suffix.lower() not in ROW_SUFFIXES:
         raise BatchError(f"{path}: rows must be {', '.join(ROW_SUFFIXES)}")
     try:
-        data = _parse(path, path.read_text(encoding="utf-8"))
+        data = _parse(path, path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError, yaml.YAMLError) as exc:
         raise BatchError(f"cannot read rows from {path}: {exc}") from exc
     if not isinstance(data, list) or not all(isinstance(r, dict) for r in data):
@@ -83,9 +90,11 @@ def _fill(template: str, i: int, row: Row) -> tuple[str, list[Finding]]:
     findings: list[Finding] = []
 
     def value(name: str) -> str:
+        if name == "locale":  # filled per locale by the i18n render
+            return "{{locale}}"
         col = _column(name)
-        text = str(row.get(col, ""))
-        if col not in row:
+        text = "" if row.get(col) is None else str(row[col])
+        if row.get(col) is None:
             findings.append(_error("E-BATCH-NAME", f"row {i} has no column {col!r}"))
         elif not text or text in (".", "..") or "/" in text or "\\" in text:
             msg = f"row {i}: column {col!r} ({text!r}) can't name a file: no '/', '\\\\' or '..'"
@@ -134,7 +143,7 @@ def _render_row(
         out = render.render(board, base, variables=variables, session=session, **opts)
     except BoardError as exc:
         return exc.findings, None
-    except (render.UsageError, render.PageError, encode.FfmpegFailed, OSError) as exc:
+    except (render.UsageError, render.PageError, encode.FfmpegFailed, OSError, ValueError) as exc:
         return [_error("E-RUNTIME", str(exc))], None
     return [f for f in out.findings if f.severity != "info"], out
 
