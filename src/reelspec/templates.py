@@ -516,6 +516,12 @@ def build_schema() -> Json:
                 [],
                 transition={"enum": TRANSITIONS},
                 pace_wpm=POS,
+                var_ttl={
+                    "type": "number",
+                    "minimum": 0,
+                    "default": 3600,
+                    "description": "Seconds a network resolver's cached result stays fresh.",
+                },
                 skin={**STR, "description": "Skin of frames that name none."},
                 loop={**BOOL, "default": False},
                 bg={"$ref": "#/$defs/bg"},

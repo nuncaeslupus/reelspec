@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from reelspec import resolvers
 from reelspec.actions import stream_durs
 from reelspec.backgrounds import slots
 from reelspec.canvas import expand_board, to_source
@@ -239,7 +240,8 @@ def resolve(
     canvas presets expanded (findings on their elements point at the template's fields), then
     the theme (names, files, `extends`, motion defaults), then frame skins, then assets and
     fonts."""
-    data, var_findings, whole = resolve_vars(raw, variables)
+    with resolvers.session(base, font_mode == "offline", resolvers.ttl_of(raw)):
+        data, var_findings, whole = resolve_vars(raw, variables)
     data = _coerce_numbers(data, whole)
     schema_findings = validate(data)
     if schema_findings:

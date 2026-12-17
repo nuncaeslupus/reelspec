@@ -10,7 +10,7 @@ from typing import Any
 
 import yaml
 
-from reelspec import __version__, backgrounds, canvas, encode
+from reelspec import __version__, backgrounds, canvas, encode, resolvers
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.model import BoardError, Finding
@@ -185,6 +185,8 @@ def _describe_any(name: str) -> Json | None:
     """`describe` for any registered name, or bg:<type>; None if no registry has it."""
     if name.startswith("bg:"):
         return backgrounds.describe(name[3:])
+    if res := resolvers.lookup(name):
+        return res.describe()
     kind = canvas.kind_of(name)
     if kind == "template":
         return _describe(TEMPLATES[name])
@@ -202,6 +204,10 @@ def _print_described(info: Json) -> None:
         print(f"{info['template']}: {info['doc']} (animation {info['anim_seconds']}s)")
     elif "element" in info:
         print(f"{info['element']}: {info['doc']} (actions: {', '.join(info['actions']) or '-'})")
+    elif "resolver" in info:
+        print(f"{info['resolver']}: {info['doc']} ({info['source']})")
+        print(f"  argument: {info['argument']}")
+        return
     elif "bg" in info:
         print(f"bg:{info['bg']}: {info['doc']}")
     elif "action" in info:
@@ -224,6 +230,8 @@ def _scenes(kind: str) -> None:
         docs = {e.name: e.doc for e in ELEMENTS.values()}
     elif kind == "action":
         docs = {a.name: a.doc for a in ACTIONS.values()}
+    elif kind == "resolver":
+        docs = {r.name: r.doc for r in resolvers.RESOLVERS.values()}
     else:
         docs = {
             n: str(canvas.data_entry(kind, n).get("doc", kind))
@@ -294,7 +302,7 @@ def _font_args(p: argparse.ArgumentParser) -> None:
         action="store_const",
         const="offline",
         default="online",
-        help="fonts from the cache only, no download",
+        help="fonts and resolver results from the cache only, no network",
     )
     mode.add_argument(
         "--update-fonts",
