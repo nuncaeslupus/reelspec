@@ -309,7 +309,7 @@ Common flags: `--var k=v` (repeatable), `--preset`, `--json`.
 | `reelspec.resolve` | board files | filesystem | fonts and images are embedded as data URLs before `load`, so the page makes no network requests | missing file → `E-ASSET` |
 
 The board passed to `load` is the resolved board: vars substituted, assets inlined,
-durations still optional (the page computes animation time, Python adds reading time).
+every scene carries its `dur`: Python asks the page for animation times (`anims`), adds reading time, and passes the result to `load`. Reading time counts whitespace-separated words of the default locale (per-locale and CJK counting arrive with i18n in v0.3).
 
 ### Presets file
 
