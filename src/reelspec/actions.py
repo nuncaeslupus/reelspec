@@ -1,8 +1,9 @@
 """Action registry: name -> docs line, params schema, default duration.
 
 Actions are what a timeline entry does to its target. An element entry lists the actions
-it accepts; `camera` actions target the scene's camera instead of an element. Entries
-arrive with the runtime tasks that draw them (`runtime/actions/*.js`).
+it accepts; `camera` actions target the scene's camera instead of an element. Each
+group's entries live in their own module (`actions_basic.py`, ...), registered below, and
+are drawn by `runtime/actions/*.js`.
 """
 
 from dataclasses import dataclass, field
@@ -18,7 +19,13 @@ class Action:
     params: Json  # closed object schema of the params (beside at, target, action, dur, ease)
     dur: float  # default seconds when an entry gives no `dur`
     camera: bool = False  # targets `camera`, not an element
+    enter: bool = False  # an element whose first entry is this starts hidden
     example: Json = field(default_factory=dict)
 
 
 ACTIONS: dict[str, Action] = {}
+
+
+from reelspec.actions_basic import BASIC_ACTIONS  # noqa: E402  (entries need Action)
+
+ACTIONS.update((a.name, a) for a in BASIC_ACTIONS)
