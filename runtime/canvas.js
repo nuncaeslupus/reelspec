@@ -7,7 +7,8 @@
 //                          centre {x, y, box}, state(ref) -> the state of the element an id or
 //                          pointer names, this frame}
 //   reelspec.warp(name, draw(node, box, st) -> layer): an element whose state has
-//                          warp {name, ...} this frame is drawn as the layer instead
+//                          warp {name, ...} this frame is drawn as the layer instead; box:
+//                          its design-space box this frame (where the layer's origin is 0, 0)
 //   reelspec.registry() -> {elements: [names], actions: [names]}
 //   reelspec.boxes(t)   -> [{scene, target, box, scale, tip?, content?}] element boxes at t in
 //                          page px, camera applied, on canvas and overlay scenes; scale: the
@@ -309,13 +310,20 @@
         ns.zIndex = s1.spot ? '1' : '';
         if (it.update) it.update(s1);
       });
-      // A warp (genie) draws its element as copies in a layer beside the node, which it
-      // hides; once every element is drawn, so a parent's copies show its children now.
+      // A warp (genie) draws its element as copies in a layer on top of its root layer
+      // (world or fixed: not clipped by a parent), which it hides; once every element is
+      // drawn, so a parent's copies show its children now. Its box: the rest box moved as
+      // the node is this frame (its own and its parents' tx/ty, less their scroll).
       for (const it of items) { it.warped?.remove(); it.warped = null; }
       items.forEach((it, j) => {
         if (!st[j].warp) return;
-        it.warped = warps[st[j].warp.name](it.node, it.box, st[j]);
-        it.node.after(it.warped);
+        let x = it.box.x + st[j].tx, y = it.box.y + st[j].ty, root = it;
+        for (; root.up; root = root.up) {
+          const p = st[root.up.j];
+          x += p.tx; y += p.ty - Math.max(0, Math.min(root.up.maxScroll, p.scroll));
+        }
+        it.warped = warps[st[j].warp.name](it.node, { ...it.box, x, y }, st[j]);
+        root.node.parentNode.appendChild(it.warped);
         it.node.style.opacity = 0;
       });
       world.style.transform = 'translate(' + dw / 2 + 'px,' + dh / 2 + 'px) scale(' + cam.scale + ') translate(' + -cam.x + 'px,' + -cam.y + 'px)';

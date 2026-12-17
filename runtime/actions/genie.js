@@ -17,7 +17,7 @@
   R.action('genie-in', { dur: 0.6, enter: true, ease: 'in-out', targets: ['to'], warp: true, apply: (st, p, e, ctx) => look(st, 1 - p, e, ctx) });
   R.action('genie-out', { dur: 0.6, ease: 'in-out', targets: ['to'], warp: true, apply: (st, p, e, ctx) => look(st, p, e, ctx) });
 
-  // node: the element at this frame; S: its rest box (design px); st: its state.
+  // node: the element at this frame; S: its box this frame (design px, slides etc. applied).
   R.warp('genie', (node, S, st) => {
     const { k, to: T } = st.warp;
     const layer = document.createElement('div');
@@ -32,9 +32,9 @@
     for (let i = 0; i < N; i++) {
       const narrow = clamp(1.5 * q((i + 0.5) / N)), top = edge(i), h = edge(i + 1) - top;
       const strip = document.createElement('div');
-      strip.style.cssText = 'position:absolute;overflow:hidden;transform-origin:50% 0;left:' + node.offsetLeft + 'px;top:'
-        + (node.offsetTop + i * bh) + 'px;width:' + lw + 'px;height:' + bh + 'px;transform:translate('
-        + (st.tx + lerp(cx0, cx1, narrow) - cx0) + 'px,' + (st.ty + top - S.y - S.h * i / N) + 'px) scale('
+      strip.style.cssText = 'position:absolute;overflow:hidden;transform-origin:50% 0;left:' + S.x + 'px;top:'
+        + (S.y + i * bh) + 'px;width:' + lw + 'px;height:' + bh + 'px;transform:translate('
+        + (lerp(cx0, cx1, narrow) - cx0) + 'px,' + (top - S.y - S.h * i / N) + 'px) scale('
         + lerp(1, T.w / S.w, narrow) + ',' + h / (S.h / N) + ')';
       const copy = node.cloneNode(true);
       for (const n of [copy, ...copy.querySelectorAll('[data-el],[data-pointer],[data-tip]')]) {

@@ -8,11 +8,13 @@ its seek).
 """
 
 import hashlib
+import io
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image
 
 from reelspec import timeline
 from reelspec.actions import ACTIONS
@@ -133,3 +135,52 @@ def test_genie_in_rises_from_a_point(session: Session) -> None:
     assert abs(near[1] - (80 * K + oy)) <= 3
     assert near[3] - near[1] <= 0.1 * 340 * K  # still near the point
     assert _strips(session, 1.6) == []  # at rest: the element itself, no strips
+
+
+def _box(session: Session, target: str) -> tuple[float, float, float, float]:
+    b = next(r for r in session.boxes(0) if r["target"] == target)["box"]
+    return (b["x"], b["y"], b["x"] + b["w"], b["y"] + b["h"])
+
+
+def _near(got: tuple[float, ...], want: tuple[float, ...], tol: float) -> bool:
+    return max(abs(a - b) for a, b in zip(got, want, strict=True)) <= tol
+
+
+def test_genie_after_slide_starts_displaced_and_ends_at_target(session: Session) -> None:
+    # slide-out leaves the window 200 px to the right; genie then pours it from there into
+    # the dock (the slide's offset is not added again on top of the target)
+    tl = [
+        {"at": 0.1, "target": "win", "action": "slide-out", "from": "right", "by": 200, "dur": 0.3},
+        {"at": 0.5, "target": "win", "action": "genie-out", "to": "dock", "dur": 1},
+    ]
+    timeline.load(session, _board(tl, 2.0))
+    x0, y0, x1, y1 = _box(session, "win")
+    assert _near(_union(_strips(session, 0.5 + 0.002)), (x0 + 200 * K, y0, x1 + 200 * K, y1), 3)
+    assert _near(_union(_strips(session, 0.5 + 0.998)), _box(session, "dock"), 2)
+
+
+def test_genie_on_a_nested_element(session: Session) -> None:
+    # an element `in` the window: its strips start on its own box and end on the dock's,
+    # drawn there over everything (not clipped by the window, nor under the dock)
+    card = {
+        "id": "card",
+        "type": "shape",
+        "kind": "rect",
+        "fill": "#ff0000",
+        "in": "win",
+        "at": [60, 40, 160, 90],
+    }
+    tl = [{"at": 0.2, "target": "card", "action": "genie-out", "to": "dock", "dur": 1}]
+    canvas = {"size": [1080, 608], "elements": [WIN, DOCK, card], "timeline": tl}
+    scene = {"canvas": canvas, "dur": 2.0, "transition": "cut"}
+    resolved = resolve({"version": 1, "title": "genie", "scenes": [scene]}, Path("."))
+    assert resolved.ok, resolved.findings
+    timeline.load(session, resolved.board)
+    assert _near(_union(_strips(session, 0.2 + 0.002)), _box(session, "card"), 3)
+    dock = _box(session, "dock")
+    assert _near(_union(_strips(session, 0.2 + 0.998)), dock, 2)
+    shot = Image.open(io.BytesIO(session.screenshot("png"))).convert("RGB")
+    px = shot.getpixel((int((dock[0] + dock[2]) / 2), int((dock[1] + dock[3]) / 2)))
+    assert isinstance(px, tuple)
+    r, g, b = px[:3]
+    assert r > 200 and g < 60 and b < 60, px
