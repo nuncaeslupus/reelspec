@@ -3,13 +3,14 @@
 **Date**: 2026-12-16
 **Ticket / PR**: #1
 **Author**: project owner (decisions), Claude (draft)
-**Revision**: 4
-**Status**: approved (2026-12-17, revision 4) — without annotations (Option B, accepted by the owner in the project thread)
+**Revision**: 5
+**Status**: in review (revision 5; revision 4 approved 2026-12-17)
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
 - r3 — R19 product-walkthrough style proposed, from the owner's Anthropic GIF reference; approved with user-chosen fonts added
 - r4 — 15 Anthropic article GIFs/videos studied (11 articles, Dec 2026): R19 extended (in-place state changes, loop, disclaimer, sizes); R20 animated-explainer style added; approved with Option B
+- r5 — v0.3 contracts (section 5) and risks added by `design`; reading-paced text from the owner's feedback (2026-12-17)
 
 ---
 
@@ -554,6 +555,144 @@ field pointer or region.
   T3, T11 and T14. A matching baseline of `check --json` output guards the findings.
 - No code is renamed; the schema `$id` stays `…/schema/v1/storyboard.json`.
 
+### v0.3 contracts
+
+v0.3 adds live data and many outputs from one board: typed variables with resolvers (R8),
+batch (R9), localization measured in the browser (R10), the GitHub Action (R14), the
+elements and the action deferred from v0.2, and reading-paced text (owner feedback
+2026-12-17: long static holds after text appears).
+
+#### Pacing: text revealed as it is read
+
+- `defaults.pace`: `reveal` (default) or `hold` (v0.2 behaviour). A scene may override
+  it with `pace:`.
+- `reveal` shows each readable text block word by word (`defaults.reveal`: `words`
+  (default), `lines` or `type`) at `pace_wpm` (default 220 in `reveal`; 180 in `hold`).
+  After the last word, the scene holds for `defaults.hold` seconds (default 1.0) plus 0.15 s
+  per line of the longest block, capped at 2 s.
+- Computed `dur` = animation + reveal + hold. Words already typed by an animation
+  (`terminal` commands, `chat`, `type`) count as read during it, not twice.
+- Readable blocks are template fields the runtime marks with `data-read` (titles,
+  subtitles, captions, items, quotes, bubbles) and canvas `text` elements with no timeline
+  entry of their own. A fixed `dur` keeps reveal but never stretches the scene.
+- New warning `W-STATIC-HOLD`: a span longer than 2.5 s in which nothing moves and nothing
+  is revealed (pointer: the scene).
+- Compatibility: v0.2 boards change timing under the new default; the v0.1 baseline test
+  renders with `pace: hold`, so its frame hashes stay comparable.
+
+#### Variables (R8)
+
+```yaml
+vars:
+  name: tabby                                    # plain value, as before
+  stars: { from: "gh:stars owner/tabby", type: number, format: compact }  # "1.2k"
+  version: { from: "pypi:version tabby", fallback: "2.1" }
+  passed: { from: "json:reports/tests.json#/summary/passed", type: number, format: grouped }
+  shots: { from: "count:assets/*.png", type: number }
+  logo: { value: assets/logo.svg, type: image }
+  features: { value: [Fast, Offline, Free], type: list }
+```
+
+- Types: `text` (default), `number` (`format`: `compact`, `grouped`, `percent`,
+  `fixed:N`), `image` (a path checked like any asset), `colour` (theme token or hex),
+  `list` (a field whose whole value is `"{{name}}"` takes the list).
+- Precedence, highest first: `--var K=V`, `--vars FILE` (YAML/JSON), environment
+  `REELSPEC_VAR_<NAME>`, the header (`value`, then `from`), then `fallback`.
+- `{{name}}` works in every string field. `{{t.key}}` is reserved for i18n, and
+  `{{row.col}}` for batch columns that aren't declared vars.
+- New findings: `E-VAR-TYPE` (value doesn't fit its type or format) and `E-VAR-RESOLVE`
+  (resolver failed and there is no fallback; the message carries the resolver's reason).
+  `E-VAR` stays for unknown names.
+
+#### Resolvers
+
+Registered like elements, listed by `scenes --kind resolver`, with `describe gh:stars`.
+
+| Resolver | Argument | Source |
+|---|---|---|
+| `count:` | glob, relative to the board | filesystem |
+| `json:` | `file#/json/pointer`, relative to the board | filesystem |
+| `env:` | variable name | environment |
+| `gh:stars`, `gh:release`, `gh:contributors`, `gh:views` | `owner/repo` | `api.github.com` (`gh:views` needs a token) |
+| `npm:version`, `npm:downloads` | package | `registry.npmjs.org`, `api.npmjs.org` |
+| `pypi:version` | package | `pypi.org` |
+
+- Results are cached in `.reelspec/cache.json` beside the board, keyed by resolver and
+  argument, with `fetched` time (TTL `defaults.var_ttl`, default 3600 s). `--offline`
+  uses the cache or the fallback only, and never the network.
+- Security: each resolver may reach only its own hosts (above), over HTTPS. There's a
+  10 s timeout and a 1 MB response cap. The token comes from `GITHUB_TOKEN` only and is
+  never cached, logged or put in output. File resolvers refuse paths outside the
+  board's directory.
+
+#### Batch (R9)
+
+```
+reelspec batch board.yaml --rows data.csv -o "out/{{row.slug}}" [--formats gif,mp4] [--locale all] [--json]
+```
+
+- Rows come from CSV, JSON (array), JSONL or YAML (list). Each column becomes a var for
+  that row, ranked between `--var` and `--vars`.
+- `-o` must use at least one row column (`E-BATCH-NAME` otherwise). Two rows giving the
+  same output path is `E-BATCH-DUP`, raised before anything renders.
+- One browser session is reused across rows. A row that fails doesn't stop the others.
+  The exit code is 1 if any row failed.
+- `--json` prints one line per row: `{"row": 2, "out": "out/b", "ok": false, "findings": [...]}`.
+
+#### Localization (R10)
+
+```yaml
+locales: [en, es, ja, ar]        # first = default
+scenes:
+  - title: { text: "{{t.headline}}", sub: "{{t.sub}}" }
+# i18n/es.yaml beside the board:  headline: Tablas bonitas
+```
+
+- `--locale es`, or `--locale all` (output gets `.<locale>` unless `-o` uses
+  `{{locale}}`). `check` checks every locale by default.
+- A missing key or file is `E-I18N-KEY` (pointer to the field, `locale` set).
+  Findings gain an optional `locale` key.
+- Reading time per locale: words for space-separated scripts, characters / 2 for CJK
+  (`ja`, `zh`, `ko`). Reveal uses the same units.
+- `defaults.fit: shrink` (or per field `fit:`) lets text shrink down to the preset's
+  minimum font size before `E-OVERFLOW`. Each shrink is reported as `I-SHRUNK` (info).
+- RTL locales (`ar`, `he`, `fa`, `ur`) set `dir="rtl"` on text. Layouts are not mirrored.
+- Script fallbacks: a locale whose text needs CJK, Arabic or emoji glyphs gets the pinned
+  Noto family from `reelspec.fonts.lock`. `W-GLYPH-MISSING` fires when the page's
+  `document.fonts.check` fails for a block's text.
+
+#### GitHub Action and `build` (R14)
+
+- New verb `reelspec build <glob…> [--manifest .reelspec/manifest.json]` renders only
+  boards whose input hash changed. The hash covers the board bytes, i18n files, the
+  referenced assets, resolved vars, preset, locale and reelspec version. The manifest
+  maps board → hash → outputs and is committed.
+- `action.yml` (composite, at the repo root): it installs uv, ffmpeg and Chromium, then
+  runs `build`. Inputs: `boards` (glob), `vars-file`, `mode` (`commit` | `artifact` |
+  `release`), `formats`, `token`.
+  - `commit` pushes the changed outputs and manifest with `[skip ci]`.
+  - `release` uploads to the triggering release.
+- Every `uses:` is pinned by SHA. `contents: write` is needed only for `commit` and
+  `release`, as the example workflow (`docs/action.md`, daily schedule) shows.
+
+#### Elements and action from v0.2's deferred list
+
+| Name | Kind | Notes |
+|---|---|---|
+| `qr` | element | `text` → matrix computed in Python (`segno`) at resolve; drawn as rects |
+| `extension-popup` | element | browser-toolbar popup with a pointer notch, content box like `frame-*`; uses the browser skin |
+| `sparkle` | element | a burst of 4-point stars around a target; `burst` action |
+| `model-badge` | element | pill with a generic glyph and a model name |
+| `sticker` | element | tilted label with outline and drop shadow; `stick` action (scale + settle) |
+| `genie` | action | minimises an element into a point or element: 24 horizontal strips, each with its own transform, f(t) |
+
+#### Backwards compatibility
+
+- `version: 1` stays. The new fields are additive. `pace` changes the default timing of
+  existing boards (above). `pace: hold` restores the v0.2 timing exactly
+  (frame hashes equal).
+- No code is renamed. Every new finding code is new.
+
 ## 6. Risks & Validation
 
 | Risk | Likelihood | Impact | Mitigation | Validation |
@@ -578,3 +717,7 @@ field pointer or region.
 | (v0.2) Element and action surface too big for agents (token cost) | Med | Med | `describe` per name, `scenes --kind`, the walkthrough example; v0.2 eval on canvas prompts | eval: 4 of 5 trials pass in ≤ 2 tries |
 | (v0.2) Camera zoom makes text checks wrong (text fits at scale 1 but is clipped or too small under zoom) | Med | Med | `measure()` reports camera scale; `E-FONT-MIN` uses the smallest on-screen scale of each node, overflow uses scale 1 | unit: zoomed defect board |
 | (v0.2) Motion thresholds (`W-MOTION-FAST`, `W-MOTION-CUTS`) flag good videos | Med | Low | Warnings only; thresholds in one constants block, tuned on the walkthrough and studied references | unit: clean corpus has 0 motion findings |
+| (v0.3) Resolver calls make renders flaky or leak a token | Med | High | Cache with TTL, `--offline`, `fallback`; host allowlist per resolver; token from env only and never written; tests use recorded responses, no network | unit: allowlist and redaction tests; fixture resolvers |
+| (v0.3) Reveal pacing makes videos longer or feel slow | Med | Med | Reveal at 220 wpm with a short capped hold; `W-STATIC-HOLD`; `pace: hold` per board | gate: `max_static_hold_s <= 2.0` and total length within +10 % on clean examples |
+| (v0.3) Locale text overflows only in production languages | Med | Med | `check` runs every locale; `fit: shrink` to the minimum size; findings carry `locale` | gate: locale fit corpus, 0 misclassified |
+| (v0.3) The Action rewrites outputs every run (noise commits) or commits with too much power | Med | Med | Input hash manifest; `[skip ci]`; write permission only in `commit`/`release` modes; SHA-pinned actions | gate: `unchanged_boards_rerendered == 0` |
