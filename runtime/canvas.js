@@ -132,7 +132,7 @@
     stage.className = tpl ? 'overlay-stage' : 'canvas-stage';
     stage.style.cssText = 'position:absolute;left:0;top:0;overflow:hidden;transform-origin:0 0;width:' + dw + 'px;height:' + dh + 'px;'
       + 'transform:translate(' + ox + 'px,' + oy + 'px) scale(' + k + ')';
-    if (!tpl) stage.style.background = background(s.bg);
+    if (!tpl && typeof s.bg !== 'object') stage.style.background = background(s.bg); // an object: backgrounds.js
     const layer = () => {
       const d = document.createElement('div');
       d.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;width:' + dw + 'px;height:' + dh + 'px';
