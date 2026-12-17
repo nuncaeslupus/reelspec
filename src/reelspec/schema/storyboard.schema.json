@@ -37,6 +37,12 @@
         }
       ]
     },
+    "style": {
+      "enum": [
+        "auto"
+      ],
+      "description": "auto: theme, bg, transition and layouts picked from --seed (default: a hash of the title)."
+    },
     "locales": {
       "type": "array",
       "items": {

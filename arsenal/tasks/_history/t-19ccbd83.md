@@ -5,7 +5,7 @@ label: "v0.3 T17: `style"
 priority: 3
 deps: [t-e8dece0a, t-301f8899]
 tags: [v0.3]
-status: pending
+status: merged
 ---
 
 ## Description
