@@ -1,0 +1,183 @@
+// UI kit elements (R19): composer, bubble, button, card, list, modal, popup, consent, toast,
+// checklist, connector-row, tooltip. Each builds its static parts once and redraws its
+// changing parts from st.props alone (only when they changed), so a frame depends on t only.
+// card, modal and popup return a content box for elements placed `in` them. Row state
+// (_k: open height, _t: check) and a switch's _t come from actions/inplace.js.
+'use strict';
+(() => {
+  const R = window.reelspec;
+  const { esc } = R.util;
+  const FILL = 'position:absolute;inset:0';
+  const VIEW = 'position:relative;width:100%;height:100%;box-sizing:border-box;font-family:var(--font-ui);color:var(--ink)';
+  const LINE = 'var(--line, rgba(127,127,127,.28))';
+  const PANEL = 'background:var(--panel);border:1px solid ' + LINE + ';border-radius:14px';
+  const SHADOW = '0 18px 44px rgba(0,0,0,.3)';
+  const ROW = 48; // fixed row height, so rows slide by exact px
+  const OK = '#22a06b', BAD = '#e5484d';
+  const CHECK = 'M5 12l5 5L20 7';
+
+  const div = (css, parent) => {
+    const d = document.createElement('div');
+    d.style.cssText = css;
+    if (parent) parent.appendChild(d);
+    return d;
+  };
+  const tag = (css, html) => '<div style="' + css + '">' + html + '</div>';
+  const check = (t, color) => '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path d="' + CHECK + '" pathLength="1" fill="none" '
+    + 'stroke="' + color + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="' + (1 - t) + '"/></svg>';
+  const rowOf = (x) => (typeof x === 'string' ? { text: x } : x);
+
+  // An element whose parts redraw from props: build(node, el) -> {draw(props), content?}.
+  function kit(name, size, build, extra) {
+    R.element(name, {
+      size,
+      ...extra,
+      build(node, el) {
+        const made = build(node, el);
+        let key = null;
+        const draw = (p) => { const k = JSON.stringify(p); if (k !== key) { key = k; made.draw(p); } };
+        draw(el); // a real layout box before the first seek
+        return { ...made, update(st) { draw(st.props); } };
+      },
+    });
+  }
+  // An element drawn whole from props by html(props).
+  const whole = (name, size, html, extra) => kit(name, size, (node) => {
+    const v = div(VIEW, node);
+    return { draw(p) { v.innerHTML = html(p); } };
+  }, extra);
+
+  whole('composer', [560, 64], (p) => tag(
+    'height:100%;display:flex;align-items:center;padding:0 20px;font-size:20px;' + PANEL + ';border-radius:16px',
+    p.text ? '<span data-field="text" style="white-space:pre;overflow:hidden">' + esc(p.text) + '</span>'
+      : '<span style="color:var(--dim)">' + esc(p.placeholder || '') + '</span>',
+  ));
+
+  whole('bubble', null, (p) => {
+    const user = (p.from || 'user') === 'user';
+    const look = user ? 'background:var(--me);color:#fff;border-bottom-right-radius:6px'
+      : PANEL + ';border-radius:20px;border-bottom-left-radius:6px';
+    return tag('height:100%;display:flex;align-items:flex-start;justify-content:' + (user ? 'flex-end' : 'flex-start'),
+      tag('max-width:520px;padding:12px 18px;border-radius:20px;font-size:20px;line-height:1.35;white-space:pre-wrap;' + look, esc(p.text)));
+  });
+
+  const BUTTONS = {
+    primary: 'background:var(--ac);color:#fff;border:1.5px solid var(--ac)',
+    secondary: 'background:transparent;color:var(--ac);border:1.5px solid var(--ac)',
+    ghost: 'background:transparent;color:var(--ink);border:1.5px solid transparent',
+  };
+  const button = (text, kind) => tag('display:inline-flex;align-items:center;justify-content:center;padding:9px 20px;border-radius:10px;'
+    + 'font-size:17px;font-weight:600;white-space:pre;' + BUTTONS[kind || 'primary'], esc(text));
+  whole('button', null, (p) => tag('height:100%;display:flex;align-items:center;justify-content:center', button(p.text, p.kind)));
+
+  // card, modal, popup: a body whose head (and foot) redraw, around a fixed content box.
+  const heading = (p) => (p.title ? tag('font-size:20px;font-weight:650', esc(p.title)) : '')
+    + (p.text ? tag('margin-top:4px;font-size:16px;line-height:1.4;color:var(--dim)', esc(p.text)) : '');
+
+  kit('card', [320, 200], (node) => {
+    const box = div(VIEW + ';display:flex;flex-direction:column;overflow:hidden;' + PANEL + ';box-shadow:' + SHADOW, node);
+    const head = div('flex:none;padding:16px 18px 0', box);
+    const content = div('position:relative;flex:1;overflow:hidden', box);
+    return { content, draw(p) { head.innerHTML = heading(p); } };
+  });
+
+  kit('modal', [480, 280], (node, el) => {
+    const dim = el.dim != null ? el.dim : 0.45;
+    const box = div(VIEW + ';display:flex;flex-direction:column;' + PANEL + ';border-radius:16px;'
+      + 'box-shadow:0 0 0 4000px rgba(0,0,0,' + dim + '),' + SHADOW, node);
+    const head = div('flex:none;padding:22px 24px 0', box);
+    const content = div('position:relative;flex:1;margin:0 24px;overflow:hidden', box);
+    const foot = div('flex:none;display:flex;justify-content:flex-end;gap:10px;padding:0 24px 20px', box);
+    return {
+      content,
+      draw(p) {
+        head.innerHTML = heading(p);
+        const bs = p.buttons || [];
+        foot.innerHTML = bs.map((b, i) => button(b, i === bs.length - 1 ? 'primary' : 'secondary')).join('');
+      },
+    };
+  });
+
+  const LOCK = '<svg viewBox="0 0 24 24" style="width:12px;height:12px;flex:none" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  kit('popup', [420, 320], (node) => {
+    const win = div(VIEW + ';display:flex;flex-direction:column;overflow:hidden;' + PANEL + ';border-radius:12px;box-shadow:' + SHADOW, node);
+    const bar = div('flex:none;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;font-size:13px;'
+      + 'background:rgba(127,127,127,.14);border-bottom:1px solid ' + LINE, win);
+    const content = div('position:relative;flex:1;overflow:hidden', win);
+    const dots = ['#ff5f57', '#febc2e', '#28c840'].map((c) => '<span style="width:10px;height:10px;border-radius:50%;flex:none;background:' + c + '"></span>').join('');
+    return {
+      content,
+      draw(p) {
+        bar.innerHTML = dots + (p.title ? '<b style="white-space:nowrap">' + esc(p.title) + '</b>' : '')
+          + tag('flex:1;display:flex;align-items:center;gap:6px;min-width:0;padding:4px 10px;border-radius:6px;background:var(--bg);color:var(--dim);white-space:nowrap;overflow:hidden',
+            LOCK + esc(p.url || ''));
+      },
+    };
+  });
+
+  whole('consent', [440, 320], (p) => tag(
+    'height:100%;display:flex;flex-direction:column;gap:12px;padding:22px 24px;' + PANEL + ';border-radius:16px;box-shadow:' + SHADOW,
+    heading(p)
+      + (p.items || []).map((x) => tag('display:flex;align-items:center;gap:10px;font-size:16px',
+        tag('width:18px;height:18px;flex:none', check(1, OK)) + esc(x))).join('')
+      + tag('margin-top:auto;display:flex;justify-content:flex-end;gap:10px', button(p.deny || 'Cancel', 'secondary') + button(p.allow || 'Allow', 'primary')),
+  ));
+
+  const TOASTS = { info: 'var(--ac)', success: OK, error: BAD };
+  whole('toast', null, (p) => tag(
+    'height:100%;display:flex;align-items:center;gap:12px;padding:12px 18px;font-size:17px;white-space:pre;' + PANEL + ';border-radius:12px;box-shadow:' + SHADOW,
+    '<span style="width:10px;height:10px;border-radius:50%;flex:none;background:' + TOASTS[p.kind || 'info'] + '"></span>' + esc(p.text),
+  ));
+
+  // Rows of fixed height; each opens to _k of it (sliding the rows below).
+  const rows = (p, inner) => tag('height:100%;overflow:hidden;' + PANEL, (p.items || []).map((x, i) => {
+    const r = rowOf(x), k = r._k != null ? r._k : 1;
+    return '<div data-row style="height:' + ROW * k + 'px;opacity:' + k + ';overflow:hidden">'
+      + tag('height:' + ROW + 'px;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:17px;'
+        + (i ? 'border-top:1px solid ' + LINE : ''), inner(r)) + '</div>';
+  }).join(''));
+  const meta = (r) => (r.meta ? '<span style="margin-left:auto;color:var(--dim);font-size:15px">' + esc(r.meta) + '</span>' : '');
+  whole('list', null, (p) => rows(p, (r) => '<span style="white-space:pre">' + esc(r.text) + '</span>' + meta(r)));
+
+  whole('checklist', null, (p) => rows(p, (r) => {
+    const t = r._t != null ? r._t : r.done ? 1 : 0;
+    const box = tag('width:20px;height:20px;flex:none;box-sizing:border-box;border-radius:6px;padding:2px;border:2px solid '
+      + (t > 0 ? 'var(--ac)' : LINE) + ';background:color-mix(in srgb, var(--ac) ' + Math.round(t * 100) + '%, transparent)', check(t, '#fff'));
+    return box + '<span style="white-space:pre;' + (r.done ? 'color:var(--dim);text-decoration:line-through' : '') + '">' + esc(r.text) + '</span>' + meta(r);
+  }));
+
+  whole('connector-row', [440, 64], (p) => {
+    const t = p._t != null ? p._t : p.on ? 1 : 0;
+    const mark = tag('width:40px;height:40px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;'
+      + 'font-size:20px;font-weight:700;color:#fff;background:var(--ac)', esc(p.mark || (p.name || '?').charAt(0).toUpperCase()));
+    const words = tag('flex:1;min-width:0', tag('font-size:17px;font-weight:600;white-space:pre', esc(p.name))
+      + (p.text ? tag('font-size:14px;color:var(--dim);white-space:pre;overflow:hidden;text-overflow:ellipsis', esc(p.text)) : ''));
+    const knob = '<span style="position:absolute;top:3px;left:' + (3 + 18 * t) + 'px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)"></span>';
+    const sw = '<div data-switch style="position:relative;width:44px;height:26px;flex:none;border-radius:13px;'
+      + 'background:color-mix(in srgb, var(--ac) ' + Math.round(t * 100) + '%, rgba(127,127,127,.45))">' + knob + '</div>';
+    return tag('height:100%;display:flex;align-items:center;gap:14px;padding:0 16px;' + PANEL, mark + words + sw);
+  });
+
+  // A dark label beside its target (`side`), its notch pointing at it.
+  const GAP = 10;
+  const MID = 'calc(50% - 5px)';
+  const NOTCH = { top: 'left:' + MID + ';bottom:-5px', bottom: 'left:' + MID + ';top:-5px', left: 'top:' + MID + ';right:-5px', right: 'top:' + MID + ';left:-5px' };
+  kit('tooltip', null, (node, el) => {
+    const side = el.side || 'top';
+    const v = div('position:relative;display:inline-block;padding:6px 12px;border-radius:8px;background:#1d1f27;color:#fff;'
+      + 'font-family:var(--font-ui);font-size:15px;white-space:pre;box-shadow:0 6px 16px rgba(0,0,0,.25)', node);
+    const label = div('', v);
+    div('position:absolute;width:10px;height:10px;background:#1d1f27;transform:rotate(45deg);' + NOTCH[side], v);
+    return {
+      draw(p) { label.textContent = p.text; },
+      fit(a) {
+        const t = a.target;
+        if (!t) return null;
+        const w = v.offsetWidth, h = v.offsetHeight, cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+        const x = side === 'left' ? t.x - GAP - w : side === 'right' ? t.x + t.w + GAP : cx - w / 2;
+        const y = side === 'top' ? t.y - GAP - h : side === 'bottom' ? t.y + t.h + GAP : cy - h / 2;
+        return [x, y, w, h];
+      },
+    };
+  }, { targets: ['target'] });
+})();

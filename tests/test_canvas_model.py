@@ -186,7 +186,8 @@ def test_fixture_names_do_not_clash_with_templates() -> None:
 def test_scenes_kind_and_describe_any_name(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["scenes", "--kind", "element"]) == 0
     out = capsys.readouterr().out
-    assert "text" in out and "A plain shape." in out and "title" not in out
+    names = [line.split()[0] for line in out.splitlines() if line.strip()]
+    assert "text" in names and "A plain shape." in out and "title" not in names
     assert main(["scenes", "--kind", "action"]) == 0
     assert "zoom-to" in capsys.readouterr().out
     assert main(["describe", "text"]) == 0
