@@ -5,6 +5,8 @@ Gate: `preset_templates_failing_check == 0`. A preset template fails if its exam
 not expand to a schema-valid canvas scene, or `check` on it finds anything.
 """
 
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -122,3 +124,19 @@ def test_preset_reading_time_counts_template_words(tmp_path: Path) -> None:
     (scene,) = board["scenes"]
     tl = timeline.compute(board, [default_anim(scene)])
     assert tl.scenes[0].reading > 1.0
+
+
+@pytest.mark.parametrize("first", ["reelspec.canvas_presets", "reelspec.canvas_presets.steps"])
+def test_presets_import_in_any_order(first: str) -> None:
+    code = f"import {first}; from reelspec.templates import TEMPLATES; assert 'steps' in TEMPLATES"
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+
+
+def test_many_steps_report_overflow_not_negative_boxes(tmp_path: Path) -> None:
+    items = [{"title": f"Step {k}", "text": "A line of detail"} for k in range(12)]
+    canvas, _ = TEMPLATES["steps"].expand({"items": items})  # type: ignore[misc]
+    assert all(min(el["at"][2:]) >= 0 for el in canvas["elements"] if len(el["at"]) == 4)
+    out = check(_write(tmp_path, [{"steps": {"items": items, "every": 0.2}}]))
+    got = {(f.code, f.pointer) for f in out.findings}
+    assert ("E-OVERFLOW", "/scenes/0/steps/items/11/text") in got, got

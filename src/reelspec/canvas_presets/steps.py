@@ -6,6 +6,7 @@ from reelspec.templates import POS, STR, Json, Template, items_of, obj
 ROW_H = 120.0
 TOP, BOTTOM = 160.0, 630.0
 EVERY = 0.6
+MIN_H = 1.0  # too many items: a sliver the overflow check measures (an empty box is hidden)
 
 
 def expand(fields: Json) -> tuple[Json, list[dict[str, str]]]:
@@ -29,7 +30,9 @@ def expand(fields: Json) -> tuple[Json, list[dict[str, str]]]:
         head = c.text(tsrc, title, [290, y + 8, 820, 44], size=30, weight=700)
         c.enter(t, head, "slide-in", **{"from": "left", "by": 30})
         if text is not None:
-            body = c.text(f"{src}/text", text, [290, y + 54, 820, row - 58], size=22, color="dim")
+            body = c.text(
+                f"{src}/text", text, [290, y + 54, 820, max(MIN_H, row - 58)], size=22, color="dim"
+            )
             c.enter(t + 0.15, body)
     c.caption(fields, 0.3 + len(items) * every)
     return c.done()

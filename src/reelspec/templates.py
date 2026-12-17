@@ -530,7 +530,5 @@ if __name__ == "__main__":  # run as a script: write the schema of the package's
 
     SCHEMA_FILE.parent.mkdir(exist_ok=True)
     SCHEMA_FILE.write_text(json.dumps(registry.build_schema(), indent=2) + "\n")
-else:
-    from reelspec.canvas_presets import PRESET_TEMPLATES  # entries need Template
-
-    TEMPLATES.update((t.name, t) for t in PRESET_TEMPLATES)
+else:  # last, so either import order works: the presets need Template and register here
+    import reelspec.canvas_presets  # noqa: F401

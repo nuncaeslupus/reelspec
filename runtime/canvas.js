@@ -7,13 +7,13 @@
 //                          centre, state(ref) -> the state of the element an id or
 //                          pointer names, this frame}
 //   reelspec.registry() -> {elements: [names], actions: [names]}
-//   reelspec.boxes(t)   -> [{scene, target, box, tip?, content?}] element boxes at t in page
-//                          px, camera applied, on canvas and overlay scenes; tip: a cursor's
+//   reelspec.boxes(t)   -> [{scene, target, box, scale, tip?, content?}] element boxes at t in
+//                          page px, camera applied, on canvas and overlay scenes; scale: the
+//                          on-screen scale (letterbox x camera zoom); tip: a cursor's
 //                          tip point; content: the content box of a frame (what `in` fills)
 //   reelspec.overlay(tpl, sceneEl, ctx), reelspec.overlayAnim(scene) -> a template scene's
 //                          overlay layer around its update, and the overlay timeline's seconds
 //
-// build's ctx.ptr is the element's pointer (/scenes/i/canvas/elements/j), for measure().
 // An element's build may also return fit(anchors, {safe, at, W, H}) -> [x, y, w, h] | null:
 // its box from its targets' boxes (def `targets`: field names) or the safe area, and
 // home(box) -> [x, y]: its rest point (default the box centre; a cursor's tip).
@@ -142,7 +142,7 @@
       node.style.position = 'absolute';
       if (el.id) node.dataset.el = el.id;
       parent.appendChild(node);
-      const made = def.build(node, el, spec.ptr ? { ...ctx, ptr: ctx.scenePtr + spec.ptr } : ctx) || {}; // ptr: the element's pointer
+      const made = def.build(node, el, ctx) || {};
       const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, homeOf: made.home, box: null, j: items.length, up: el.in ? byId[el.in] : null };
       items.push(item);
       if (item.key != null) byId[item.key] = item;
@@ -254,19 +254,34 @@
       box: (id) => { if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; },
       point: (e, f) => points.get(e)[f],
       state: (ref) => (typeof ref === 'string' ? cur[items.findIndex(named(ref))] : undefined),
+      camAt: (e) => { const x = tl.find((y) => y.e === e); return frame(x.start, x).cam; }, // the camera as e starts
     };
+
+    // Every state at t: element entries in start order, then camera entries (so a camera
+    // entry reads its target's final state this frame).
+    // `stop`: a camera entry; the camera stops before it (its state at that entry's start).
+    function frame(t, stop) {
+      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, scroll: 0, home: it.home, props: structuredClone(it.el) }));
+      const states = new Map(items.map((it, j) => [it.key, st[j]]));
+      const prev = cur;
+      cur = st;
+      const cam = { x: dw / 2, y: dh / 2, scale: 1 };
+      for (const onCam of [false, true]) {
+        for (const x of tl) {
+          if (onCam && x === stop) break;
+          if ((x.e.target === CAMERA) !== onCam || (t < x.start && !x.first)) continue;
+          actionOf(x.e.action).apply(onCam ? cam : states.get(x.key), progress(x, t), x.e, actx);
+        }
+      }
+      if (stop) cur = prev;
+      return { st, cam };
+    }
 
     function update(t) {
       if (tpl) tpl(t);
-      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, scroll: 0, home: it.home, props: structuredClone(it.el) }));
-      const states = new Map(items.map((it, j) => [it.key, st[j]]));
-      cur = st;
-      const cam = { x: dw / 2, y: dh / 2, scale: 1 };
-      for (const x of tl) {
-        if (t < x.start && !x.first) continue;
-        const target = x.e.target === CAMERA ? cam : states.get(x.key);
-        actionOf(x.e.action).apply(target, progress(x, t), x.e, actx);
-      }
+      const { st, cam } = frame(t);
+      if (update.still) Object.assign(cam, { x: dw / 2, y: dh / 2, scale: 1 });
+      update.cam = cam;
       items.forEach((it, j) => {
         const s1 = st[j], ns = it.node.style;
         // a scrolled parent's content moves up (clamped to its overflow, like scrollTop)
@@ -281,8 +296,29 @@
       });
       world.style.transform = 'translate(' + dw / 2 + 'px,' + dh / 2 + 'px) scale(' + cam.scale + ') translate(' + -cam.x + 'px,' + -cam.y + 'px)';
     }
-    update.layout = layout;
-    update.items = items;
+    // For measure(): tags each element's text nodes with the element's pointer (at the
+    // settled frame) and returns Map(node -> its smallest on-screen scale): the letterbox
+    // times the smallest camera scale at 8 points over every entry, so an overshooting ease
+    // counts (fixed elements: the letterbox only).
+    function textScales() {
+      const at = [0, ...tl.flatMap((x) => Array.from({ length: 9 }, (_, i) => x.start + (x.end - x.start) * i / 8))];
+      const zoom = Math.min(...at.map((t) => frame(t).cam.scale));
+      update(ctx.settle);
+      const owners = new Set(items.map((it) => it.node)), out = new Map();
+      const ownerOf = (n) => { while (!owners.has(n)) n = n.parentElement; return n; };
+      const texty = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim());
+      for (const it of items) {
+        if (it.implicit) continue;
+        for (const n of [it.node, ...it.node.querySelectorAll('*')]) {
+          if (n.dataset.pointer || !texty(n) || ownerOf(n) !== it.node) continue;
+          // the element's `text` field when the node shows exactly it, else the element
+          n.dataset.pointer = ctx.scenePtr + it.ptr + (it.el.text != null && n.textContent === String(it.el.text) ? '/text' : '');
+          out.set(n, it.def.fixed ? k : k * zoom);
+        }
+      }
+      return out;
+    }
+    Object.assign(update, { layout, items, textScales, k, still: false, cam: null });
     return update;
   }
   const build = (s, sceneEl, ctx) => engine(s, sceneEl, ctx, null);
@@ -300,7 +336,8 @@
       for (const it of sc.upd.items) {
         if (!it.el.id) continue;
         const r = it.node.getBoundingClientRect(), tip = it.node.querySelector('[data-tip]');
-        const row = { scene: i, target: it.el.id, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
+        const scale = sc.upd.k * (it.def.fixed ? 1 : sc.upd.cam.scale);
+        const row = { scene: i, target: it.el.id, box: { x: r.left, y: r.top, w: r.width, h: r.height }, scale };
         if (tip) { const q = tip.getBoundingClientRect(); row.tip = { x: q.left, y: q.top }; }
         if (it.content !== it.node) { const c = it.content.getBoundingClientRect(); row.content = { x: c.left, y: c.top, w: c.width, h: c.height }; }
         out.push(row);
