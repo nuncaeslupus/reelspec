@@ -1,0 +1,7 @@
+# expect: E-VAR-TYPE /vars/stars
+version: 1
+title: A number var whose value is a word
+vars:
+  stars: { value: lots, type: number, format: compact }
+scenes:
+  - title: { text: "{{stars}} stars" }

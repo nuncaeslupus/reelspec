@@ -10,7 +10,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/cli.py`, `__main__.py` | the CLI verbs (`scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet`, `render`) |
 | `src/reelspec/templates.py` | template registry: schema fragment, docs line, example per template; builds the JSON Schema |
 | `src/reelspec/schema/storyboard.schema.json` | generated schema (never edit by hand) |
-| `src/reelspec/model.py`, `resolve.py`, `timeline.py`, `estimate.py` | load + validate, vars/assets, durations, size estimate |
+| `src/reelspec/model.py`, `resolve.py`, `vars.py`, `timeline.py`, `estimate.py` | load + validate, typed vars/assets, durations, size estimate |
 | `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
 | `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`; OS, browser, device, terminal skins) |
 | `src/reelspec/canvas.py` | canvas scenes: `"+s"` times, targets, `E-DUP-ID`/`E-ACTION`/`E-TIMELINE`, canvas-preset expansion, one name space for every registry |

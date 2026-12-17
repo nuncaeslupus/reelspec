@@ -171,6 +171,7 @@ one browser session.
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
+| T2 | `var_defect_recall >= 1.0` | 1.0 (11/11 boards in `examples/defects/vars/`) | `uv run pytest tests/test_vars.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 

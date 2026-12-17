@@ -251,11 +251,33 @@ def _var(text: str) -> tuple[str, str]:
     return key, value
 
 
+def _vars_file(text: str) -> dict[str, Any]:
+    """`--vars FILE`: a YAML or JSON mapping of var names to values."""
+    try:
+        data = yaml.safe_load(Path(text).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise argparse.ArgumentTypeError(f"cannot read {text}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise argparse.ArgumentTypeError(f"{text} must hold a mapping of names to values")
+    return {str(k): v for k, v in data.items()}
+
+
+def _var_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--var", type=_var, action="append", default=[], metavar="K=V")
+    p.add_argument(
+        "--vars", type=_vars_file, default={}, metavar="FILE", help="YAML/JSON vars, below --var"
+    )
+
+
+def _variables(args: argparse.Namespace) -> dict[str, Any]:
+    return {**args.vars, **dict(args.var)}
+
+
 def _board_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("board", type=Path, help="storyboard file (YAML or JSON)")
     p.add_argument("--preset", help="output preset (default: the board's, else readme-gif)")
     p.add_argument("--force", action="store_true", help="draw despite check errors")
-    p.add_argument("--var", type=_var, action="append", default=[], metavar="K=V")
+    _var_args(p)
     p.add_argument("--json", action="store_true", help="findings as JSON on stdout")
     _font_args(p)
 
@@ -297,7 +319,7 @@ def _check(args: argparse.Namespace) -> int:
     from reelspec import render  # Playwright loads only for the verbs that need a page
 
     try:
-        out = render.check(args.board, args.preset, dict(args.var), args.font_mode)
+        out = render.check(args.board, args.preset, _variables(args), args.font_mode)
     except render.UsageError as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
@@ -314,7 +336,7 @@ def _check(args: argparse.Namespace) -> int:
 def _draw(args: argparse.Namespace) -> int:
     from reelspec import render  # Playwright loads only for the verbs that draw
 
-    variables, fm = dict(args.var), args.font_mode
+    variables, fm = _variables(args), args.font_mode
     try:
         if args.verb == "still":
             out = render.still(args.board, args.t, args.o, args.preset, args.force, variables, fm)
@@ -365,7 +387,7 @@ def build_parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="find problems: text, timing, layout, budgets")
     check.add_argument("board", type=Path, help="storyboard file (YAML or JSON)")
     check.add_argument("--preset", help="output preset (default: the board's, else readme-gif)")
-    check.add_argument("--var", type=_var, action="append", default=[], metavar="K=V")
+    _var_args(check)
     check.add_argument("--json", action="store_true", help="findings as JSON on stdout")
     check.add_argument("--info", action="store_true", help="also show info findings")
     _font_args(check)

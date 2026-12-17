@@ -39,6 +39,12 @@ Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--preset <name>`, `--jso
 `--offline` (Google Fonts from the cache only), `--update-fonts` (download `google:` fonts
 again and re-pin `reelspec.fonts.lock`, e.g. after a sha256 mismatch).
 
+Vars: the `vars` header holds plain values or `{value, from, type, format, fallback}`;
+`type` is `text`, `number` (`format`: `compact` 1.2k, `grouped` 1,234, `percent` of 1,
+`fixed:N`), `image`, `colour` or `list` (fills a field whose whole value is `"{{name}}"`).
+Highest first: `--var`, `--vars FILE` (YAML/JSON), env `REELSPEC_VAR_<NAME>`, the header
+`value`, then `from`, then `fallback`. `{{t.key}}` and `{{row.col}}` are reserved.
+
 ## Board
 
 ```yaml
@@ -172,6 +178,8 @@ defaults. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inte
 | `E-VERSION` | Set `version: 1`. |
 | `E-ASSET` | File not found: fix the path (relative to the board) or create the file. |
 | `E-VAR` | `{{name}}` unresolved: pass `--var name=value` or remove it. |
+| `E-VAR-TYPE` | A var's value doesn't fit its `type` or `format`, or a list var sits inside longer text. |
+| `E-VAR-RESOLVE` | A var's `from` source failed and it has no `fallback`: add one or fix the source. |
 | `E-TARGET` | Reference to nothing (column, scene id, zoom `focus` outside 0..1): use a real one. |
 | `E-OVERFLOW` | Text does not fit: shorten it, split the scene, or widen the box (`w`, `codeW`). On a canvas `at`: the element runs past the design space; move or shrink it. |
 | `E-FONT-MIN` | Text too small at output width: raise `fontSize`/`size` or shorten lines; on a canvas, drop a `size` larger than the default. |
