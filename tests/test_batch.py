@@ -156,3 +156,34 @@ def test_render_row_value_error_fails_alone(
     findings, out = batch._render_row(tmp_path / "b.json", tmp_path / "x" / "y", {}, None)  # type: ignore[arg-type]
     assert out is None
     assert [f.code for f in findings] == ["E-RUNTIME"]
+
+
+@needs_ffmpeg
+def test_batch_locale_all_fills_locale_slot(tmp_path: Path) -> None:
+    """`--locale all` renders every row in every locale; `{{locale}}` in `-o` names each."""
+    (tmp_path / "i18n").mkdir()
+    for loc, hello in (("en", "Hello"), ("es", "Hola")):
+        (tmp_path / "i18n" / f"{loc}.yaml").write_text(f"hello: {hello}\n")
+    board = tmp_path / "board.json"
+    board.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "title": "t",
+                "locales": ["en", "es"],
+                "scenes": [{"title": {"text": "{{t.hello}} {{name}}"}, "dur": 0.4}],
+            }
+        )
+    )
+    rows = [{"slug": "a", "name": "Alpha"}, {"slug": "b", "name": "Beta"}]
+    out = str(tmp_path / "out" / "{{locale}}" / "{{row.slug}}")
+    results = batch.batch(board, rows, out, formats=("gif",), locale="all")
+    assert [r.ok for r in results] == [True, True]
+    for res, row in zip(results, rows, strict=True):
+        expected = {
+            f"{loc}.gif": tmp_path / "out" / loc / f"{row['slug']}.gif" for loc in ("en", "es")
+        }
+        assert res.outputs == expected
+        assert all(p.exists() for p in expected.values())
+    one = batch.batch(board, rows[:1], out, formats=("gif",), locale="es")[0]
+    assert one.outputs == {"gif": tmp_path / "out" / "es" / "a.gif"}

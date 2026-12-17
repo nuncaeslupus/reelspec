@@ -16,7 +16,7 @@ from typing import Any
 
 import yaml
 
-from reelspec import encode, render
+from reelspec import encode, i18n, render
 from reelspec.fonts import FontMode
 from reelspec.model import BoardError, Finding
 from reelspec.runtime import Session
@@ -135,11 +135,20 @@ def row_variables(
     return {**(below or {}), **row, **{f"row.{k}": v for k, v in row.items()}, **(above or {})}
 
 
+def _parents(board: Path, base: Path, locale: str | None) -> set[Path]:
+    """The folders a row writes into: one per locale when `-o` names `{{locale}}`."""
+    if not i18n.LOCALE_SLOT.search(str(base)):
+        return {base.parent}
+    chosen = render.locales(board, locale)
+    return {i18n.output_base(base, loc, len(chosen) > 1).parent for loc in chosen}
+
+
 def _render_row(
     board: Path, base: Path, variables: dict[str, Any], session: Session, **opts: Any
 ) -> tuple[list[Finding], render.Outcome | None]:
     try:
-        base.parent.mkdir(parents=True, exist_ok=True)
+        for parent in _parents(board, base, opts.get("locale")):
+            parent.mkdir(parents=True, exist_ok=True)
         out = render.render(board, base, variables=variables, session=session, **opts)
     except BoardError as exc:
         return exc.findings, None
@@ -159,15 +168,24 @@ def batch(
     overrides: Mapping[str, Any] | None = None,
     font_mode: FontMode = "online",
     on_row: Callable[[RowResult], None] | None = None,
+    locale: str | None = None,
 ) -> list[RowResult]:
-    """Render `board` once per row; names are checked and ffmpeg found before any render."""
+    """Render `board` once per row, in each chosen locale (`--locale X` or `all`; `{{locale}}`
+    in `-o` names each, else `.<locale>` is added); names are checked and ffmpeg found
+    before any render."""
     names = output_names(out_template, rows)
     bad = [f for f in formats or () if f not in encode.FORMATS]
     if bad:
         raise render.UsageError(f"unknown format {', '.join(bad)}; use gif and/or mp4")
     encode.ffmpeg()
     results: list[RowResult] = []
-    opts = {"formats": formats, "preset_name": preset_name, "force": force, "font_mode": font_mode}
+    opts = {
+        "formats": formats,
+        "preset_name": preset_name,
+        "force": force,
+        "font_mode": font_mode,
+        "locale": locale,
+    }
     with Session() as session:
         for i, (row, base) in enumerate(zip(rows, names, strict=True), 1):
             values = row_variables(row, variables, overrides)

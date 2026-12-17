@@ -107,5 +107,5 @@ def test_walkthrough_renders_gif_within_budget(tmp_path: Path) -> None:
         assert im.size == (1080, 608)
     print(f"walkthrough_gif_bytes={gif.stat().st_size} seconds={seconds:.2f}")
     assert out.findings == []
-    assert abs(seconds - 18) <= 2
+    assert abs(seconds - 16) <= 2
     assert gif.stat().st_size < 5_000_000

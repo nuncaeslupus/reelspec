@@ -1,9 +1,9 @@
 """Themes: an inline object, a built-in name or a theme file, each of which may `extends`.
 
-- Built-ins are the entries of `themes/*.yaml` (`default`, `calm`). A theme file is a YAML
-  or JSON theme object, a path relative to the storyboard and confined to its directory
-  like any asset; a string that ends in `.yaml`, `.yml` or `.json`, or holds a `/`, is a
-  path, any other string a name.
+- Built-ins are the entries of `themes/*.yaml` (`default`, `calm`, the v0.3 looks in
+  `styles.yaml`). A theme file is a YAML or JSON theme object, a path relative to the
+  storyboard and confined to its directory like any asset; a string that ends in `.yaml`,
+  `.yml` or `.json`, or holds a `/`, is a path, any other string a name.
 - Merging: the extending theme's keys win; `fonts` and `motion` merge key by key.
 - drawspec's names (colours `ground`, `rule`; fonts `sans`, `serif`, `mono`) become
   reelspec's, unless the same layer sets reelspec's own key, so one brand file serves both.

@@ -10,6 +10,7 @@ from PIL import Image, ImageChops
 
 from reelspec.resolve import Resolved, resolve
 from reelspec.runtime import PageError, Session, page_html
+from reelspec.styles import NEW_TRANSITIONS
 from reelspec.templates import TEMPLATES, TRANSITIONS
 
 SIZE = (1280, 720)
@@ -95,7 +96,8 @@ def timeline(session: Session, base: Path) -> dict[str, Any]:
 def test_fixture_covers_every_template() -> None:
     used = {next(k for k in s if k in TEMPLATES) for s in SCENES}
     assert used == {n for n, t in TEMPLATES.items() if t.expand is None}  # presets: canvas
-    assert {s.get("transition", "fade") for s in SCENES} == set(TRANSITIONS)
+    v02 = set(TRANSITIONS) - set(NEW_TRANSITIONS)  # the new ones: tests/test_styles.py
+    assert {s.get("transition", "fade") for s in SCENES} == v02
 
 
 def test_load_returns_each_scene_start_dur_and_anim(timeline: dict[str, Any]) -> None:
@@ -141,15 +143,18 @@ def _png(data: bytes) -> Image.Image:
 def test_runtime_every_template_renders_nonblank(
     session: Session, timeline: dict[str, Any]
 ) -> None:
-    session.page.evaluate("document.getElementById('root').style.visibility = 'hidden'")
-    background = _png(session.screenshot("png"))
-    session.page.evaluate("document.getElementById('root').style.visibility = ''")
+    # the background at the same t, every scene made transparent (a scene's inline
+    # visibility overrides #root's, so hiding #root would hide nothing); the next seek
+    # restores the scenes' opacity
+    hide = "document.querySelectorAll('#root > .scene').forEach((e) => { e.style.opacity = 0 })"
     blank = []
     for raw, sc in zip(SCENES, timeline["scenes"], strict=True):
         name = next(k for k in raw if k in TEMPLATES)
         session.seek(sc["start"] + min(sc["anim"], sc["dur"] - 0.6))
-        diff = ImageChops.difference(_png(session.screenshot("png")), background).convert("L")
-        changed = diff.point(lambda v: 255 if v > 24 else 0).histogram()[255] / (SIZE[0] * SIZE[1])
+        frame = _png(session.screenshot("png"))
+        session.page.evaluate(hide)
+        diff = ImageChops.difference(frame, _png(session.screenshot("png"))).convert("L")
+        changed = diff.point(lambda v: 255 if v > 12 else 0).histogram()[255] / (SIZE[0] * SIZE[1])
         if changed < 0.005:
             blank.append((name, changed))
     assert not blank

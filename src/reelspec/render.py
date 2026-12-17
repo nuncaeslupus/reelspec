@@ -11,18 +11,18 @@ import math
 import shutil
 import tempfile
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import encode, timeline
+from reelspec import encode, i18n, timeline
 from reelspec.canvas import to_source
 from reelspec.checks.browser import browser_checks
 from reelspec.checks.motion import fast_checks
 from reelspec.checks.static import static_checks
 from reelspec.fonts import FontMode
-from reelspec.model import Finding
+from reelspec.model import Finding, parse
 from reelspec.presets import DEFAULT_PRESET, Preset, design_size, load_presets
 from reelspec.resolve import Resolved, load_board
 from reelspec.runtime import PageError, Session
@@ -34,6 +34,7 @@ __all__ = [
     "UsageError",
     "check",
     "render",
+    "render_one",
     "run_checks",
     "still",
 ]
@@ -75,7 +76,7 @@ def pick_preset(board: Any, name: str | None) -> Preset:
 def run_checks(
     session: Session, resolved: Resolved, tl: timeline.Timeline, preset: Preset
 ) -> list[Finding]:
-    """The full `check`: resolve's findings, static checks (with the page's anims), the
+    """The full `check`: resolve's findings, static checks (with the page's anims and total), the
     timeline's W-READING-TIME, then the browser checks (and W-MOTION-FAST) on the loaded page."""
     board = resolved.board
     if board.get("preset", DEFAULT_PRESET) != preset.name:  # --preset overrides the board's
@@ -85,7 +86,7 @@ def run_checks(
     browser = browser_checks(measures, preset) + fast_checks(session.motion(), preset.size[0])
     return [
         *resolved.findings,
-        *static_checks(board, anims),
+        *static_checks(board, anims, tl.total),
         *tl.findings,
         *(to_source(board, f) for f in browser),
     ]
@@ -101,8 +102,9 @@ def _open(
     preset_name: str | None,
     variables: dict[str, Any] | None,
     font_mode: FontMode = "online",
+    locale: str | None = None,
 ) -> tuple[Resolved, Preset, Outcome]:
-    resolved = load_board(path, variables, font_mode)
+    resolved = load_board(path, variables, font_mode, locale)
     outcome = Outcome(findings=list(resolved.findings))
     return resolved, pick_preset(resolved.board, preset_name), outcome
 
@@ -126,18 +128,35 @@ def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -
     return True
 
 
+def locales(path: Path, locale: str | None) -> list[str]:
+    """`--locale` for `path`: None the default, `all` every one; UsageError if undeclared."""
+    try:
+        return i18n.chosen(parse(path), locale)
+    except ValueError as exc:
+        raise UsageError(str(exc)) from exc
+
+
 def check(
     path: Path,
     preset_name: str | None = None,
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
+    locale: str | None = "all",
 ) -> Outcome:
-    """Every finding for `path`; a board that cannot load stops at its load findings."""
-    resolved, preset, out = _open(path, preset_name, variables, font_mode)
-    if any(f.code in FATAL for f in out.findings):
-        return out
-    with Session(preset.size) as session:
-        _start(session, resolved, preset, out)
+    """Every finding for `path` in each locale (default: all, one browser session); a board
+    that cannot load stops at its load findings. A problem every locale shares is listed
+    once (see `i18n.merge`)."""
+    per_locale: list[list[Finding]] = []
+    out = Outcome()
+    with ExitStack() as stack:
+        session: Session | None = None
+        for loc in locales(path, locale):
+            resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
+            if not any(f.code in FATAL for f in out.findings):
+                session = session or stack.enter_context(Session(preset.size))
+                _start(session, resolved, preset, out)
+            per_locale.append(out.findings)
+    out.findings = i18n.merge(per_locale)
     return out
 
 
@@ -150,6 +169,14 @@ def _session(preset: Preset, shared: Session | None) -> Iterator[Session]:
     else:
         shared.reset(preset.size)
         yield shared
+
+
+def one_locale(path: Path, locale: str | None) -> str:
+    """The single locale `still`, `sheet` and `render_one` draw."""
+    chosen = locales(path, locale)
+    if len(chosen) > 1:
+        raise UsageError("--locale all draws only with render")
+    return chosen[0]
 
 
 def formats_for(preset: Preset, formats: Sequence[str] | None) -> tuple[str, ...]:
@@ -170,12 +197,55 @@ def render(
     force: bool = False,
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
+    locale: str | None = None,
     session: Session | None = None,
 ) -> Outcome:
-    """Render `path` to `<base>.<fmt>`; outputs stay empty when findings stop the render.
+    """Render each chosen locale (`--locale X` or `all`; default: the board's first) with
+    `render_one`. With several, each base gets `.<locale>` unless it names `{{locale}}`, and
+    the outputs are keyed `<locale>.<fmt>`. `session` reuses an open browser (batch)."""
+    chosen = locales(path, locale)
+    multi = len(chosen) > 1
+    base = base or path.with_suffix("")
+    if not multi:
+        b = i18n.output_base(base, chosen[0], False)
+        return render_one(
+            path,
+            b,
+            formats,
+            preset_name,
+            force,
+            variables,
+            font_mode,
+            locale=chosen[0],
+            session=session,
+        )
+    merged = Outcome()
+    for loc in chosen:
+        b = i18n.output_base(base, loc, True)
+        one = render_one(
+            path, b, formats, preset_name, force, variables, font_mode, locale=loc, session=session
+        )
+        merged.findings += one.findings
+        merged.outputs |= {f"{loc}.{fmt}": p for fmt, p in one.outputs.items()}
+        merged.frame_hashes += one.frame_hashes
+    return merged
 
-    `session` reuses an open browser (batch); by default the render opens its own."""
-    resolved, preset, out = _open(path, preset_name, variables, font_mode)
+
+def render_one(
+    path: Path,
+    base: Path | None = None,
+    formats: Sequence[str] | None = None,
+    preset_name: str | None = None,
+    force: bool = False,
+    variables: dict[str, Any] | None = None,
+    font_mode: FontMode = "online",
+    locale: str | None = None,
+    session: Session | None = None,
+) -> Outcome:
+    """Render `path` in one locale to `<base>.<fmt>`; outputs stay empty when findings stop
+    the render. `session` reuses an open browser (batch); by default it opens its own."""
+    loc = one_locale(path, locale)
+    resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
     chosen = formats_for(preset, formats)
     encode.ffmpeg()  # fail before drawing when ffmpeg is missing
     if _blocked(out.findings, force):
@@ -213,9 +283,11 @@ def still(
     force: bool = False,
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
+    locale: str | None = None,
 ) -> Outcome:
-    """Write the frame at time `t` as a PNG of the preset's size."""
-    resolved, preset, out = _open(path, preset_name, variables, font_mode)
+    """Write the frame at time `t`, in one locale, as a PNG of the preset's size."""
+    loc = one_locale(path, locale)
+    resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
     if _blocked(out.findings, force):
         return out
     with Session(preset.size) as session:

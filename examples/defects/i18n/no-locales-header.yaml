@@ -1,0 +1,5 @@
+# expect: E-I18N-KEY /scenes/0/title/sub en
+version: 1
+title: No locales header means en
+scenes:
+  - title: { text: "{{t.headline}}", sub: "{{t.missing}}" }

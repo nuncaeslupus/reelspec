@@ -1,0 +1,7 @@
+# expect: E-I18N-KEY /scenes/1/outro/text en
+version: 1
+title: A key no locale has
+locales: [en]
+scenes:
+  - title: { text: "{{t.headline}}" }
+  - outro: { text: "{{t.footer}}" }

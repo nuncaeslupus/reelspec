@@ -190,6 +190,11 @@ class Session:
         self._call("() => document.fonts.ready.then(() => true)")
         return result
 
+    def reads(self) -> list[dict[str, Any]]:
+        """Each loaded scene's reveal: [{end, words, lines}] (zeros under `pace: hold`)."""
+        result: list[dict[str, Any]] = self._call("() => reelspec.reads()")
+        return result
+
     def seek(self, t: float) -> None:
         self._call("t => reelspec.seek(t)", t)
 

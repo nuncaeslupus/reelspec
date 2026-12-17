@@ -30,7 +30,7 @@ def _write(tmp_path: Path, board: dict[str, Any]) -> Path:
 
 
 def _canvas_board(elements: list[Any], tl: list[Any] | None = None, **canvas: Any) -> Any:
-    scene = {"dur": 3, "canvas": {"elements": elements, "timeline": tl or [], **canvas}}
+    scene = {"dur": 2.5, "canvas": {"elements": elements, "timeline": tl or [], **canvas}}
     return {"version": 1, "title": "t", "preset": "readme-gif", "scenes": [scene]}
 
 

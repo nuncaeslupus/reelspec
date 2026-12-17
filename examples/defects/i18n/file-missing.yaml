@@ -1,0 +1,6 @@
+# expect: E-I18N-KEY /scenes/0/title/text fr
+version: 1
+title: A locale with no i18n file
+locales: [en, fr]
+scenes:
+  - title: { text: "{{t.headline}}" }
