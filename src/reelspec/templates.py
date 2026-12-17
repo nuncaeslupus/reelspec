@@ -446,6 +446,12 @@ def _canvas_defs() -> Json:
     }
 
 
+FIT_SCHEMA: Json = {
+    "enum": ["none", "shrink"],
+    "description": "shrink: overflowing text shrinks down to the preset's minimum size.",
+}
+
+
 def build_schema() -> Json:
     """Assemble the storyboard schema (draft 2020-12) from the header and the registries."""
     names = list(TEMPLATES)
@@ -457,6 +463,7 @@ def build_schema() -> Json:
         "dur": POS,
         "transition": {"enum": TRANSITIONS},
         "id": {"type": "string", "pattern": ID_PATTERN},
+        "fit": FIT_SCHEMA,
         **pacing.SCENE_SCHEMA,
     }
     colors = ["bg", "panel", "ink", "dim", "accent", "accent2", "userBubble", "line", "shadow"]
@@ -532,6 +539,7 @@ def build_schema() -> Json:
                 skin={**STR, "description": "Skin of frames that name none."},
                 loop={**BOOL, "default": False},
                 **pacing.DEFAULTS_SCHEMA,
+                fit={**FIT_SCHEMA, "default": "none"},
                 bg={"$ref": "#/$defs/bg"},
             ),
             "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}},

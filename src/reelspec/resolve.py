@@ -268,6 +268,7 @@ def resolve(
     board, asset_findings = inline_assets(data, base, font_mode)
     if localised:
         board["_locale"] = loc
+        asset_findings += i18n.fallback_fonts(board, base, font_mode, loc)
     found = var_findings + theme_findings + qr_findings + skin_findings + asset_findings
     return Resolved(board, stamp([to_source(board, f) for f in found]))
 

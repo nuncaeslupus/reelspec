@@ -3,7 +3,7 @@
 //   reelspec.anims(board) -> [seconds] each scene's animation time, without building anything
 //   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
-//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, color, bg, scale?}] per marked text node
+//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, color, bg, scale?, shrunk?, missing?}] per marked text node
 //                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //   reelspec.reads()      -> [{end, words, lines}] each scene's reading-paced reveal (reveal.js)
@@ -184,9 +184,15 @@
       const upd = templates[sc.name].build(sc.s, sc.el, ctx);
       sc.upd = sc.scene.overlays && sc.name !== 'canvas' ? window.reelspec.overlay(upd, sc.el, ctx) : upd;
     }
+    window.reelspec.i18n.text(root, board); // lang, RTL dir, script fallbacks
     await settle(root);
     fitResults(root);
     for (const [sc] of builds) if (sc.upd.layout) sc.upd.layout(); // geometry read once, before any seek
+    for (const [sc] of builds) {
+      if ((sc.scene.fit || defaults.fit) !== 'shrink') continue;
+      atRest(sc, (scales) => window.reelspec.i18n.shrink(sc.el, board, scales));
+      if (sc.upd.layout) sc.upd.layout();
+    }
     for (const [sc] of builds) sc.plan = window.reelspec.reveal.plan(sc, board); // reading pace
     await window.reelspec.bg.mount(board, builds.map(([sc]) => sc), end);
     state = { board, scenes, loop, total: end, t: 0 };
@@ -321,17 +327,25 @@
     return layers.reduceRight((under, c) => under.map((u, i) => c[i] * c[3] + u * (1 - c[3])), [255, 255, 255]);
   }
 
+  // Run fn(scales) with scene sc shown at rest (all text shown, untransformed, camera scale 1);
+  // `scales` are a canvas or overlay engine's on-screen text scales, else null.
+  function atRest(sc, fn) {
+    const st = sc.el.style, saved = [st.visibility, st.opacity, st.transform, st.clipPath];
+    st.visibility = 'visible'; st.transform = ''; st.clipPath = '';
+    const cv = sc.upd.textScales ? sc.upd : null; // a canvas or overlay engine
+    const scales = cv ? cv.textScales() : null;
+    if (cv) cv.still = true; // boxes at camera scale 1
+    sc.upd(Math.max(sc.dur, sc.anim));
+    fn(scales);
+    if (cv) cv.still = false;
+    [st.visibility, st.opacity, st.transform, st.clipPath] = saved;
+  }
+
   function measure() {
     const { board, scenes } = state;
     const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
     const out = [];
-    for (const sc of scenes) {
-      const st = sc.el.style, saved = [st.visibility, st.opacity, st.transform, st.clipPath];
-      st.visibility = 'visible'; st.transform = ''; st.clipPath = '';
-      const cv = sc.upd.textScales ? sc.upd : null; // a canvas or overlay engine
-      const scales = cv ? cv.textScales() : null;
-      if (cv) cv.still = true; // boxes at camera scale 1
-      sc.upd(Math.max(sc.dur, sc.anim));
+    for (const sc of scenes) atRest(sc, (scales) => {
       sc.el.querySelectorAll('[data-pointer]').forEach((e) => {
         const r = e.getBoundingClientRect(), cs = getComputedStyle(e), clip = clipRect(e);
         const whole = rect(r.left, r.top, r.right, r.bottom);
@@ -343,11 +357,11 @@
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize),
           color: rgba(cs.color), bg: backdrop(e), scale: scales ? scales.get(e) : undefined,
+          shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
+          missing: window.reelspec.i18n.missing(e, board) || undefined,
         });
       });
-      if (cv) cv.still = false;
-      [st.visibility, st.opacity, st.transform, st.clipPath] = saved;
-    }
+    });
     seek(state.t);
     return out;
   }

@@ -1,0 +1,6 @@
+# expect: W-GLYPH-MISSING /scenes/0/title/text
+version: 1
+title: An icon-font glyph that no font draws
+locales: [es, de, ja, ar]
+scenes:
+  - title: { text: "{{t.glyph}}" }

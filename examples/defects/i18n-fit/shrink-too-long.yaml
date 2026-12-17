@@ -1,0 +1,7 @@
+# expect: E-OVERFLOW /scenes/0/title/text
+version: 1
+title: A word too long for the frame even at the minimum size, with fit shrink on the scene
+locales: [es, de, ja, ar]
+scenes:
+  - title: { text: "{{t.huge}}" }
+    fit: shrink

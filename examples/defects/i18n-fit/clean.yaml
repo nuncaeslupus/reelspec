@@ -1,0 +1,6 @@
+# expect: -
+version: 1
+title: A short headline that fits in every locale
+locales: [es, de, ja, ar]
+scenes:
+  - title: { text: "{{t.headline}}" }

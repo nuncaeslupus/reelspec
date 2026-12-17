@@ -5,6 +5,10 @@ The first `locales` entry is the default (`en` when there is no header). `apply`
 vars are filled, so a translation may hold `{{name}}`. A key named in the CLI's vars wins over
 the file. A missing file or key is `E-I18N-KEY` at the field, with `locale` set; the field
 keeps the key's name so the page still has text to measure.
+
+In the page (`runtime/i18n.js`): RTL locales set `dir="rtl"` on text (layouts are not
+mirrored); text that needs CJK, Arabic, Hebrew or emoji glyphs gets the pinned Noto family
+(`fallback_fonts`); `fit: shrink` (defaults or scene) shrinks overflowing text.
 """
 
 import re
@@ -15,6 +19,7 @@ from typing import Any
 
 import yaml
 
+from reelspec.fonts import FontError, FontMode, fallback
 from reelspec.model import Finding
 from reelspec.vars import PLACEHOLDER, Ptr, finding
 
@@ -25,6 +30,15 @@ RTL_LOCALES = ("ar", "he", "fa", "ur")
 CJK = re.compile(
     "[\u1100-\u11ff\u2e80-\u2fdf\u3000-\u303f\u3040-\u30ff\u3130-\u318f\u3400-\u4dbf"
     "\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]"
+)
+SCRIPTS = (  # (glyphs, Noto family per language, else the first)
+    (CJK, {"ja": "Noto Sans JP", "zh": "Noto Sans SC", "ko": "Noto Sans KR"}),
+    (
+        re.compile("[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]"),
+        {"ar": "Noto Sans Arabic"},
+    ),
+    (re.compile("[\u0590-\u05ff\ufb1d-\ufb4f]"), {"he": "Noto Sans Hebrew"}),
+    (re.compile("[\U0001f000-\U0001faff]"), {"emoji": "Noto Color Emoji"}),
 )
 WORD = re.compile(r"\S+")
 LOCALE_SLOT = re.compile(r"\{\{\s*locale\s*\}\}")
@@ -68,6 +82,45 @@ def reading_units(text: str, locale: str) -> float:
         return len(WORD.findall(text))
     chars = len(CJK.findall(text))
     return chars / 2 + len(WORD.findall(CJK.sub(" ", text)))
+
+
+def _texts(node: Any) -> Iterable[str]:
+    if isinstance(node, str):
+        if not node.startswith("data:"):
+            yield node
+    elif isinstance(node, list | dict):
+        for v in node.values() if isinstance(node, dict) else node:
+            yield from _texts(v)
+
+
+def needs(texts: Iterable[str], locale: str) -> dict[str, set[int]]:
+    """Noto family -> the code points of `texts` it is wanted for."""
+    lang = locale.split("-", 1)[0].lower()
+    out: dict[str, set[int]] = {}
+    for text in texts:
+        for pattern, families in SCRIPTS:
+            if found := pattern.findall(text):
+                family = families.get(lang) or next(iter(families.values()))
+                out.setdefault(family, set()).update(map(ord, found))
+    return out
+
+
+def fallback_fonts(board: dict[str, Any], base: Path, mode: FontMode, locale: str) -> list[Finding]:
+    """Embed the pinned Noto faces the scenes' text needs: `_fonts` gains them and
+    `_fallbacks` names their families. A family that cannot be had is `E-FONT`."""
+    families: list[str] = []
+    findings = []
+    for family, cps in needs(_texts(board.get("scenes")), locale).items():
+        try:
+            faces = fallback(family, cps, base, mode)
+        except FontError as exc:
+            findings.append(Finding("/locales", "E-FONT", "error", str(exc), locale=locale))
+            continue
+        board["_fonts"] = [*board.get("_fonts", []), *faces]
+        families += [faces[0]["family"]] if faces else []
+    if families:
+        board["_fallbacks"] = families
+    return findings
 
 
 def output_base(base: Path, locale: str, multi: bool) -> Path:
