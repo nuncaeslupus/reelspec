@@ -8,10 +8,10 @@
       ? s.lines.split('\n').filter(Boolean).map((l) => (l.startsWith('$ ') ? { cmd: l.slice(2) } : { out: l, pause: 0.2 }))
       : s.lines;
     let t = 0.3;
-    return lines.map((l) => {
-      const st = t;
+    return lines.map((l, i) => {
+      const st = t, ptr = typeof s.lines === 'string' ? '/lines' : '/lines/' + i + (l.cmd !== undefined ? '/cmd' : '/out');
       t += l.cmd !== undefined ? l.cmd.length / (s.cps || 30) + (l.pause != null ? l.pause : 0.35) : (l.pause != null ? l.pause : 0.45);
-      return { ...l, st, en: t };
+      return { ...l, st, en: t, ptr };
     });
   };
   reelspec.define('terminal', {
@@ -23,9 +23,10 @@
       const q = seq(s);
       return (tt) => {
         p._pre.innerHTML = q.filter((l) => tt >= l.st).map((l) => {
-          if (l.cmd === undefined) return '<span class="c">' + esc(l.out) + '</span>';
+          const mark = '<span data-pointer="' + esc(ctx.ptr + l.ptr) + '">';
+          if (l.cmd === undefined) return mark + '<span class="c">' + esc(l.out) + '</span></span>';
           const m = Math.floor(clamp((tt - l.st) / Math.max(0.01, l.en - l.st - 0.3)) * l.cmd.length);
-          return '<span class="p">$</span> ' + esc(l.cmd.slice(0, m));
+          return mark + '<span class="p">$</span> ' + esc(l.cmd.slice(0, m)) + '</span>';
         }).join('\n');
       };
     },

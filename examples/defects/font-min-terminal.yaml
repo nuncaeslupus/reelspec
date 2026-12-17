@@ -7,4 +7,3 @@ scenes:
       fontSize: 8
       lines:
         - { cmd: "pipx install tidyup" }
-        - { out: "installed tidyup 1.4.0" }

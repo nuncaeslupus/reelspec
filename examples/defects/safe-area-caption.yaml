@@ -1,6 +1,6 @@
-# expect: E-SAFE-AREA /scenes/0/window/title
+# expect: E-SAFE-AREA /scenes/0/window/items/0/caption
 version: 1
-title: A heading under the Reels top bar
+title: A caption under the Reels bottom bar
 preset: instagram-reels
 scenes:
   - window:

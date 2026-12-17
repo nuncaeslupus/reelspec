@@ -1,4 +1,6 @@
-"""`still` and `render`: resolve, check, step the page's clock, screenshot, encode.
+"""`check`, `still` and `render`: resolve, check, step the page's clock, screenshot, encode.
+
+check: resolve.load_board -> timeline.load -> run_checks (static, timeline, browser).
 
 render: resolve.load_board -> timeline.load -> run_checks (stop on errors unless force) ->
 seek(i / fps) for every frame, JPEG into a temp dir -> encode once -> temp dir removed.
@@ -14,12 +16,23 @@ from pathlib import Path
 from typing import Any
 
 from reelspec import encode, timeline
+from reelspec.checks.browser import browser_checks
+from reelspec.checks.static import static_checks
 from reelspec.model import Finding
 from reelspec.presets import Preset, load_presets
 from reelspec.resolve import Resolved, load_board
 from reelspec.runtime import PageError, Session
 
-__all__ = ["Outcome", "PageError", "Session", "UsageError", "render", "run_checks", "still"]
+__all__ = [
+    "Outcome",
+    "PageError",
+    "Session",
+    "UsageError",
+    "check",
+    "render",
+    "run_checks",
+    "still",
+]
 
 DEFAULT_PRESET = "readme-gif"
 JPEG_QUALITY = 90
@@ -54,13 +67,22 @@ def pick_preset(board: Any, name: str | None) -> Preset:
     return presets[chosen]
 
 
-def run_checks(resolved: Resolved, tl: timeline.Timeline, preset: Preset) -> list[Finding]:
-    """Every check available before drawing: resolve's and the timeline's findings.
-
-    Hook for `check` (T9): static and browser checks and E-SIZE-BUDGET are added here.
-    """
-    del preset  # used by the checks T8/T9 add
-    return [*resolved.findings, *tl.findings]
+def run_checks(
+    session: Session, resolved: Resolved, tl: timeline.Timeline, preset: Preset
+) -> list[Finding]:
+    """The full `check`: resolve's findings, static checks (with the page's anims), the
+    timeline's W-READING-TIME, then the browser checks on the loaded page."""
+    board = resolved.board
+    if board.get("preset", DEFAULT_PRESET) != preset.name:  # --preset overrides the board's
+        board = {**board, "preset": preset.name}
+    anims = [sc.anim for sc in tl.scenes]
+    measures = session.measure()
+    return [
+        *resolved.findings,
+        *static_checks(board, anims),
+        *tl.findings,
+        *browser_checks(measures, preset),
+    ]
 
 
 def _blocked(findings: list[Finding], force: bool) -> bool:
@@ -84,8 +106,20 @@ def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -
         out.findings.append(exc.finding)
         return False
     out.total = tl.total
-    out.findings = run_checks(resolved, tl, preset)
+    out.findings = run_checks(session, resolved, tl, preset)
     return True
+
+
+def check(
+    path: Path, preset_name: str | None = None, variables: dict[str, Any] | None = None
+) -> Outcome:
+    """Every finding for `path`; a board that cannot load stops at its load findings."""
+    resolved, preset, out = _open(path, preset_name, variables)
+    if any(f.code in FATAL for f in out.findings):
+        return out
+    with Session(preset.size) as session:
+        _start(session, resolved, preset, out)
+    return out
 
 
 def formats_for(preset: Preset, formats: Sequence[str] | None) -> tuple[str, ...]:

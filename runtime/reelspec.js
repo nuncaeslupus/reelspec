@@ -211,7 +211,8 @@
     return tops.size;
   }
 
-  // Text boxes at each scene's final state, untransformed; restores the current frame afterwards.
+  // Text boxes once each scene has settled (all text shown: the later of its dur and its anim),
+  // untransformed; restores the current frame afterwards. Inline elements report their rect.
   function measure() {
     const { board, scenes } = state;
     const locale = (board && board.locales && board.locales[0]) || 'en';
@@ -219,13 +220,13 @@
     for (const sc of scenes) {
       const st = sc.el.style, saved = [st.visibility, st.opacity, st.transform, st.clipPath];
       st.visibility = 'visible'; st.transform = ''; st.clipPath = '';
-      sc.upd(sc.dur);
+      sc.upd(Math.max(sc.dur, sc.anim));
       sc.el.querySelectorAll('[data-pointer]').forEach((e) => {
-        const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+        const r = e.getBoundingClientRect(), cs = getComputedStyle(e), inline = cs.display === 'inline';
         out.push({
           pointer: e.dataset.pointer, locale,
-          box: { x: r.left, y: r.top, w: e.clientWidth, h: e.clientHeight },
-          needed: { w: e.scrollWidth, h: e.scrollHeight },
+          box: { x: r.left, y: r.top, w: inline ? r.width : e.clientWidth, h: inline ? r.height : e.clientHeight },
+          needed: inline ? { w: r.width, h: r.height } : { w: e.scrollWidth, h: e.scrollHeight },
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize),
         });
       });

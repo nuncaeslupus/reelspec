@@ -27,8 +27,7 @@ def test_reference_example_is_short_and_clean() -> None:
     board = yaml.safe_load(text)
     assert board["preset"] == "readme-gif"
     assert len(board["scenes"]) == 5
-    # TODO(T9): switch to `reelspec check` finding nothing once the check verb exists.
-    assert model.validate(board) == []
+    assert run("check", str(REFERENCE), "--json").returncode == 0
 
 
 def test_packaged_example_matches_reference() -> None:
