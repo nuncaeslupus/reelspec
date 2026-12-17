@@ -106,6 +106,7 @@ class Session:
         self.size = size
         self.inline = inline
         self.errors: list[str] = []
+        self.requests: list[str] = []  # URLs the page asked for beyond its own runtime files
         self._pw: Playwright | None = None
         self._browser: Browser | None = None
         self._context: BrowserContext | None = None
@@ -135,6 +136,9 @@ class Session:
         width, height = self.size
         self._context = self._browser.new_context(viewport={"width": width, "height": height})
         self._context.route("**/*", _guard)
+        self._context.on(
+            "request", lambda r: None if r.url.startswith(ALLOWED) else self.requests.append(r.url)
+        )
         self._context.route_web_socket(re.compile(r".*"), _no_socket)
         page = self._context.new_page()
         page.set_default_timeout(TIMEOUT_MS)

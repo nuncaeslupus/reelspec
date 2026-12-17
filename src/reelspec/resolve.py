@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from reelspec.fonts import FontMode, embed
 from reelspec.model import Finding, _pointer, _validator, parse, validate
 from reelspec.templates import scene_kind
 from reelspec.theme import apply_motion, resolve_theme
@@ -22,13 +23,13 @@ Json = dict[str, Any]
 Ptr = list[str | int]
 
 PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z_][\w.-]*)\s*\}\}")
-FONT_TYPES = {".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf"}
 IMAGE_TYPES = {".svg": "image/svg+xml", ".webp": "image/webp"}
 
 
 @dataclass
 class Resolved:
-    """The board as the page should get it, plus every E-VAR / E-ASSET / E-SCHEMA finding."""
+    """The board as the page should get it, plus every E-VAR / E-ASSET / E-FONT / E-SCHEMA
+    finding."""
 
     board: Any
     findings: list[Finding] = field(default_factory=list)
@@ -235,23 +236,17 @@ class _Inliner:
                 out.append(it)
             s["items"] = out
 
-    def fonts(self, board: Json) -> None:
-        """Font files in theme.fonts become @font-face data; the field keeps the family name."""
+    def fonts(self, board: Json, mode: FontMode) -> None:
+        """theme.fonts become @font-face data (see `fonts`); each field keeps its family name."""
         fonts = board.get("theme", {}).get("fonts", {})
-        faces = []
-        for role, ref in fonts.items():
-            if Path(ref).suffix.lower() not in FONT_TYPES:
-                continue  # a family name: system font
-            p = self.file(ref, ["theme", "fonts", role])
-            if p is None:
-                continue
-            family = f"reelspec-{role}-{p.stem}"
-            faces.append({"family": family, "src": _data_url(p, FONT_TYPES[p.suffix.lower()])})
-            fonts[role] = family
+        faces, findings = embed(fonts, self.base, self.file, mode)
+        self.findings += findings
         board["_fonts"] = faces
 
 
-def inline_assets(board: Json, base: Path) -> tuple[Json, list[Finding]]:
+def inline_assets(
+    board: Json, base: Path, font_mode: FontMode = "online"
+) -> tuple[Json, list[Finding]]:
     """Inline every file a valid board names, relative to `base`.
 
     E-ASSET for a missing file and for any ref that resolves outside `base` (absolute paths,
@@ -262,11 +257,16 @@ def inline_assets(board: Json, base: Path) -> tuple[Json, list[Finding]]:
     for i, scene in enumerate(out["scenes"]):
         name = scene_kind(scene)
         inl.scene(name, scene[name], ["scenes", i, name])
-    inl.fonts(out)
+    inl.fonts(out, font_mode)
     return out, inl.findings
 
 
-def resolve(raw: Any, base: Path, variables: dict[str, Any] | None = None) -> Resolved:
+def resolve(
+    raw: Any,
+    base: Path,
+    variables: dict[str, Any] | None = None,
+    font_mode: FontMode = "online",
+) -> Resolved:
     """Vars (header `vars`, overridden by `variables`), then schema, then the theme (names,
     files, `extends`, motion defaults), then assets and fonts."""
     header = raw.get("vars") if isinstance(raw, dict) else None
@@ -278,10 +278,12 @@ def resolve(raw: Any, base: Path, variables: dict[str, Any] | None = None) -> Re
         return Resolved(data, var_findings + schema_findings)
     data, theme_findings = resolve_theme(data, base, _file)
     apply_motion(data)
-    board, asset_findings = inline_assets(data, base)
+    board, asset_findings = inline_assets(data, base, font_mode)
     return Resolved(board, var_findings + theme_findings + asset_findings)
 
 
-def load_board(path: Path, variables: dict[str, Any] | None = None) -> Resolved:
+def load_board(
+    path: Path, variables: dict[str, Any] | None = None, font_mode: FontMode = "online"
+) -> Resolved:
     """Read a storyboard file and resolve it relative to its own directory."""
-    return resolve(parse(path), path.parent, variables)
+    return resolve(parse(path), path.parent, variables, font_mode)

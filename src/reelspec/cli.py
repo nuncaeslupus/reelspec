@@ -246,10 +246,33 @@ def _board_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--force", action="store_true", help="draw despite check errors")
     p.add_argument("--var", type=_var, action="append", default=[], metavar="K=V")
     p.add_argument("--json", action="store_true", help="findings as JSON on stdout")
+    _font_args(p)
 
 
-def print_findings(findings: list[Finding], as_json: bool) -> None:
-    """Findings as the spec's JSON on stdout, or one `CODE pointer: message` line each on stderr."""
+def _font_args(p: argparse.ArgumentParser) -> None:
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--offline",
+        dest="font_mode",
+        action="store_const",
+        const="offline",
+        default="online",
+        help="fonts from the cache only, no download",
+    )
+    mode.add_argument(
+        "--update-fonts",
+        dest="font_mode",
+        action="store_const",
+        const="update",
+        help="download google: fonts again and re-pin reelspec.fonts.lock",
+    )
+
+
+def print_findings(findings: list[Finding], as_json: bool, info: bool = False) -> None:
+    """Findings as the spec's JSON on stdout, or one `CODE pointer: message` line each on stderr.
+
+    `info` findings are left out unless `info` is set."""
+    findings = [f for f in findings if info or f.severity != "info"]
     if as_json:
         ok = not any(f.severity == "error" for f in findings)
         print(json.dumps({"ok": ok, "findings": [f.to_dict() for f in findings]}, indent=2))
@@ -263,7 +286,7 @@ def _check(args: argparse.Namespace) -> int:
     from reelspec import render  # Playwright loads only for the verbs that need a page
 
     try:
-        out = render.check(args.board, args.preset, dict(args.var))
+        out = render.check(args.board, args.preset, dict(args.var), args.font_mode)
     except render.UsageError as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
@@ -273,24 +296,24 @@ def _check(args: argparse.Namespace) -> int:
     except OSError as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
-    print_findings(out.findings, args.json)
+    print_findings(out.findings, args.json, args.info)
     return 1 if out.errors else 0
 
 
 def _draw(args: argparse.Namespace) -> int:
     from reelspec import render  # Playwright loads only for the verbs that draw
 
-    variables = dict(args.var)
+    variables, fm = dict(args.var), args.font_mode
     try:
         if args.verb == "still":
-            out = render.still(args.board, args.t, args.o, args.preset, args.force, variables)
+            out = render.still(args.board, args.t, args.o, args.preset, args.force, variables, fm)
         elif args.verb == "sheet":
             from reelspec import sheet
 
-            out = sheet.sheet(args.board, args.o, args.preset, args.force, variables)
+            out = sheet.sheet(args.board, args.o, args.preset, args.force, variables, fm)
         else:
             formats = args.format.split(",") if args.format else None
-            out = render.render(args.board, args.o, formats, args.preset, args.force, variables)
+            out = render.render(args.board, args.o, formats, args.preset, args.force, variables, fm)
     except (render.UsageError, encode.FfmpegMissing) as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
@@ -331,6 +354,8 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--preset", help="output preset (default: the board's, else readme-gif)")
     check.add_argument("--var", type=_var, action="append", default=[], metavar="K=V")
     check.add_argument("--json", action="store_true", help="findings as JSON on stdout")
+    check.add_argument("--info", action="store_true", help="also show info findings")
+    _font_args(check)
     still = sub.add_parser("still", help="PNG of the frame at time t")
     _board_args(still)
     still.add_argument("--t", type=float, required=True, help="time in seconds")

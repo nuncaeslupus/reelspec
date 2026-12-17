@@ -17,7 +17,7 @@ from reelspec.templates import CANVAS, SCHEMA_FILE, TEMPLATES, build_schema
 SCHEMA_PATH = SCHEMA_FILE
 VERSION = 1
 
-Severity = Literal["error", "warning"]
+Severity = Literal["error", "warning", "info"]
 
 
 @dataclass(frozen=True)

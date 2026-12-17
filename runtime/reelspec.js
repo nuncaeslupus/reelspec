@@ -99,7 +99,8 @@
     for (const k of ['heading', 'body', 'ui', 'code']) {
       if (fonts[k]) root.setProperty('--font-' + k, '"' + fonts[k] + '", ' + (k === 'code' ? 'monospace' : 'sans-serif'));
     }
-    const faces = (board._fonts || []).map((f) => '@font-face{font-family:"' + f.family + '";src:url(' + f.src + ')}').join('\n');
+    const desc = (f) => (f.weight ? ';font-weight:' + f.weight : '') + (f.style ? ';font-style:' + f.style : '') + (f.range ? ';unicode-range:' + f.range : '');
+    const faces = (board._fonts || []).map((f) => '@font-face{font-family:"' + f.family + '";src:url(' + f.src + ')' + desc(f) + '}').join('\n');
     let style = document.getElementById('reelspec-fonts');
     if (!style) { style = document.createElement('style'); style.id = 'reelspec-fonts'; document.head.appendChild(style); }
     style.textContent = faces;
