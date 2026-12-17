@@ -1,0 +1,163 @@
+"""`still` and `render`: resolve, check, step the page's clock, screenshot, encode.
+
+render: resolve.load_board -> timeline.load -> run_checks (stop on errors unless force) ->
+seek(i / fps) for every frame, JPEG into a temp dir -> encode once -> temp dir removed.
+"""
+
+import hashlib
+import math
+import shutil
+import tempfile
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from reelspec import encode, timeline
+from reelspec.model import Finding
+from reelspec.presets import Preset, load_presets
+from reelspec.resolve import Resolved, load_board
+from reelspec.runtime import PageError, Session
+
+__all__ = ["Outcome", "PageError", "Session", "UsageError", "render", "run_checks", "still"]
+
+DEFAULT_PRESET = "readme-gif"
+JPEG_QUALITY = 90
+# Findings that leave no board to draw: --force cannot get past them.
+FATAL = frozenset({"E-SCHEMA", "E-VERSION"})
+
+
+class UsageError(Exception):
+    """Bad arguments (unknown preset or format, time out of range): exit 2."""
+
+
+@dataclass
+class Outcome:
+    findings: list[Finding] = field(default_factory=list)
+    outputs: dict[str, Path] = field(default_factory=dict)
+    frame_hashes: list[str] = field(default_factory=list)  # sha256 of each JPEG frame
+    total: float = 0.0
+    frames_dir: Path = Path()
+
+    @property
+    def errors(self) -> list[Finding]:
+        return [f for f in self.findings if f.severity == "error"]
+
+
+def pick_preset(board: Any, name: str | None) -> Preset:
+    """--preset, else the board's `preset`, else readme-gif."""
+    header = board.get("preset") if isinstance(board, dict) else None
+    chosen = name or header or DEFAULT_PRESET
+    presets = load_presets()
+    if chosen not in presets:
+        raise UsageError(f"unknown preset {chosen!r}; known: {', '.join(presets)}")
+    return presets[chosen]
+
+
+def run_checks(resolved: Resolved, tl: timeline.Timeline, preset: Preset) -> list[Finding]:
+    """Every check available before drawing: resolve's and the timeline's findings.
+
+    Hook for `check` (T9): static and browser checks and E-SIZE-BUDGET are added here.
+    """
+    del preset  # used by the checks T8/T9 add
+    return [*resolved.findings, *tl.findings]
+
+
+def _blocked(findings: list[Finding], force: bool) -> bool:
+    errors = [f for f in findings if f.severity == "error"]
+    return any(f.code in FATAL for f in errors) or (bool(errors) and not force)
+
+
+def _open(
+    path: Path, preset_name: str | None, variables: dict[str, Any] | None
+) -> tuple[Resolved, Preset, Outcome]:
+    resolved = load_board(path, variables)
+    outcome = Outcome(findings=list(resolved.findings))
+    return resolved, pick_preset(resolved.board, preset_name), outcome
+
+
+def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -> bool:
+    """Load the page and run the checks; False if the page threw (finding recorded)."""
+    try:
+        tl = timeline.load(session, resolved.board)
+    except PageError as exc:
+        out.findings.append(exc.finding)
+        return False
+    out.total = tl.total
+    out.findings = run_checks(resolved, tl, preset)
+    return True
+
+
+def formats_for(preset: Preset, formats: Sequence[str] | None) -> tuple[str, ...]:
+    chosen = tuple(formats) if formats else tuple(f for f in preset.outputs if f in encode.FORMATS)
+    if not chosen:
+        raise UsageError(f"preset {preset.name!r} has no video outputs; pass --format gif,mp4")
+    bad = [f for f in chosen if f not in encode.FORMATS]
+    if bad:
+        raise UsageError(f"unknown format {', '.join(bad)}; use gif and/or mp4")
+    return chosen
+
+
+def render(
+    path: Path,
+    base: Path | None = None,
+    formats: Sequence[str] | None = None,
+    preset_name: str | None = None,
+    force: bool = False,
+    variables: dict[str, Any] | None = None,
+) -> Outcome:
+    """Render `path` to `<base>.<fmt>`; outputs stay empty when findings stop the render."""
+    resolved, preset, out = _open(path, preset_name, variables)
+    chosen = formats_for(preset, formats)
+    encode.ffmpeg()  # fail before drawing when ffmpeg is missing
+    if _blocked(out.findings, force):
+        return out
+    base = base or path.with_suffix("")
+    with Session(preset.size) as session:
+        if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
+            return out
+        frames = Path(tempfile.mkdtemp(prefix="reelspec-frames-"))
+        out.frames_dir = frames
+        try:
+            count = math.floor(out.total * preset.fps + 1e-9) + 1
+            for i in range(count):
+                session.seek(min(i / preset.fps, out.total))
+                jpeg = session.screenshot("jpeg", JPEG_QUALITY)
+                (frames / (encode.FRAME_PATTERN % (i + 1))).write_bytes(jpeg)
+                out.frame_hashes.append(hashlib.sha256(jpeg).hexdigest())
+            targets = {fmt: base.with_name(f"{base.name}.{fmt}") for fmt in chosen}
+            encode.encode(frames, preset.fps, preset.gif_width, targets)
+            out.outputs = targets
+        except PageError as exc:
+            out.findings.append(exc.finding)
+            out.frame_hashes = []
+        finally:
+            shutil.rmtree(frames, ignore_errors=True)
+    return out
+
+
+def still(
+    path: Path,
+    t: float,
+    dest: Path,
+    preset_name: str | None = None,
+    force: bool = False,
+    variables: dict[str, Any] | None = None,
+) -> Outcome:
+    """Write the frame at time `t` as a PNG of the preset's size."""
+    resolved, preset, out = _open(path, preset_name, variables)
+    if _blocked(out.findings, force):
+        return out
+    with Session(preset.size) as session:
+        if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
+            return out
+        if not 0 <= t <= out.total:
+            raise UsageError(f"--t {t:g} is outside the board's 0..{out.total:.2f} s")
+        try:
+            session.seek(t)
+            dest.write_bytes(session.screenshot("png"))
+        except PageError as exc:
+            out.findings.append(exc.finding)
+            return out
+        out.outputs = {"png": dest}
+    return out
