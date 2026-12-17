@@ -39,6 +39,9 @@ def v01_examples(root: Path = ROOT) -> list[Path]:
 
 def frame_hashes(root: Path = ROOT) -> dict[str, list[str]]:
     """Frame hashes of the v0.1 examples in `root`, rendered by the imported reelspec."""
+    # Load elements first: base revisions between T7 and T8 had an import cycle that
+    # broke `from reelspec import render` when it was the first reelspec import.
+    import reelspec.elements  # noqa: F401
     from reelspec import render
 
     hashes: dict[str, list[str]] = {}

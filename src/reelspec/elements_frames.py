@@ -12,12 +12,14 @@ draws over `defaults.skin` when that is a window skin, else over its own `os`.
 page, and reports `E-SKIN` for an unknown skin name or one of another kind.
 """
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
-from reelspec.model import Finding, _pointer
 from reelspec.templates import STR, Json, obj
+
+if TYPE_CHECKING:
+    from reelspec.model import Finding
 
 FRAME_KINDS = {
     "frame-window": "window",
@@ -74,8 +76,10 @@ def _skins() -> dict[str, Json]:
     return {n: {**e, "name": n} for f in _data_files("skin") for n, e in f.items()}
 
 
-def resolve_skins(board: Json) -> list[Finding]:
+def resolve_skins(board: Json) -> "list[Finding]":
     """Put `_skin` on every frame element of `board` (in place); E-SKIN findings."""
+    from reelspec.model import Finding, _pointer  # model imports the element registry
+
     skins = _skins()
     out: list[Finding] = []
 

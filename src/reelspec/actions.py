@@ -28,5 +28,6 @@ ACTIONS: dict[str, Action] = {}
 
 
 from reelspec.actions_basic import BASIC_ACTIONS  # noqa: E402  (entries need Action)
+from reelspec.actions_inplace import INPLACE_ACTIONS  # noqa: E402
 
-ACTIONS.update((a.name, a) for a in BASIC_ACTIONS)
+ACTIONS.update((a.name, a) for a in [*BASIC_ACTIONS, *INPLACE_ACTIONS])

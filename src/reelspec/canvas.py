@@ -7,7 +7,8 @@
   fields (`Element.targets`) take the same, plus a point `[x, y]`. In a canvas scene a
   pointer must lie in an element (`/canvas/elements/<i>...`); the page draws no other field.
 - `E-ACTION`: the action is not registered, or the target does not accept it (an
-  element's accepted actions; camera actions only on `camera`).
+  element's accepted actions; camera actions only on `camera`), or a `set` entry's
+  `props` do not fit the target element's own fields (unknown key or wrong type).
 - `E-TIMELINE`: an entry ends after the scene's fixed `dur`.
 
 `E-ELEMENT` (unknown element type) comes from `model.validate`, beside the schema.
@@ -17,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from jsonschema import Draft202012Validator
 
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
@@ -128,6 +130,13 @@ def _accepts(kind: str, action: str) -> bool:
     return not entry.camera
 
 
+def _bad_props(element: str, props: Json) -> str | None:
+    """Why `set` props do not fit the element's own fields (its schema, nothing required)."""
+    schema = {k: v for k, v in ELEMENTS[element].schema.items() if k != "required"}
+    error = next(iter(Draft202012Validator(schema).iter_errors(props)), None)
+    return None if error is None else error.message
+
+
 def _scene_checks(i: int, scene: Json) -> list[Finding]:
     out: list[Finding] = []
 
@@ -167,6 +176,10 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                 err([*at, "action"], "E-ACTION", f"unknown action {action!r}; actions: {known}")
             elif kind is not None and not _accepts(kind, action):
                 err([*at, "action"], "E-ACTION", f"{target!r} does not accept {action!r}")
+            elif kind is not None and action == "set" and kind.startswith("element:"):
+                bad = _bad_props(kind.removeprefix("element:"), entry["props"])
+                if bad:
+                    err([*at, "props"], "E-ACTION", f"set props do not fit {target!r}: {bad}")
             if fixed is not None and end > fixed + EPS:
                 msg = f"entry ends at {end:g} s, after the scene's dur {fixed:g} s"
                 err(at, "E-TIMELINE", msg)

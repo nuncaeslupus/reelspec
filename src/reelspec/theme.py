@@ -11,7 +11,8 @@
   YAML, or not a theme object, or an `extends` cycle; at `/theme` for a string theme, else
   at `/theme/extends`. What failed is dropped; an inline theme keeps its own keys.
 - Motion: timeline entries without `ease` take `motion.ease`; entries of the `enter` or
-  `exit` action (`fade-in 0.3`) without `dur` take its seconds.
+  `exit` action (`fade-in 0.3`) without `dur` take its seconds; `scale-in` entries without
+  `from` start at `motion.scale_in` (calm: 0.96, the small scale-in of a modal).
 """
 
 from collections.abc import Callable
@@ -112,9 +113,9 @@ def resolve_theme(board: Json, base: Path, file_of: FileOf) -> tuple[Json, list[
 
 
 def apply_motion(board: Json) -> None:
-    """Fill each timeline entry's missing `ease` (unless its action has its own), and `dur`
-    of enter/exit actions, from the theme's `motion`. Changes `board` in place (resolve's
-    own copy)."""
+    """Fill each timeline entry's missing `ease` (unless its action has its own), `dur` of
+    enter/exit actions and `from` of `scale-in`, from the theme's `motion`. Changes `board`
+    in place (resolve's own copy)."""
     motion = board.get("theme", {}).get("motion", {})
     ease = motion.get("ease")
     durs: dict[str, float] = {}
@@ -122,7 +123,8 @@ def apply_motion(board: Json) -> None:
         action, _, seconds = motion.get(key, "").partition(" ")
         if seconds:
             durs[action] = float(seconds)
-    if ease is None and not durs:
+    scale_in = motion.get("scale_in")
+    if ease is None and not durs and scale_in is None:
         return
     for scene in board["scenes"]:
         for _, entries in timelines_of(scene):
@@ -132,3 +134,5 @@ def apply_motion(board: Json) -> None:
                     entry.setdefault("ease", ease)
                 if entry["action"] in durs:
                     entry.setdefault("dur", durs[entry["action"]])
+                if scale_in is not None and entry["action"] == "scale-in":
+                    entry.setdefault("from", scale_in)
