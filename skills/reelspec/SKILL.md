@@ -145,7 +145,7 @@ Actions:
 
 | Group | Actions |
 |-------|---------|
-| Enter/exit | `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out`, `blur-in`, `blur-out`, `typewriter`, `draw` |
+| Enter/exit | `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out`, `blur-in`, `blur-out`, `genie-in`, `genie-out` (`to`: where it minimises), `typewriter`, `draw` |
 | Emphasis | `pulse`, `wiggle`, `glow`, `spotlight` |
 | In place | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send` |
 | Data | `count`, `grow` |

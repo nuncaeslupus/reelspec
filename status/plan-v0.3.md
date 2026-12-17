@@ -171,6 +171,7 @@ one browser session.
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
+| T10 | `genie_reverse_seek_diffs == 0` | 0 (30 frames, forward vs reverse seek, PNG hashes) | `uv run pytest tests/test_genie.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
