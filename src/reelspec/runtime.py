@@ -184,6 +184,11 @@ class Session:
     def seek(self, t: float) -> None:
         self._call("t => reelspec.seek(t)", t)
 
+    def boxes(self, t: float) -> list[dict[str, Any]]:
+        """Element boxes at t in page px: [{scene, target, box, tip?}] (tip: a cursor's)."""
+        result: list[dict[str, Any]] = self._call("t => reelspec.boxes(t)", t)
+        return result
+
     def measure(self) -> list[dict[str, Any]]:
         result: list[dict[str, Any]] = self._call("() => reelspec.measure()")
         return result

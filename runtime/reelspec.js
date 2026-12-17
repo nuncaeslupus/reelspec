@@ -136,7 +136,9 @@
     return name;
   }
 
-  const anims = (board) => board.scenes.map((scene, i) => { const name = templateOf(scene, i); return templates[name].anim(scene[name]); });
+  // A scene's animation seconds: its template's, or its overlay timeline's when later.
+  const animOf = (scene, name) => Math.max(templates[name].anim(scene[name]), window.reelspec.overlayAnim(scene));
+  const anims = (board) => board.scenes.map((scene, i) => animOf(scene, templateOf(scene, i)));
 
   async function load(board) {
     const root = document.getElementById('root');
@@ -149,17 +151,21 @@
     board.scenes.forEach((scene, i) => {
       const name = templateOf(scene, i);
       const tpl = templates[name], s = scene[name];
-      const anim = tpl.anim(s);
+      const anim = animOf(scene, name);
       const dur = scene.dur != null ? scene.dur : anim + HOLD;
       const kind = i === 0 ? 'cut' : (scene.transition || defaults.transition || 'fade');
       const tr = kind === 'cut' ? 0 : Math.min(TRANSITION, dur / 2, i ? scenes[i - 1].dur / 2 : 0);
       const start = Math.max(0, end - tr);
       const el = document.createElement('div'); el.className = 'scene'; root.appendChild(el);
-      scenes.push({ id: scene.id || 'scene' + (i + 1), name, s, el, start, dur, anim, kind, tr, ptr: '/scenes/' + i + '/' + name });
+      scenes.push({ id: scene.id || 'scene' + (i + 1), name, scene, s, el, start, dur, anim, kind, tr, ptr: '/scenes/' + i + '/' + name });
       end = start + dur;
     });
     await settle(root); // fonts first, so builders that read layout see final metrics
-    for (const sc of scenes) sc.upd = templates[sc.name].build(sc.s, sc.el, { W, H, dur: sc.dur, ptr: sc.ptr });
+    for (const [i, sc] of scenes.entries()) {
+      const ctx = { W, H, dur: sc.dur, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe: board._safe };
+      const upd = templates[sc.name].build(sc.s, sc.el, ctx);
+      sc.upd = sc.scene.overlays && sc.name !== 'canvas' ? window.reelspec.overlay(upd, sc.el, ctx) : upd;
+    }
     await settle(root);
     fitResults(root);
     for (const sc of scenes) if (sc.upd.layout) sc.upd.layout(); // geometry read once, before any seek
@@ -296,6 +302,6 @@
   window.reelspec = {
     anims, load, seek, measure, define, templates,
     scenes: () => state.scenes, now: () => state.t,
-    util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, heading, caption },
+    util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, heading, caption, textRect },
   };
 })();

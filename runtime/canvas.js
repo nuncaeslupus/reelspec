@@ -4,7 +4,13 @@
 //   reelspec.element(name, {size?: [w, h], build(node, el, ctx) -> {content?, update?(st)}?})
 //   reelspec.action(name, {dur, enter?, apply(st, p, entry, ctx)})
 //   reelspec.registry() -> {elements: [names], actions: [names]}
-//   reelspec.boxes(t)   -> [{scene, target, box}] element boxes at t in page px, camera applied
+//   reelspec.boxes(t)   -> [{scene, target, box, tip?}] element boxes at t in page px, camera
+//                          applied, on canvas and overlay scenes; tip: a cursor's tip point
+//   reelspec.overlay(tpl, sceneEl, ctx), reelspec.overlayAnim(scene) -> a template scene's
+//                          overlay layer around its update, and the overlay timeline's seconds
+//
+// An element's build may also return fit(anchors, {safe, at, W, H}) -> [x, y, w, h] | null:
+// its box from its targets' boxes (def `targets`: field names) or the safe area.
 //
 // Each seek resets every element's state ({tx, ty, scale, rotate, opacity, blur, clip,
 // glow: null | {px, color}, spot: 0..1 dims the rest of the canvas, props}; props is a deep copy of the element, so in-place edits never outlive the seek)
@@ -81,74 +87,156 @@
     return bg;
   }
 
-  function build(s, sceneEl, ctx) {
+  // A scene's overlays as {elements, timeline, base} (base: the pointer of their elements).
+  function overlaysOf(scene) {
+    const o = scene.overlays;
+    if (!o) return null;
+    return Array.isArray(o) ? { elements: o, timeline: [], base: '/overlays' } : { elements: o.elements, timeline: o.timeline || [], base: '/overlays/elements' };
+  }
+  const overlayAnim = (scene) => { const o = overlaysOf(scene); return o ? anim(o) : 0; };
+  const keyOf = (target) => (typeof target === 'string' ? target : JSON.stringify(target));
+  const PLACE = { build() {} }; // an overlay timeline's pointer or region target: an empty box on it
+
+  // A canvas scene (s = scene.canvas), or the overlay layer of a template scene (s has no
+  // elements; tpl is the template's update, run first each frame). Overlays are drawn above
+  // the canvas in its design space and move with the camera, except fixed elements
+  // (footnote), which stay on screen. Targeted elements (def `targets` fields, or an
+  // implicit box for an overlay timeline's pointer or region target) are placed by layout
+  // on their target's box: an element id, a field pointer or a region.
+  function engine(s, sceneEl, ctx, tpl) {
     const [dw, dh] = s.size || [ctx.W, ctx.H];
-    const k = Math.min(ctx.W / dw, ctx.H / dh);
+    const k = Math.min(ctx.W / dw, ctx.H / dh), ox = (ctx.W - dw * k) / 2, oy = (ctx.H - dh * k) / 2;
+    const ov = overlaysOf(ctx.scene) || { elements: [], timeline: [], base: '' };
     const stage = document.createElement('div');
-    stage.className = 'canvas-stage';
+    stage.className = tpl ? 'overlay-stage' : 'canvas-stage';
     stage.style.cssText = 'position:absolute;left:0;top:0;overflow:hidden;transform-origin:0 0;width:' + dw + 'px;height:' + dh + 'px;'
-      + 'transform:translate(' + (ctx.W - dw * k) / 2 + 'px,' + (ctx.H - dh * k) / 2 + 'px) scale(' + k + ')';
-    stage.style.background = background(s.bg);
-    const world = document.createElement('div');
-    world.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;width:' + dw + 'px;height:' + dh + 'px';
-    stage.appendChild(world); sceneEl.appendChild(stage);
+      + 'transform:translate(' + ox + 'px,' + oy + 'px) scale(' + k + ')';
+    if (!tpl) stage.style.background = background(s.bg);
+    const layer = () => {
+      const d = document.createElement('div');
+      d.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;width:' + dw + 'px;height:' + dh + 'px';
+      return stage.appendChild(d);
+    };
+    const world = layer(), fixed = layer();
+    sceneEl.appendChild(stage);
 
     // Build parents before children (`in`); a missing parent or type is an error.
     const items = [], byId = {};
-    let pending = (s.elements || []).slice();
+    const specs = [
+      ...(s.elements || []).map((el, j) => ({ el, ptr: '/canvas/elements/' + j })),
+      ...ov.elements.map((el, j) => ({ el, ptr: ov.base + '/' + j })),
+    ];
+    const add = (spec, def, parent) => {
+      const { el } = spec;
+      const node = document.createElement('div');
+      node.style.position = 'absolute';
+      if (el.id) node.dataset.el = el.id;
+      parent.appendChild(node);
+      const made = def.build(node, el, ctx) || {};
+      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, box: null };
+      items.push(item);
+      if (item.key != null) byId[item.key] = item;
+      return item;
+    };
+    let pending = specs;
     while (pending.length) {
-      const next = pending.filter((el) => el.in && !byId[el.in]);
-      const ready = pending.filter((el) => !next.includes(el));
-      if (!ready.length) throw new Error('canvas element "in" names no element: ' + JSON.stringify(next[0].in));
-      for (const el of ready) {
-        const def = elements[el.type];
-        if (!def) throw new Error('unknown element type ' + JSON.stringify(el.type));
-        const node = document.createElement('div');
-        node.style.position = 'absolute';
-        if (el.id) node.dataset.el = el.id;
-        (el.in ? byId[el.in].content : world).appendChild(node);
-        const made = def.build(node, el, ctx) || {};
-        const item = { el, def, node, content: made.content || node, update: made.update, box: null };
-        items.push(item);
-        if (el.id) byId[el.id] = item;
+      const next = pending.filter(({ el }) => el.in && !byId[el.in]);
+      const ready = pending.filter((x) => !next.includes(x));
+      if (!ready.length) throw new Error('canvas element "in" names no element: ' + JSON.stringify(next[0].el.in));
+      for (const spec of ready) {
+        const def = elements[spec.el.type];
+        if (!def) throw new Error('unknown element type ' + JSON.stringify(spec.el.type));
+        add(spec, def, spec.el.in ? byId[spec.el.in].content : def.fixed ? fixed : world);
       }
       pending = next;
     }
-    const tl = times(s.timeline).map((x, i) => ({ ...x, i })).sort((a, b) => a.start - b.start || a.i - b.i);
+    const tl = [...times(s.timeline), ...times(ov.timeline).map((x) => ({ ...x, over: true }))]
+      .map((x, i) => ({ ...x, i, key: keyOf(x.e.target) })).sort((a, b) => a.start - b.start || a.i - b.i);
     for (const x of tl) {
       actionOf(x.e.action);
-      if (x.e.target !== CAMERA && !byId[x.e.target]) throw new Error('timeline target names no element: ' + JSON.stringify(x.e.target));
+      if (x.over && !byId[x.key] && (Array.isArray(x.e.target) || x.e.target.startsWith('/'))) {
+        const it = add({ el: { target: x.e.target }, implicit: true }, PLACE, world);
+        it.key = x.key; byId[x.key] = it;
+      }
+      if (x.e.target === CAMERA ? tpl : !byId[x.key]) throw new Error('timeline target names no element: ' + JSON.stringify(x.e.target));
     }
     const firsts = new Set();
-    for (const x of tl) if (!firsts.has(x.e.target)) { firsts.add(x.e.target); if (actionOf(x.e.action).enter) x.first = true; }
+    for (const x of tl) if (!firsts.has(x.key)) { firsts.add(x.key); if (actionOf(x.e.action).enter) x.first = true; }
 
-    // Geometry once, before any seek: at / in / % against the parent's content box.
+    // The preset's safe area ([top, right, bottom, left] page px) in design space.
+    const [sT, sR, sB, sL] = ctx.safe || [0, 0, 0, 0];
+    const sx = Math.max(0, (sL - ox) / k), sy = Math.max(0, (sT - oy) / k);
+    const safe = { x: sx, y: sy, w: Math.min(dw, (ctx.W - sR - ox) / k) - sx, h: Math.min(dh, (ctx.H - sB - oy) / k) - sy };
+
+    // Geometry once, before any seek: at / in / % against the parent's content box, then
+    // targeted elements on their targets (in dependency order).
     function layout() {
+      if (tpl) { tpl.layout?.(); tpl(ctx.settle); } // the template's own layout, then at rest, so its field boxes are final
+      const o = world.getBoundingClientRect();
+      const boxOf = (r) => ({ x: (r.left - o.left) / k, y: (r.top - o.top) / k, w: r.width / k, h: r.height / k });
       for (const it of items) {
         const parent = it.el.in ? byId[it.el.in].content : null;
         const pw = parent ? parent.clientWidth : dw, ph = parent ? parent.clientHeight : dh;
         const at = it.el.at || [0, 0], size = it.def.size || [];
+        it.at = [coord(at[0], pw), coord(at[1], ph)];
         const w = at.length === 4 ? coord(at[2], pw) : size[0], h = at.length === 4 ? coord(at[3], ph) : size[1];
         const st = it.node.style;
-        st.left = coord(at[0], pw) + 'px'; st.top = coord(at[1], ph) + 'px';
+        st.left = it.at[0] + 'px'; st.top = it.at[1] + 'px';
         if (w != null) st.width = w + 'px';
         if (h != null) st.height = h + 'px';
       }
-      const o = world.getBoundingClientRect();
-      for (const it of items) {
-        const r = it.node.getBoundingClientRect();
-        it.box = { x: (r.left - o.left) / k, y: (r.top - o.top) / k, w: r.width / k, h: r.height / k };
+      for (const it of items) it.box = boxOf(it.node.getBoundingClientRect());
+      const placing = new Set(), placed = new Set();
+
+      // A field pointer's box: an element's, else the union of the template's text under it
+      // (walking up the pointer until some text is tagged there).
+      function pointerBox(p) {
+        const it = items.find((x) => x.ptr && (p === x.ptr || p.startsWith(x.ptr + '/')));
+        if (it) return place(it);
+        for (let q = ctx.scenePtr + p; tpl && q.length > ctx.scenePtr.length; q = q.slice(0, q.lastIndexOf('/'))) {
+          const nodes = [...sceneEl.querySelectorAll('[data-pointer]')].filter((n) => n.dataset.pointer === q || n.dataset.pointer.startsWith(q + '/'));
+          if (!nodes.length) continue;
+          const rs = nodes.map((n) => { const t = R.util.textRect(n); return t.w > 0 ? t : rectOf(n); });
+          const l = Math.min(...rs.map((r) => r.x)), t = Math.min(...rs.map((r) => r.y));
+          const r = Math.max(...rs.map((b) => b.x + b.w)), b = Math.max(...rs.map((b) => b.y + b.h));
+          return boxOf({ left: l, top: t, width: r - l, height: b - t });
+        }
+        throw new Error('overlay target names nothing: ' + JSON.stringify(p));
       }
+      const rectOf = (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+      function anchor(target) {
+        if (Array.isArray(target)) return { x: target[0], y: target[1], w: target[2] || 0, h: target[3] || 0 };
+        if (target.startsWith('/')) return pointerBox(target);
+        if (!byId[target]) throw new Error('overlay target names no element: ' + JSON.stringify(target));
+        return place(byId[target]);
+      }
+      function place(it) {
+        if (placed.has(it)) return it.box;
+        if (placing.has(it)) throw new Error('overlay targets form a cycle at ' + JSON.stringify(it.key));
+        placing.add(it);
+        const anchors = {};
+        for (const f of it.implicit ? ['target'] : it.def.targets || []) if (it.el[f] != null) anchors[f] = anchor(it.el[f]);
+        const box = (it.fit && it.fit(anchors, { safe, at: it.at, W: dw, H: dh })) || (anchors.target && [anchors.target.x, anchors.target.y, anchors.target.w, anchors.target.h]);
+        if (box) {
+          const st = it.node.style;
+          [st.left, st.top, st.width, st.height] = box.map((v) => v + 'px');
+          it.box = boxOf(it.node.getBoundingClientRect());
+        }
+        placed.add(it);
+        return it.box;
+      }
+      for (const it of items) place(it);
     }
     const actx = { W: dw, H: dh, box: (id) => { if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; } };
 
     function update(t) {
+      if (tpl) tpl(t);
       const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, props: structuredClone(it.el) }));
-      const states = new Map(items.map((it, j) => [it.el.id, st[j]]));
+      const states = new Map(items.map((it, j) => [it.key, st[j]]));
       const cam = { x: dw / 2, y: dh / 2, scale: 1 };
       for (const x of tl) {
         if (t < x.start && !x.first) continue;
-        const target = x.e.target === CAMERA ? cam : states.get(x.e.target);
+        const target = x.e.target === CAMERA ? cam : states.get(x.key);
         actionOf(x.e.action).apply(target, progress(x, t), x.e, actx);
       }
       items.forEach((it, j) => {
@@ -167,6 +255,9 @@
     update.items = items;
     return update;
   }
+  const build = (s, sceneEl, ctx) => engine(s, sceneEl, ctx, null);
+  // A template scene's overlays above its update `tpl`.
+  const overlay = (tpl, sceneEl, ctx) => engine({ elements: [], timeline: [] }, sceneEl, ctx, tpl);
 
   // Element boxes at t in page px (letterbox and camera applied), for every canvas scene on
   // screen at t; elements with an id only, since targets name ids. Restores the current frame.
@@ -175,11 +266,13 @@
     R.seek(t);
     const out = [];
     R.scenes().forEach((sc, i) => {
-      if (sc.name !== 'canvas' || sc.el.style.visibility !== 'visible') return;
+      if (!sc.upd.items || sc.el.style.visibility !== 'visible') return;
       for (const it of sc.upd.items) {
         if (!it.el.id) continue;
-        const r = it.node.getBoundingClientRect();
-        out.push({ scene: i, target: it.el.id, box: { x: r.left, y: r.top, w: r.width, h: r.height } });
+        const r = it.node.getBoundingClientRect(), tip = it.node.querySelector('[data-tip]');
+        const row = { scene: i, target: it.el.id, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
+        if (tip) { const q = tip.getBoundingClientRect(); row.tip = { x: q.left, y: q.top }; }
+        out.push(row);
       }
     });
     R.seek(prev);
@@ -192,6 +285,8 @@
     action: (name, def) => { actions[name] = def; },
     registry: () => ({ elements: Object.keys(elements), actions: Object.keys(actions) }),
     boxes,
+    overlay,
+    overlayAnim,
     eases: EASES,
     paint,
   });

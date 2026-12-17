@@ -151,6 +151,7 @@ camera scale, `W-CONTRAST`, `W-MOTION-FAST`) → timeline → `seek(t)` per fram
 | T5 | `theme_defect_recall >= 1.0` | 1.0 (4/4 theme defect boards: E-THEME, E-THEME, E-THEME, W-CONTRAST, exact code and pointer) | `uv run pytest tests/test_themes.py -q` | [HERE] | local | 2026-12-17 |
 | T6 | `render_page_network_requests == 0` | 0 (page requests in each of two renders of a `google:` font board; fixture font server hit once per file across both) | `uv run pytest tests/test_fonts.py tests/test_v01_compat.py -q` | [HERE] | local | 2026-12-17 |
 | T3 | `element_action_pairs_failing_reverse_seek == 0` | 0 (0/116 accepted pairs of the 8 basic elements differ forward vs reverse or stay static) | `uv run pytest tests/test_elements_basic.py -q` | [HERE] | local | 2026-12-17 |
+| T4 | `overlay_anchor_error_px <= 2` | 0.43 (max over 6 anchors: highlights on a template field, a canvas element and a region; pointer, hand and touch cursor tips on a field's centre) | `uv run pytest tests/test_overlays.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
