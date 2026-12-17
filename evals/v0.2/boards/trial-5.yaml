@@ -1,0 +1,22 @@
+version: 1
+title: Stride notifications
+description: A Stride fitness app prompts to allow notifications, the user taps Allow, a toast confirms.
+preset: instagram-square
+defaults: { loop: true }
+scenes:
+  - dur: 9
+    canvas:
+      elements:
+        - { id: phone, type: frame-device, skin: iphone, at: [340, 80, 400, 800] }
+        - { id: ask, type: modal, in: phone, at: [20, 240, 360, 240], title: "Allow notifications?", text: "Stride sends reminders for your daily runs.", buttons: ["Don't Allow", Allow] }
+        - { id: ok, type: toast, in: phone, at: [20, 60, 360, 56], text: Notifications on, kind: success }
+        - { id: ptr, type: cursor, kind: touch, at: [560, 900] }
+      timeline:
+        - { at: 1, target: ask, action: pop-in }
+        - { at: +1, target: ptr, action: move, to: ask, dur: 1.2 }
+        - { at: +0.2, target: ptr, action: tap }
+        - { at: +0.3, target: ask, action: pop-out }
+        - { at: +0.3, target: ok, action: slide-in }
+        - { at: +2.5, target: ok, action: fade-out }
+        - { at: +0.2, target: ptr, action: fade-out }
+    overlays: [{ type: footnote, text: "Simulated, with sample data" }]

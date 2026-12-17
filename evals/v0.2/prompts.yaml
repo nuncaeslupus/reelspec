@@ -1,0 +1,17 @@
+# Fixed trial prompts for the v0.2 agent eval (plan T15). Each trial: a fresh agent
+# given only skills/reelspec/SKILL.md writes a storyboard; success = `reelspec check`
+# exits 0 within 2 tries. Prompts exercise canvas scenes, overlays, cursor, camera,
+# skins, the UI kit and the canvas presets.
+model: claude-sonnet-5-5
+max_tries: 2
+trials:
+  - id: 1
+    prompt: "Make a blog product walkthrough (calm theme) for a notes app 'Quill': a macOS window with a composer; the cursor clicks the composer, types 'Summarise this week', sends it, and the camera zooms in on the reply before an outro with quill.example.com."
+  - id: 2
+    prompt: "Make a README GIF for a VS Code-like extension 'Lintly': a browser frame showing a card with a list of three issues; an arrow and a callout point at the first issue, then a checklist row is ticked, then an outro with the install command."
+  - id: 3
+    prompt: "Make an X (Twitter) clip for an AI agent tool 'Ferret': a prompt box with a question, an agent message that streams its answer, a tool-call that runs and succeeds, and a diff of two changed lines, then an outro."
+  - id: 4
+    prompt: "Make a LinkedIn video for a password manager 'Vaulty' using the steps preset (Install, Import, Autofill) followed by a features preset with three features, then an outro."
+  - id: 5
+    prompt: "Make a 1080x1080 promo for a mobile fitness app 'Stride' shown in an iPhone device frame: a modal pops up asking to allow notifications, the user taps Allow, a toast confirms, and the board loops back to its first frame."

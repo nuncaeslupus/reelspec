@@ -1,0 +1,20 @@
+version: 1
+title: Lintly in 15 seconds
+description: Lintly lists the issues in your code, you tick them off, then install it.
+preset: readme-gif
+defaults: { transition: fade }
+scenes:
+  - dur: 9
+    canvas:
+      elements:
+        - { id: win, type: frame-browser, skin: chrome, at: [60, 20, 680, 410], url: lintly.dev, title: Lintly }
+        - { id: card, type: card, in: win, at: [20, 20, 380, 200], title: Issues found }
+        - { id: issues, type: list, in: card, at: [12, 40, 356, 140], items: ["Unused variable x", "Missing semicolon", "Line too long"] }
+        - { id: todo, type: checklist, in: win, at: [20, 240, 380, 100], items: ["Fix unused variable", "Fix semicolon"] }
+        - { id: arr, type: arrow, from: [560, 120], to: [300, 108], kind: curved }
+        - { id: note, type: callout, text: Fix this first, target: [300, 108], side: right }
+      timeline:
+        - { at: 0.5, target: arr, action: draw }
+        - { at: +0.3, target: note, action: fade-in }
+        - { at: +2, target: todo, action: tick, index: 0 }
+  - outro: { text: Get Lintly, cmd: npm install -g lintly, url: github.com/owner/lintly }

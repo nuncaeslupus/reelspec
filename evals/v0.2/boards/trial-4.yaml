@@ -1,0 +1,19 @@
+version: 1
+title: Vaulty in 20 seconds
+description: A short LinkedIn video showing how to set up Vaulty, the password manager.
+preset: linkedin
+defaults: { transition: fade }
+scenes:
+  - steps:
+      title: Get started with Vaulty
+      items:
+        - { title: Install, text: Add the Vaulty app }
+        - { title: Import, text: Bring in your passwords }
+        - { title: Autofill, text: Sign in with one tap }
+  - features:
+      title: Why Vaulty
+      items:
+        - { title: Encrypted, text: Zero-knowledge vault, icon: lock }
+        - { title: Fast search, text: Find any login instantly, icon: search }
+        - { title: Synced, text: Works on all your devices, icon: link }
+  - outro: { text: Try Vaulty today, url: vaulty.example.com }

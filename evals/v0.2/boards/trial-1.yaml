@@ -1,0 +1,23 @@
+version: 1
+title: Quill product walkthrough
+description: A cursor types into Quill's composer, sends it, and the camera zooms in on the reply.
+preset: blog-walkthrough
+theme: calm
+defaults: { loop: true, transition: fade }
+scenes:
+  - dur: 16
+    canvas:
+      elements:
+        - { id: win, type: frame-window, skin: macos-light, at: [140, 40, 800, 520], title: Quill }
+        - { id: reply, type: bubble, in: win, at: [40, 100, 520, 120], text: "This week: 12 notes, 3 open tasks, 2 ideas worth revisiting." }
+        - { id: ask, type: composer, in: win, at: [40, 400, 720, 70], placeholder: Ask Quill… }
+        - { id: ptr, type: cursor, at: [900, 540] }
+      timeline:
+        - { at: 0.3, target: reply, action: fade-in, dur: 0.1 }
+        - { at: 0.5, target: ptr, action: move, to: ask, dur: 1.2 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.3, target: ptr, action: type, text: Summarise this week, cps: 10 }
+        - { at: +0.5, target: ask, action: send }
+        - { at: +0.6, target: camera, action: zoom-to, to: reply, scale: 1.6, dur: 1.5 }
+    overlays: [{ type: footnote, text: "Simulated, with sample data" }]
+  - outro: { text: Quill, url: quill.example.com }
