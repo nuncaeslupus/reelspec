@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from reelspec.actions import stream_durs
+from reelspec.backgrounds import slots
 from reelspec.canvas import expand_board, to_source
 from reelspec.elements import elements_of
 from reelspec.elements_frames import resolve_skins
@@ -264,6 +265,10 @@ def inline_assets(
         for parts, el in elements_of(scene):  # canvas and overlay elements: `src` assets
             if "src" in el:
                 el["src"] = inl.asset(el["src"], ["scenes", i, *parts, "src"])
+    for parts, bg in slots(out):  # an image background's picture
+        if isinstance(bg, dict) and isinstance(bg.get("src"), str):
+            p = inl.file(bg["src"], [*parts, "src"])
+            bg["src"] = _data_url(p) if p else None
     inl.fonts(out, font_mode)
     return out, inl.findings
 
