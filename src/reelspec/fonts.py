@@ -213,9 +213,9 @@ def _covered(face: Json, cps: set[int]) -> set[int]:
 
 def fallback(family: str, needed: set[int], base: Path, mode: FontMode) -> list[Json]:
     """@font-face entries (family `reelspec-fallback-<slug>`) of the Google font `family`
-    whose unicode-range holds any of `needed`. The lock beside the board pins exactly those
-    faces; the CSS2 API is asked again only for code points no pinned face covers.
-    FontError when they cannot be had."""
+    whose unicode-range holds any of `needed`. The lock beside the board keeps every face it
+    has pinned, for any text; the CSS2 API is asked again only for code points no pinned
+    face covers. FontError when they cannot be had."""
     spec = f"fallback:{family}"
     lock_path = base / LOCK_NAME
     try:
@@ -232,7 +232,8 @@ def fallback(family: str, needed: set[int], base: Path, mode: FontMode) -> list[
         known = {f["url"] for f in faces}
         listed = _faces_from_css(css.decode("utf-8", "replace"))
         faces = faces + [f for f in listed if f["url"] not in known and _covered(f, left)]
-    faces = [f for f in faces if _covered(f, needed)]
+    pins = faces
+    faces = [f for f in pins if _covered(f, needed)]
     if not faces:
         raise FontError(f"{spec} is not in {LOCK_NAME} and lists no face for this text")
     name = f"reelspec-fallback-{_slug(family)}"
@@ -255,7 +256,7 @@ def fallback(family: str, needed: set[int], base: Path, mode: FontMode) -> list[
             face["sha256"] = got
         extra = {k: face[k] for k in ("weight", "style", "range") if k in face}
         out.append({"family": name, "src": _data_url(data, "font/woff2"), **extra})
-    lock[spec] = faces
+    lock[spec] = pins
     text = json.dumps(lock, indent=2, sort_keys=True) + "\n"
     if not lock_path.is_file() or lock_path.read_text() != text:
         lock_path.write_text(text)
