@@ -141,6 +141,7 @@ from the total length) → for each frame `seek(t)` + JPEG screenshot → `encod
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
 | T1 | `ci_check_failures == 0` | 0 (ruff, ruff format, mypy, pytest 1 passed, node --check) | `uv run ruff check . && uv run mypy src && uv run pytest -q` | [HERE] | local | 2026-12-17 |
+| T3 | `presets_missing_source == 0` | 0 (22 presets, all with `source` + `verified`; pytest 3 passed) | `uv run pytest tests/test_presets.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
