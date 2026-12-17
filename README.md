@@ -11,8 +11,9 @@ result, a pile of cards, a zoom, a before/after wipe, a bar race, a task board, 
 line) into a polished promotional video. It is made to be written by an AI agent and run
 in CI, so a project's demo video is rebuilt from its own real output on every release.
 
-> Status: early. The engine already powers the README videos of several projects; the
-> specification for this repository is still to be written.
+> Status: v0.1 in progress. The Python package (`reelspec`) checks, previews and renders
+> storyboards; see `status/specification.md` and `status/plan.md`. `promo.cjs` stays until
+> v0.1 ships.
 
 ## How it works
 
