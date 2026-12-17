@@ -1,0 +1,40 @@
+/* Theme surfaces (theme.surface -> html[data-surface]): how panels, cards and headings are
+   drawn. No attribute (v0.1 and inline themes without `surface`) changes nothing. */
+html[data-surface] { font-synthesis: none } /* a single-weight display font is never faux-bolded */
+html[data-surface] h1 { line-height: 1.2 }
+html[data-surface] :is(.panel, .result, .compare) { border-radius: var(--radius, 16px) }
+html[data-surface] :is(.bub, .pill) { border-radius: calc(var(--radius, 16px) + 6px) }
+
+/* flat: no shadows, hairline borders */
+[data-surface=flat] :is(.panel, .result, .compare, .ai, .pill) { box-shadow: none; border: 1px solid var(--line) }
+[data-surface=flat] .bar { background: transparent; border-bottom: 1px solid var(--line) }
+
+/* hard: thick ink outlines and offset block shadows, uppercase headings */
+[data-surface=hard] :is(.panel, .result, .compare, .bub, .pill) { border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--ink) }
+[data-surface=hard] .bar { background: var(--ac); color: var(--ink); border-bottom: 3px solid var(--ink) }
+[data-surface=hard] :is(h1, h2) { text-transform: uppercase; letter-spacing: 0 }
+[data-surface=hard] .dot { border: 2px solid var(--ink) }
+
+/* glass: frosted translucent panels over the background */
+[data-surface=glass] :is(.panel, .ai, .pill) {
+  background: color-mix(in srgb, var(--panel) 62%, transparent); backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, .3); box-shadow: 0 24px 60px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .25)
+}
+[data-surface=glass] .bar { background: rgba(255, 255, 255, .1) }
+
+/* glow: neon outlines and glowing headings */
+[data-surface=glow] :is(.panel, .result, .compare, .ai, .pill) {
+  border: 1px solid color-mix(in srgb, var(--ac) 75%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac) 30%, transparent), 0 0 36px color-mix(in srgb, var(--ac) 40%, transparent)
+}
+[data-surface=glow] :is(h1, h2) { text-shadow: 0 0 22px color-mix(in srgb, var(--ac) 70%, transparent) }
+[data-surface=glow] .me { box-shadow: 0 0 28px color-mix(in srgb, var(--me) 60%, transparent) }
+
+/* outline: drafting lines, no fills' shadows */
+[data-surface=outline] :is(.panel, .result, .compare, .ai, .pill) { box-shadow: none; border: 2px solid var(--line) }
+[data-surface=outline] .bar { background: transparent; border-bottom: 2px dashed var(--line) }
+[data-surface=outline] :is(h1, h2) { letter-spacing: 1px }
+
+/* pop: rounded, chunky, coloured drop shadows */
+[data-surface=pop] :is(.panel, .result, .compare, .ai, .pill) { border: 2px solid var(--line); box-shadow: 0 10px 0 var(--line) }
+[data-surface=pop] .me { box-shadow: 0 8px 0 color-mix(in srgb, var(--me) 60%, #000) }

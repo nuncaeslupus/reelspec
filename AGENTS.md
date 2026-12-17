@@ -14,7 +14,8 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/model.py`, `resolve.py`, `vars.py`, `i18n.py`, `timeline.py`, `estimate.py` | load + validate, typed vars, locales (`i18n/<locale>.yaml`, `{{t.key}}`, reading units)/assets, durations, size estimate |
 | `src/reelspec/pacing.py` | reading pace (`defaults.pace` `reveal`/`hold`, `reveal`, `hold`, scene `pace`), capped holds, `W-STATIC-HOLD` |
 | `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
-| `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`; OS, browser, device, terminal skins) |
+| `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`, the v0.3 looks in `styles.yaml`; OS, browser, device, terminal skins) |
+| `src/reelspec/styles.py`, `runtime/styles.js`, `runtime/styles.css` | motion profiles, theme `surface`, the v0.3 transitions; a theme's `transition`/`background` fill the board defaults |
 | `src/reelspec/backgrounds.py` | `bg` types (schema, `describe bg:<type>`, GIF cost per type); drawn by `runtime/backgrounds.js` as f(t, seed) |
 | `src/reelspec/canvas.py` | canvas scenes: `"+s"` times, targets, `E-DUP-ID`/`E-ACTION`/`E-TIMELINE`, canvas-preset expansion, one name space for every registry |
 | `src/reelspec/elements.py`, `actions.py` | element and action registries (name, doc, schema fragment, default size, accepted actions / default dur) |

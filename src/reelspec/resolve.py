@@ -23,6 +23,7 @@ from reelspec.elements_extra import qr_matrices
 from reelspec.elements_frames import resolve_skins
 from reelspec.fonts import FontMode, embed
 from reelspec.model import Finding, _validator, parse, validate
+from reelspec.styles import apply_style
 from reelspec.templates import scene_kind
 from reelspec.theme import apply_motion, resolve_theme
 from reelspec.vars import finding as _finding
@@ -258,6 +259,7 @@ def resolve(
         return Resolved(data, stamp(var_findings + schema_findings))
     data = expand_board(data)
     data, theme_findings = resolve_theme(data, base, _file)
+    apply_style(data)
     apply_motion(data)
     stream_durs(data)
     qr_findings = qr_matrices(data)

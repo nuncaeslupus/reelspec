@@ -15,6 +15,7 @@ from typing import Any
 
 from reelspec import pacing
 from reelspec.backgrounds import bg_schema
+from reelspec.styles import MOTION_PROFILES, NEW_TRANSITIONS, SURFACES
 
 Json = dict[str, Any]
 # A canvas preset: template fields -> (canvas, sources); sources[j] maps the j-th element's
@@ -23,7 +24,7 @@ Expand = Callable[[Json], tuple[Json, list[dict[str, str]]]]
 
 SCHEMA_ID = "https://reelspec.dev/schema/v1/storyboard.json"
 SCHEMA_FILE = Path(__file__).parent / "schema" / "storyboard.schema.json"
-TRANSITIONS = ["cut", "fade", "slide", "zoom", "wipe"]
+TRANSITIONS = ["cut", "fade", "slide", "zoom", "wipe", *NEW_TRANSITIONS]
 EASES = ["linear", "in", "out", "in-out", "soft", "spring"]
 CANVAS = "canvas"  # the scene key beside the templates
 # drawspec's theme names -> reelspec's, so one brand file serves both (resolved by `theme`)
@@ -467,9 +468,13 @@ def build_schema() -> Json:
         [],
         extends={**STR, "description": "A built-in theme name or a theme file path."},
         radius={"type": "number", "minimum": 0},
+        background={"$ref": "#/$defs/bg", "description": "defaults.bg unless the board sets one."},
+        transition={"enum": TRANSITIONS, "description": "defaults.transition unless set."},
+        surface={"enum": SURFACES, "description": "How panels and cards are drawn."},
         fonts=obj([], **{f: STR for f in fonts}),
         motion=obj(
             [],
+            profile={"enum": list(MOTION_PROFILES), "description": "Entrance easing and speed."},
             ease={"enum": EASES},
             enter={**action_dur, "description": "Enter action and its seconds: 'fade-in 0.3'."},
             exit={**action_dur, "description": "Exit action and its seconds: 'fade-out 0.3'."},

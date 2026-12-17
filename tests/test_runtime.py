@@ -10,6 +10,7 @@ from PIL import Image, ImageChops
 
 from reelspec.resolve import Resolved, resolve
 from reelspec.runtime import PageError, Session, page_html
+from reelspec.styles import NEW_TRANSITIONS
 from reelspec.templates import TEMPLATES, TRANSITIONS
 
 SIZE = (1280, 720)
@@ -95,7 +96,8 @@ def timeline(session: Session, base: Path) -> dict[str, Any]:
 def test_fixture_covers_every_template() -> None:
     used = {next(k for k in s if k in TEMPLATES) for s in SCENES}
     assert used == {n for n, t in TEMPLATES.items() if t.expand is None}  # presets: canvas
-    assert {s.get("transition", "fade") for s in SCENES} == set(TRANSITIONS)
+    v02 = set(TRANSITIONS) - set(NEW_TRANSITIONS)  # the new ones: tests/test_styles.py
+    assert {s.get("transition", "fade") for s in SCENES} == v02
 
 
 def test_load_returns_each_scene_start_dur_and_anim(timeline: dict[str, Any]) -> None:

@@ -178,6 +178,7 @@ one browser session.
 | T14 | `backgrounds_failing_reverse_seek == 0` | 0 (14 types; 13 tests pass) | `uv run pytest tests/test_backgrounds.py -q` | [HERE] | local | 2026-12-17 |
 | T16 | `template_layouts_failing_check == 0` | 0 (29 variants of 13 templates check clean; 57 passed) | `uv run pytest tests/test_layouts.py -q` | [HERE] | local | 2026-12-17 |
 | T11 | `html_field_style_losses == 0` | 0 (compare from+to, window, chat: padding 40px kept, text inset 40px) | `uv run pytest tests/test_templates_html.py -q` | [HERE] | local | 2026-12-17 |
+| T15 | `min_theme_pair_distance >= 0.08` | 0.084 (retro-terminal vs mono; 12 themes, 66 pairs; 11 tests pass) | `uv run pytest tests/test_styles.py -q` | [HERE] | local | 2026-12-17 |
 | T6 | `i18n_defect_recall >= 1.0` | 1.0 (7/7 boards in `examples/defects/i18n/`, code + pointer + locale; 22 tests pass) | `uv run pytest tests/test_i18n.py -q` | [HERE] | local | 2026-12-17 |
 
 ---

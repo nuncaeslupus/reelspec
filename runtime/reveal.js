@@ -8,7 +8,8 @@
 //
 // A block starts when it first shows (probed on the scene's own update every STEP s), or
 // when the block before it has been read, whichever is later; it reads for words / wpm, its
-// units (words, lines or characters for `type`) spread evenly over that time. `end` is when
+// units (words, lines or characters for `type`) spread evenly over that time. The mode is
+// `defaults.reveal`, else the theme's motion profile's (`reelspec.profile.reveal`), else words. `end` is when
 // the scene's last unit shows. A block whose text an animation changes (typed) is left out:
 // it is read as it animates; so is one whose text node an update replaces. Hidden text is
 // painted transparent through the CSS Highlight API, so the DOM and layout never change.
@@ -19,6 +20,8 @@
   const hide = new Highlight();
   CSS.highlights.set('reelspec-hide', hide);
 
+  const MODES = { word: 'words', line: 'lines', type: 'type' }; // profile reveal -> mode
+  const modeOf = (defaults) => defaults.reveal || MODES[(reelspec.profile || {}).reveal] || 'words';
   const paceOf = (board, scene) => scene.pace || (board.defaults || {}).pace || 'reveal';
 
   // How much of e shows: its and its ancestors' opacity, 0 when any is undisplayed or hidden.
@@ -80,7 +83,7 @@
 
   function plan(sc, board) {
     if (paceOf(board, sc.scene) !== 'reveal') return null;
-    const defaults = board.defaults || {}, per = 60 / (defaults.pace_wpm || WPM);
+    const defaults = board.defaults || {}, per = 60 / (defaults.pace_wpm || WPM), mode = modeOf(defaults);
     const els = [...sc.el.querySelectorAll('[data-read]')].filter((e) => !e.parentElement.closest('[data-read]'));
     const until = Math.max(sc.dur, sc.anim), vis = sc.el.style.visibility;
     sc.el.style.visibility = 'visible'; // .scene hides it, and visibility is inherited
@@ -111,7 +114,7 @@
       .sort((a, b) => a.at - b.at || a.i - b.i);
     let free = 0, end = 0, nwords = 0, lines = 0;
     const out = read.map((b) => {
-      const start = Math.max(b.at, free), us = units(b.ws, defaults.reveal || 'words').map((u) => ({ range: fixed(u.range), at: u.at }));
+      const start = Math.max(b.at, free), us = units(b.ws, mode).map((u) => ({ range: fixed(u.range), at: u.at }));
       free = start + b.ws.length * per;
       end = Math.max(end, start + us[us.length - 1].at * per);
       nwords += b.ws.length; lines = Math.max(lines, b.lines);

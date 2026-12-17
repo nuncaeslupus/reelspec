@@ -167,6 +167,23 @@ def test_reveal_modes_end_fully_shown(session: Session, tmp_path: Path, mode: st
     assert _shot(session, end) == _shot(session, tl.scenes[0].dur)
 
 
+def test_profile_reveal_is_the_default_mode(session: Session, tmp_path: Path) -> None:
+    """With no `defaults.reveal`, a theme's motion profile picks the mode (typewriter: type)."""
+    scene = {"title": {"text": "Head", "sub": "one two three four five six"}}
+
+    def mid(defaults: dict[str, Any]) -> tuple[str, float]:
+        path = tmp_path / "b.json"
+        theme = {"motion": {"profile": "typewriter"}}
+        path.write_text(json.dumps(_board(scene, theme=theme, defaults=defaults)))
+        timeline.load(session, load_board(path).board)
+        end = session.reads()[0]["end"]
+        return _shot(session, end - 0.3), end
+
+    implied, typed, words = mid({}), mid({"reveal": "type"}), mid({"reveal": "words"})
+    assert implied == typed
+    assert implied[0] != words[0]
+
+
 def test_canvas_text_reveals_unless_typed(session: Session, tmp_path: Path) -> None:
     elements = [
         {"id": "a", "type": "text", "text": "read me in turn", "at": [100, 100]},
