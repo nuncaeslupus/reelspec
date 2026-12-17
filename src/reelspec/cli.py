@@ -5,11 +5,13 @@ import json
 import sys
 from collections.abc import Sequence
 from importlib.resources import files
+from pathlib import Path
 from typing import Any
 
 import yaml
 
-from reelspec import __version__
+from reelspec import __version__, encode
+from reelspec.model import BoardError, Finding
 from reelspec.templates import TEMPLATES, TRANSITIONS, Json, Template, build_schema
 
 EXAMPLE = "readme-demo.yaml"
@@ -64,6 +66,61 @@ def _unknown(name: str) -> int:
     return 2
 
 
+def _var(text: str) -> tuple[str, str]:
+    key, sep, value = text.partition("=")
+    if not sep or not key:
+        raise argparse.ArgumentTypeError(f"expected k=v, got {text!r}")
+    return key, value
+
+
+def _board_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("board", type=Path, help="storyboard file (YAML or JSON)")
+    p.add_argument("--preset", help="output preset (default: the board's, else readme-gif)")
+    p.add_argument("--force", action="store_true", help="draw despite check errors")
+    p.add_argument("--var", type=_var, action="append", default=[], metavar="K=V")
+    p.add_argument("--json", action="store_true", help="findings as JSON on stdout")
+
+
+def print_findings(findings: list[Finding], as_json: bool) -> None:
+    """Findings as the spec's JSON on stdout, or one `CODE pointer: message` line each on stderr."""
+    if as_json:
+        ok = not any(f.severity == "error" for f in findings)
+        print(json.dumps({"ok": ok, "findings": [f.to_dict() for f in findings]}, indent=2))
+        return
+    for f in findings:
+        print(f"{f.severity} {f.code} {f.pointer or '/'}: {f.message}", file=sys.stderr)
+
+
+def _draw(args: argparse.Namespace) -> int:
+    from reelspec import render  # Playwright loads only for the verbs that draw
+
+    variables = dict(args.var)
+    try:
+        if args.verb == "still":
+            out = render.still(args.board, args.t, args.o, args.preset, args.force, variables)
+        else:
+            formats = args.format.split(",") if args.format else None
+            out = render.render(args.board, args.o, formats, args.preset, args.force, variables)
+    except (render.UsageError, encode.FfmpegMissing) as exc:
+        print(f"reelspec: {exc}", file=sys.stderr)
+        return 2
+    except BoardError as exc:
+        print_findings(exc.findings, args.json)
+        return 1
+    except OSError as exc:
+        print(f"reelspec: {exc}", file=sys.stderr)
+        return 2
+    except encode.FfmpegFailed as exc:
+        print(f"reelspec: {exc}", file=sys.stderr)
+        return 1
+    print_findings(out.findings, args.json)
+    if not out.outputs:
+        return 1
+    for path in out.outputs.values():
+        print(f"wrote {path}", file=sys.stderr)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="reelspec",
@@ -78,12 +135,22 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("schema", help="print the storyboard JSON Schema")
     example = sub.add_parser("example", help="print an example storyboard")
     example.add_argument("name", nargs="?", help="a template name (default: the README demo)")
+    still = sub.add_parser("still", help="PNG of the frame at time t")
+    _board_args(still)
+    still.add_argument("--t", type=float, required=True, help="time in seconds")
+    still.add_argument("-o", type=Path, required=True, metavar="FILE.png")
+    render = sub.add_parser("render", help="render to <base>.gif / <base>.mp4")
+    _board_args(render)
+    render.add_argument("-o", type=Path, metavar="BASE", help="output base (default: board name)")
+    render.add_argument("--format", help="comma list of gif, mp4 (default: the preset's)")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.verb in ("still", "render"):
+        return _draw(args)
     if args.verb == "scenes":
         width = max(map(len, TEMPLATES))
         for tpl in TEMPLATES.values():
