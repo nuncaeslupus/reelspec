@@ -10,7 +10,7 @@ from typing import Any
 
 import yaml
 
-from reelspec import __version__, canvas, encode
+from reelspec import __version__, backgrounds, canvas, encode
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.model import BoardError, Finding
@@ -182,7 +182,9 @@ def _describe_action(name: str) -> Json:
 
 
 def _describe_any(name: str) -> Json | None:
-    """`describe` for any registered name; None if no registry has it."""
+    """`describe` for any registered name, or bg:<type>; None if no registry has it."""
+    if name.startswith("bg:"):
+        return backgrounds.describe(name[3:])
     kind = canvas.kind_of(name)
     if kind == "template":
         return _describe(TEMPLATES[name])
@@ -200,6 +202,8 @@ def _print_described(info: Json) -> None:
         print(f"{info['template']}: {info['doc']} (animation {info['anim_seconds']}s)")
     elif "element" in info:
         print(f"{info['element']}: {info['doc']} (actions: {', '.join(info['actions']) or '-'})")
+    elif "bg" in info:
+        print(f"bg:{info['bg']}: {info['doc']}")
     elif "action" in info:
         on = "camera" if info["camera"] else "elements"
         print(f"{info['action']}: {info['doc']} (on {on})")

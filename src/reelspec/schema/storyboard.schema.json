@@ -99,6 +99,9 @@
           "type": "number",
           "minimum": 0,
           "default": 1.0
+        },
+        "bg": {
+          "$ref": "#/$defs/bg"
         }
       },
       "additionalProperties": false
@@ -230,6 +233,96 @@
       },
       "additionalProperties": false
     },
+    "bg": {
+      "description": "A colour or theme token, or {type, colors, speed, seed, motion, src}.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "solid",
+                "gradient",
+                "mesh",
+                "aurora",
+                "grid",
+                "dots",
+                "noise",
+                "blobs",
+                "waves",
+                "stripes",
+                "particles",
+                "bokeh",
+                "spotlight",
+                "image"
+              ]
+            },
+            "colors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "A CSS colour or a theme token (bg, accent, ...)."
+              },
+              "minItems": 1,
+              "maxItems": 4,
+              "description": "Base first, then accents; missing ones come from the theme."
+            },
+            "speed": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "slow",
+                    "medium",
+                    "fast"
+                  ]
+                },
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              ],
+              "default": "slow",
+              "description": "slow, medium, fast, or a multiplier (medium = 1)."
+            },
+            "seed": {
+              "type": "integer",
+              "default": 0
+            },
+            "motion": {
+              "enum": [
+                "auto",
+                "none"
+              ],
+              "default": "auto",
+              "description": "none: one still frame."
+            },
+            "src": {
+              "type": "string",
+              "description": "image: a picture path."
+            }
+          },
+          "additionalProperties": false,
+          "if": {
+            "properties": {
+              "type": {
+                "const": "image"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "src"
+            ]
+          }
+        }
+      ]
+    },
     "asset": {
       "description": "A path relative to the storyboard, or inline HTML.",
       "anyOf": [
@@ -282,6 +375,16 @@
             },
             "sub": {
               "type": "string"
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left",
+                "split",
+                "big"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -303,6 +406,15 @@
             },
             "url": {
               "type": "string"
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "card",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -339,6 +451,14 @@
             "cps": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "wide"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -393,6 +513,14 @@
             },
             "caption": {
               "type": "string"
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "left",
+                "right"
+              ],
+              "description": "Layout variant; 'left' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -468,6 +596,14 @@
                   "minItems": 1
                 }
               ]
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "full"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -537,6 +673,14 @@
                   "minItems": 1
                 }
               ]
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "right"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -611,6 +755,14 @@
                   "minItems": 1
                 }
               ]
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -671,6 +823,14 @@
                   "minItems": 1
                 }
               ]
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -710,6 +870,14 @@
                 ]
               },
               "minItems": 1
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "tilted"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -753,6 +921,14 @@
             },
             "caption": {
               "type": "string"
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -793,6 +969,14 @@
             "sweep": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "tilted"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -887,6 +1071,14 @@
                 ]
               },
               "minItems": 1
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -975,6 +1167,14 @@
                   ]
                 }
               ]
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -1143,6 +1343,9 @@
         },
         "overlays": {
           "$ref": "#/$defs/overlays"
+        },
+        "bg": {
+          "$ref": "#/$defs/bg"
         },
         "dur": {
           "type": "number",
@@ -3565,7 +3768,7 @@
           "maxItems": 2
         },
         "bg": {
-          "type": "string"
+          "$ref": "#/$defs/bg"
         },
         "elements": {
           "type": "array",
