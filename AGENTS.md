@@ -13,7 +13,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/schema/storyboard.schema.json` | generated schema (never edit by hand) |
 | `src/reelspec/model.py`, `resolve.py`, `vars.py`, `i18n.py`, `timeline.py`, `estimate.py` | load + validate, typed vars, locales (`i18n/<locale>.yaml`, `{{t.key}}`, reading units)/assets, durations, size estimate |
 | `src/reelspec/pacing.py` | reading pace (`defaults.pace` `reveal`/`hold`, `reveal`, `hold`, scene `pace`), capped holds, `W-STATIC-HOLD` |
-| `src/reelspec/resolvers/` | `from:` resolver registry and `.reelspec/cache.json` (`__init__.py`); `count:`, `json:`, `env:` in `local.py` (paths kept inside the board's directory) |
+| `src/reelspec/resolvers/` | `from:` resolver registry and `.reelspec/cache.json` (`__init__.py`); `count:`, `json:`, `env:` in `local.py` (paths kept inside the board's directory); `gh:*`, `npm:*`, `pypi:version` in `net.py` (one HTTPS helper: host allowlist, 10 s timeout, 1 MB cap, `GITHUB_TOKEN` redacted) |
 | `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
 | `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`, the v0.3 looks in `styles.yaml`; OS, browser, device, terminal skins) |
 | `src/reelspec/styles.py`, `runtime/styles.js`, `runtime/styles.css` | motion profiles, theme `surface`, the v0.3 transitions; a theme's `transition`/`background` fill the board defaults |
