@@ -19,7 +19,7 @@
         shots.forEach((r, j) => {
           if (j !== i) { r.style.opacity = 0; return; }
           r.style.opacity = Math.min(pr(lt, 0, 0.35), i === n - 1 ? 1 : 1 - pr(lt, seg - 0.3, seg));
-          r.style.transform = 'translateX(' + (24 * (1 - pr(lt, 0, 0.5))) + 'px) scale(' + (1 + 0.025 * lt / seg) + ')';
+          r.style.transform = 'translateX(' + (24 * (1 - pr(lt, 0, 0.5))) + 'px) scale(' + (1 + 0.025 * Math.min(1, lt / seg)) + ')';
         });
         caps.forEach((c, j) => { c.style.opacity = j === i ? pr(lt, 0.2, 0.6) : 0; });
       };

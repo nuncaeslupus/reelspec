@@ -47,11 +47,49 @@
     },
     "vars": {
       "type": "object",
+      "description": "Variables for {{name}}; t and row are reserved for i18n and batch.",
+      "propertyNames": {
+        "pattern": "^(?!(t|row)\\.)[A-Za-z_][\\w.-]*$"
+      },
       "additionalProperties": {
-        "type": [
-          "string",
-          "number",
-          "boolean"
+        "anyOf": [
+          {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "value": {
+                "description": "The value; wins over from."
+              },
+              "from": {
+                "type": "string",
+                "description": "A resolver: 'count:assets/*.png'."
+              },
+              "type": {
+                "enum": [
+                  "text",
+                  "number",
+                  "image",
+                  "colour",
+                  "list"
+                ],
+                "default": "text"
+              },
+              "format": {
+                "type": "string",
+                "description": "compact, grouped, percent or fixed:N."
+              },
+              "fallback": {
+                "description": "Used when nothing else gives a value."
+              }
+            },
+            "additionalProperties": false
+          }
         ]
       }
     },
