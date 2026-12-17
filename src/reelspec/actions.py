@@ -20,6 +20,7 @@ class Action:
     dur: float  # default seconds when an entry gives no `dur`
     camera: bool = False  # targets `camera`, not an element
     enter: bool = False  # an element whose first entry is this starts hidden
+    ease: str | None = None  # built-in ease (runtime's own); the theme's motion.ease skips it
     example: Json = field(default_factory=dict)
 
 

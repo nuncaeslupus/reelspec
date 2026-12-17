@@ -35,9 +35,8 @@ def _pair(name: str, doc: str, dur: float, **params: Json) -> list[Action]:
 
 
 def _emphasis(name: str, doc: str, dur: float, **params: Json) -> Action:
-    return Action(
-        name, doc, obj([], **params), dur, example={"at": 1, "target": "hero", "action": name}
-    )
+    example = {"at": 1, "target": "hero", "action": name}
+    return Action(name, doc, obj([], **params), dur, ease="linear", example=example)
 
 
 BASIC_ACTIONS: list[Action] = [
@@ -57,6 +56,7 @@ BASIC_ACTIONS: list[Action] = [
         obj([]),
         1.0,
         enter=True,
+        ease="linear",
         example={"at": 0, "target": "hero", "action": "typewriter", "dur": 1.2},
     ),
     Action(

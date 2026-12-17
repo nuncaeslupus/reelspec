@@ -219,3 +219,19 @@ def test_canvas_bg_unknown_bare_word_is_a_page_error(session: Session) -> None:
             session.load(bad)
     finally:
         session.load(BOARD)
+
+
+def test_canvas_positioned_text_has_real_layout_box(session: Session) -> None:
+    # The camera centres on the text's layout box (ctx.box); a 0x0 box would aim at its corner.
+    canvas = {
+        "elements": [{"id": "t", "type": "text", "text": "Hello there", "at": [100, 100]}],
+        "timeline": [{"at": 0, "target": "camera", "action": "zoom-to", "to": "t", "dur": 0.1}],
+    }
+    try:
+        session.load({**BOARD, "scenes": [{"canvas": canvas, "dur": 1}]})
+        live = _boxes(session, 0.5)["t"]
+        assert live["w"] > 0 and live["h"] > 0
+        cx, cy = live["x"] + live["w"] / 2, live["y"] + live["h"] / 2
+        assert abs(cx - SIZE[0] / 2) <= 0.5 and abs(cy - SIZE[1] / 2) <= 0.5
+    finally:
+        session.load(BOARD)

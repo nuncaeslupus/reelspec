@@ -79,6 +79,7 @@
         + 'font-weight:' + (el.weight || 400) + ';line-height:1.25;text-align:' + (el.align || 'left') + ';'
         + 'white-space:' + (el.at && el.at.length === 4 ? 'pre-wrap' : 'pre');
       x.style.color = paint(el.color, 'var(--ink)');
+      x.textContent = el.text; // real layout box before the first seek; update() overrides
       node.appendChild(x);
       return { update(st) { x.textContent = st.props.text; } };
     },
