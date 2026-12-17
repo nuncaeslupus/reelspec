@@ -143,12 +143,21 @@ class Session:
         page = self._context.new_page()
         page.set_default_timeout(TIMEOUT_MS)
         page.on("pageerror", lambda e: self.errors.append(str(e)))
-        if self.inline:
-            page.set_content(page_html(), wait_until="load")
-        else:
-            page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
         self._page = page
+        self._navigate()
+
+    def _navigate(self) -> None:
+        if self.inline:
+            self.page.set_content(page_html(), wait_until="load")
+        else:
+            self.page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
         self._raise_page_errors()
+
+    def reset(self, size: tuple[int, int]) -> None:
+        """A fresh runtime page at `size` in the same browser, for the next board."""
+        self.size, self.errors, self.requests[:] = size, [], []
+        self.page.set_viewport_size({"width": size[0], "height": size[1]})
+        self._navigate()
 
     def close(self) -> None:
         if self._browser is not None:

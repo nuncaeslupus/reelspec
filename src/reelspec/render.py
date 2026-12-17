@@ -10,7 +10,8 @@ import hashlib
 import math
 import shutil
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -140,6 +141,17 @@ def check(
     return out
 
 
+@contextmanager
+def _session(preset: Preset, shared: Session | None) -> Iterator[Session]:
+    """A new browser session at the preset's size, or `shared` reset to it (batch)."""
+    if shared is None:
+        with Session(preset.size) as session:
+            yield session
+    else:
+        shared.reset(preset.size)
+        yield shared
+
+
 def formats_for(preset: Preset, formats: Sequence[str] | None) -> tuple[str, ...]:
     chosen = tuple(formats) if formats else tuple(f for f in preset.outputs if f in encode.FORMATS)
     if not chosen:
@@ -158,15 +170,18 @@ def render(
     force: bool = False,
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
+    session: Session | None = None,
 ) -> Outcome:
-    """Render `path` to `<base>.<fmt>`; outputs stay empty when findings stop the render."""
+    """Render `path` to `<base>.<fmt>`; outputs stay empty when findings stop the render.
+
+    `session` reuses an open browser (batch); by default the render opens its own."""
     resolved, preset, out = _open(path, preset_name, variables, font_mode)
     chosen = formats_for(preset, formats)
     encode.ffmpeg()  # fail before drawing when ffmpeg is missing
     if _blocked(out.findings, force):
         return out
     base = base or path.with_suffix("")
-    with Session(preset.size) as session:
+    with _session(preset, session) as session:
         if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
             return out
         frames = Path(tempfile.mkdtemp(prefix="reelspec-frames-"))
