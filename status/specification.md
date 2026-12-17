@@ -2,14 +2,14 @@
 
 **Date**: 2026-12-16
 **Ticket / PR**: #1
-**Author**: Ivan (decisions), Claude (draft)
+**Author**: project owner (decisions), Claude (draft)
 **Revision**: 4
-**Status**: draft (r4 awaiting Ivan's review; r3 approved 2026-12-17)
+**Status**: approved (2026-12-17, revision 4) — Option B
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
-- r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by Ivan in the project thread
-- r3 — R19 product-walkthrough style proposed, from the Anthropic GIF reference Ivan shared; approved by Ivan with user-chosen fonts added
-- r4 — 15 Anthropic article GIFs/videos studied (11 articles, Dec 2026): R19 extended (in-place state changes, loop, disclaimer, sizes); R20 animated-explainer style added
+- r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
+- r3 — R19 product-walkthrough style proposed, from the owner's Anthropic GIF reference; approved with user-chosen fonts added
+- r4 — 15 Anthropic article GIFs/videos studied (11 articles, Dec 2026): R19 extended (in-place state changes, loop, disclaimer, sizes); R20 animated-explainer style added; approved with Option B
 
 ---
 
@@ -198,7 +198,7 @@ conventions, shared theme code and in-process diagrams. The browser work is JS e
 - Encoding happens once.
 - The same input gives the same frames.
 
-*R19. Product-walkthrough style* (approved by Ivan in r3; reference: Anthropic's product GIFs, 1080×608, about 18 s).
+*R19. Product-walkthrough style* (approved in r3; reference: Anthropic's product GIFs, 1080×608, about 18 s).
 - Recreated UI is first-class, alongside screenshots. A UI kit of clean vector components themed by the brand: composer/input (with typing), chat bubbles, buttons, cards, lists, modal over a dimmed backdrop, browser-window popup, consent dialog, toast, checklist, connector/plugin row. This replaces R11's "html mock UI as a last resort".
 - One continuous camera that eases in on the active element and back out, instead of hard cuts.
 - Cursor choreography: move, hover, click with a press state, and a typed prompt that is sent.
@@ -210,7 +210,7 @@ conventions, shared theme code and in-process diagrams. The browser work is JS e
 - (r4) Optional small footnote caption, for example "Simulated, with sample data".
 - (r4) The UI sits on a framed card or phone/widget shell over a flat warm background; blog sizes 1200×675, 1360-wide and near-square presets.
 
-*R20. Animated-explainer style* (r4, draft; about half of the studied references are animated diagrams, not product UI).
+*R20. Animated-explainer style* (approved in r4; about half of the studied references are animated diagrams, not product UI).
 - A diagram stays on screen and steps through states instead of cutting: the active node is highlighted (fill, border, soft pulse) while the rest is muted.
 - A token or dot travels along a connector to show flow; event labels pop up as pills above a track.
 - Data grows in place: bars rise, lines draw, an area fills, a threshold line moves, a maze or grid fills progressively.
@@ -240,7 +240,7 @@ v0.4 captures and `frame`; v0.5 MCP, plugin API, drawspec scene. Audio later.
 | D-7 | claude-arsenal untouched until reelspec ships | agreed | 2026-12-16 |
 | D-8 | Python core + JS runtime page (Option B) | agreed | 2026-12-17 |
 | D-9 | Repo follows claude-arsenal | agreed | 2026-12-16 |
-| D-10 | R19 extended and R20 animated-explainer style added, from 15 studied references | proposed | 2026-12-17 |
+| D-10 | R19 extended and R20 animated-explainer style added, from 15 studied references | agreed | 2026-12-17 |
 
 ---
 

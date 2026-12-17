@@ -56,7 +56,7 @@ Source: exploration and design drafts in the project thread (2026-12-16).
 | ID   | Decision | Status | Date | Sub-project |
 |------|----------|--------|------|-------------|
 | D-1  | Scope B: short promo videos/GIFs for repo demos and app promotion; extensible, not a general video tool | agreed | 2026-12-16 | all |
-| D-2  | Goal: easy for AIs, used by Ivan, adoptable by others; keep tokens low | agreed | 2026-12-16 | all |
+| D-2  | Goal: easy for AIs, used by the owner, adoptable by others; keep tokens low | agreed | 2026-12-16 | all |
 | D-3  | Audio deferred | agreed | 2026-12-16 | S-5 |
 | D-4  | Skill first, then MCP, with functions analogous to drawspec | agreed | 2026-12-16 | S-1, S-4 |
 | D-5  | YAML in examples; JSON accepted; schema comparable to drawspec's JSON specs | agreed | 2026-12-16 | S-1 |
