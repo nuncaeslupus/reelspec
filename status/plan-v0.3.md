@@ -89,19 +89,19 @@ one browser session.
 ```drawspec
 {"version": 1, "kind": "flow", "title": "Task dependencies",
  "nodes": [
-  {"id": "T1", "text": "T1\nReading-paced text: defaults.pace (…"},
-  {"id": "T2", "text": "T2\nTyped vars: header {value, from, ty…"},
-  {"id": "T3", "text": "T3\nResolver registry and cache: count:…"},
-  {"id": "T4", "text": "T4\nNetwork resolvers gh:, npm:, pypi:v…"},
-  {"id": "T5", "text": "T5\nreelspec batch: CSV/JSON/JSONL/YAML…"},
-  {"id": "T6", "text": "T6\ni18n model: locales, i18n/<locale>.…"},
-  {"id": "T7", "text": "T7\ni18n in the browser: check measures…"},
-  {"id": "T8", "text": "T8\nreelspec build with the input hash…"},
-  {"id": "T9", "text": "T9\nElements qr (segno), extension-popu…"},
-  {"id": "T10", "text": "T10\nAction genie (24 strips, per-strip…"},
-  {"id": "T11", "text": "T11\nFix: {html} fields (compare, window…"},
-  {"id": "T12", "text": "T12\nDocs, skill and examples: SKILL.md…"},
-  {"id": "T13", "text": "T13\nAgent eval v0.3: 5 prompts (live st…"}
+  {"id": "T1", "text": "T1\nPacing"},
+  {"id": "T2", "text": "T2\nVars"},
+  {"id": "T3", "text": "T3\nLocal resolvers"},
+  {"id": "T4", "text": "T4\nNet resolvers"},
+  {"id": "T5", "text": "T5\nBatch"},
+  {"id": "T6", "text": "T6\ni18n model"},
+  {"id": "T7", "text": "T7\ni18n browser"},
+  {"id": "T8", "text": "T8\nBuild + Action"},
+  {"id": "T9", "text": "T9\nElements"},
+  {"id": "T10", "text": "T10\nGenie"},
+  {"id": "T11", "text": "T11\nHTML fix"},
+  {"id": "T12", "text": "T12\nDocs"},
+  {"id": "T13", "text": "T13\nEval"}
  ],
  "edges": [
   {"from": "T2", "to": "T3"},
