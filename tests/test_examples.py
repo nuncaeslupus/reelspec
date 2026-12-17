@@ -2,13 +2,14 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 import yaml
 
 from reelspec import model
-from reelspec.cli import main
-from reelspec.templates import TEMPLATES, build_schema
+from reelspec.cli import _describe, main
+from reelspec.templates import TEMPLATES, Json, Template, build_schema
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "examples" / "readme-demo.yaml"
@@ -82,3 +83,78 @@ def test_example_default_and_per_template(capsys: pytest.CaptureFixture[str]) ->
 
 def test_example_unknown_exits_2() -> None:
     assert run("example", "nope").returncode == 2
+
+
+def _fields(capsys: pytest.CaptureFixture[str], name: str) -> dict[str, dict[str, object]]:
+    assert main(["describe", name, "--json"]) == 0
+    return {f["name"]: f for f in json.loads(capsys.readouterr().out)["fields"]}
+
+
+def test_describe_nested_fields_expanded(capsys: pytest.CaptureFixture[str]) -> None:
+    fields = _fields(capsys, "board")
+    assert fields["data"]["type"] == "string | {columns, steps, cards}"
+    assert fields["data.steps[]"]["type"] == "string"
+    assert fields["data.cards"]["type"] == "list[{id, title, stages, blocked?}]"
+    assert fields["data.cards[].stages"]["type"] == "list[string]"
+    assert fields["data.cards[].stages[]"]["type"] == "string"
+    assert fields["data.cards[].blocked"]["required"] is False
+    assert fields["data.cards[].id"]["required"] is True
+    assert fields["data.cards[].blocked[]"]["required"] is False
+    assert {"big.label", "items[].value"} <= set(_fields(capsys, "numbers"))
+    assert main(["describe", "terminal"]) == 0
+    out = capsys.readouterr().out
+    assert "lines[].cmd: string" in out and "lines[].out: string" in out
+    for name, tpl in TEMPLATES.items():  # every nested name hangs off a real top-level field
+        tops = {n.split(".")[0].removesuffix("[]") for n in _fields(capsys, name)}
+        assert tops <= set(tpl.schema["properties"]) | {"dur", "transition", "id"}
+
+
+def test_describe_resolves_refs(capsys: pytest.CaptureFixture[str]) -> None:
+    split = _fields(capsys, "split")
+    assert split["result"]["type"] == "string | {html}"
+    assert split["result.html"]["type"] == "string"
+    assert split["code.file"]["type"] == "string"
+    stack = _fields(capsys, "stack")
+    assert stack["items[].code"]["type"] == "string | {file}"
+    assert stack["items[].code.file"]["required"] is True
+    assert stack["items[].result.html"]["type"] == "string"
+
+
+def test_describe_merges_branch_types_and_lists() -> None:
+    frag = {
+        "anyOf": [
+            {"type": "object", "properties": {"v": {"type": "string"}}, "required": ["v"]},
+            {"type": "object", "properties": {"v": {"type": "number"}}},
+            {"type": "object", "properties": {"v": {"type": "array", "items": REF_C}}},
+            {"type": "object", "properties": {"r": {"$ref": "#/$defs/loop"}}},
+        ]
+    }
+    defs = {
+        "c": {"anyOf": [{"type": "string"}, {"type": "number"}]},
+        "loop": {"type": "object", "properties": {"next": {"$ref": "#/$defs/loop"}}},
+    }
+    tpl = Template("t", "doc", 1.0, {"type": "object", "properties": {"x": frag}}, {})
+    with patch.dict("reelspec.cli.DEFS", defs, clear=True):
+        fields = _fields_of(tpl)
+    assert fields["x.v"]["type"] == "string | number | list[string | number]"
+    assert fields["x.v"]["required"] is True
+    assert "x.r.next" in fields  # the cycle stops after one step
+    assert not any(n.startswith("x.r.next.next") for n in fields)
+    # a list field is always listed itself, then its items
+    names = list(_fields_of(Template("t", "", 1.0, LISTS, {})))
+    assert names[:5] == ["s", "s[]", "o", "o[].a", "dur"]
+
+
+REF_C = {"$ref": "#/$defs/c"}
+STR = {"type": "string"}
+LISTS = {
+    "type": "object",
+    "properties": {
+        "s": {"type": "array", "items": {"type": "string"}},
+        "o": {"type": "array", "items": {"type": "object", "properties": {"a": STR}}},
+    },
+}
+
+
+def _fields_of(tpl: Template) -> dict[str, Json]:
+    return {f["name"]: f for f in _describe(tpl)["fields"]}
