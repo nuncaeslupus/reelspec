@@ -68,9 +68,10 @@ runs:
         {
           echo "status=$status"
           echo "changed=$(wc -l < "$RUNNER_TEMP/reelspec-changed.txt" | tr -d ' ')"
-          echo "paths<<REELSPEC_PATHS"
+          d="EOF_$(od -An -tx1 -N8 /dev/urandom | tr -d ' \n')"
+          echo "paths<<$d"
           cat "$RUNNER_TEMP/reelspec-changed.txt"
-          echo "REELSPEC_PATHS"
+          echo "$d"
         } >> "$GITHUB_OUTPUT"
 
     - name: Commit changed outputs

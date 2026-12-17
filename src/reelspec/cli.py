@@ -434,11 +434,15 @@ def _batch(args: argparse.Namespace) -> int:
 
 
 def _boards(patterns: Sequence[str]) -> list[Path]:
-    """`build`'s board globs (`**` included), expanded in order, each board once."""
+    """`build`'s board globs (`**` included), expanded in order, each board once.
+
+    Locale files (`i18n/`) and the build cache (`.reelspec/`) are not boards.
+    """
     found: dict[Path, None] = {}
     for pattern in patterns:
         matches = sorted(glob.glob(pattern, recursive=True)) or [pattern]
-        found |= dict.fromkeys(Path(m) for m in matches)
+        paths = (Path(m) for m in matches)
+        found |= dict.fromkeys(p for p in paths if not {"i18n", ".reelspec"} & set(p.parts[:-1]))
     return list(found)
 
 

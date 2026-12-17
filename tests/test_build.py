@@ -121,3 +121,15 @@ def test_action_yml_pins_every_uses_by_sha() -> None:
             if "uses" in step and not step["uses"].startswith("./"):
                 assert re.search(r"@[0-9a-f]{40}$", step["uses"]), step["uses"]
     assert "contents: write" in doc
+    assert "<<REELSPEC_PATHS" not in text, "a fixed $GITHUB_OUTPUT delimiter is forgeable"
+    assert "/dev/urandom" in text and "paths<<$d" in text
+
+
+def test_board_glob_skips_i18n_and_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from reelspec.cli import _boards
+
+    monkeypatch.chdir(tmp_path)
+    for rel in ("promo/a.yaml", "promo/i18n/fr.yaml", "promo/.reelspec/x.yaml", "promo/s/b.yaml"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("x: 1\n")
+    assert _boards(["promo/**/*.yaml"]) == [Path("promo/a.yaml"), Path("promo/s/b.yaml")]
