@@ -1,0 +1,11 @@
+# from-string -> value each local resolver must give for board/ (env: set by the test)
+"count:assets/*.png": 2
+"count:assets/**/*.png": 3
+"count:assets/*": 3
+"count:nothing/*.gif": 0
+"json:reports/tests.json#/summary/passed": 1234
+"json:reports/tests.json#/summary/suites/1": e2e
+"json:reports/tests.json#/summary/a~1b": slash
+"json:reports/tests.json#/summary/m~0n": tilde
+"json:reports/tests.json#/summary/failed": 0
+"env:REELSPEC_TEST_RESOLVER": from-env
