@@ -31,6 +31,7 @@ from reelspec.actions_inplace import set_props
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.model import Finding, _pointer
 from reelspec.presets import DEFAULT_PRESET, design_size, load_presets
+from reelspec.resolvers import RESOLVERS
 from reelspec.templates import TEMPLATES
 
 CANVAS_CODES = {"E-ELEMENT", "E-DUP-ID", "E-ACTION", "E-TIMELINE", "E-TARGET"}
@@ -38,7 +39,7 @@ CAMERA = "camera"
 EPS = 1e-9
 EDGE = 1.0  # px an element may run past the design space (rounding, borders)
 DATA = Path(__file__).parent
-KINDS = ("template", "element", "action", "skin", "theme")
+KINDS = ("template", "element", "action", "skin", "theme", "resolver")
 
 Json = dict[str, Any]
 
@@ -62,6 +63,7 @@ def registry_names() -> dict[str, list[str]]:
         "action": list(ACTIONS),
         "skin": [n for f in _data_files("skin") for n in f],
         "theme": [n for f in _data_files("theme") for n in f],
+        "resolver": list(RESOLVERS),
     }
 
 

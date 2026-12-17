@@ -121,6 +121,12 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "var_ttl": {
+          "type": "number",
+          "minimum": 0,
+          "default": 3600,
+          "description": "Seconds a network resolver's cached result stays fresh."
+        },
         "skin": {
           "type": "string",
           "description": "Skin of frames that name none."

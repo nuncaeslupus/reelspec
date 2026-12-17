@@ -10,7 +10,7 @@ from typing import Any
 
 import yaml
 
-from reelspec import __version__, backgrounds, canvas, encode
+from reelspec import __version__, backgrounds, canvas, encode, resolvers
 from reelspec.actions import ACTIONS
 from reelspec.autostyle import seeded
 from reelspec.elements import ELEMENTS
@@ -186,6 +186,8 @@ def _describe_any(name: str) -> Json | None:
     """`describe` for any registered name, or bg:<type>; None if no registry has it."""
     if name.startswith("bg:"):
         return backgrounds.describe(name[3:])
+    if res := resolvers.lookup(name):
+        return res.describe()
     kind = canvas.kind_of(name)
     if kind == "template":
         return _describe(TEMPLATES[name])
@@ -203,6 +205,10 @@ def _print_described(info: Json) -> None:
         print(f"{info['template']}: {info['doc']} (animation {info['anim_seconds']}s)")
     elif "element" in info:
         print(f"{info['element']}: {info['doc']} (actions: {', '.join(info['actions']) or '-'})")
+    elif "resolver" in info:
+        print(f"{info['resolver']}: {info['doc']} ({info['source']})")
+        print(f"  argument: {info['argument']}")
+        return
     elif "bg" in info:
         print(f"bg:{info['bg']}: {info['doc']}")
     elif "action" in info:
@@ -225,6 +231,8 @@ def _scenes(kind: str) -> None:
         docs = {e.name: e.doc for e in ELEMENTS.values()}
     elif kind == "action":
         docs = {a.name: a.doc for a in ACTIONS.values()}
+    elif kind == "resolver":
+        docs = {r.name: r.doc for r in resolvers.RESOLVERS.values()}
     else:
         docs = {
             n: str(canvas.data_entry(kind, n).get("doc", kind))
@@ -307,7 +315,7 @@ def _font_args(p: argparse.ArgumentParser) -> None:
         action="store_const",
         const="offline",
         default="online",
-        help="fonts from the cache only, no download",
+        help="fonts and resolver results from the cache only, no network",
     )
     mode.add_argument(
         "--update-fonts",
@@ -394,6 +402,46 @@ def _draw(args: argparse.Namespace) -> int:
     return 0
 
 
+def _batch(args: argparse.Namespace) -> int:
+    """`batch`: one output per row; exit 1 if names clash or any row failed."""
+    from reelspec import batch, render  # Playwright loads only for the verbs that draw
+
+    def report(res: batch.RowResult) -> None:
+        if args.json:
+            print(json.dumps(res.to_dict()), flush=True)
+            return
+        print_findings(res.findings, False)
+        done = ", ".join(str(p) for p in res.outputs.values()) or "failed"
+        print(f"row {res.row} {res.out}: {done}", file=sys.stderr)
+
+    formats = args.format.split(",") if args.format else None
+    try:
+        rows = batch.load_rows(args.rows)
+        results = batch.batch(
+            args.board,
+            rows,
+            args.o,
+            formats,
+            args.preset,
+            args.force,
+            args.vars,
+            dict(args.var),
+            args.font_mode,
+            report,
+            args.locale,
+        )
+    except batch.BatchError as exc:
+        if not exc.findings:
+            print(f"reelspec: {exc}", file=sys.stderr)
+            return 2
+        print_findings(exc.findings, args.json)
+        return 1
+    except (render.UsageError, encode.FfmpegMissing, OSError) as exc:
+        print(f"reelspec: {exc}", file=sys.stderr)
+        return 2
+    return 0 if all(r.ok for r in results) else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="reelspec",
@@ -434,6 +482,15 @@ def build_parser() -> argparse.ArgumentParser:
     _board_args(render)
     render.add_argument("-o", type=Path, metavar="BASE", help="output base (default: board name)")
     render.add_argument("--format", help="comma list of gif, mp4 (default: the preset's)")
+    batch = sub.add_parser("batch", help="one render per row of a CSV/JSON/JSONL/YAML file")
+    _board_args(batch)
+    batch.add_argument("--rows", type=Path, required=True, help="rows file; columns become vars")
+    batch.add_argument(
+        "-o", required=True, metavar="BASE", help='output base per row, e.g. "out/{{row.slug}}"'
+    )
+    batch.add_argument(
+        "--format", "--formats", dest="format", help="comma list of gif, mp4 (default: preset's)"
+    )
     return parser
 
 
@@ -446,6 +503,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.verb in ("still", "sheet", "styles", "render"):
         with seeded(args.seed):
             return _draw(args)
+    if args.verb == "batch":
+        with seeded(args.seed):
+            return _batch(args)
     if args.verb == "scenes":
         _scenes(args.kind)
     elif args.verb == "describe":

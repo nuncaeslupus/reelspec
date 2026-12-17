@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import i18n
+from reelspec import i18n, resolvers
 from reelspec.actions import stream_durs
 from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import slots
@@ -253,7 +253,8 @@ def resolve(
         return i18n.stamp(found, loc) if localised else found
 
     raw, i18n_findings = i18n.apply(raw, base, loc, variables or {})
-    data, var_findings, whole = resolve_vars(raw, variables)
+    with resolvers.session(base, font_mode == "offline", resolvers.ttl_of(raw)):
+        data, var_findings, whole = resolve_vars(raw, variables)
     var_findings = i18n_findings + var_findings
     data = _coerce_numbers(data, whole)
     schema_findings = validate(data)

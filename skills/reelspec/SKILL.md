@@ -26,7 +26,7 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 
 | Verb | Does |
 |------|------|
-| `reelspec scenes [--kind template\|element\|action\|skin\|theme]` | names of a kind (default `template`), one docs line each |
+| `reelspec scenes [--kind template\|element\|action\|skin\|theme\|resolver]` | names of a kind (default `template`), one docs line each |
 | `reelspec describe <name> [--json]` | any registered name: fields, types, defaults, accepted actions |
 | `reelspec schema` | the storyboard JSON Schema |
 | `reelspec example [template\|walkthrough]` | a full example board, or one for a template |
@@ -35,9 +35,10 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
 | `reelspec styles <board> -o f.png` | the board in every built-in theme, a tile each; `style: auto` + `--seed N` picks a look (`check --info` prints it as `I-STYLE`) |
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
+| `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}" [--format gif,mp4] [--locale X|all] [--json]` | one render per row (CSV, JSON, JSONL, YAML); columns are vars; with `--locale all` each row renders per locale, `{{locale}}` in `-o` naming each (else `.<locale>` is added); `--json` prints one line per row; exit 1 if any row failed |
 
 Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--preset <name>`, `--json`,
-`--offline` (Google Fonts from the cache only), `--update-fonts` (download `google:` fonts
+`--offline` (Google Fonts and network resolver results from the cache only), `--update-fonts` (download `google:` fonts
 again and re-pin `reelspec.fonts.lock`, e.g. after a sha256 mismatch).
 
 Vars: the `vars` header holds plain values or `{value, from, type, format, fallback}`;
@@ -46,6 +47,11 @@ Vars: the `vars` header holds plain values or `{value, from, type, format, fallb
 Highest first: `--var`, `--vars FILE` (YAML/JSON), env `REELSPEC_VAR_<NAME>`, the header
 `value`, then `from`, then `fallback`. `{{t.key}}` and `{{row.col}}` are reserved.
 `--vars` YAML values are parsed as YAML: quote versions (`v: "2.10"`), or 2.10 reads as 2.1.
+Resolvers for `from`: `count:` (`count:assets/*.png`, files matching a glob), `json:`
+(`json:reports/tests.json#/summary/passed`), `env:` (`env:REELSPEC_NAME`; only `REELSPEC_*` variables, so tokens and other secrets
+never reach a frame). Paths are relative to the
+board and may not leave its directory. Network results are cached in `.reelspec/cache.json`
+beside the board for `defaults.var_ttl` seconds (default 3600).
 
 ## Board
 
@@ -194,6 +200,8 @@ panels are drawn) fill `defaults.transition` and `defaults.bg` unless the board 
 | `E-SAFE-AREA` | Text under platform UI: move or shorten it (vertical presets keep big margins). |
 | `E-LENGTH` | Board longer than the preset allows: drop scenes or shorten `dur`. |
 | `E-SIZE-BUDGET` | Estimated file too big: fewer/shorter scenes, smaller images, another preset. |
+| `E-BATCH-NAME` | `batch -o` must use a row column (`{{row.col}}`) that every row has, with no `/` or `..` in its value. |
+| `E-BATCH-DUP` | Two batch rows give the same output name: make the `-o` columns unique. |
 | `E-RUNTIME` | The page threw: check field values; the message holds the stack. |
 | `W-READING-TIME` | `dur` shorter than reading + animation time: omit `dur` or raise it. |
 | `W-STATIC-HOLD` | over 2.5 s with nothing moving or revealed (`defaults.pace: reveal`): omit `dur` or shorten it. |
