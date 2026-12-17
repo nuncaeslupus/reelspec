@@ -1,0 +1,16 @@
+# Terminal skins drawn by `frame-terminal`: a window with a title bar and a monospace
+# content area. Keys as in os.yaml, plus colors.prompt for lines that start with "$ ".
+terminal-light:
+  doc: Terminal window, light, with circle controls and a monospace screen.
+  kind: terminal
+  titlebar: { height: 28, align: center, controls: { side: left, shape: circle, colors: ["#ff5f57", "#febc2e", "#28c840"] } }
+  colors: { chrome: "#e5e5e5", content: "#fbfbfb", ink: "#24292f", line: "#cfcfcf", prompt: "#1a7f37" }
+  radius: 8
+  font: code
+terminal-dark:
+  doc: Terminal window, dark, with circle controls and a monospace screen.
+  kind: terminal
+  titlebar: { height: 28, align: center, controls: { side: left, shape: circle, colors: ["#ff5f57", "#febc2e", "#28c840"] } }
+  colors: { chrome: "#2b2b2b", content: "#1a1b26", ink: "#c0caf5", line: "#3b3b3b", prompt: "#9ece6a" }
+  radius: 8
+  font: code

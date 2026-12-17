@@ -58,5 +58,6 @@ def timelines_of(scene: Any) -> list[tuple[Parts, list[Any]]]:
 
 from reelspec.elements_annotations import ANNOTATIONS  # noqa: E402
 from reelspec.elements_basic import BASIC_ELEMENTS  # noqa: E402  (entries need Element)
+from reelspec.elements_frames import FRAMES  # noqa: E402
 
-ELEMENTS.update((e.name, e) for e in [*BASIC_ELEMENTS, *ANNOTATIONS])
+ELEMENTS.update((e.name, e) for e in [*BASIC_ELEMENTS, *ANNOTATIONS, *FRAMES])

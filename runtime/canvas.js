@@ -4,8 +4,9 @@
 //   reelspec.element(name, {size?: [w, h], build(node, el, ctx) -> {content?, update?(st)}?})
 //   reelspec.action(name, {dur, enter?, apply(st, p, entry, ctx)})
 //   reelspec.registry() -> {elements: [names], actions: [names]}
-//   reelspec.boxes(t)   -> [{scene, target, box, tip?}] element boxes at t in page px, camera
-//                          applied, on canvas and overlay scenes; tip: a cursor's tip point
+//   reelspec.boxes(t)   -> [{scene, target, box, tip?, content?}] element boxes at t in page
+//                          px, camera applied, on canvas and overlay scenes; tip: a cursor's
+//                          tip point; content: the content box of a frame (what `in` fills)
 //   reelspec.overlay(tpl, sceneEl, ctx), reelspec.overlayAnim(scene) -> a template scene's
 //                          overlay layer around its update, and the overlay timeline's seconds
 //
@@ -272,6 +273,7 @@
         const r = it.node.getBoundingClientRect(), tip = it.node.querySelector('[data-tip]');
         const row = { scene: i, target: it.el.id, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
         if (tip) { const q = tip.getBoundingClientRect(); row.tip = { x: q.left, y: q.top }; }
+        if (it.content !== it.node) { const c = it.content.getBoundingClientRect(); row.content = { x: c.left, y: c.top, w: c.width, h: c.height }; }
         out.push(row);
       }
     });

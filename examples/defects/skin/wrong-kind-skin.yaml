@@ -1,0 +1,8 @@
+# expect: E-SKIN /scenes/0/canvas/elements/0/skin
+version: 1
+title: A window frame given a device skin
+scenes:
+  - dur: 2
+    canvas:
+      elements:
+        - { type: frame-window, skin: iphone, title: Notes }

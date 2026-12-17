@@ -1,0 +1,9 @@
+# expect: E-SKIN /defaults/skin
+version: 1
+title: A default skin that no skin file has
+defaults: { skin: amiga }
+scenes:
+  - dur: 2
+    canvas:
+      elements:
+        - { type: frame-window, title: Notes }
