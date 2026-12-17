@@ -1,0 +1,40 @@
+{
+  "size": [1280, 720],
+  "fps": 15,
+  "theme": { "accent": "#7c9cff", "accent2": "#5ee6c5" },
+  "scenes": [
+    {
+      "type": "title",
+      "dur": 3,
+      "text": "Need yourproject?",
+      "sub": "Ask your agent to use <span class=\"hl\">{{name}}</span>."
+    },
+    {
+      "type": "chat",
+      "dur": 7,
+      "agentName": "Your agent + {{name}}",
+      "user": "Do the thing yourproject is for.",
+      "agent": "Done. Here is the real result.",
+      "result": { "html": "<div style=\"padding:24px;font:600 28px Inter,sans-serif\">Replace me with a real output of the tool</div>" },
+      "resultW": 560,
+      "resultH": 200
+    },
+    {
+      "type": "terminal",
+      "dur": 5,
+      "title": "One command",
+      "lines": [
+        { "cmd": "{{name}} --help" },
+        { "out": "Replace with the real output, written into demo/build/ by `make demo`.", "pause": 1 }
+      ]
+    },
+    {
+      "type": "outro",
+      "dur": 5,
+      "text": "Try {{name}}.",
+      "sub": "One line on what it gives you.",
+      "cmd": "yourproject install",
+      "url": "github.com/{{repo}}"
+    }
+  ]
+}

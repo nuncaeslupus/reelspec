@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use {{name}}, please cite it as below."
+type: software
+title: {{name}}
+abstract: "{{description}}"
+authors:
+  - alias: {{owner}}
+repository-code: "https://github.com/{{repo}}"
+license: {{license}}
