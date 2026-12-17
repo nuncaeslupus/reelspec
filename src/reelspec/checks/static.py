@@ -9,18 +9,20 @@
 - `E-LENGTH`: total seconds over the preset's `max_seconds`.
 - `E-SIZE-BUDGET`: estimated GIF bytes over the preset's `budget_bytes` (GIF presets only).
 
+Canvas scenes add `E-DUP-ID`, `E-TARGET`, `E-ACTION` and `E-TIMELINE` (see `canvas`).
+
 Timing uses the page's animation seconds when given, else the registry defaults.
 """
 
 from pathlib import Path
 from typing import Any
 
-from reelspec import timeline
+from reelspec import canvas, timeline
 from reelspec.estimate import estimate_gif_bytes
 from reelspec.model import Finding
 from reelspec.presets import load_presets
 from reelspec.resolve import load_board
-from reelspec.templates import TEMPLATES
+from reelspec.templates import CANVAS, TEMPLATES
 
 STATIC_CODES = {"E-ASSET", "E-VAR", "E-TARGET", "E-LENGTH", "E-SIZE-BUDGET"}
 DEFAULT_PRESET = "readme-gif"
@@ -70,6 +72,12 @@ def target_checks(board: Json) -> list[Finding]:
     return out
 
 
+def default_anim(scene: Json) -> float:
+    """Animation seconds without a page: a canvas's latest entry end, else the registry's."""
+    name = timeline.template_of(scene)
+    return canvas.anim(scene) if name == CANVAS else TEMPLATES[name].anim
+
+
 def budget_checks(board: Json, anims: list[float] | None = None) -> list[Finding]:
     """E-LENGTH and E-SIZE-BUDGET; `anims` are the page's, else the registry defaults."""
     name = board.get("preset", DEFAULT_PRESET)
@@ -79,7 +87,7 @@ def budget_checks(board: Json, anims: list[float] | None = None) -> list[Finding
         known = ", ".join(load_presets())
         return [_err(pointer, "E-SCHEMA", f"unknown preset {name!r}; presets: {known}")]
     if anims is None:
-        anims = [TEMPLATES[timeline.template_of(s)].anim for s in board["scenes"]]
+        anims = [default_anim(s) for s in board["scenes"]]
     total = timeline.compute(board, anims).total
     out: list[Finding] = []
     if p.max_seconds is not None and total > p.max_seconds:
@@ -99,12 +107,12 @@ def static_checks(board: Json, anims: list[float] | None = None) -> list[Finding
     Pass the page's `anims(board)` when a page is loaded; without them the registry's
     default animation seconds stand in.
     """
-    return target_checks(board) + budget_checks(board, anims)
+    return target_checks(board) + canvas.canvas_checks(board) + budget_checks(board, anims)
 
 
 def check_file(path: Path, variables: dict[str, Any] | None = None) -> list[Finding]:
     """Resolve a board file, then run the static checks if it is valid enough to time."""
     resolved = load_board(path, variables)
-    if any(f.code in ("E-SCHEMA", "E-VERSION") for f in resolved.findings):
+    if any(f.code in ("E-SCHEMA", "E-VERSION", "E-ELEMENT") for f in resolved.findings):
         return resolved.findings
     return resolved.findings + static_checks(resolved.board)

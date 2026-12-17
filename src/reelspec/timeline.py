@@ -14,7 +14,7 @@ from typing import Any
 
 from reelspec.model import Finding
 from reelspec.runtime import Session
-from reelspec.templates import TEMPLATES, text_values
+from reelspec.templates import scene_kind, text_values
 
 PACE_WPM = 180.0
 TRANSITION = 0.5
@@ -43,7 +43,8 @@ class Timeline:
 
 
 def template_of(scene: dict[str, Any]) -> str:
-    return next(k for k in scene if k in TEMPLATES)
+    """The scene's template name, or `canvas`."""
+    return scene_kind(scene)
 
 
 def scene_words(name: str, fields: Any) -> int:

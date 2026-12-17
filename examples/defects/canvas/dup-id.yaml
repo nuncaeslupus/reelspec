@@ -1,0 +1,8 @@
+# expect: E-DUP-ID /scenes/0/canvas/elements/1/id
+version: 1
+title: Two canvas elements share an id
+scenes:
+  - canvas:
+      elements:
+        - { id: line, type: text, text: First }
+        - { id: line, type: text, text: Second }

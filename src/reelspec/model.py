@@ -1,6 +1,7 @@
 """Load a storyboard (YAML or JSON), check its version and validate it against the schema."""
 
 import json
+import re
 from dataclasses import asdict, dataclass
 from functools import cache
 from pathlib import Path
@@ -9,7 +10,9 @@ from typing import Any, Literal
 import yaml
 from jsonschema import Draft202012Validator, ValidationError
 
-from reelspec.templates import SCHEMA_FILE, TEMPLATES
+from reelspec.actions import ACTIONS
+from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
+from reelspec.templates import CANVAS, SCHEMA_FILE, TEMPLATES, build_schema
 
 SCHEMA_PATH = SCHEMA_FILE
 VERSION = 1
@@ -41,8 +44,14 @@ class BoardError(Exception):
 
 
 @cache
+def _compiled(schema: str) -> Draft202012Validator:
+    return Draft202012Validator(json.loads(schema))
+
+
 def _validator() -> Draft202012Validator:
-    return Draft202012Validator(json.loads(SCHEMA_PATH.read_text()))
+    """The schema built from the live registries (the committed file, unless a test adds
+    fixture entries)."""
+    return _compiled(json.dumps(build_schema(), sort_keys=True))
 
 
 def _pointer(parts: list[str | int]) -> str:
@@ -66,6 +75,16 @@ def _narrow(err: ValidationError) -> list[ValidationError]:
     return [n for e in live[0] for n in _narrow(e)]
 
 
+def _then_props(schema: dict[str, Any], inst: Any) -> dict[str, Any]:
+    """Properties of the allOf if/then branches whose `if` matches (registry fields)."""
+    out: dict[str, Any] = {}
+    for sub in schema.get("allOf", []):
+        ((key, cond),) = sub.get("if", {}).get("properties", {"": {}}).items()
+        if key and isinstance(inst, dict) and inst.get(key) == cond.get("const"):
+            out |= sub["then"].get("properties", {})
+    return out
+
+
 def _schema_finding(err: ValidationError) -> Finding | None:
     path: list[str | int] = list(err.absolute_path)
     schema: dict[str, Any] = err.schema if isinstance(err.schema, dict) else {}
@@ -76,14 +95,14 @@ def _schema_finding(err: ValidationError) -> Finding | None:
         missing = next(n for n in schema["required"] if n not in inst)
         path.append(missing)
         message = f"required field {missing!r} is missing"
-    elif err.validator == "additionalProperties":
-        extra = sorted(k for k in inst if k not in props)
+    elif err.validator in ("additionalProperties", "unevaluatedProperties"):
+        extra = sorted(k for k in inst if k not in props | _then_props(schema, inst))
         path.append(extra[0])
         message = f"unknown field {extra[0]!r}"
         if path[:1] == ["scenes"] and len(path) == 3:
             message += f"; templates: {', '.join(TEMPLATES)}"
     elif err.validator == "oneOf" and props.keys() >= TEMPLATES.keys():
-        keys = [k for k in inst if k in TEMPLATES]
+        keys = [k for k in inst if k in TEMPLATES or k == CANVAS]
         if not keys and set(inst) - set(props):
             return None  # the unknown key is reported on its own
         message = f"a scene needs exactly one template key, found {keys or 'none'}"
@@ -97,8 +116,34 @@ def _schema_finding(err: ValidationError) -> Finding | None:
     )
 
 
+def _unregistered(board: Any) -> tuple[list[Finding], list[Parts]]:
+    """E-ELEMENT for each element of an unknown type, and the paths whose schema errors
+    say nothing new: inside those elements, and inside entries with an unknown action
+    (reported as E-ACTION by the canvas checks)."""
+    scenes = board.get("scenes") if isinstance(board, dict) else None
+    findings: list[Finding] = []
+    muted: list[Parts] = []
+    for i, scene in enumerate(scenes if isinstance(scenes, list) else []):
+        for parts, el in elements_of(scene):
+            kind = el.get("type") if isinstance(el, dict) else None
+            if isinstance(kind, str) and kind not in ELEMENTS:
+                at: Parts = ["scenes", i, *parts]
+                known = ", ".join(ELEMENTS) or "none registered"
+                msg = f"unknown element type {kind!r}; elements: {known}"
+                findings.append(
+                    Finding(_pointer([*at, "type"]), "E-ELEMENT", "error", msg, scene=i)
+                )
+                muted.append(at)
+        for parts, entries in timelines_of(scene):
+            for j, entry in enumerate(entries):
+                action = entry.get("action") if isinstance(entry, dict) else None
+                if isinstance(action, str) and action not in ACTIONS:
+                    muted.append(["scenes", i, *parts, j])
+    return findings, muted
+
+
 def validate(board: Any) -> list[Finding]:
-    """Version check, then schema findings sorted by pointer. Empty means valid."""
+    """Version check, then schema and E-ELEMENT findings sorted by pointer. Empty means valid."""
     if isinstance(board, dict) and "version" in board:
         version = board["version"]
         if type(version) is not int or version != VERSION:
@@ -110,16 +155,45 @@ def validate(board: Any) -> list[Finding]:
                     f"unsupported version {version!r}; this reelspec reads {VERSION}",
                 )
             ]
+    unknown, muted = _unregistered(board)
     errors = [n for e in _validator().iter_errors(board) for n in _narrow(e)]
-    findings = {f for f in map(_schema_finding, errors) if f}
+    errors = [e for e in errors if not any(list(e.absolute_path)[: len(m)] == m for m in muted)]
+    findings = {f for f in map(_schema_finding, errors) if f} | set(unknown)
     return sorted(findings, key=lambda f: (f.pointer, f.message))
+
+
+class _Plus(str):
+    """A plain YAML scalar such as `+0.2`, kept as text while the board is read."""
+
+
+class _Loader(yaml.SafeLoader):
+    """SafeLoader that reads plain `+s` scalars as text, so a timeline `at: +0.2` means
+    "0.2 s after the previous entry" (YAML would read a number); `_settle` turns every
+    other one back into the number YAML would give."""
+
+
+_Loader.add_implicit_resolver("tag:reelspec:plus", re.compile(r"^\+\d+(\.\d+)?$"), ["+"])
+_Loader.yaml_implicit_resolvers["+"].insert(0, _Loader.yaml_implicit_resolvers["+"].pop())
+_Loader.add_constructor("tag:reelspec:plus", lambda loader, node: _Plus(node.value))
+
+
+def _settle(node: Any, path: tuple[Any, ...] = ()) -> Any:
+    if isinstance(node, dict):
+        return {k: _settle(v, (*path, k)) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_settle(v, (*path, i)) for i, v in enumerate(node)]
+    if isinstance(node, _Plus):
+        if path[-3:-2] == ("timeline",) and path[-1] == "at":
+            return str(node)
+        return float(node) if "." in node else int(node)
+    return node
 
 
 def parse(path: Path) -> Any:
     """Read a storyboard file (JSON by suffix, else YAML) without validating it."""
     text = path.read_text(encoding="utf-8")
     try:
-        return json.loads(text) if path.suffix == ".json" else yaml.safe_load(text)
+        return json.loads(text) if path.suffix == ".json" else _settle(yaml.load(text, _Loader))
     except (json.JSONDecodeError, yaml.YAMLError) as exc:
         raise BoardError(
             [Finding("", "E-SCHEMA", "error", f"cannot parse {path.name}: {exc}")]

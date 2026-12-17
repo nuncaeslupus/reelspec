@@ -17,6 +17,10 @@ Json = dict[str, Any]
 SCHEMA_ID = "https://reelspec.dev/schema/v1/storyboard.json"
 SCHEMA_FILE = Path(__file__).parent / "schema" / "storyboard.schema.json"
 TRANSITIONS = ["cut", "fade", "slide", "zoom", "wipe"]
+EASES = ["linear", "in", "out", "in-out", "soft", "spring"]
+CANVAS = "canvas"  # the scene key beside the templates
+ID_PATTERN = "^[A-Za-z][A-Za-z0-9_-]*$"
+RELATIVE_AT = r"^\+\d+(\.\d+)?$"  # "+s": seconds after the previous timeline entry ends
 
 STR: Json = {"type": "string"}
 NUM: Json = {"type": "number"}
@@ -322,6 +326,11 @@ TEXT_FIELDS: dict[str, tuple[str, ...]] = {
 }
 
 
+def scene_kind(scene: dict[str, Any]) -> str:
+    """The scene's template name, or `canvas`."""
+    return next(k for k in scene if k in TEMPLATES or k == CANVAS)
+
+
 def text_values(name: str, fields: Any) -> list[tuple[str, str]]:
     """(pointer below the template key, string) for each text field present in a scene."""
     out: list[tuple[str, str]] = []
@@ -342,14 +351,78 @@ def text_values(name: str, fields: Any) -> list[tuple[str, str]]:
     return out
 
 
+def _when(key: str, name: str, frag: Json) -> Json:
+    """If `key` is `name`, the fields of `frag` apply (closed by unevaluatedProperties)."""
+    then: Json = {"properties": frag.get("properties", {})}
+    if frag.get("required"):
+        then["required"] = frag["required"]
+    return {"if": {"properties": {key: {"const": name}}, "required": [key]}, "then": then}
+
+
+def _canvas_defs() -> Json:
+    """Schema of canvas elements and timeline entries, from the element and action registries."""
+    from reelspec.actions import ACTIONS  # the registries' entries may import this module
+    from reelspec.elements import ELEMENTS
+
+    ident: Json = {"type": "string", "pattern": ID_PATTERN}
+    coord: Json = {"anyOf": [NUM, {"type": "string", "pattern": r"^-?\d+(\.\d+)?%$"}]}
+    at: Json = {
+        "description": "[x, y] or [x, y, w, h] in design-space px, or strings with %.",
+        "anyOf": [{"type": "array", "items": coord, "minItems": n, "maxItems": n} for n in (2, 4)],
+    }
+    etype: Json = {"type": "string"} | ({"enum": list(ELEMENTS)} if ELEMENTS else {})
+    region: Json = {"type": "array", "items": NUM, "minItems": 4, "maxItems": 4}
+    elements: Json = {"type": "array", "items": {"$ref": "#/$defs/element"}, "minItems": 1}
+    timeline: Json = {"type": "array", "items": {"$ref": "#/$defs/entry"}}
+    return {
+        "element": {
+            "type": "object",
+            "description": "A registered element: type, optional id, at, in, skin, its fields.",
+            "required": ["type"],
+            "properties": {"type": etype, "id": ident, "at": at, "in": ident, "skin": STR},
+            "allOf": [_when("type", e.name, e.schema) for e in ELEMENTS.values()],
+            "unevaluatedProperties": False,
+        },
+        "entry": {
+            "type": "object",
+            "description": "Timeline entry: at (seconds or '+s'), target, action, its params.",
+            "required": ["at", "target", "action"],
+            "properties": {
+                "at": {
+                    "anyOf": [{"type": "number", "minimum": 0}, {**STR, "pattern": RELATIVE_AT}]
+                },
+                "target": {
+                    "description": "Element id, camera, a field pointer or a region.",
+                    "anyOf": [STR, region],
+                },
+                "action": STR,
+                "dur": {"type": "number", "minimum": 0},
+                "ease": {"enum": EASES},
+            },
+            "allOf": [_when("action", a.name, a.params) for a in ACTIONS.values()],
+            "unevaluatedProperties": False,
+        },
+        "canvas": obj(
+            ["elements"],
+            size={"type": "array", "items": POS, "minItems": 2, "maxItems": 2},
+            bg=STR,
+            elements=elements,
+            timeline=timeline,
+        ),
+        "overlays": {"anyOf": [obj(["elements"], elements=elements, timeline=timeline), elements]},
+    }
+
+
 def build_schema() -> Json:
-    """Assemble the storyboard schema (draft 2020-12) from the header and the registry."""
+    """Assemble the storyboard schema (draft 2020-12) from the header and the registries."""
     names = list(TEMPLATES)
     scene_props: Json = {name: TEMPLATES[name].schema for name in names}
     scene_props |= {
+        CANVAS: {"$ref": "#/$defs/canvas"},
+        "overlays": {"$ref": "#/$defs/overlays"},
         "dur": POS,
         "transition": {"enum": TRANSITIONS},
-        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"},
+        "id": {"type": "string", "pattern": ID_PATTERN},
     }
     colors = ["bg", "panel", "ink", "dim", "accent", "accent2", "userBubble", "line", "shadow"]
     colors += ["k", "s", "n"]  # code colours: keyword, string, number
@@ -395,11 +468,15 @@ def build_schema() -> Json:
             },
             "scene": {
                 "type": "object",
-                "description": "Exactly one template key, plus optional dur, transition, id.",
+                "description": (
+                    "Exactly one template key or canvas, plus optional overlays, dur,"
+                    " transition, id."
+                ),
                 "properties": scene_props,
                 "additionalProperties": False,
-                "oneOf": [{"required": [name]} for name in names],
+                "oneOf": [{"required": [name]} for name in [*names, CANVAS]],
             },
+            **_canvas_defs(),
         },
     }
 

@@ -37,7 +37,7 @@ __all__ = [
 DEFAULT_PRESET = "readme-gif"
 JPEG_QUALITY = 90
 # Findings that leave no board to draw: --force cannot get past them.
-FATAL = frozenset({"E-SCHEMA", "E-VERSION"})
+FATAL = frozenset({"E-SCHEMA", "E-VERSION", "E-ELEMENT"})
 
 
 class UsageError(Exception):

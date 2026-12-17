@@ -1,0 +1,55 @@
+"""Element registry: name -> docs line, schema fragment, default size, accepted actions.
+
+Same shape as the template registry, so the v0.5 plugin API only opens it up. Entries
+arrive with the runtime tasks that draw them (`runtime/elements/*.js`); each name also
+exists in the page's JS registry. Element names share one name space with templates,
+actions, skins and themes, so an element that would clash with a template is
+`frame-<name>`.
+"""
+
+from dataclasses import dataclass, field
+from typing import Any
+
+Json = dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Element:
+    name: str
+    doc: str
+    schema: Json  # closed object schema of the element's own fields (beside type, id, at, in, skin)
+    actions: tuple[str, ...]  # action names it accepts
+    size: tuple[float, float] | None = None  # default [w, h] in design-space px
+    example: Json = field(default_factory=dict)
+
+
+ELEMENTS: dict[str, Element] = {}
+
+Parts = list[str | int]
+
+
+def elements_of(scene: Any) -> list[tuple[Parts, Any]]:
+    """(path below the scene, element) for the canvas's elements, then the overlays'."""
+    if not isinstance(scene, dict):
+        return []
+    out: list[tuple[Parts, Any]] = []
+    canvas, overlays = scene.get("canvas"), scene.get("overlays")
+    if isinstance(canvas, dict) and isinstance(canvas.get("elements"), list):
+        out += [(["canvas", "elements", j], e) for j, e in enumerate(canvas["elements"])]
+    if isinstance(overlays, list):
+        out += [(["overlays", j], e) for j, e in enumerate(overlays)]
+    elif isinstance(overlays, dict) and isinstance(overlays.get("elements"), list):
+        out += [(["overlays", "elements", j], e) for j, e in enumerate(overlays["elements"])]
+    return out
+
+
+def timelines_of(scene: Any) -> list[tuple[Parts, list[Any]]]:
+    """(path below the scene, entries) for the canvas's timeline and the overlays'."""
+    if not isinstance(scene, dict):
+        return []
+    out: list[tuple[Parts, list[Any]]] = []
+    for key in ("canvas", "overlays"):
+        part = scene.get(key)
+        if isinstance(part, dict) and isinstance(part.get("timeline"), list):
+            out.append(([key, "timeline"], part["timeline"]))
+    return out

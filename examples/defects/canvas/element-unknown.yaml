@@ -1,0 +1,8 @@
+# expect: E-ELEMENT /scenes/0/canvas/elements/1/type
+version: 1
+title: An element type that is not registered
+scenes:
+  - canvas:
+      elements:
+        - { id: hello, type: text, text: Hello }
+        - { id: logo, type: no-such-element, src: logo.svg }
