@@ -19,6 +19,9 @@ SCHEMA_FILE = Path(__file__).parent / "schema" / "storyboard.schema.json"
 TRANSITIONS = ["cut", "fade", "slide", "zoom", "wipe"]
 EASES = ["linear", "in", "out", "in-out", "soft", "spring"]
 CANVAS = "canvas"  # the scene key beside the templates
+# drawspec's theme names -> reelspec's, so one brand file serves both (resolved by `theme`)
+DRAWSPEC_COLORS = {"ground": "bg", "rule": "line"}
+DRAWSPEC_FONTS = {"sans": "body", "serif": "heading", "mono": "code"}
 ID_PATTERN = "^[A-Za-z][A-Za-z0-9_-]*$"
 RELATIVE_AT = r"^\+\d+(\.\d+)?$"  # "+s": seconds after the previous timeline entry ends
 
@@ -426,10 +429,22 @@ def build_schema() -> Json:
     }
     colors = ["bg", "panel", "ink", "dim", "accent", "accent2", "userBubble", "line", "shadow"]
     colors += ["k", "s", "n"]  # code colours: keyword, string, number
+    colors += list(DRAWSPEC_COLORS)
+    fonts = ["heading", "body", "ui", "code", *DRAWSPEC_FONTS]
+    action_dur: Json = {**STR, "pattern": r"^[a-z][a-z0-9-]*( \d+(\.\d+)?)?$"}
     theme = obj(
         [],
+        extends={**STR, "description": "A built-in theme name or a theme file path."},
         radius={"type": "number", "minimum": 0},
-        fonts=obj([], heading=STR, body=STR, ui=STR, code=STR),
+        fonts=obj([], **{f: STR for f in fonts}),
+        motion=obj(
+            [],
+            ease={"enum": EASES},
+            enter={**action_dur, "description": "Enter action and its seconds: 'fade-in 0.3'."},
+            exit={**action_dur, "description": "Exit action and its seconds: 'fade-out 0.3'."},
+            scale_in=POS,
+            cursor_speed={**POS, "description": "Cursor speed in design px per second."},
+        ),
         **{c: STR for c in colors},
     )
     return {
@@ -445,16 +460,26 @@ def build_schema() -> Json:
             "title": STR,
             "description": {**STR, "description": "Alt text for the rendered video."},
             "preset": STR,
-            "theme": theme,
+            "theme": {
+                "description": "An inline theme, a built-in theme name or a theme file path.",
+                "anyOf": [STR, {"$ref": "#/$defs/theme"}],
+            },
             "locales": {"type": "array", "items": STR, "minItems": 1, "uniqueItems": True},
             "vars": {
                 "type": "object",
                 "additionalProperties": {"type": ["string", "number", "boolean"]},
             },
-            "defaults": obj([], transition={"enum": TRANSITIONS}, pace_wpm=POS),
+            "defaults": obj(
+                [],
+                transition={"enum": TRANSITIONS},
+                pace_wpm=POS,
+                skin={**STR, "description": "Skin of frames that name none."},
+                loop={**BOOL, "default": False},
+            ),
             "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}},
         },
         "$defs": {
+            "theme": theme,
             "asset": {
                 "description": "A path relative to the storyboard, or inline HTML.",
                 "anyOf": [STR, obj(["html"], html=STR)],

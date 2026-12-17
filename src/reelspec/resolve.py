@@ -16,6 +16,7 @@ from typing import Any
 
 from reelspec.model import Finding, _pointer, _validator, parse, validate
 from reelspec.templates import scene_kind
+from reelspec.theme import apply_motion, resolve_theme
 
 Json = dict[str, Any]
 Ptr = list[str | int]
@@ -266,7 +267,8 @@ def inline_assets(board: Json, base: Path) -> tuple[Json, list[Finding]]:
 
 
 def resolve(raw: Any, base: Path, variables: dict[str, Any] | None = None) -> Resolved:
-    """Vars (header `vars`, overridden by `variables`), then schema, then assets and fonts."""
+    """Vars (header `vars`, overridden by `variables`), then schema, then the theme (names,
+    files, `extends`, motion defaults), then assets and fonts."""
     header = raw.get("vars") if isinstance(raw, dict) else None
     values = {**(header if isinstance(header, dict) else {}), **(variables or {})}
     data, var_findings, whole = substitute_vars(raw, values)
@@ -274,8 +276,10 @@ def resolve(raw: Any, base: Path, variables: dict[str, Any] | None = None) -> Re
     schema_findings = validate(data)
     if schema_findings:
         return Resolved(data, var_findings + schema_findings)
+    data, theme_findings = resolve_theme(data, base, _file)
+    apply_motion(data)
     board, asset_findings = inline_assets(data, base)
-    return Resolved(board, var_findings + asset_findings)
+    return Resolved(board, var_findings + theme_findings + asset_findings)
 
 
 def load_board(path: Path, variables: dict[str, Any] | None = None) -> Resolved:

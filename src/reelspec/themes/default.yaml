@@ -1,0 +1,15 @@
+# The v0.1 look: the runtime page's own colours (runtime/base.css), named so a board can
+# extend it. Keys are theme keys; `doc` is the one-line description `scenes --kind theme` shows.
+default:
+  doc: Dark navy with a blue accent, the v0.1 look.
+  bg: "#0f1222"
+  panel: "#171b30"
+  ink: "#e8eaf6"
+  dim: "#9aa3c7"
+  accent: "#7c9cff"
+  accent2: "#5ee6c5"
+  userBubble: "#2f47b8"
+  k: "#8fb4ff"
+  s: "#a5e8a0"
+  n: "#ffb86c"
+  motion: { ease: out }

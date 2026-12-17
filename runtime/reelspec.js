@@ -3,7 +3,7 @@
 //   reelspec.anims(board) -> [seconds] each scene's animation time, without building anything
 //   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
-//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx}] per marked text node
+//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, color, bg}] per marked text node
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //
 // Templates register with reelspec.define(name, {anim(s), build(s, el, ctx)}); build returns
@@ -243,6 +243,27 @@
   // scroll size; an inline element reports the part of its rect its clipping ancestors leave
   // visible as the box, and its whole rect as what it needs. `text` is the glyphs' extent.
   // v0.1 lays out the default (first) locale only.
+  // A computed colour as [r, g, b, a]; null for forms other than rgb()/rgba().
+  function rgba(css) {
+    const m = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(css);
+    return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null;
+  }
+
+  // The opaque colour behind e's text: its own and its ancestors' background colours,
+  // composited down to the first opaque one (white below all). null when a background
+  // image (gradient, picture) or an unparsed colour is in the way: not measurable.
+  function backdrop(e) {
+    const layers = [];
+    for (let n = e; n && n.nodeType === 1; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      const c = rgba(cs.backgroundColor);
+      if (cs.backgroundImage !== 'none' || !c) return null;
+      if (c[3] > 0) layers.push(c);
+      if (c[3] >= 1) break;
+    }
+    return layers.reduceRight((under, c) => under.map((u, i) => c[i] * c[3] + u * (1 - c[3])), [255, 255, 255]);
+  }
+
   function measure() {
     const { board, scenes } = state;
     const locale = (board && board.locales && board.locales[0]) || 'en';
@@ -261,6 +282,7 @@
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth, h: e.scrollHeight },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize),
+          color: rgba(cs.color), bg: backdrop(e),
         });
       });
       [st.visibility, st.opacity, st.transform, st.clipPath] = saved;
