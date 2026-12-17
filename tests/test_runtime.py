@@ -141,15 +141,18 @@ def _png(data: bytes) -> Image.Image:
 def test_runtime_every_template_renders_nonblank(
     session: Session, timeline: dict[str, Any]
 ) -> None:
-    session.page.evaluate("document.getElementById('root').style.visibility = 'hidden'")
-    background = _png(session.screenshot("png"))
-    session.page.evaluate("document.getElementById('root').style.visibility = ''")
+    # the background at the same t, every scene made transparent (a scene's inline
+    # visibility overrides #root's, so hiding #root would hide nothing); the next seek
+    # restores the scenes' opacity
+    hide = "document.querySelectorAll('#root > .scene').forEach((e) => { e.style.opacity = 0 })"
     blank = []
     for raw, sc in zip(SCENES, timeline["scenes"], strict=True):
         name = next(k for k in raw if k in TEMPLATES)
         session.seek(sc["start"] + min(sc["anim"], sc["dur"] - 0.6))
-        diff = ImageChops.difference(_png(session.screenshot("png")), background).convert("L")
-        changed = diff.point(lambda v: 255 if v > 24 else 0).histogram()[255] / (SIZE[0] * SIZE[1])
+        frame = _png(session.screenshot("png"))
+        session.page.evaluate(hide)
+        diff = ImageChops.difference(frame, _png(session.screenshot("png"))).convert("L")
+        changed = diff.point(lambda v: 255 if v > 12 else 0).histogram()[255] / (SIZE[0] * SIZE[1])
         if changed < 0.005:
             blank.append((name, changed))
     assert not blank

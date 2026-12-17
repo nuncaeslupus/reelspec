@@ -37,20 +37,39 @@ def v01_examples(root: Path = ROOT) -> list[Path]:
     return [root / key for key in V01_EXAMPLES]
 
 
-def frame_hashes(root: Path = ROOT) -> dict[str, list[str]]:
-    """Frame hashes of the v0.1 examples in `root`, rendered by the imported reelspec."""
+def held_frame_hashes(path: Path) -> list[str]:
+    """Frame hashes of `path` rendered by the imported reelspec with `defaults.pace: hold`
+    (v0.2 timing) when it knows `pace` (v0.3 on), else as it stands. The paced copy sits
+    beside the board, so its relative paths resolve, and is removed afterwards."""
     # Load elements first: base revisions between T7 and T8 had an import cycle that
     # broke `from reelspec import render` when it was the first reelspec import.
     import reelspec.elements  # noqa: F401
     from reelspec import render
+    from reelspec.model import parse
+    from reelspec.templates import build_schema
 
-    hashes: dict[str, list[str]] = {}
-    with tempfile.TemporaryDirectory() as tmp:
-        for key, path in zip(V01_EXAMPLES, v01_examples(root), strict=True):
-            out = render.render(path, Path(tmp) / path.stem, ["mp4"])
-            assert out.frame_hashes, f"{path}: {out.findings}"
-            hashes[key] = out.frame_hashes
-    return hashes
+    paced = "pace" in build_schema()["properties"]["defaults"]["properties"]
+    held = path.with_name(f".{path.stem}.hold.json")
+    if paced:
+        board = parse(path)
+        board["defaults"] = {**board.get("defaults", {}), "pace": "hold"}
+        held.write_text(json.dumps(board))
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = render.render(held if paced else path, Path(tmp) / path.stem, ["mp4"])
+    finally:
+        held.unlink(missing_ok=True)
+    assert out.frame_hashes, f"{path}: {out.findings}"
+    return out.frame_hashes
+
+
+def frame_hashes(root: Path = ROOT) -> dict[str, list[str]]:
+    """Frame hashes of the v0.1 examples in `root`, rendered by the imported reelspec with
+    `pace: hold`, so they compare with the v0.1/v0.2 baseline."""
+    return {
+        key: held_frame_hashes(path)
+        for key, path in zip(V01_EXAMPLES, v01_examples(root), strict=True)
+    }
 
 
 def test_v01_baselines_cover_every_example() -> None:

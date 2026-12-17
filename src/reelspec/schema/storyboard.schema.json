@@ -117,6 +117,27 @@
           "type": "boolean",
           "default": false
         },
+        "pace": {
+          "enum": [
+            "reveal",
+            "hold"
+          ],
+          "default": "reveal",
+          "description": "reveal: text shows as read."
+        },
+        "reveal": {
+          "enum": [
+            "words",
+            "lines",
+            "type"
+          ],
+          "default": "words"
+        },
+        "hold": {
+          "type": "number",
+          "minimum": 0,
+          "default": 1.0
+        },
         "bg": {
           "$ref": "#/$defs/bg"
         }
@@ -1380,6 +1401,14 @@
         "id": {
           "type": "string",
           "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "pace": {
+          "enum": [
+            "reveal",
+            "hold"
+          ],
+          "default": "reveal",
+          "description": "reveal: text shows as read."
         }
       },
       "additionalProperties": false,
