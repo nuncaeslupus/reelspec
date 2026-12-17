@@ -4,7 +4,7 @@
 **Specification**: `status/specification.md` (section 5, *v0.2 contracts*; section 6, rows marked v0.2)
 **Author**: project owner (decisions), Claude (draft)
 **Revision**: 2
-**Status**: draft
+**Status**: approved (2026-12-17, revision 2) — without annotations
 **Revision log**:
 - r1 — first draft, from spec r4 (milestone v0.2: R2 overlays, R4, R5, R6, R19) and the v0.1 code on main
 - r2 — cold-review findings applied
