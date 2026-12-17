@@ -1,0 +1,263 @@
+# reelspec output presets. One entry per preset; see specification section 5.
+# size: [w, h] px; safe_area: [top, right, bottom, left] px; budget_bytes: the tightest
+# per-file limit among the preset's outputs; max_seconds: omitted for stills-only presets.
+# Every entry names where its numbers come from (source) and when they were checked
+# (verified). `note` says where a number is not stated by the platform itself.
+
+readme-gif:
+  size: [1280, 720]
+  fps: 15
+  gif_width: 800
+  max_seconds: 30
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [gif, mp4]
+  source: https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files
+  verified: 2026-12-17
+  note: GitHub caps images and GIFs at 10 MB; the 5 MB budget and 30 s are reelspec's own target (spec section 1).
+
+readme-mp4:
+  size: [1920, 1080]
+  fps: 30
+  gif_width: 800
+  max_seconds: 60
+  budget_bytes: 10000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [mp4]
+  source: https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files
+  verified: 2026-12-17
+  note: GitHub caps videos at 10 MB (free plans; 100 MB paid) and accepts .mp4/.mov/.webm; it sets no length limit, 60 s is reelspec's default.
+
+github-social:
+  size: [1280, 640]
+  fps: 15
+  gif_width: 1280
+  max_seconds: 10
+  budget_bytes: 1000000
+  safe_area: [40, 40, 40, 40]
+  outputs: [png, gif]
+  source: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview
+  verified: 2026-12-17
+  note: PNG, JPG or GIF under 1 MB, 1280x640 recommended (min 640x320). GitHub states no safe border; 40 px is reelspec's default margin.
+
+youtube:
+  size: [1920, 1080]
+  fps: 30
+  gif_width: 800
+  max_seconds: 43200
+  budget_bytes: 256000000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [mp4]
+  source: https://support.google.com/youtube/answer/1722171
+  verified: 2026-12-17
+  note: 16:9 and common frame rates from the encoding page; 256 GB / 12 h upload limit from https://support.google.com/youtube/answer/71673 (verified accounts).
+
+youtube-shorts:
+  size: [1080, 1920]
+  fps: 30
+  gif_width: 540
+  max_seconds: 180
+  budget_bytes: 256000000000
+  safe_area: [270, 120, 670, 65]
+  outputs: [mp4]
+  source: https://support.google.com/youtube/answer/15424877
+  verified: 2026-12-17
+  note: Shorts are square or vertical and up to 3 min. YouTube publishes no pixel safe zone; the area reuses the Meta Reels zone (14 % top, 35 % bottom, 6 % sides) widened on the right for the action buttons.
+
+instagram-reels:
+  size: [1080, 1920]
+  fps: 30
+  gif_width: 540
+  max_seconds: 180
+  budget_bytes: 4000000000
+  safe_area: [270, 65, 670, 65]
+  outputs: [mp4]
+  source: https://help.instagram.com/1038071743007909
+  verified: 2026-12-17
+  note: The Instagram page states 9:16 but no numbers in a readable form; 1080x1920, 3 min, 4 GB and the 14 %/35 %/6 % safe zone are Meta's Reels ads guidance as documented by secondary sources.
+
+tiktok:
+  size: [1080, 1920]
+  fps: 30
+  gif_width: 540
+  max_seconds: 60
+  budget_bytes: 500000000
+  safe_area: [130, 140, 480, 60]
+  outputs: [mp4]
+  source: https://ads.tiktok.com/help/article/tiktok-reservation-topview
+  verified: 2026-12-17
+  note: TikTok ads spec (9:16, min 540x960, max 500 MB, 5-60 s). Organic uploads allow up to 10 min in-app. TikTok ships safe zones only as overlay files; the pixel area is the best documented secondary measurement.
+
+x:
+  size: [1280, 720]
+  fps: 30
+  gif_width: 800
+  max_seconds: 140
+  budget_bytes: 15000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [mp4, gif]
+  source: https://docs.x.com/x-api/media/quickstart/best-practices
+  verified: 2026-12-17
+  note: Video up to 1280x1024 (1280x720 recommended), 60 fps, 8 GB, 20 min; GIF 15 MB, 1280x1080, 350 frames. Budget is the GIF limit; 140 s is the long-standing in-feed default rather than the 20 min cap.
+
+linkedin:
+  size: [1920, 1080]
+  fps: 30
+  gif_width: 800
+  max_seconds: 900
+  budget_bytes: 5000000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [mp4]
+  source: https://www.linkedin.com/help/linkedin/answer/a548372
+  verified: 2026-12-17
+  note: The LinkedIn help page blocks automated reading; 5 GB, 3 s to 15 min and 1:2.4 to 2.4:1 come from secondary documentation of that page.
+
+instagram-square:
+  size: [1080, 1080]
+  fps: 30
+  gif_width: 540
+  max_seconds: 60
+  budget_bytes: 2300000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [mp4, png]
+  source: https://developers.facebook.com/documentation/ads-commerce/instagram/ads-api/reference/media-requirements
+  verified: 2026-12-17
+  note: Feed ratio 1:1 recommended (1.91:1 to 4:5 allowed), min width 600, 3-60 s, video up to 2.3 GB before upload. 1080 px width is the best documented upload width.
+
+instagram-portrait:
+  size: [1080, 1350]
+  fps: 30
+  gif_width: 540
+  max_seconds: 60
+  budget_bytes: 2300000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [mp4, png]
+  source: https://developers.facebook.com/documentation/ads-commerce/instagram/ads-api/reference/media-requirements
+  verified: 2026-12-17
+  note: 4:5 is the tallest feed ratio; 1080x1350 is the best documented size at 1080 px width.
+
+product-hunt:
+  size: [1270, 760]
+  fps: 15
+  gif_width: 1270
+  max_seconds: 20
+  budget_bytes: 3000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png, gif]
+  source: https://help.producthunt.com/en/articles/17834537-4-build-your-product-page
+  verified: 2026-12-17
+  note: Gallery 1270x760 recommended. Product Hunt gives no GIF size or length limit; 3 MB and 20 s are the best documented community limits.
+
+chrome-screenshot:
+  size: [1280, 800]
+  fps: 30
+  gif_width: 1280
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://developer.chrome.com/docs/webstore/images
+  verified: 2026-12-17
+  note: 1280x800 preferred (640x400 allowed), full bleed, square corners. No file size limit stated; the budget is reelspec's default.
+
+chrome-promo-small:
+  size: [440, 280]
+  fps: 30
+  gif_width: 440
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://developer.chrome.com/docs/webstore/images
+  verified: 2026-12-17
+  note: No file size limit stated; the budget is reelspec's default.
+
+chrome-promo-marquee:
+  size: [1400, 560]
+  fps: 30
+  gif_width: 1400
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://developer.chrome.com/docs/webstore/images
+  verified: 2026-12-17
+  note: No file size limit stated; the budget is reelspec's default.
+
+firefox-amo:
+  size: [1280, 800]
+  fps: 30
+  gif_width: 1280
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/
+  verified: 2026-12-17
+  note: 1280x800 is the largest display size, 1.6:1 for other sizes. No file size limit stated; the budget is reelspec's default.
+
+app-store-preview:
+  size: [886, 1920]
+  fps: 30
+  gif_width: 443
+  max_seconds: 30
+  budget_bytes: 500000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [mp4]
+  source: https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications
+  verified: 2026-12-17
+  note: iPhone large display (6.9"/6.5") portrait; landscape is 1920x886, iPad 13" is 1200x1600. 15-30 s, max 30 fps, 500 MB.
+
+google-play-feature:
+  size: [1024, 500]
+  fps: 30
+  gif_width: 1024
+  budget_bytes: 8000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://support.google.com/googleplay/android-developer/answer/9866151
+  verified: 2026-12-17
+  note: JPEG or 24-bit PNG without alpha. No feature-graphic file limit stated; 8 MB is the page's screenshot limit.
+
+google-play-video:
+  size: [1920, 1080]
+  fps: 30
+  gif_width: 800
+  max_seconds: 30
+  budget_bytes: 256000000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [mp4]
+  source: https://support.google.com/googleplay/android-developer/answer/9866151
+  verified: 2026-12-17
+  note: Preview video is a public or unlisted YouTube URL (so YouTube's limits apply); only the first 30 s autoplay, hence 30 s.
+
+blog-wide:
+  size: [1200, 675]
+  fps: 15
+  gif_width: 1200
+  max_seconds: 30
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [gif, mp4]
+  source: spec R19
+  verified: 2026-12-17
+
+blog-1360:
+  size: [1360, 765]
+  fps: 15
+  gif_width: 1360
+  max_seconds: 30
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [gif, mp4]
+  source: spec R19
+  verified: 2026-12-17
+  note: The spec fixes only the 1360 width; the height keeps 16:9.
+
+blog-square:
+  size: [1080, 1080]
+  fps: 15
+  gif_width: 1080
+  max_seconds: 30
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [gif, mp4]
+  source: spec R19
+  verified: 2026-12-17
+  note: The spec says near-square without numbers; 1:1 at 1080 px is used.
