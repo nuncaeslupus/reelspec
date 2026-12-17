@@ -1,0 +1,89 @@
+# Window skins: one generic desktop or mobile window look per OS and mode, drawn by
+# `frame-window` (runtime/elements/frames.js). Generic controls only, no copied artwork.
+# titlebar: height px, title align, controls {side, shape: circle | glyph | round, colors},
+# or status: true (a phone status bar: time left, signal and battery right).
+# colors: chrome (title bar), content, ink (text), line (borders). font: a theme font role.
+macos-light:
+  doc: Desktop window, light; three coloured circle controls on the left.
+  kind: window
+  titlebar: { height: 28, align: center, controls: { side: left, shape: circle, colors: ["#ff5f57", "#febc2e", "#28c840"] } }
+  colors: { chrome: "#ececec", content: "#ffffff", ink: "#1d1d1f", line: "#d0d0d0" }
+  radius: 10
+  font: ui
+macos-dark:
+  doc: Desktop window, dark; three coloured circle controls on the left.
+  kind: window
+  titlebar: { height: 28, align: center, controls: { side: left, shape: circle, colors: ["#ff5f57", "#febc2e", "#28c840"] } }
+  colors: { chrome: "#2d2d2f", content: "#1e1e1e", ink: "#f5f5f7", line: "#3d3d3f" }
+  radius: 10
+  font: ui
+windows-light:
+  doc: Desktop window, light; minimise, maximise and close glyphs on the right.
+  kind: window
+  titlebar: { height: 32, align: left, controls: { side: right, shape: glyph } }
+  colors: { chrome: "#f3f3f3", content: "#ffffff", ink: "#1b1b1b", line: "#d6d6d6" }
+  radius: 8
+  font: ui
+windows-dark:
+  doc: Desktop window, dark; minimise, maximise and close glyphs on the right.
+  kind: window
+  titlebar: { height: 32, align: left, controls: { side: right, shape: glyph } }
+  colors: { chrome: "#202020", content: "#2b2b2b", ink: "#ffffff", line: "#3a3a3a" }
+  radius: 8
+  font: ui
+gnome-light:
+  doc: Desktop window, light; a tall header bar with round controls on the right.
+  kind: window
+  titlebar: { height: 40, align: center, controls: { side: right, shape: round } }
+  colors: { chrome: "#ebebeb", content: "#fafafa", ink: "#2e3436", line: "#cdc7c2" }
+  radius: 12
+  font: ui
+gnome-dark:
+  doc: Desktop window, dark; a tall header bar with round controls on the right.
+  kind: window
+  titlebar: { height: 40, align: center, controls: { side: right, shape: round } }
+  colors: { chrome: "#303030", content: "#242424", ink: "#ffffff", line: "#1b1b1b" }
+  radius: 12
+  font: ui
+kde-light:
+  doc: Desktop window, light; centred title and glyph controls on the right.
+  kind: window
+  titlebar: { height: 30, align: center, controls: { side: right, shape: glyph } }
+  colors: { chrome: "#dee0e2", content: "#eff0f1", ink: "#232629", line: "#bcbebf" }
+  radius: 6
+  font: ui
+kde-dark:
+  doc: Desktop window, dark; centred title and glyph controls on the right.
+  kind: window
+  titlebar: { height: 30, align: center, controls: { side: right, shape: glyph } }
+  colors: { chrome: "#2a2e32", content: "#1b1e20", ink: "#fcfcfc", line: "#3b4045" }
+  radius: 6
+  font: ui
+ios-light:
+  doc: Phone app screen, light; a status bar instead of a title bar.
+  kind: window
+  titlebar: { height: 26, align: center, status: true }
+  colors: { chrome: "#f2f2f7", content: "#ffffff", ink: "#000000", line: "#d1d1d6" }
+  radius: 18
+  font: ui
+ios-dark:
+  doc: Phone app screen, dark; a status bar instead of a title bar.
+  kind: window
+  titlebar: { height: 26, align: center, status: true }
+  colors: { chrome: "#1c1c1e", content: "#000000", ink: "#ffffff", line: "#38383a" }
+  radius: 18
+  font: ui
+android-light:
+  doc: Phone app screen, light; a status bar instead of a title bar.
+  kind: window
+  titlebar: { height: 24, align: left, status: true }
+  colors: { chrome: "#f3edf7", content: "#fffbfe", ink: "#1c1b1f", line: "#cac4d0" }
+  radius: 14
+  font: ui
+android-dark:
+  doc: Phone app screen, dark; a status bar instead of a title bar.
+  kind: window
+  titlebar: { height: 24, align: left, status: true }
+  colors: { chrome: "#211f26", content: "#141218", ink: "#e6e0e9", line: "#49454f" }
+  radius: 14
+  font: ui

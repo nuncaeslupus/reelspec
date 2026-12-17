@@ -1,0 +1,50 @@
+# Device shells drawn by `frame-device`: a body of `color` with `bezel` px around a screen
+# (the content box). radius / screen_radius: corner radii; camera: island (pill in the
+# screen), punch (dot in the screen), dot (in the bezel) or none; base: a laptop's keyboard
+# deck height in px below the lid.
+iphone:
+  doc: Phone shell with thin bezels and a pill-shaped camera island.
+  kind: device
+  color: "#1c1c1e"
+  bezel: 10
+  radius: 44
+  screen_radius: 34
+  screen: "#ffffff"
+  camera: island
+android-phone:
+  doc: Phone shell with thin bezels and a punch-hole camera.
+  kind: device
+  color: "#202124"
+  bezel: 9
+  radius: 30
+  screen_radius: 22
+  screen: "#ffffff"
+  camera: punch
+ipad:
+  doc: Tablet shell with even bezels and a camera dot.
+  kind: device
+  color: "#2c2c2e"
+  bezel: 16
+  radius: 26
+  screen_radius: 10
+  screen: "#ffffff"
+  camera: dot
+android-tablet:
+  doc: Tablet shell with even bezels and a camera dot.
+  kind: device
+  color: "#303134"
+  bezel: 14
+  radius: 20
+  screen_radius: 8
+  screen: "#ffffff"
+  camera: dot
+laptop:
+  doc: Laptop with a lid around the screen and a keyboard deck below.
+  kind: device
+  color: "#3a3a3c"
+  bezel: 10
+  radius: 10
+  screen_radius: 2
+  screen: "#ffffff"
+  camera: dot
+  base: 14

@@ -1,0 +1,32 @@
+# Browser skins: a toolbar (tabs, navigation glyphs, address field) drawn by `frame-browser`
+# over an OS window skin: the board's `defaults.skin` when it is a window skin, else `os`.
+# Colours come from that window skin. tabs: none | rounded | square; address: field radius
+# and text align.
+chrome:
+  doc: Browser with rounded tabs above a toolbar and a pill address field.
+  kind: browser
+  os: windows-light
+  tabs: rounded
+  toolbar: 38
+  address: { radius: 16, align: left }
+firefox:
+  doc: Browser with square-ish tabs above a toolbar and a rounded address field.
+  kind: browser
+  os: gnome-light
+  tabs: square
+  toolbar: 40
+  address: { radius: 6, align: left }
+safari:
+  doc: Browser with one compact toolbar and a centred address field.
+  kind: browser
+  os: macos-light
+  tabs: none
+  toolbar: 44
+  address: { radius: 8, align: center }
+edge:
+  doc: Browser with tabs above a toolbar and a rounded address field.
+  kind: browser
+  os: windows-light
+  tabs: square
+  toolbar: 38
+  address: { radius: 10, align: left }

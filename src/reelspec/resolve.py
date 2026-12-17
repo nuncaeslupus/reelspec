@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from reelspec.elements import elements_of
+from reelspec.elements_frames import resolve_skins
 from reelspec.fonts import FontMode, embed
 from reelspec.model import Finding, _pointer, _validator, parse, validate
 from reelspec.templates import scene_kind
@@ -272,7 +273,7 @@ def resolve(
     font_mode: FontMode = "online",
 ) -> Resolved:
     """Vars (header `vars`, overridden by `variables`), then schema, then the theme (names,
-    files, `extends`, motion defaults), then assets and fonts."""
+    files, `extends`, motion defaults), then frame skins, then assets and fonts."""
     header = raw.get("vars") if isinstance(raw, dict) else None
     values = {**(header if isinstance(header, dict) else {}), **(variables or {})}
     data, var_findings, whole = substitute_vars(raw, values)
@@ -282,8 +283,9 @@ def resolve(
         return Resolved(data, var_findings + schema_findings)
     data, theme_findings = resolve_theme(data, base, _file)
     apply_motion(data)
+    skin_findings = resolve_skins(data)
     board, asset_findings = inline_assets(data, base, font_mode)
-    return Resolved(board, var_findings + theme_findings + asset_findings)
+    return Resolved(board, var_findings + theme_findings + skin_findings + asset_findings)
 
 
 def load_board(

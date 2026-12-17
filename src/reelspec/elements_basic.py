@@ -12,7 +12,7 @@ ENTER_EXIT = tuple(
     f"{n}-{d}" for n in ("fade", "slide", "pop", "scale", "blur") for d in ("in", "out")
 )
 EMPHASIS = ("pulse", "wiggle", "glow", "spotlight")
-COMMON = (*ENTER_EXIT, *EMPHASIS)
+COMMON: tuple[str, ...] = (*ENTER_EXIT, *EMPHASIS)
 # Built-in stroke icons (24-unit grid); the page draws the same names.
 ICONS = (
     "check", "x", "plus", "minus", "arrow-right", "arrow-left", "arrow-up", "arrow-down",

@@ -1,0 +1,8 @@
+# expect: E-SKIN /scenes/0/canvas/elements/0/skin
+version: 1
+title: A frame whose skin no skin file has
+scenes:
+  - dur: 2
+    canvas:
+      elements:
+        - { type: frame-window, skin: beos-light, title: Notes }
