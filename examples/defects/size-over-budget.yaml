@@ -3,4 +3,4 @@ version: 1
 title: A social preview GIF too heavy for its 1 MB budget
 preset: github-social
 scenes:
-  - { dur: 9, title: { text: tidyup, sub: "A messy folder, sorted in one command" } }
+  - { dur: 10, title: { text: tidyup, sub: "A messy folder, sorted in one command" } }

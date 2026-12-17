@@ -147,6 +147,7 @@ from the total length) → for each frame `seek(t)` + JPEG screenshot → `encod
 | T10 | `reference_storyboard_lines <= 40` | 32 (5 scenes, preset readme-gif, `model.validate` finds nothing; 9 passed) | `uv run pytest tests/test_examples.py -q` | [HERE] | local | 2026-12-17 |
 | T5 | `timeline_test_failures == 0` | 0 (8 passed: 30-word title at 180 wpm gets 10.0 s reading + anim; W-READING-TIME at `/scenes/i/dur`; page durs/starts/total equal Python's exactly) | `uv run pytest tests/test_timeline.py -q` | [HERE] | local | 2026-12-17 |
 | T8 | `static_check_recall >= 1.0` | 1.0 (8/8 static-defect boards in `examples/defects/` yield exactly their code and pointer; 0 findings on 4 clean boards and on the 4 browser-code boards; 19 passed) | `uv run pytest tests/test_checks_static.py -q` | [HERE] | local | 2026-12-17 |
+| T6 | `reference_gif_bytes <= 5000000` | 1349113 (reference board, 451 frames at 15 fps, 800x450 GIF; two renders give identical per-frame hashes; estimate within 30 %; 13 passed) | `uv run pytest tests/test_render.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
