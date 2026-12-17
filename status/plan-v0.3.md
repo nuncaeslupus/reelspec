@@ -182,6 +182,7 @@ one browser session.
 | T6 | `i18n_defect_recall >= 1.0` | 1.0 (7/7 boards in `examples/defects/i18n/`, code + pointer + locale; 22 tests pass) | `uv run pytest tests/test_i18n.py -q` | [HERE] | local | 2026-12-17 |
 | T5 | `batch_rows_wrong_output == 0` | 0 (4-row CSV, 1 bad row: 3 GIFs frame-identical to single renders, 1 `E-VAR-TYPE` failure; 3 tests pass) | `uv run pytest tests/test_batch.py -q` | [HERE] | local | 2026-12-17 |
 | T3 | `resolver_fixture_mismatches == 0` | 0 (10 fixtures for `count:`, `json:`, `env:`; 19 tests pass) | `uv run pytest tests/test_resolvers.py -q` | [HERE] | local | 2026-12-17 |
+| T8 | `unchanged_boards_rerendered == 0` | 0 (2 boards, second build renders none; an edited board or a missing output renders that board alone; 3 tests pass) | `uv run pytest tests/test_build.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
@@ -189,4 +190,3 @@ one browser session.
 
 - [ ] Plan approved by the owner
 - [ ] Ready for execution
-| T8 | `unchanged_boards_rerendered == 0` | 0 (2 boards, second build renders none; an edited board or a missing output renders that board alone; 3 tests pass) | `uv run pytest tests/test_build.py -q` | [HERE] | local | 2026-12-17 |
