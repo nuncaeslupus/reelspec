@@ -124,7 +124,7 @@ def _fetch(res: Resolver, arg: str, base: Path) -> Any:
     except ResolveError:
         raise
     except Exception as exc:
-        raise ResolveError(f"{res.name} {arg}: {exc}") from exc
+        raise ResolveError(net.redact(f"{res.name} {arg}: {exc}")) from None
 
 
 @contextmanager
@@ -148,3 +148,4 @@ def ttl_of(raw: Any) -> float:
 
 
 from reelspec.resolvers import local as local  # noqa: E402  (registers count:, json:, env:)
+from reelspec.resolvers import net as net  # noqa: E402  (registers gh:*, npm:*, pypi:version)

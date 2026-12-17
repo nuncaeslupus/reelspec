@@ -33,6 +33,7 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec check <board> [--json] [--info]` | findings; exit 0 / 1 / 2; `--info` adds `info` findings |
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
+| `reelspec styles <board> -o f.png` | the board in every built-in theme, a tile each; `style: auto` + `--seed N` picks a look (`check --info` prints it as `I-STYLE`) |
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
 | `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}" [--format gif,mp4] [--locale X|all] [--json]` | one render per row (CSV, JSON, JSONL, YAML); columns are vars; with `--locale all` each row renders per locale, `{{locale}}` in `-o` naming each (else `.<locale>` is added); `--json` prints one line per row; exit 1 if any row failed |
 
@@ -49,7 +50,10 @@ Highest first: `--var`, `--vars FILE` (YAML/JSON), env `REELSPEC_VAR_<NAME>`, th
 Resolvers for `from`: `count:` (`count:assets/*.png`, files matching a glob), `json:`
 (`json:reports/tests.json#/summary/passed`), `env:` (`env:REELSPEC_NAME`; only `REELSPEC_*` variables, so tokens and other secrets
 never reach a frame). Paths are relative to the
-board and may not leave its directory. Network results are cached in `.reelspec/cache.json`
+board and may not leave its directory. Network resolvers (argument `owner/repo` or a package):
+`gh:stars`, `gh:release`, `gh:contributors`, `gh:views` (needs `GITHUB_TOKEN`), `npm:version`,
+`npm:downloads` (last week), `pypi:version`; each reaches only its own host over HTTPS, and
+the token is read from `GITHUB_TOKEN` only and never cached or shown. Network results are cached in `.reelspec/cache.json`
 beside the board for `defaults.var_ttl` seconds (default 3600).
 
 ## Board

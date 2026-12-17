@@ -507,6 +507,11 @@ def build_schema() -> Json:
                 "description": "An inline theme, a built-in theme name or a theme file path.",
                 "anyOf": [STR, {"$ref": "#/$defs/theme"}],
             },
+            "style": {
+                "enum": ["auto"],
+                "description": "auto: theme, bg, transition and layouts picked from --seed"
+                " (default: a hash of the title).",
+            },
             "locales": {"type": "array", "items": STR, "minItems": 1, "uniqueItems": True},
             "vars": {
                 "type": "object",

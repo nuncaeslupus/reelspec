@@ -16,6 +16,7 @@ from typing import Any
 
 from reelspec import i18n, resolvers
 from reelspec.actions import stream_durs
+from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import slots
 from reelspec.canvas import expand_board, to_source
 from reelspec.elements import elements_of
@@ -240,8 +241,9 @@ def resolve(
     locale: str | None = None,
 ) -> Resolved:
     """The `locale`'s strings (default: the board's first; see `i18n`), then typed vars
-    (`variables`: the CLI's `--var`/`--vars`, see `vars`), then schema, then canvas presets
-    expanded (findings on their elements point at the template's fields), then the theme
+    (`variables`: the CLI's `--var`/`--vars`, see `vars`), then schema, then `style: auto`'s
+    picks (see `autostyle`), then canvas presets expanded (findings on their elements point at
+    the template's fields), then the theme
     (names, files, `extends`, motion defaults), then frame skins, then assets and fonts.
     With a `locales` header the board gets `_locale` and every finding its `locale`."""
     loc = locale or i18n.valid(raw)[0]
@@ -258,6 +260,7 @@ def resolve(
     schema_findings = validate(data)
     if schema_findings:
         return Resolved(data, stamp(var_findings + schema_findings))
+    style_findings = apply_auto(data)
     data = expand_board(data)
     data, theme_findings = resolve_theme(data, base, _file)
     apply_style(data)
@@ -269,7 +272,14 @@ def resolve(
     if localised:
         board["_locale"] = loc
         asset_findings += i18n.fallback_fonts(board, base, font_mode, loc)
-    found = var_findings + theme_findings + qr_findings + skin_findings + asset_findings
+    found = (
+        var_findings
+        + style_findings
+        + theme_findings
+        + qr_findings
+        + skin_findings
+        + asset_findings
+    )
     return Resolved(board, stamp([to_source(board, f) for f in found]))
 
 
