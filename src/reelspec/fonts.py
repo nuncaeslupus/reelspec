@@ -8,6 +8,9 @@
   `--offline` uses only the lock, the cache index and cached files.
 - `system:Family`: located with `fc-match` (Linux) or by file name in the OS font dirs.
 - A bare family name stays a CSS family (v0.1): `W-FONT-UNEMBEDDED`, severity `info`.
+- Script fallbacks (`fallback`): a pinned Noto family for a locale's CJK, Arabic, Hebrew or
+  emoji text. The lock pins, under `fallback:Family`, only the faces whose unicode-range
+  covers the text (url and sha256); those are downloaded once and embedded.
 
 `REELSPEC_GOOGLE_FONTS_URL` points the CSS2 API elsewhere (tests use a local server).
 """
@@ -189,6 +192,74 @@ def google(spec: str, lock: Json, mode: FontMode) -> list[tuple[Json, bytes]]:
     index.parent.mkdir(parents=True, exist_ok=True)
     index.write_text(json.dumps(records, indent=1) + "\n")
     lock[spec] = records
+    return out
+
+
+def _ranges(spec: str) -> list[tuple[int, int]]:
+    """`U+0600-06FF, U+30??` as inclusive code point intervals."""
+    out = []
+    for part in spec.replace("u+", "U+").split(","):
+        lo, _, hi = part.strip().removeprefix("U+").partition("-")
+        if "?" in lo:
+            lo, hi = lo.replace("?", "0"), lo.replace("?", "F")
+        out.append((int(lo, 16), int(hi or lo, 16)))
+    return out
+
+
+def _covered(face: Json, cps: set[int]) -> set[int]:
+    rng = _ranges(face["range"]) if "range" in face else [(0, 0x10FFFF)]
+    return {cp for cp in cps if any(lo <= cp <= hi for lo, hi in rng)}
+
+
+def fallback(family: str, needed: set[int], base: Path, mode: FontMode) -> list[Json]:
+    """@font-face entries (family `reelspec-fallback-<slug>`) of the Google font `family`
+    whose unicode-range holds any of `needed`. The lock beside the board keeps every face it
+    has pinned, for any text; the CSS2 API is asked again only for code points no pinned
+    face covers. FontError when they cannot be had."""
+    spec = f"fallback:{family}"
+    lock_path = base / LOCK_NAME
+    try:
+        lock: Json = json.loads(lock_path.read_text()) if lock_path.is_file() else {}
+    except (OSError, json.JSONDecodeError) as exc:
+        raise FontError(f"cannot read {LOCK_NAME}: {exc}") from exc
+    faces = [] if mode == "update" else lock.get(spec, [])
+    if not (isinstance(faces, list) and all(_valid(f, pinned=True) for f in faces)):
+        raise FontError(f"{spec}: a bad record in {LOCK_NAME}; run --update-fonts")
+    left = needed - set().union(*(_covered(f, needed) for f in faces))
+    if left and mode != "offline":
+        url = os.environ.get("REELSPEC_GOOGLE_FONTS_URL") or GOOGLE_CSS
+        css = _fetch(f"{url}?family={urllib.parse.quote(family)}&display=block")
+        known = {f["url"] for f in faces}
+        listed = _faces_from_css(css.decode("utf-8", "replace"))
+        faces = faces + [f for f in listed if f["url"] not in known and _covered(f, left)]
+    pins = faces
+    faces = [f for f in pins if _covered(f, needed)]
+    if not faces:
+        raise FontError(f"{spec} is not in {LOCK_NAME} and lists no face for this text")
+    name = f"reelspec-fallback-{_slug(family)}"
+    out = []
+    for face in faces:
+        pinned = face.get("sha256")
+        data = _cached(pinned)
+        if data is None:
+            if mode == "offline":
+                raise FontError(f"{spec}: {face['url']} is not in the font cache")
+            data = _fetch(face["url"])
+            got = hashlib.sha256(data).hexdigest()
+            if pinned and got != pinned:
+                raise FontError(
+                    f"{spec}: {face['url']} has sha256 {got}, the lock pins {pinned}; "
+                    "run with --update-fonts to re-pin"
+                )
+            cache_dir().mkdir(parents=True, exist_ok=True)
+            (cache_dir() / f"{got}.woff2").write_bytes(data)
+            face["sha256"] = got
+        extra = {k: face[k] for k in ("weight", "style", "range") if k in face}
+        out.append({"family": name, "src": _data_url(data, "font/woff2"), **extra})
+    lock[spec] = pins
+    text = json.dumps(lock, indent=2, sort_keys=True) + "\n"
+    if not lock_path.is_file() or lock_path.read_text() != text:
+        lock_path.write_text(text)
     return out
 
 

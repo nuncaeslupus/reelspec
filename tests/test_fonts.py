@@ -221,3 +221,22 @@ def test_font_index_is_validated(server: FontServer, tmp_path: Path) -> None:
     index.write_text(json.dumps(recs))
     res = load_board(board)
     assert _codes(res.findings) == [("E-FONT", "error", "/theme/fonts/body")]
+
+
+def test_fallback_keeps_pins_for_other_text(
+    server: FontServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from reelspec import fonts
+
+    two = "".join(
+        f"@font-face {{\n  font-family: 'Fixture Serif';\n  font-style: normal;\n"
+        f"  font-weight: 400;\n  src: url({server.base}/files/{n}.woff2) format('woff2');\n"
+        f"  unicode-range: {r};\n}}\n"
+        for n, r in (("latin", "U+0000-00FF"), ("greek", "U+0370-03FF"))
+    )
+    monkeypatch.setattr(server, "css", lambda query: two)
+    fonts.fallback("Fixture Serif", {ord("a")}, tmp_path, "online")
+    fonts.fallback("Fixture Serif", {ord("α")}, tmp_path, "online")
+    pinned = json.loads((tmp_path / LOCK_NAME).read_text())["fallback:Fixture Serif"]
+    assert {f["url"].rsplit("/", 1)[1] for f in pinned} == {"latin.woff2", "greek.woff2"}
+    assert all(len(f["sha256"]) == 64 for f in pinned)

@@ -1,0 +1,7 @@
+# expect: E-OVERFLOW /scenes/0/title/text
+version: 1
+title: A long headline without fit, so it overflows
+locales: [es, de, ja, ar]
+defaults: { pace_wpm: 600 }
+scenes:
+  - title: { text: "{{t.long}}" }

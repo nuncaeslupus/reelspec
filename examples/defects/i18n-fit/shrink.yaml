@@ -1,0 +1,7 @@
+# expect: I-SHRUNK /scenes/0/title/text
+version: 1
+title: The same long headline with fit shrink, so it shrinks to fit
+locales: [es, de, ja, ar]
+defaults: { fit: shrink, pace_wpm: 600 }
+scenes:
+  - title: { text: "{{t.long}}" }

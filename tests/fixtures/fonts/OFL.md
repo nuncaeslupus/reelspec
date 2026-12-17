@@ -1,5 +1,7 @@
 Copyright 2014 - 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.
 
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source' (Noto Sans JP), and Copyright 2022 The Noto Project Authors (Noto Sans Arabic). `noto-sans-jp-subset.woff2` and `noto-sans-arabic-subset.woff2` are subsets of these fonts, as served by Google Fonts for the text of `examples/defects/i18n-fit/`.
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 
 This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL

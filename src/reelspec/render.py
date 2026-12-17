@@ -18,12 +18,12 @@ from typing import Any
 
 from reelspec import encode, i18n, timeline
 from reelspec.canvas import to_source
-from reelspec.checks.browser import browser_checks
+from reelspec.checks.browser import FONT_MIN_PX, browser_checks
 from reelspec.checks.motion import fast_checks
 from reelspec.checks.static import static_checks
 from reelspec.fonts import FontMode
 from reelspec.model import Finding, parse
-from reelspec.presets import DEFAULT_PRESET, Preset, design_size, load_presets
+from reelspec.presets import DEFAULT_PRESET, Preset, design_size, load_presets, output_width
 from reelspec.resolve import Resolved, load_board
 from reelspec.runtime import PageError, Session
 
@@ -110,9 +110,16 @@ def _open(
 
 
 def page_board(board: dict[str, Any], preset: Preset) -> dict[str, Any]:
-    """The board for the page's load(): with the preset's safe area (`_safe`, page px) and
-    the default design size of its canvas scenes (`_design`)."""
-    return {**board, "_safe": list(preset.safe_area), "_design": list(design_size(preset))}
+    """The board for the page's load(): with the preset's safe area (`_safe`, page px), the
+    default design size of its canvas scenes (`_design`) and the smallest font `fit: shrink`
+    may reach (`_fontMin`, page px)."""
+    font_min = FONT_MIN_PX * preset.size[0] / output_width(preset)
+    return {
+        **board,
+        "_safe": list(preset.safe_area),
+        "_design": list(design_size(preset)),
+        "_fontMin": font_min,
+    }
 
 
 def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -> bool:

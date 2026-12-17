@@ -221,6 +221,8 @@ panels are drawn) fill `defaults.transition` and `defaults.bg` unless the board 
 | `W-MOTION-FAST` | Cursor or camera too fast, or a cursor move under 0.25 s: raise `dur`. |
 | `W-MOTION-CUTS` | More than one cut a second: merge scenes or use `fade`. |
 | `W-CONTRAST` | Text below 4.5:1 (3:1 at 24 px and up) on its background: change colours. |
+| `I-SHRUNK` | (`info`) `fit: shrink` (in `defaults` or on a scene) made text smaller to fit; it never goes below the preset's minimum, past that it is `E-OVERFLOW`. |
+| `W-GLYPH-MISSING` | No font draws some characters in this locale (RTL locales get `dir="rtl"`; CJK, Arabic, Hebrew and emoji text gets a pinned Noto font): add a font that has them or drop them. |
 
 ## Presets
 

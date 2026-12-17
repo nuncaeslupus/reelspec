@@ -156,6 +156,14 @@
           "minimum": 0,
           "default": 1.0
         },
+        "fit": {
+          "enum": [
+            "none",
+            "shrink"
+          ],
+          "description": "shrink: overflowing text shrinks down to the preset's minimum size.",
+          "default": "none"
+        },
         "bg": {
           "$ref": "#/$defs/bg"
         }
@@ -1467,6 +1475,13 @@
         "id": {
           "type": "string",
           "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "fit": {
+          "enum": [
+            "none",
+            "shrink"
+          ],
+          "description": "shrink: overflowing text shrinks down to the preset's minimum size."
         },
         "pace": {
           "enum": [

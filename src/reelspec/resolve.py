@@ -271,6 +271,7 @@ def resolve(
     board, asset_findings = inline_assets(data, base, font_mode)
     if localised:
         board["_locale"] = loc
+        asset_findings += i18n.fallback_fonts(board, base, font_mode, loc)
     found = (
         var_findings
         + style_findings

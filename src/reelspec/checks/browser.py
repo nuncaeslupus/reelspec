@@ -4,8 +4,8 @@ The page measures every marked text node once its scene has settled (all text sh
 Nodes with an empty box (nothing shown) are skipped. A pointer and code is reported once:
 the lines of a terminal read from a text file all share the pointer `/lines`.
 
-v0.1 lays out and measures the default locale only (the board's first `locales` entry,
-else `en`), and every finding carries it in `locale`; per-locale checks come in v0.3.
+Each check measures one locale (the board's `_locale`, else its first `locales` entry,
+else `en`), and every finding carries it in `locale`.
 
 - `E-OVERFLOW`: the text needs more room than its box (beyond `OVERFLOW_SLACK` of a line,
   which absorbs glyph overhang), or its box runs past the frame. An inline node's box is
@@ -17,6 +17,10 @@ else `en`), and every finding carries it in `locale`; per-locale checks come in 
   letterbox times the camera's smallest zoom); its other checks use camera scale 1.
 - `E-SAFE-AREA`: the text's extent (the union of its line boxes, `text`; the box when absent)
   intersects the preset's safe-area margins (top, right, bottom, left).
+- `I-SHRUNK` (info): `fit: shrink` made the text smaller so it fits (`shrunk`: its size
+  before). Text that does not fit even at the minimum is `E-OVERFLOW` instead.
+- `W-GLYPH-MISSING` (warning): no font draws some characters of the text (`missing`), in a
+  board with `locales`.
 - `W-CONTRAST` (warning): the text colour against its measured background (the page's
   composited background colours behind it) is below `CONTRAST_MIN` (WCAG 2 AA), or
   `CONTRAST_LARGE` from `LARGE_PX` up. Skipped where the background is not measurable
@@ -38,6 +42,7 @@ CONTRAST_LARGE = 3.0
 LARGE_PX = 24.0
 
 SIDES = ("top", "right", "bottom", "left")
+SEVERITY: dict[str, Severity] = {"W": "warning", "I": "info"}
 
 
 def _scene(pointer: str) -> int | None:
@@ -126,12 +131,18 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
             margins = ",".join(map(str, preset.safe_area))
             msg = f"text enters the {preset.name} safe-area margin ({', '.join(sides)})"
             found.append(("E-SAFE-AREA", f"{msg}; margins top,right,bottom,left = {margins} px"))
+        if m.get("shrunk") and all(c != "E-OVERFLOW" for c, _ in found):
+            msg = f"text shrunk from {m['shrunk']:g}px to {m['fontPx']:g}px to fit (fit: shrink)"
+            found.append(("I-SHRUNK", msg))
+        if missing := m.get("missing"):
+            cps = ", ".join(f"U+{ord(c):04X}" for c in missing)
+            found.append(("W-GLYPH-MISSING", f"no font draws {cps}; add a font that has it"))
         if (msg := _contrast(m)) is not None:
             found.append(("W-CONTRAST", msg))
         locale = m.get("locale") or DEFAULT_LOCALE
         for code, msg in found:
             if (ptr, code) not in seen:
                 seen.add((ptr, code))
-                sev: Severity = "warning" if code.startswith("W-") else "error"
+                sev: Severity = SEVERITY.get(code[0], "error")
                 out.append(Finding(ptr, code, sev, msg, locale=locale, scene=_scene(ptr)))
     return out
