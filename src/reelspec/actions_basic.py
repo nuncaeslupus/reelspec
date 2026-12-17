@@ -65,6 +65,7 @@ BASIC_ACTIONS: list[Action] = [
         obj([]),
         1.0,
         enter=True,
+        ease="in-out",
         example={"at": 0, "target": "hero", "action": "draw"},
     ),
     _emphasis("pulse", "Emphasis: scales up to `scale` (default 1.08) and back.", 0.6, scale=NUM),
