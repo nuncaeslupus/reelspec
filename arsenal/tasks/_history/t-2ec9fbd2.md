@@ -5,6 +5,7 @@ label: "T7: Contact sheet"
 priority: 10
 deps: [t-6de79013, t-baab9502]
 tags: [v0.1]
+status: merged
 ---
 
 ## Description
