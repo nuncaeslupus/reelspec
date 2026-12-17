@@ -50,6 +50,7 @@ class Outcome:
     outputs: dict[str, Path] = field(default_factory=dict)
     frame_hashes: list[str] = field(default_factory=list)  # sha256 of each JPEG frame
     total: float = 0.0
+    scenes: list[timeline.SceneTime] = field(default_factory=list)  # set once the page loads
     frames_dir: Path = Path()
 
     @property
@@ -106,6 +107,7 @@ def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -
         out.findings.append(exc.finding)
         return False
     out.total = tl.total
+    out.scenes = tl.scenes
     out.findings = run_checks(session, resolved, tl, preset)
     return True
 

@@ -3,7 +3,7 @@
 //   reelspec.anims(board) -> [seconds] each scene's animation time, without building anything
 //   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
-//   reelspec.measure()    -> [{pointer, locale, box, needed, lines, fontPx}] per marked text node
+//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx}] per marked text node
 //
 // Templates register with reelspec.define(name, {anim(s), build(s, el, ctx)}); build returns
 // update(t) for the scene's local time. No wall clock, no requestAnimationFrame, no
@@ -211,8 +211,37 @@
     return tops.size;
   }
 
+  // The visible area left by every clipping ancestor (overflow other than visible): the
+  // intersection of their padding boxes.
+  function clipRect(e) {
+    let c = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity };
+    for (let a = e.parentElement; a; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      const r = a.getBoundingClientRect(), l = r.left + a.clientLeft, t = r.top + a.clientTop;
+      c = { l: Math.max(c.l, l), t: Math.max(c.t, t), r: Math.min(c.r, l + a.clientWidth), b: Math.min(c.b, t + a.clientHeight) };
+    }
+    return c;
+  }
+  const rect = (l, t, r, b) => ({ x: l, y: t, w: Math.max(0, r - l), h: Math.max(0, b - t) });
+  const within = (x, c) => rect(Math.max(x.x, c.l), Math.max(x.y, c.t), Math.min(x.x + x.w, c.r), Math.min(x.y + x.h, c.b));
+
+  // Where the glyphs actually sit: the union of the text's line boxes, not the element's box.
+  function textRect(e) {
+    const range = document.createRange(); range.selectNodeContents(e);
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    for (const q of range.getClientRects()) {
+      if (q.width <= 0 || q.height <= 0) continue;
+      l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+    }
+    return l === Infinity ? rect(0, 0, 0, 0) : rect(l, t, r, b);
+  }
+
   // Text boxes once each scene has settled (all text shown: the later of its dur and its anim),
-  // untransformed; restores the current frame afterwards. Inline elements report their rect.
+  // untransformed; restores the current frame afterwards. A block reports its client box and
+  // scroll size; an inline element reports the part of its rect its clipping ancestors leave
+  // visible as the box, and its whole rect as what it needs. `text` is the glyphs' extent.
+  // v0.1 lays out the default (first) locale only.
   function measure() {
     const { board, scenes } = state;
     const locale = (board && board.locales && board.locales[0]) || 'en';
@@ -222,11 +251,14 @@
       st.visibility = 'visible'; st.transform = ''; st.clipPath = '';
       sc.upd(Math.max(sc.dur, sc.anim));
       sc.el.querySelectorAll('[data-pointer]').forEach((e) => {
-        const r = e.getBoundingClientRect(), cs = getComputedStyle(e), inline = cs.display === 'inline';
+        const r = e.getBoundingClientRect(), cs = getComputedStyle(e), clip = clipRect(e);
+        const whole = rect(r.left, r.top, r.right, r.bottom);
+        const inline = cs.display === 'inline';
         out.push({
           pointer: e.dataset.pointer, locale,
-          box: { x: r.left, y: r.top, w: inline ? r.width : e.clientWidth, h: inline ? r.height : e.clientHeight },
-          needed: inline ? { w: r.width, h: r.height } : { w: e.scrollWidth, h: e.scrollHeight },
+          box: inline ? within(whole, clip) : { x: r.left, y: r.top, w: e.clientWidth, h: e.clientHeight },
+          needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth, h: e.scrollHeight },
+          text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize),
         });
       });

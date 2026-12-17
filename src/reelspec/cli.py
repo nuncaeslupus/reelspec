@@ -117,6 +117,10 @@ def _draw(args: argparse.Namespace) -> int:
     try:
         if args.verb == "still":
             out = render.still(args.board, args.t, args.o, args.preset, args.force, variables)
+        elif args.verb == "sheet":
+            from reelspec import sheet
+
+            out = sheet.sheet(args.board, args.o, args.preset, args.force, variables)
         else:
             formats = args.format.split(",") if args.format else None
             out = render.render(args.board, args.o, formats, args.preset, args.force, variables)
@@ -163,6 +167,9 @@ def build_parser() -> argparse.ArgumentParser:
     _board_args(still)
     still.add_argument("--t", type=float, required=True, help="time in seconds")
     still.add_argument("-o", type=Path, required=True, metavar="FILE.png")
+    sheet = sub.add_parser("sheet", help="contact-sheet PNG, one tile per scene")
+    _board_args(sheet)
+    sheet.add_argument("-o", type=Path, required=True, metavar="FILE.png")
     render = sub.add_parser("render", help="render to <base>.gif / <base>.mp4")
     _board_args(render)
     render.add_argument("-o", type=Path, metavar="BASE", help="output base (default: board name)")
@@ -175,7 +182,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.verb == "check":
         return _check(args)
-    if args.verb in ("still", "render"):
+    if args.verb in ("still", "sheet", "render"):
         return _draw(args)
     if args.verb == "scenes":
         width = max(map(len, TEMPLATES))

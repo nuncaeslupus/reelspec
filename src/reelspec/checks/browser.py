@@ -1,14 +1,20 @@
 """Checks on the laid-out page, from `Session.measure()` after `timeline.load`.
 
 The page measures every marked text node once its scene has settled (all text shown).
-Nodes with an empty box (nothing shown) are skipped.
+Nodes with an empty box (nothing shown) are skipped. A pointer and code is reported once:
+the lines of a terminal read from a text file all share the pointer `/lines`.
+
+v0.1 lays out and measures the default locale only (the board's first `locales` entry,
+else `en`), and every finding carries it in `locale`; per-locale checks come in v0.3.
 
 - `E-OVERFLOW`: the text needs more room than its box (beyond `OVERFLOW_SLACK` of a line,
-  which absorbs glyph overhang), or its box runs past the frame.
+  which absorbs glyph overhang), or its box runs past the frame. An inline node's box is
+  what its clipping ancestors leave visible, so a terminal line cut off by its panel counts.
 - `E-FONT-MIN`: the font, scaled to the narrowest output (GIF width for GIF presets, else
   the frame width), is below `FONT_MIN_PX`. 12 px is the smallest size that stays
   readable in a downscaled GIF; WCAG and the platforms set no pixel floor for video.
-- `E-SAFE-AREA`: the box intersects the preset's safe-area margins (top, right, bottom, left).
+- `E-SAFE-AREA`: the text's extent (the union of its line boxes, `text`; the box when absent)
+  intersects the preset's safe-area margins (top, right, bottom, left).
 """
 
 from typing import Any
@@ -16,6 +22,7 @@ from typing import Any
 from reelspec.model import Finding
 from reelspec.presets import Preset
 
+DEFAULT_LOCALE = "en"
 FONT_MIN_PX = 12.0
 OVERFLOW_SLACK = 0.5  # of the font size
 FRAME_SLACK = 1.0  # px, for subpixel layout
@@ -67,6 +74,7 @@ def _safe_area(box: dict[str, float], preset: Preset) -> list[str]:
 def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Finding]:
     """E-OVERFLOW, E-FONT-MIN and E-SAFE-AREA for each measured text node, in page order."""
     out: list[Finding] = []
+    seen: set[tuple[str, str]] = set()
     scale = output_width(preset) / preset.size[0]
     for m in measures:
         box, ptr = m["box"], m["pointer"]
@@ -79,12 +87,14 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
         if shown < FONT_MIN_PX:
             msg = f"{m['fontPx']:g}px text shows at {shown:.1f}px in the {output_width(preset)} px"
             found.append(("E-FONT-MIN", f"{msg} wide output; the minimum is {FONT_MIN_PX:g}px"))
-        if sides := _safe_area(box, preset):
+        text = m.get("text", box)
+        if text["w"] > 0 and text["h"] > 0 and (sides := _safe_area(text, preset)):
             margins = ",".join(map(str, preset.safe_area))
-            msg = f"text box enters the {preset.name} safe-area margin ({', '.join(sides)})"
+            msg = f"text enters the {preset.name} safe-area margin ({', '.join(sides)})"
             found.append(("E-SAFE-AREA", f"{msg}; margins top,right,bottom,left = {margins} px"))
-        out += [
-            Finding(ptr, code, "error", msg, locale=m.get("locale"), scene=_scene(ptr))
-            for code, msg in found
-        ]
+        locale = m.get("locale") or DEFAULT_LOCALE
+        for code, msg in found:
+            if (ptr, code) not in seen:
+                seen.add((ptr, code))
+                out.append(Finding(ptr, code, "error", msg, locale=locale, scene=_scene(ptr)))
     return out

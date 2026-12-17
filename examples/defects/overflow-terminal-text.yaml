@@ -1,0 +1,8 @@
+# expect: E-OVERFLOW /scenes/0/terminal/lines
+version: 1
+title: Two terminal lines too wide, read from a text file (one pointer for the whole field)
+preset: readme-gif
+scenes:
+  - terminal:
+      w: 600
+      lines: terminal-long.txt

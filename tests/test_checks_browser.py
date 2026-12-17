@@ -76,6 +76,36 @@ def test_browser_checks_rules() -> None:
     assert FONT_MIN_PX == 12
 
 
+def test_browser_findings_carry_the_default_locale() -> None:
+    """v0.1 measures the board's first locale only (per-locale checks come in v0.3)."""
+    (finding,) = render.check(DEFECTS / "overflow-title.yaml").findings
+    assert finding.locale == "en"
+
+
+def test_same_pointer_and_code_reported_once() -> None:
+    gif = preset("readme-gif")
+    measures = [
+        _m("/scenes/0/terminal/lines", 100, 300, 600, 30, nw=900),
+        _m("/scenes/0/terminal/lines", 100, 340, 600, 30, nw=950),
+    ]
+    found = [(f.code, f.pointer) for f in browser_checks(measures, gif)]
+    assert found == [("E-OVERFLOW", "/scenes/0/terminal/lines")]
+
+
+def test_safe_area_uses_the_text_extent_not_the_box() -> None:
+    reels = preset("instagram-reels")  # 1080x1920, safe area 270,65,670,65
+    wide = _m("/scenes/0/title/text", 0, 900, 1080, 60)
+    wide["text"] = {"x": 400, "y": 900, "w": 280, "h": 60}  # short centred text
+    assert browser_checks([wide], reels) == []
+    wide["text"] = {"x": 20, "y": 900, "w": 280, "h": 60}
+    assert [f.code for f in browser_checks([wide], reels)] == ["E-SAFE-AREA"]
+
+
+def test_board_column_labels_in_wide_cells_stay_inside_the_reels_safe_area() -> None:
+    # The board's column cells reach the frame's sides; their short labels sit well inside.
+    assert render.check(CLEAN / "board-zoom.yaml", "instagram-reels").findings == []
+
+
 def test_safe_area_margins_top_right_bottom_left() -> None:
     reels = preset("instagram-reels")  # 1080x1920, safe area 270,65,670,65
     measures = [
