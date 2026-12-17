@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from reelspec import pacing
 from reelspec.backgrounds import bg_schema
 
 Json = dict[str, Any]
@@ -48,6 +49,10 @@ TARGET: Json = {
     "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
     "anyOf": [STR, {"type": "array", "items": NUM, "minItems": 2, "maxItems": 4}],
 }
+
+
+VAR_TYPES = ("text", "number", "image", "colour", "list")
+VAR_NAME = r"^(?!(t|row)\.)[A-Za-z_][\w.-]*$"  # {{t.key}} and {{row.col}} are reserved
 
 
 def obj(required: list[str], **props: Json) -> Json:
@@ -451,6 +456,7 @@ def build_schema() -> Json:
         "dur": POS,
         "transition": {"enum": TRANSITIONS},
         "id": {"type": "string", "pattern": ID_PATTERN},
+        **pacing.SCENE_SCHEMA,
     }
     colors = ["bg", "panel", "ink", "dim", "accent", "accent2", "userBubble", "line", "shadow"]
     colors += ["k", "s", "n"]  # code colours: keyword, string, number
@@ -492,7 +498,21 @@ def build_schema() -> Json:
             "locales": {"type": "array", "items": STR, "minItems": 1, "uniqueItems": True},
             "vars": {
                 "type": "object",
-                "additionalProperties": {"type": ["string", "number", "boolean"]},
+                "description": "Variables for {{name}}; t and row are reserved for i18n and batch.",
+                "propertyNames": {"pattern": VAR_NAME},
+                "additionalProperties": {
+                    "anyOf": [
+                        {"type": ["string", "number", "boolean"]},
+                        obj(
+                            [],
+                            value={"description": "The value; wins over from."},
+                            **{"from": {**STR, "description": "A resolver: 'count:assets/*.png'."}},
+                            type={"enum": list(VAR_TYPES), "default": "text"},
+                            format={**STR, "description": "compact, grouped, percent or fixed:N."},
+                            fallback={"description": "Used when nothing else gives a value."},
+                        ),
+                    ]
+                },
             },
             "defaults": obj(
                 [],
@@ -500,6 +520,7 @@ def build_schema() -> Json:
                 pace_wpm=POS,
                 skin={**STR, "description": "Skin of frames that name none."},
                 loop={**BOOL, "default": False},
+                **pacing.DEFAULTS_SCHEMA,
                 bg={"$ref": "#/$defs/bg"},
             ),
             "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}},

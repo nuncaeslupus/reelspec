@@ -21,14 +21,15 @@ from reelspec.elements import elements_of
 from reelspec.elements_extra import qr_matrices
 from reelspec.elements_frames import resolve_skins
 from reelspec.fonts import FontMode, embed
-from reelspec.model import Finding, _pointer, _validator, parse, validate
+from reelspec.model import Finding, _validator, parse, validate
 from reelspec.templates import scene_kind
 from reelspec.theme import apply_motion, resolve_theme
+from reelspec.vars import finding as _finding
+from reelspec.vars import resolve_vars
 
 Json = dict[str, Any]
 Ptr = list[str | int]
 
-PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z_][\w.-]*)\s*\}\}")
 IMAGE_TYPES = {".svg": "image/svg+xml", ".webp": "image/webp"}
 
 
@@ -43,51 +44,6 @@ class Resolved:
     @property
     def ok(self) -> bool:
         return not any(f.severity == "error" for f in self.findings)
-
-
-def _scene_of(path: Ptr) -> int | None:
-    return (
-        path[1] if path[:1] == ["scenes"] and len(path) > 1 and isinstance(path[1], int) else None
-    )
-
-
-def _finding(code: str, path: Ptr, message: str) -> Finding:
-    return Finding(_pointer(path), code, "error", message, scene=_scene_of(path))
-
-
-def substitute_vars(data: Any, values: dict[str, Any]) -> tuple[Any, list[Finding], list[Ptr]]:
-    """Replace `{{name}}` in every string except the `vars` header itself.
-
-    A string that is exactly one placeholder takes the value with its own type; returns the
-    new data, E-VAR findings for unknown names, and the paths of whole-placeholder strings.
-    """
-    findings: list[Finding] = []
-    whole: list[Ptr] = []
-
-    def text(s: str, path: Ptr) -> Any:
-        for name in dict.fromkeys(PLACEHOLDER.findall(s)):
-            if name not in values:
-                findings.append(_finding("E-VAR", path, f"unresolved variable {{{{{name}}}}}"))
-        match = PLACEHOLDER.fullmatch(s.strip())
-        if match and match.group(1) in values:
-            whole.append(path)
-            return values[match.group(1)]
-        return PLACEHOLDER.sub(
-            lambda m: str(values[m.group(1)]) if m.group(1) in values else m.group(0), s
-        )
-
-    def walk(node: Any, path: Ptr) -> Any:
-        if isinstance(node, str):
-            return text(node, path)
-        if isinstance(node, list):
-            return [walk(v, [*path, i]) for i, v in enumerate(node)]
-        if isinstance(node, dict):
-            return {
-                k: v if path == [] and k == "vars" else walk(v, [*path, k]) for k, v in node.items()
-            }
-        return node
-
-    return walk(data, []), findings, whole
 
 
 def _number(s: str) -> int | float | None:
@@ -280,12 +236,11 @@ def resolve(
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
 ) -> Resolved:
-    """Vars (header `vars`, overridden by `variables`), then schema, then canvas presets
-    expanded (findings on their elements point at the template's fields), then the theme (names,
-    files, `extends`, motion defaults), then frame skins, then assets and fonts."""
-    header = raw.get("vars") if isinstance(raw, dict) else None
-    values = {**(header if isinstance(header, dict) else {}), **(variables or {})}
-    data, var_findings, whole = substitute_vars(raw, values)
+    """Typed vars (`variables`: the CLI's `--var`/`--vars`, see `vars`), then schema, then
+    canvas presets expanded (findings on their elements point at the template's fields), then
+    the theme (names, files, `extends`, motion defaults), then frame skins, then assets and
+    fonts."""
+    data, var_findings, whole = resolve_vars(raw, variables)
     data = _coerce_numbers(data, whole)
     schema_findings = validate(data)
     if schema_findings:

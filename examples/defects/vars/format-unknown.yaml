@@ -1,0 +1,7 @@
+# expect: E-VAR-TYPE /vars/stars/format
+version: 1
+title: A number var with a format that does not exist
+vars:
+  stars: { value: 1200, type: number, format: fancy }
+scenes:
+  - title: { text: "{{stars}} stars" }

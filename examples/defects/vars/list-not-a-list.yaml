@@ -1,0 +1,7 @@
+# expect: E-VAR-TYPE /vars/features
+version: 1
+title: A list var whose header value is a mapping
+vars:
+  features: { value: { a: 1 }, type: list }
+scenes:
+  - title: { text: Features }

@@ -81,8 +81,11 @@ def default_anim(scene: Json) -> float:
     return canvas.anim(scene) if name == CANVAS else max(TEMPLATES[name].anim, canvas.anim(scene))
 
 
-def budget_checks(board: Json, anims: list[float] | None = None) -> list[Finding]:
-    """E-LENGTH and E-SIZE-BUDGET; `anims` are the page's, else the registry defaults."""
+def budget_checks(
+    board: Json, anims: list[float] | None = None, total: float | None = None
+) -> list[Finding]:
+    """E-LENGTH and E-SIZE-BUDGET over `total`, the loaded page's (revealed) seconds, else the
+    board timed as `pace: hold` from `anims` (the page's, else the registry defaults)."""
     name = board.get("preset", DEFAULT_PRESET)
     pointer = "/preset" if "preset" in board else ""
     p = load_presets().get(name)
@@ -92,7 +95,8 @@ def budget_checks(board: Json, anims: list[float] | None = None) -> list[Finding
     if anims is None:
         anims = [default_anim(s) for s in board["scenes"]]
     times = timeline.compute(board, anims)
-    total = times.total
+    if total is None:
+        total = times.total
     out: list[Finding] = []
     if p.max_seconds is not None and total > p.max_seconds:
         msg = f"{total:.1f} s is longer than {p.max_seconds} s, the {name} limit"
@@ -106,15 +110,17 @@ def budget_checks(board: Json, anims: list[float] | None = None) -> list[Finding
     return out
 
 
-def static_checks(board: Json, anims: list[float] | None = None) -> list[Finding]:
+def static_checks(
+    board: Json, anims: list[float] | None = None, total: float | None = None
+) -> list[Finding]:
     """Target, length and size findings for a resolved, schema-valid board.
 
-    Pass the page's `anims(board)` when a page is loaded; without them the registry's
-    default animation seconds stand in.
+    Pass the page's `anims(board)` and its timeline's `total` when a page is loaded; without
+    them the registry's default animation seconds stand in, timed as `pace: hold`.
     """
     if anims is None:
         anims = [default_anim(s) for s in board["scenes"]]
-    found = target_checks(board) + canvas.canvas_checks(board) + budget_checks(board, anims)
+    found = target_checks(board) + canvas.canvas_checks(board) + budget_checks(board, anims, total)
     found += cut_checks(timeline.compute(board, anims))
     return [canvas.to_source(board, f) for f in found]
 

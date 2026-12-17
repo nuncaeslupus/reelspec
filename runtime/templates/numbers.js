@@ -3,7 +3,7 @@
 // horizontal bars growing in turn, with an optional counter on the right (promo.cjs "bars").
 'use strict';
 (() => {
-  const { pr, node, heading, caption } = reelspec.util;
+  const { pr, node, read, heading, caption } = reelspec.util;
   const tEnd = (s) => 0.4 + s.items.length * (s.every || 0.45) + 0.5;
   reelspec.define('numbers', {
     anim: (s) => tEnd(s) + (s.caption ? 2.0 : s.big ? 1.6 : 0.2),
@@ -22,7 +22,7 @@
       const rows = s.items.map((it, i) => {
         const r = list.appendChild(document.createElement('div'));
         r.style.cssText = 'display:flex;align-items:center;gap:16px;height:' + (s.barH || 46) + 'px';
-        const lab = r.appendChild(node('div', '', null, ctx.ptr + '/items/' + i + '/label'));
+        const lab = r.appendChild(read(node('div', '', null, ctx.ptr + '/items/' + i + '/label')));
         lab.style.cssText = 'width:230px;font-size:21px;line-height:1.1;text-align:right;color:' + (it.ref ? 'var(--dim)' : 'var(--ink)');
         lab.textContent = it.label;
         if (it.note) lab.appendChild(node('div', '', it.note)).style.cssText = 'font-size:15px;color:var(--dim);margin-top:2px';
@@ -45,7 +45,7 @@
       if (s.big) {
         big = row.appendChild(node('div', 'panel'));
         big.style.cssText = 'width:360px;padding:34px 24px;text-align:center';
-        big.appendChild(node('div', '', s.big.label, ctx.ptr + '/big/label')).style.cssText = 'font-size:23px;color:var(--dim);margin-bottom:10px';
+        big.appendChild(read(node('div', '', s.big.label, ctx.ptr + '/big/label'))).style.cssText = 'font-size:23px;color:var(--dim);margin-bottom:10px';
         bn = big.appendChild(node('div', 'mono'));
         bn.style.cssText = 'font-size:64px;font-weight:800;line-height:1;white-space:nowrap;color:var(--ac)';
       }

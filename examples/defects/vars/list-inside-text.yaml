@@ -1,0 +1,7 @@
+# expect: E-VAR-TYPE /scenes/0/title/text
+version: 1
+title: A list var used inside a longer string
+vars:
+  features: { value: [Fast, Offline, Free], type: list }
+scenes:
+  - title: { text: "Features: {{features}}" }

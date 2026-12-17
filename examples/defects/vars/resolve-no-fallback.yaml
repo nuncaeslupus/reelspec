@@ -1,0 +1,7 @@
+# expect: E-VAR-RESOLVE /vars/stars/from
+version: 1
+title: A var from a source that cannot resolve, with no fallback
+vars:
+  stars: { from: "nope:stars owner/tabby", type: number }
+scenes:
+  - title: { text: "{{stars}} stars" }

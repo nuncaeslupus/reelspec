@@ -80,8 +80,10 @@
         + 'white-space:' + (boxed ? 'pre-wrap;height:100%' : 'pre');
       x.style.color = paint(el.color, 'var(--ink)');
       x.textContent = el.text; // real layout box before the first seek; update() overrides
+      x.dataset.read = ''; // revealed as read (reveal.js), unless an action types it
       node.appendChild(x);
-      return { update(st) { x.textContent = st.props.text; } };
+      // set only on change: the text node stays, so reveal.js's ranges on it stay valid
+      return { update(st) { if (x.textContent !== String(st.props.text)) x.textContent = st.props.text; } };
     },
   });
 
