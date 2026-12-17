@@ -9,11 +9,16 @@ pill with a generic glyph and a model name; `sticker` a tilted, outlined label t
 `stick`s on.
 """
 
+from typing import TYPE_CHECKING
+
 import segno
 
 from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
 from reelspec.templates import POS, STR, TARGET, Json, obj
+
+if TYPE_CHECKING:
+    from reelspec.model import Finding
 
 ERROR_LEVELS: Json = {"enum": ["L", "M", "Q", "H"]}
 
@@ -74,11 +79,20 @@ EXTRA_ELEMENTS: list[Element] = [
 ]
 
 
-def qr_matrices(board: Json) -> None:
+def qr_matrices(board: Json) -> "list[Finding]":
     """Put `_qr` (the module rows, `0`/`1`) on every `qr` element. Changes `board` in
-    place (resolve's own copy)."""
-    for scene in board["scenes"]:
-        for _, el in elements_of(scene):
+    place (resolve's own copy); E-QR-OVERFLOW for a `text` no QR code holds."""
+    from reelspec.model import Finding, _pointer  # model imports the element registry
+
+    out: list[Finding] = []
+    for i, scene in enumerate(board["scenes"]):
+        for parts, el in elements_of(scene):
             if el.get("type") == "qr":
-                code = segno.make_qr(el["text"], error=el.get("error", "M"))
+                try:
+                    code = segno.make_qr(el["text"], error=el.get("error", "M"))
+                except ValueError as exc:  # segno's DataOverflowError is a ValueError
+                    ptr = _pointer(["scenes", i, *parts, "text"])
+                    out.append(Finding(ptr, "E-QR-OVERFLOW", "error", str(exc), scene=i))
+                    continue
                 el["_qr"] = ["".join("1" if v else "0" for v in row) for row in code.matrix]
+    return out

@@ -187,6 +187,7 @@ defaults. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inte
 | `E-ACTION` | Unknown action, or one the target's element does not accept: see `reelspec describe <element>`. |
 | `E-TIMELINE` | An entry ends after the scene's `dur`, or two entries drive one property at once: move one. |
 | `E-SKIN` | Unknown skin: pick one from `reelspec scenes --kind skin`. |
+| `E-QR-OVERFLOW` | A `qr` element's `text` is too long for any QR code: shorten it or lower `error`. |
 | `E-THEME` | Unknown theme name or `extends`, or a theme file that does not load. |
 | `E-FONT` | A `google:`/`system:` font not found (or not cached with `--offline`): fix the name or go online once. |
 | `W-FONT-UNEMBEDDED` | (`info`, shown with `--info`) a bare family: use `google:`, `system:` or a file. |

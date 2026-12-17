@@ -294,10 +294,10 @@ def resolve(
     data, theme_findings = resolve_theme(data, base, _file)
     apply_motion(data)
     stream_durs(data)
-    qr_matrices(data)
+    qr_findings = qr_matrices(data)
     skin_findings = resolve_skins(data)
     board, asset_findings = inline_assets(data, base, font_mode)
-    found = var_findings + theme_findings + skin_findings + asset_findings
+    found = var_findings + theme_findings + qr_findings + skin_findings + asset_findings
     return Resolved(board, [to_source(board, f) for f in found])
 
 

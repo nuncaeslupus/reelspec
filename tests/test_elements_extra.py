@@ -7,6 +7,8 @@ scene built from the element's `describe` example; a pair fails if its frames di
 between seeking forward and in reverse, or never change.
 """
 
+import subprocess
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -111,6 +113,20 @@ def _visible(session: Session, selector: str, js: str) -> Any:
         f"() => ({js})([...document.querySelectorAll('.canvas-stage {selector}')]"
         ".find(n => n.closest('.scene').style.visibility === 'visible'))"
     )
+
+
+def test_qr_text_too_long_is_a_finding() -> None:
+    el = {"type": "qr", "id": "q", "text": "x" * 8000, "at": [40, 20, 280, 280]}
+    board = {"version": 1, "title": "extra", "scenes": [_scene([el], [], 1)]}
+    resolved = resolve(board, Path("."))
+    assert [(f.code, f.pointer, f.scene) for f in resolved.findings] == [
+        ("E-QR-OVERFLOW", "/scenes/0/canvas/elements/0/text", 0)
+    ]
+
+
+def test_elements_extra_imports_first() -> None:
+    code = "import reelspec.elements_extra"
+    assert subprocess.run([sys.executable, "-c", code], capture_output=True).returncode == 0
 
 
 @pytest.mark.parametrize("error", ["L", "H"])
