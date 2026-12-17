@@ -57,7 +57,7 @@ def _board(theme: Any) -> dict[str, Any]:
 def test_theme_extends_merges_keys(tmp_path: Path) -> None:
     inline = {"extends": "calm", "accent": "#d97757", "fonts": {"code": "Fira Code"}}
     out = resolve(_board(inline), tmp_path)
-    assert out.findings == []
+    assert [f for f in out.findings if f.severity != "info"] == []  # calm: bare families
     theme = out.board["theme"]
     calm = resolve(_board("calm"), tmp_path).board["theme"]
     assert "extends" not in theme and "doc" not in calm
@@ -75,7 +75,7 @@ def test_theme_extends_merges_keys(tmp_path: Path) -> None:
         "extends: calm\nground: '#101010'\nrule: '#333333'\nfonts: { mono: Iosevka }\n"
     )
     out = resolve(_board({"extends": "brand.yaml", "ink": "#fafafa"}), tmp_path)
-    assert out.findings == []
+    assert [f for f in out.findings if f.severity != "info"] == []  # calm: bare families
     theme = out.board["theme"]
     assert (theme["bg"], theme["line"], theme["ink"]) == ("#101010", "#333333", "#fafafa")
     assert theme["fonts"]["code"] == "Iosevka" and "mono" not in theme["fonts"]
@@ -103,7 +103,7 @@ def test_motion_defaults_fill_missing_ease_and_dur(tmp_path: Path) -> None:
         {"canvas": {"elements": [{"id": "a", "type": "text", "text": "x"}], "timeline": timeline}}
     ]
     out = resolve(board, tmp_path)
-    assert out.findings == []
+    assert [f for f in out.findings if f.severity != "info"] == []  # calm: bare families
     got = out.board["scenes"][0]["canvas"]["timeline"]
     assert got[0] == {**timeline[0], "ease": "soft", "dur": 0.3}  # enter: fade-in 0.3
     assert got[1] == timeline[1]  # explicit values win

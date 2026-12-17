@@ -5,6 +5,7 @@ label: "v0.2 T6: Fonts"
 priority: 5
 deps: [t-fad84216]
 tags: [v0.2]
+status: merged
 ---
 
 ## Description

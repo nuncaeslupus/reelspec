@@ -75,6 +75,21 @@ def test_v01_examples_frame_hashes_unchanged() -> None:
     assert v01_frame_hash_diffs() == 0
 
 
+def _check_json(path: Path) -> object:
+    from reelspec.cli import main
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        main(["check", str(path), "--json"])
+    return json.loads(buf.getvalue())
+
+
+def test_v01_check_output_unchanged() -> None:
+    baseline = json.loads(CHECK_OUTPUT.read_text())
+    for key, path in zip(V01_EXAMPLES, v01_examples(), strict=True):
+        assert _check_json(path) == baseline[key], key
+
+
 def _write_frames_from(root: Path, out: Path) -> None:
     """Write the frame hashes that the reelspec code of checkout `root` renders."""
     sys.path.insert(0, str(root / "src"))
@@ -85,15 +100,10 @@ def _write_frames_from(root: Path, out: Path) -> None:
 
 
 def _write_baselines() -> None:
-    from reelspec.cli import main
-
     hashes = frame_hashes()
-    checks: dict[str, object] = {}
-    for key, path in zip(V01_EXAMPLES, v01_examples(), strict=True):
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            main(["check", str(path), "--json"])
-        checks[key] = json.loads(buf.getvalue())
+    checks = {
+        key: _check_json(path) for key, path in zip(V01_EXAMPLES, v01_examples(), strict=True)
+    }
     BASELINES.mkdir(exist_ok=True)
     FRAME_HASHES.write_text(json.dumps(hashes, indent=1) + "\n")
     CHECK_OUTPUT.write_text(json.dumps(checks, indent=1) + "\n")

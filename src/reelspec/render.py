@@ -18,6 +18,7 @@ from typing import Any
 from reelspec import encode, timeline
 from reelspec.checks.browser import browser_checks
 from reelspec.checks.static import static_checks
+from reelspec.fonts import FontMode
 from reelspec.model import Finding
 from reelspec.presets import Preset, load_presets
 from reelspec.resolve import Resolved, load_board
@@ -52,6 +53,7 @@ class Outcome:
     total: float = 0.0
     scenes: list[timeline.SceneTime] = field(default_factory=list)  # set once the page loads
     frames_dir: Path = Path()
+    page_requests: int = 0  # requests the page made beyond its runtime files (render only)
 
     @property
     def errors(self) -> list[Finding]:
@@ -92,9 +94,12 @@ def _blocked(findings: list[Finding], force: bool) -> bool:
 
 
 def _open(
-    path: Path, preset_name: str | None, variables: dict[str, Any] | None
+    path: Path,
+    preset_name: str | None,
+    variables: dict[str, Any] | None,
+    font_mode: FontMode = "online",
 ) -> tuple[Resolved, Preset, Outcome]:
-    resolved = load_board(path, variables)
+    resolved = load_board(path, variables, font_mode)
     outcome = Outcome(findings=list(resolved.findings))
     return resolved, pick_preset(resolved.board, preset_name), outcome
 
@@ -113,10 +118,13 @@ def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -
 
 
 def check(
-    path: Path, preset_name: str | None = None, variables: dict[str, Any] | None = None
+    path: Path,
+    preset_name: str | None = None,
+    variables: dict[str, Any] | None = None,
+    font_mode: FontMode = "online",
 ) -> Outcome:
     """Every finding for `path`; a board that cannot load stops at its load findings."""
-    resolved, preset, out = _open(path, preset_name, variables)
+    resolved, preset, out = _open(path, preset_name, variables, font_mode)
     if any(f.code in FATAL for f in out.findings):
         return out
     with Session(preset.size) as session:
@@ -141,9 +149,10 @@ def render(
     preset_name: str | None = None,
     force: bool = False,
     variables: dict[str, Any] | None = None,
+    font_mode: FontMode = "online",
 ) -> Outcome:
     """Render `path` to `<base>.<fmt>`; outputs stay empty when findings stop the render."""
-    resolved, preset, out = _open(path, preset_name, variables)
+    resolved, preset, out = _open(path, preset_name, variables, font_mode)
     chosen = formats_for(preset, formats)
     encode.ffmpeg()  # fail before drawing when ffmpeg is missing
     if _blocked(out.findings, force):
@@ -164,6 +173,7 @@ def render(
             targets = {fmt: base.with_name(f"{base.name}.{fmt}") for fmt in chosen}
             encode.encode(frames, preset.fps, preset.gif_width, targets)
             out.outputs = targets
+            out.page_requests = len(session.requests)
         except PageError as exc:
             out.findings.append(exc.finding)
             out.frame_hashes = []
@@ -179,9 +189,10 @@ def still(
     preset_name: str | None = None,
     force: bool = False,
     variables: dict[str, Any] | None = None,
+    font_mode: FontMode = "online",
 ) -> Outcome:
     """Write the frame at time `t` as a PNG of the preset's size."""
-    resolved, preset, out = _open(path, preset_name, variables)
+    resolved, preset, out = _open(path, preset_name, variables, font_mode)
     if _blocked(out.findings, force):
         return out
     with Session(preset.size) as session:
