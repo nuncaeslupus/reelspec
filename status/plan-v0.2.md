@@ -147,6 +147,7 @@ camera scale, `W-CONTRAST`, `W-MOTION-FAST`) → timeline → `seek(t)` per fram
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
 | T1 | `canvas_static_defect_recall >= 1.0` | 1.0 (9/9 canvas defect boards, exact code and pointer) | `uv run pytest tests/test_canvas_model.py tests/test_v01_compat.py -q` | [HERE] | local | 2026-12-17 |
+| T2 | `v01_frame_hash_diffs == 0` | 0 (1248/1248 frames of the 5 v0.1 examples equal the baseline) | `uv run pytest tests/test_canvas_runtime.py tests/test_v01_compat.py -q` | [HERE] | local | 2026-12-17 |
 | T5 | `theme_defect_recall >= 1.0` | 1.0 (4/4 theme defect boards: E-THEME, E-THEME, E-THEME, W-CONTRAST, exact code and pointer) | `uv run pytest tests/test_themes.py -q` | [HERE] | local | 2026-12-17 |
 
 ---

@@ -4,6 +4,7 @@
 //   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
 //   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, color, bg}] per marked text node
+//   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //
 // Templates register with reelspec.define(name, {anim(s), build(s, el, ctx)}); build returns
 // update(t) for the scene's local time. No wall clock, no requestAnimationFrame, no
@@ -293,6 +294,7 @@
   const define = (name, tpl) => { templates[name] = tpl; };
   window.reelspec = {
     anims, load, seek, measure, define, templates,
-    util: { svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, heading, caption },
+    scenes: () => state.scenes, now: () => state.t,
+    util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, heading, caption },
   };
 })();

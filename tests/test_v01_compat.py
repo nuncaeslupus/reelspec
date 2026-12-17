@@ -2,11 +2,17 @@
 
 Regenerate (only on purpose, from the default branch) with
 `uv run python tests/test_v01_compat.py`.
+
+Frame pixels depend on the machine (fonts, Chromium build), so CI renders the frame-hash
+baseline from the base revision on its own runner with
+`uv run python tests/test_v01_compat.py --frames-from <base checkout> <out.json>` and points
+`REELSPEC_V01_BASELINE` at it; locally the committed baseline applies.
 """
 
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -17,20 +23,35 @@ FRAME_HASHES = BASELINES / "v01_frame_hashes.json"
 CHECK_OUTPUT = BASELINES / "v01_check.json"
 
 
-def v01_examples() -> list[Path]:
-    """The v0.1 examples: the README demo and every clean board."""
-    return [
-        ROOT / "examples" / "readme-demo.yaml",
-        *sorted((ROOT / "examples/clean").glob("*.yaml")),
-    ]
+V01_EXAMPLES = (
+    "examples/readme-demo.yaml",
+    "examples/clean/board-zoom.yaml",
+    "examples/clean/readme-demo.yaml",
+    "examples/clean/terminal-intro.yaml",
+    "examples/clean/vars-blog.yaml",
+)
 
 
-def _key(path: Path) -> str:
-    return path.relative_to(ROOT).as_posix()
+def v01_examples(root: Path = ROOT) -> list[Path]:
+    """The v0.1 examples: the README demo and the v0.1 clean boards."""
+    return [root / key for key in V01_EXAMPLES]
+
+
+def frame_hashes(root: Path = ROOT) -> dict[str, list[str]]:
+    """Frame hashes of the v0.1 examples in `root`, rendered by the imported reelspec."""
+    from reelspec import render
+
+    hashes: dict[str, list[str]] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for key, path in zip(V01_EXAMPLES, v01_examples(root), strict=True):
+            out = render.render(path, Path(tmp) / path.stem, ["mp4"])
+            assert out.frame_hashes, f"{path}: {out.findings}"
+            hashes[key] = out.frame_hashes
+    return hashes
 
 
 def test_v01_baselines_cover_every_example() -> None:
-    keys = {_key(p) for p in v01_examples()}
+    keys = set(V01_EXAMPLES)
     hashes = json.loads(FRAME_HASHES.read_text())
     checks = json.loads(CHECK_OUTPUT.read_text())
     assert set(hashes) == keys
@@ -39,26 +60,48 @@ def test_v01_baselines_cover_every_example() -> None:
     assert all(checks[k]["ok"] for k in keys)
 
 
+def v01_frame_hash_diffs() -> int:
+    """Frames of the v0.1 examples whose hash differs from the baseline (a missing or extra
+    frame counts as a difference)."""
+    baseline = json.loads(Path(os.environ.get("REELSPEC_V01_BASELINE", FRAME_HASHES)).read_text())
+    diffs = 0
+    for key, new in frame_hashes().items():
+        old = baseline[key]
+        diffs += sum(a != b for a, b in zip(old, new, strict=False)) + abs(len(old) - len(new))
+    return diffs
+
+
+def test_v01_examples_frame_hashes_unchanged() -> None:
+    assert v01_frame_hash_diffs() == 0
+
+
+def _write_frames_from(root: Path, out: Path) -> None:
+    """Write the frame hashes that the reelspec code of checkout `root` renders."""
+    sys.path.insert(0, str(root / "src"))
+    import reelspec
+
+    assert Path(reelspec.__file__).resolve().is_relative_to(root.resolve()), reelspec.__file__
+    out.write_text(json.dumps(frame_hashes(root), indent=1) + "\n")
+
+
 def _write_baselines() -> None:
-    from reelspec import render
     from reelspec.cli import main
 
-    hashes: dict[str, list[str]] = {}
+    hashes = frame_hashes()
     checks: dict[str, object] = {}
-    with tempfile.TemporaryDirectory() as tmp:
-        for path in v01_examples():
-            out = render.render(path, Path(tmp) / path.stem, ["mp4"])
-            assert out.frame_hashes, f"{path}: {out.findings}"
-            hashes[_key(path)] = out.frame_hashes
-            buf = io.StringIO()
-            with contextlib.redirect_stdout(buf):
-                main(["check", str(path), "--json"])
-            checks[_key(path)] = json.loads(buf.getvalue())
+    for key, path in zip(V01_EXAMPLES, v01_examples(), strict=True):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            main(["check", str(path), "--json"])
+        checks[key] = json.loads(buf.getvalue())
     BASELINES.mkdir(exist_ok=True)
     FRAME_HASHES.write_text(json.dumps(hashes, indent=1) + "\n")
     CHECK_OUTPUT.write_text(json.dumps(checks, indent=1) + "\n")
 
 
 if __name__ == "__main__":
-    _write_baselines()
+    if sys.argv[1:2] == ["--frames-from"]:
+        _write_frames_from(Path(sys.argv[2]), Path(sys.argv[3]))
+    else:
+        _write_baselines()
     sys.exit(0)
