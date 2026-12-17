@@ -5,6 +5,7 @@ label: "v0.2 T11: Camera"
 priority: 5
 deps: [t-271d440e]
 tags: [v0.2]
+status: merged
 ---
 
 ## Description

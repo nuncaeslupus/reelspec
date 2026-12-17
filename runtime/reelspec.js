@@ -3,7 +3,8 @@
 //   reelspec.anims(board) -> [seconds] each scene's animation time, without building anything
 //   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
-//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, color, bg}] per marked text node
+//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, color, bg, scale?}] per marked text node
+//                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //
 // Templates register with reelspec.define(name, {anim(s), build(s, el, ctx)}); build returns
@@ -278,6 +279,9 @@
     for (const sc of scenes) {
       const st = sc.el.style, saved = [st.visibility, st.opacity, st.transform, st.clipPath];
       st.visibility = 'visible'; st.transform = ''; st.clipPath = '';
+      const cv = sc.upd.textScales ? sc.upd : null; // a canvas or overlay engine
+      const scales = cv ? cv.textScales() : null;
+      if (cv) cv.still = true; // boxes at camera scale 1
       sc.upd(Math.max(sc.dur, sc.anim));
       sc.el.querySelectorAll('[data-pointer]').forEach((e) => {
         const r = e.getBoundingClientRect(), cs = getComputedStyle(e), clip = clipRect(e);
@@ -289,9 +293,10 @@
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth, h: e.scrollHeight },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize),
-          color: rgba(cs.color), bg: backdrop(e),
+          color: rgba(cs.color), bg: backdrop(e), scale: scales ? scales.get(e) : undefined,
         });
       });
+      if (cv) cv.still = false;
       [st.visibility, st.opacity, st.transform, st.clipPath] = saved;
     }
     seek(state.t);

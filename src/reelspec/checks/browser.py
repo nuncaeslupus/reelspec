@@ -13,6 +13,8 @@ else `en`), and every finding carries it in `locale`; per-locale checks come in 
 - `E-FONT-MIN`: the font, scaled to the narrowest output (GIF width for GIF presets, else
   the frame width), is below `FONT_MIN_PX`. 12 px is the smallest size that stays
   readable in a downscaled GIF; WCAG and the platforms set no pixel floor for video.
+  Canvas and overlay text is also scaled by its smallest on-screen scale (`scale`: the
+  letterbox times the camera's smallest zoom); its other checks use camera scale 1.
 - `E-SAFE-AREA`: the text's extent (the union of its line boxes, `text`; the box when absent)
   intersects the preset's safe-area margins (top, right, bottom, left).
 - `W-CONTRAST` (warning): the text colour against its measured background (the page's
@@ -114,9 +116,12 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
         found: list[tuple[str, str]] = []
         if (msg := _overflow(m, preset.size)) is not None:
             found.append(("E-OVERFLOW", msg))
-        shown = m["fontPx"] * scale
+        zoom = m.get("scale") or 1.0
+        shown = m["fontPx"] * zoom * scale
         if shown < FONT_MIN_PX:
-            msg = f"{m['fontPx']:g}px text shows at {shown:.1f}px in the {output_width(preset)} px"
+            at = f" (on-screen scale {zoom:.2f})" if zoom != 1 else ""
+            msg = f"{m['fontPx']:g}px text shows at {shown:.1f}px{at}"
+            msg += f" in the {output_width(preset)} px"
             found.append(("E-FONT-MIN", f"{msg} wide output; the minimum is {FONT_MIN_PX:g}px"))
         text = m.get("text", box)
         if text["w"] > 0 and text["h"] > 0 and (sides := _safe_area(text, preset)):
