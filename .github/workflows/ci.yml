@@ -30,6 +30,8 @@ jobs:
           python-version: "3.12"
       - name: Install
         run: uv sync --locked
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Browser
         run: uv run playwright install --with-deps chromium-headless-shell
       - name: Lint
