@@ -10,7 +10,10 @@
       const box = el.appendChild(document.createElement('div')); box.style.cssText = 'position:relative;width:' + w + 'px;height:' + h + 'px';
       const caps = s.items.map((it, i) => el.appendChild(read(node('div', 'cap', it.caption || '', it.caption ? ctx.ptr + '/items/' + i + '/caption' : null))));
       const shots = s.items.map((it) => { const r = box.appendChild(res(it.result, w, h)); r.style.cssText += ';position:absolute;left:0;top:0'; return r; });
-      const seg = ctx.dur / n;
+      // paced: reveal, each screen stays while its caption is read (not dur / n, which the
+      // reveal's own end would stretch again), at least its 2 s
+      const words = (c) => (c || '').split(/\s+/).filter(Boolean).length;
+      const seg = ctx.pace === 'reveal' ? Math.max(2.0, ...s.items.map((it) => 1.2 + words(it.caption) * 60 / ctx.wpm)) : ctx.dur / n;
       return (t) => {
         const i = Math.min(n - 1, Math.floor(t / seg)), lt = t - i * seg;
         shots.forEach((r, j) => {

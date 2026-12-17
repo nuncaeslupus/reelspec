@@ -10,8 +10,9 @@
 // when the block before it has been read, whichever is later; it reads for words / wpm, its
 // units (words, lines or characters for `type`) spread evenly over that time. `end` is when
 // the scene's last unit shows. A block whose text an animation changes (typed) is left out:
-// it is read as it animates. Hidden text is painted transparent through the CSS Highlight
-// API, so the DOM and layout never change. Frame = f(t): no state between frames.
+// it is read as it animates; so is one whose text node an update replaces. Hidden text is
+// painted transparent through the CSS Highlight API, so the DOM and layout never change.
+// Frame = f(t): no state between frames.
 'use strict';
 (() => {
   const WPM = 220, STEP = 0.05, SHOWN = 0.01;
@@ -86,6 +87,7 @@
     sc.upd(until);
     const blocks = els.map((e, i) => ({ e, i, text: e.textContent, ws: words(e), at: null, typed: false }))
       .filter((b) => b.ws.length);
+    for (const b of blocks) b.nodes = b.ws.map((r) => r.startContainer); // live ranges would follow a swap
     for (const b of blocks) b.lines = new Set(lineOf(b.ws)).size;
     let open = blocks;
     for (let k = 0; open.length && k * STEP <= until + 1e-9; k++) {
@@ -97,10 +99,15 @@
       }
       open = open.filter((b) => !b.typed && b.at == null);
     }
-    sc.upd(until);
+    // an update that replaces a block's text node (same text) would leave its hide on a
+    // detached node: probe a few times and leave such a block out
+    for (const t of [0, until / 3, 2 * until / 3, until]) {
+      sc.upd(t);
+      for (const b of blocks) if (!b.nodes.every((n) => n.isConnected)) b.lost = true;
+    }
     sc.el.style.visibility = vis;
     for (const b of blocks) if (b.e.textContent !== b.text) b.typed = true;
-    const read = blocks.filter((b) => !b.typed && b.at != null && b.ws.every((r) => r.startContainer.isConnected))
+    const read = blocks.filter((b) => !b.typed && !b.lost && b.at != null)
       .sort((a, b) => a.at - b.at || a.i - b.i);
     let free = 0, end = 0, nwords = 0, lines = 0;
     const out = read.map((b) => {

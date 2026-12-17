@@ -27,7 +27,9 @@
       const lab = el.appendChild(node('div', 'mono'));
       lab.style.cssText = 'margin-top:22px;height:44px;font-size:30px;font-weight:700;color:var(--ac2);text-align:center';
       const cap = caption(s, el, ctx);
-      const per = s.every || Math.max(0.5, (ctx.dur - T0 - 1.3) / Math.max(1, n - 1));
+      // a revealed caption keeps the steps at their own pace: it shows after them, so steps
+      // stretched to dur would move it with the dur its reading time sets
+      const per = s.every || (ctx.pace === 'reveal' && s.caption ? 1.2 : Math.max(0.5, (ctx.dur - T0 - 1.3) / Math.max(1, n - 1)));
       const col = (i, k) => D.columns.indexOf(D.cards[i].stages[Math.min(k, D.cards[i].stages.length - 1)]);
       const R = D.steps.map((_, k) => { const cnt = D.columns.map(() => 0), r = {}; D.cards.forEach((c, i) => { r[i] = cnt[Math.max(0, col(i, k))]++; }); return r; });
       const pos = (i, k) => ({ x: Math.max(0, col(i, k)) * (cw + 22) + 14, y: 52 + R[k][i] * (ch + gap) });

@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from reelspec import pacing, timeline
-from reelspec.render import page_board, pick_preset
+from reelspec.render import page_board, pick_preset, run_checks
 from reelspec.resolve import load_board
 from reelspec.runtime import Session
 
@@ -177,3 +177,67 @@ def test_canvas_text_reveals_unless_typed(session: Session, tmp_path: Path) -> N
     path.write_text(json.dumps(_board({"canvas": {"elements": elements, "timeline": entries}})))
     timeline.load(session, load_board(path).board)
     assert session.reads()[0]["words"] == 4
+
+
+LONG = "a caption long enough that its reveal ends after the scene's own animation does"
+DUR_BOUND: dict[str, dict[str, Any]] = {
+    "board": {
+        "board": {
+            "data": {
+                "columns": ["todo", "done"],
+                "steps": ["one", "two", "three"],
+                "cards": [{"id": "a", "title": "Card", "stages": ["todo", "todo", "done"]}],
+            },
+            "caption": LONG,
+        }
+    },
+    "window": {
+        "window": {
+            "items": [{"result": {"html": "<p>x</p>"}, "caption": f"{k} {LONG}"} for k in "abc"]
+        }
+    },
+}
+
+
+@pytest.mark.parametrize("name", DUR_BOUND)
+def test_reveal_timed_under_the_shipped_dur(session: Session, tmp_path: Path, name: str) -> None:
+    """Templates that time their text from `dur` (board, window) are read under the final dur."""
+    path = tmp_path / "b.json"
+    path.write_text(json.dumps(_board(DUR_BOUND[name])))
+    board = load_board(path).board
+    tl = timeline.load(session, board)
+    final = [pacing.Reveal(r["end"], r["words"], r["lines"]) for r in session.reads()]
+    assert final[0].end > tl.scenes[0].anim  # the reveal, not the animation, sets dur
+    again = timeline.compute(board, [sc.anim for sc in tl.scenes], final)
+    assert again.scenes[0].dur == pytest.approx(tl.scenes[0].dur)
+
+
+REPLACED_TEXT = """() => {
+  const el = document.body.appendChild(document.createElement('div'));
+  const [kept, swapped] = ['kept words', 'swapped words'].map((text) => {
+    const p = el.appendChild(document.createElement('p'));
+    p.dataset.read = ''; p.textContent = text; return p;
+  });
+  // from 1 s the update writes the same text again: a new text node, the planned one detached
+  const upd = (t) => { if (t >= 1) swapped.innerHTML = 'swapped words'; };
+  const p = reelspec.reveal.plan({ scene: {}, el, dur: 2, anim: 0, upd }, { defaults: {} });
+  el.remove();
+  return p.blocks.map((b) => b.units.length);
+}"""
+
+
+def test_reveal_drops_blocks_whose_text_an_update_replaces(session: Session) -> None:
+    timeline.load(session, _board({"title": {"text": "x"}}))
+    assert session.page.evaluate(REPLACED_TEXT) == [2]  # the kept block only
+
+
+def test_length_and_size_checks_use_the_revealed_total(session: Session, tmp_path: Path) -> None:
+    path = tmp_path / "b.json"
+    path.write_text(json.dumps(_board({"title": {"text": "x"}})))
+    resolved = load_board(path)
+    preset = pick_preset(resolved.board, None)
+    tl = timeline.load(session, page_board(resolved.board, preset))
+    assert not [f for f in run_checks(session, resolved, tl, preset) if f.code == "E-LENGTH"]
+    tl.total = 10_000.0  # what the page shows, not the hold-timed board
+    codes = {f.code for f in run_checks(session, resolved, tl, preset)}
+    assert {"E-LENGTH", "E-SIZE-BUDGET"} <= codes

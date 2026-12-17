@@ -22,6 +22,7 @@ from reelspec.templates import scene_kind, text_values
 
 PACE_WPM = pacing.WPM["hold"]
 TRANSITION = 0.5
+PASSES = 3  # page loads with revealed durations, at most
 SCENE_KEYS = ("dur", "transition", "id")
 WORD = re.compile(r"\S+")
 
@@ -127,15 +128,20 @@ def with_durs(board: dict[str, Any], tl: Timeline) -> dict[str, Any]:
 
 def load(session: Session, board: dict[str, Any]) -> Timeline:
     """Ask the page for animation times, compute the timeline, then load the page with it.
-    A board with revealed scenes loads twice: first with `hold` durations, for the page's
-    `reads()` (when each block shows and how long it reads), then with the final durations."""
+    A board with revealed scenes loads first with `hold` durations, for the page's `reads()`
+    (when each block shows and how long it reads), then with the durations those reads give,
+    again until the reads under the loaded durations are the ones that set them."""
     anims = session.anims(board)
     held = compute(board, anims)
     if all(pacing.pace_of(board, s) == "hold" for s in board["scenes"]):
         held.page = session.load(with_durs(board, held))
         return held
     session.load(with_durs(board, held))
-    reveals = [pacing.Reveal(r["end"], r["words"], r["lines"]) for r in session.reads()]
-    tl = compute(board, anims, reveals)
-    tl.page = session.load(with_durs(board, tl))
+    tl, used = held, None
+    for _ in range(PASSES):  # templates time text from dur (window), so read until it holds
+        reveals = [pacing.Reveal(r["end"], r["words"], r["lines"]) for r in session.reads()]
+        if reveals == used:
+            break
+        used, tl = reveals, compute(board, anims, reveals)
+        tl.page = session.load(with_durs(board, tl))
     return tl
