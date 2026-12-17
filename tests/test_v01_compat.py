@@ -39,6 +39,25 @@ def test_v01_baselines_cover_every_example() -> None:
     assert all(checks[k]["ok"] for k in keys)
 
 
+def v01_frame_hash_diffs() -> int:
+    """Frames of the v0.1 examples whose hash differs from the baseline (a missing or extra
+    frame counts as a difference)."""
+    from reelspec import render
+
+    baseline = json.loads(FRAME_HASHES.read_text())
+    diffs = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        for path in v01_examples():
+            out = render.render(path, Path(tmp) / path.stem, ["mp4"])
+            old, new = baseline[_key(path)], out.frame_hashes
+            diffs += sum(a != b for a, b in zip(old, new, strict=False)) + abs(len(old) - len(new))
+    return diffs
+
+
+def test_v01_examples_frame_hashes_unchanged() -> None:
+    assert v01_frame_hash_diffs() == 0
+
+
 def _write_baselines() -> None:
     from reelspec import render
     from reelspec.cli import main
