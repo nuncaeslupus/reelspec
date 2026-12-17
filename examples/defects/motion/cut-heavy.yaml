@@ -1,0 +1,10 @@
+# expect: W-MOTION-CUTS /scenes/4
+version: 1
+title: Five scenes in four seconds, each a cut
+defaults: { transition: cut }
+scenes:
+  - { dur: 0.8, canvas: { elements: [{ type: text, text: One, at: [560, 320], size: 48 }] } }
+  - { dur: 0.8, canvas: { elements: [{ type: text, text: Two, at: [560, 320], size: 48 }] } }
+  - { dur: 0.8, canvas: { elements: [{ type: text, text: Three, at: [560, 320], size: 48 }] } }
+  - { dur: 0.8, canvas: { elements: [{ type: text, text: Four, at: [560, 320], size: 48 }] } }
+  - { dur: 0.8, canvas: { elements: [{ type: text, text: Five, at: [560, 320], size: 48 }] } }

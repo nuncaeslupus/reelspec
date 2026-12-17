@@ -24,6 +24,7 @@ AI_ACTIONS: list[Action] = [
         enter=True,
         ease="linear",
         example={"at": 0.5, "target": "reply", "action": "stream", "cps": 40},
+        drives=("text",),
     ),
     Action(
         "send",
@@ -31,6 +32,7 @@ AI_ACTIONS: list[Action] = [
         obj([]),
         0.45,
         example={"at": 1, "target": "ask", "action": "send"},
+        drives=("text",),
     ),
     Action(
         "count",
@@ -38,6 +40,7 @@ AI_ACTIONS: list[Action] = [
         obj(["to"], to=NUM, **{"from": NUM}),
         1.2,
         example={"at": 0.5, "target": "stars", "action": "count", "to": 4200},
+        drives=("value",),
     ),
     Action(
         "grow",
@@ -45,6 +48,7 @@ AI_ACTIONS: list[Action] = [
         obj(["to"], to=NUM, **{"from": NUM}),
         0.8,
         example={"at": 0.5, "target": "coverage", "action": "grow", "to": 90},
+        drives=("value",),
     ),
 ]
 

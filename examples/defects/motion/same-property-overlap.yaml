@@ -1,0 +1,10 @@
+# expect: E-TIMELINE /scenes/0/canvas/timeline/1
+version: 1
+title: A pulse starts while the scale-in still scales the same element
+scenes:
+  - canvas:
+      elements:
+        - { id: badge, type: text, text: New, at: [560, 330], size: 48 }
+      timeline:
+        - { at: 0, target: badge, action: scale-in, dur: 0.6 }
+        - { at: 0.3, target: badge, action: pulse }

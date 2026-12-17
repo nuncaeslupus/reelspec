@@ -158,6 +158,7 @@ camera scale, `W-CONTRAST`, `W-MOTION-FAST`) → timeline → `seek(t)` per fram
 | T9 | `ai_data_pairs_failing_reverse_seek == 0` | 0 (0/127 accepted pairs of the 8 AI and data elements, plus composer `send`, differ forward vs reverse or stay static) | `uv run pytest tests/test_elements_ai.py -q` | [HERE] | local | 2026-12-17 |
 | T11 | `camera_target_center_error_px <= 2` | 0.0002 (max over 4 camera moves: zoom-to an element id, a field pointer and a region, and a pan to an element; follow kept a moving cursor's tip within 0.0001 px of the frame centre) | `uv run pytest tests/test_camera.py -q` | [HERE] | local | 2026-12-17 |
 | T13 | `preset_templates_failing_check == 0` | 0 (0/4 preset templates fail: `steps`, `features`, `device` and `quote` examples each expand to a schema-valid canvas scene and `check` reports 0 findings; findings on generated elements point at the template field) | `uv run pytest tests/test_canvas_presets.py -q` | [HERE] | local | 2026-12-17 |
+| T12 | `motion_misclassified_boards == 0` | 0 (0/4 seeded motion boards miss their exact code and pointer: fast cursor and fast camera `W-MOTION-FAST`, cut-heavy `W-MOTION-CUTS`, same-property overlap `E-TIMELINE`; 0/5 `examples/clean/` boards, one of them a canvas cursor/camera board, yield a motion or timeline finding) | `uv run pytest tests/test_motion.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 

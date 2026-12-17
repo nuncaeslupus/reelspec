@@ -1,0 +1,10 @@
+# expect: W-MOTION-FAST /scenes/0/canvas/timeline/0
+version: 1
+title: The camera zooms into a corner in 0.4 s
+scenes:
+  - canvas:
+      elements:
+        - { id: hello, type: text, text: Hello, at: [200, 200] }
+        - { id: save, type: text, text: Save, at: [980, 540], size: 32 }
+      timeline:
+        - { at: 0.5, target: camera, action: zoom-to, to: save, scale: 2, dur: 0.4 }

@@ -25,6 +25,7 @@ CURSOR_ACTIONS: list[Action] = [
         ease="in-out",
         example=_example("move", to="send"),
         targets=("to",),
+        drives=("position",),
     ),
     Action(
         "hover",
@@ -33,6 +34,7 @@ CURSOR_ACTIONS: list[Action] = [
         0.6,
         ease="linear",
         example=_example("hover"),
+        drives=("hover",),
     ),
     Action(
         "click",
@@ -41,6 +43,7 @@ CURSOR_ACTIONS: list[Action] = [
         0.12,
         ease="linear",
         example=_example("click"),
+        drives=("press",),
     ),
     Action(
         "tap",
@@ -49,6 +52,7 @@ CURSOR_ACTIONS: list[Action] = [
         0.3,
         ease="linear",
         example=_example("tap"),
+        drives=("press",),
     ),
     Action(
         "swipe",
@@ -57,6 +61,7 @@ CURSOR_ACTIONS: list[Action] = [
         0.5,
         ease="in-out",
         example=_example("swipe", by=[-300, 0]),
+        drives=("position", "press"),
     ),
     Action(
         "type",
@@ -66,6 +71,7 @@ CURSOR_ACTIONS: list[Action] = [
         1.0,
         ease="linear",
         example=_example("type", text="Add my GitHub", cps=14),
+        drives=("text",),
     ),
     Action(
         "scroll",
@@ -75,5 +81,6 @@ CURSOR_ACTIONS: list[Action] = [
         0.6,
         ease="in-out",
         example=_example("scroll", by=200),
+        drives=("scroll",),
     ),
 ]

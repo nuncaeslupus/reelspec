@@ -9,7 +9,8 @@
 - `E-LENGTH`: total seconds over the preset's `max_seconds`.
 - `E-SIZE-BUDGET`: estimated GIF bytes over the preset's `budget_bytes` (GIF presets only).
 
-Canvas scenes add `E-DUP-ID`, `E-TARGET`, `E-ACTION` and `E-TIMELINE` (see `canvas`).
+Canvas scenes add `E-DUP-ID`, `E-TARGET`, `E-ACTION` and `E-TIMELINE` (see `canvas`);
+`W-MOTION-CUTS` comes from `checks.motion`.
 
 Timing uses the page's animation seconds when given, else the registry defaults.
 """
@@ -18,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from reelspec import canvas, timeline
+from reelspec.checks.motion import cut_checks
 from reelspec.estimate import estimate_gif_bytes
 from reelspec.model import Finding
 from reelspec.presets import load_presets
@@ -108,7 +110,10 @@ def static_checks(board: Json, anims: list[float] | None = None) -> list[Finding
     Pass the page's `anims(board)` when a page is loaded; without them the registry's
     default animation seconds stand in.
     """
+    if anims is None:
+        anims = [default_anim(s) for s in board["scenes"]]
     found = target_checks(board) + canvas.canvas_checks(board) + budget_checks(board, anims)
+    found += cut_checks(timeline.compute(board, anims))
     return [canvas.to_source(board, f) for f in found]
 
 
