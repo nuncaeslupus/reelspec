@@ -47,11 +47,19 @@
     return { draw(p) { v.innerHTML = html(p); } };
   }, extra);
 
-  whole('composer', [560, 64], (p) => tag(
+  // Sent texts (`send`, actions/ai.js: props._sent = [{text, k}]) as user bubbles stacked
+  // above the input; each rises in as k goes 0..1, its row opening to k of its height.
+  const sent = (p) => (p._sent ? tag('position:absolute;right:0;bottom:calc(100% + 12px);display:flex;flex-direction:column;align-items:flex-end',
+    p._sent.map(({ text, k }) => tag('display:grid;grid-template-rows:' + k + 'fr;justify-items:end',
+      tag('min-height:0;overflow:hidden', '<div data-sent style="margin-top:10px;max-width:520px;padding:12px 18px;border-radius:20px;border-bottom-right-radius:6px;'
+        + 'background:var(--me);color:#fff;font-size:20px;line-height:1.35;white-space:pre-wrap;opacity:' + k + ';transform:translateY(' + 40 * (1 - k) + 'px)">' + esc(text) + '</div>'))).join('')) : '');
+  // The input: `after` (a send button) at its right end.
+  const composer = (p, after) => sent(p) + tag(
     'height:100%;display:flex;align-items:center;padding:0 20px;font-size:20px;' + PANEL + ';border-radius:16px',
-    p.text ? '<span data-field="text" style="white-space:pre;overflow:hidden">' + esc(p.text) + '</span>'
-      : '<span style="color:var(--dim)">' + esc(p.placeholder || '') + '</span>',
-  ));
+    (p.text ? '<span data-field="text" style="white-space:pre;overflow:hidden">' + esc(p.text) + '</span>'
+      : '<span style="color:var(--dim)">' + esc(p.placeholder || '') + '</span>') + (after || ''),
+  );
+  whole('composer', [560, 64], (p) => composer(p));
 
   whole('bubble', null, (p) => {
     const user = (p.from || 'user') === 'user';
@@ -183,4 +191,6 @@
       fit(a) { t = a.target || null; return t && box(); },
     };
   }, { targets: ['target'] });
+
+  R.uikit = { div, tag, kit, whole, composer, check, PANEL, LINE, SHADOW, VIEW, OK, BAD };
 })();

@@ -154,6 +154,7 @@ camera scale, `W-CONTRAST`, `W-MOTION-FAST`) → timeline → `seek(t)` per fram
 | T4 | `overlay_anchor_error_px <= 2` | 0.43 (max over 6 anchors: highlights on a template field, a canvas element and a region; pointer, hand and touch cursor tips on a field's centre) | `uv run pytest tests/test_overlays.py -q` | [HERE] | local | 2026-12-17 |
 | T7 | `skins_failing_render == 0` | 0 (0/23 skins fail: each renders a non-blank frame whose content box `boxes` reports inside the frame, holding an `in` element) | `uv run pytest tests/test_skins.py -q` | [HERE] | local | 2026-12-17 |
 | T8 | `uikit_components_failing_behaviour == 0` | 0 (0/12 UI kit components fail: each `describe` example renders non-blank, and each of their 19 accepted (component, in-place action) pairs changes the frame) | `uv run pytest tests/test_uikit.py -q` | [HERE] | local | 2026-12-17 |
+| T9 | `ai_data_pairs_failing_reverse_seek == 0` | 0 (0/127 accepted pairs of the 8 AI and data elements, plus composer `send`, differ forward vs reverse or stay static) | `uv run pytest tests/test_elements_ai.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
