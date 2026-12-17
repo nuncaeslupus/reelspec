@@ -152,6 +152,7 @@ def _describe_element(name: str) -> Json:
         "size": size,
         "actions": list(el.actions),
         "fields": fields,
+        "example": el.example,
     }
 
 
@@ -170,7 +171,13 @@ def _describe_action(name: str) -> Json:
         {"name": "ease", "type": "|".join(EASES), "required": False, "default": None},
         *_fields_of(act.params),
     ]
-    return {"action": name, "doc": act.doc, "camera": act.camera, "fields": fields}
+    return {
+        "action": name,
+        "doc": act.doc,
+        "camera": act.camera,
+        "fields": fields,
+        "example": act.example,
+    }
 
 
 def _describe_any(name: str) -> Json | None:
@@ -201,6 +208,8 @@ def _print_described(info: Json) -> None:
     for f in info["fields"]:
         need = "required" if f["required"] else f"default: {f['default'] or '-'}"
         print(f"  {f['name']}: {f['type']}  ({need})")
+    if info.get("example"):
+        print(f"  example: {json.dumps(info['example'])}")
 
 
 def _scenes(kind: str) -> None:

@@ -7,7 +7,7 @@
 //   reelspec.boxes(t)   -> [{scene, target, box}] element boxes at t in page px, camera applied
 //
 // Each seek resets every element's state ({tx, ty, scale, rotate, opacity, blur, clip,
-// props}; props is a deep copy of the element, so in-place edits never outlive the seek)
+// glow: null | {px, color}, spot: 0..1 dims the rest of the canvas, props}; props is a deep copy of the element, so in-place edits never outlive the seek)
 // and the camera's ({x, y, scale}: the design point at the frame centre), then
 // applies every entry that has started, at eased progress p, in start order. An element
 // whose first entry is an `enter` action gets that entry at p = 0 until it starts.
@@ -67,6 +67,9 @@
 
   // A coordinate: px, or "n%" of the parent's content extent.
   const coord = (v, extent) => (typeof v === 'string' && v.endsWith('%') ? (parseFloat(v) / 100) * extent : Number(v));
+
+  // A colour: a theme token, else the CSS colour as given.
+  const paint = (v, fallback) => (v == null ? fallback : Object.hasOwn(TOKENS, v) ? 'var(' + TOKENS[v] + ')' : v);
 
   function background(bg) {
     if (!bg) return '';
@@ -140,7 +143,7 @@
     const actx = { W: dw, H: dh, box: (id) => { if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; } };
 
     function update(t) {
-      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', props: structuredClone(it.el) }));
+      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, props: structuredClone(it.el) }));
       const states = new Map(items.map((it, j) => [it.el.id, st[j]]));
       const cam = { x: dw / 2, y: dh / 2, scale: 1 };
       for (const x of tl) {
@@ -152,8 +155,10 @@
         const s1 = st[j], ns = it.node.style;
         ns.transform = 'translate(' + s1.tx + 'px,' + s1.ty + 'px) scale(' + s1.scale + ') rotate(' + s1.rotate + 'deg)';
         ns.opacity = s1.opacity;
-        ns.filter = s1.blur ? 'blur(' + s1.blur + 'px)' : '';
+        ns.filter = (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '');
         ns.clipPath = s1.clip;
+        ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
+        ns.zIndex = s1.spot ? '1' : '';
         if (it.update) it.update(s1);
       });
       world.style.transform = 'translate(' + dw / 2 + 'px,' + dh / 2 + 'px) scale(' + cam.scale + ') translate(' + -cam.x + 'px,' + -cam.y + 'px)';
@@ -188,5 +193,6 @@
     registry: () => ({ elements: Object.keys(elements), actions: Object.keys(actions) }),
     boxes,
     eases: EASES,
+    paint,
   });
 })();

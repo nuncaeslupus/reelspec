@@ -22,6 +22,7 @@ from typing import Any
 import yaml
 from jsonschema import Draft202012Validator
 
+from reelspec.actions import ACTIONS
 from reelspec.canvas import data_entry, registry_names
 from reelspec.elements import timelines_of
 from reelspec.model import Finding
@@ -111,8 +112,9 @@ def resolve_theme(board: Json, base: Path, file_of: FileOf) -> tuple[Json, list[
 
 
 def apply_motion(board: Json) -> None:
-    """Fill each timeline entry's missing `ease`, and `dur` of enter/exit actions, from the
-    theme's `motion`. Changes `board` in place (resolve's own copy)."""
+    """Fill each timeline entry's missing `ease` (unless its action has its own), and `dur`
+    of enter/exit actions, from the theme's `motion`. Changes `board` in place (resolve's
+    own copy)."""
     motion = board.get("theme", {}).get("motion", {})
     ease = motion.get("ease")
     durs: dict[str, float] = {}
@@ -125,7 +127,8 @@ def apply_motion(board: Json) -> None:
     for scene in board["scenes"]:
         for _, entries in timelines_of(scene):
             for entry in entries:
-                if ease is not None:
+                own = ACTIONS.get(entry["action"])
+                if ease is not None and not (own and own.ease):
                     entry.setdefault("ease", ease)
                 if entry["action"] in durs:
                     entry.setdefault("dur", durs[entry["action"]])
