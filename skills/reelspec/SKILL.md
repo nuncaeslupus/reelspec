@@ -11,7 +11,9 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 ## Loop
 
 1. `reelspec example > demo.yaml` (or `reelspec example <template>` for one scene).
-2. Edit: one template per scene. `reelspec describe <template>` lists its fields.
+2. Edit: one template per scene. `reelspec describe <template>` lists its fields, nested ones
+   too as dotted paths (`data.cards[].stages[]`: `[]` is each list item); run it before
+   writing nested data such as `board` cards or `terminal` lines.
 3. `reelspec check demo.yaml --json`: exit 0 ok, 1 errors, 2 usage. Fix each finding at its
    `pointer` (JSON Pointer into the board) using its `code` (table below). Repeat until `ok`.
 4. `reelspec sheet demo.yaml -o sheet.png`: one tile per scene; look at it before rendering.

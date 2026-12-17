@@ -29,17 +29,48 @@ def _type(frag: Json) -> str:
         if key in frag:
             return " | ".join(_type(f) for f in frag[key])
     kind = frag.get("type", "any")
+    if kind == "object" and "properties" in frag:
+        need = set(frag.get("required", []))
+        return "{" + ", ".join(k if k in need else f"{k}?" for k in frag["properties"]) + "}"
     if kind == "array":
         return f"list[{_type(frag.get('items', {}))}]"
     return "|".join(kind) if isinstance(kind, list) else str(kind)
 
 
+def _objects(frag: Json, path: str) -> list[tuple[str, Json]]:
+    """(path, object schema) for each object `frag` can be, `[]` marking list items."""
+    out: list[tuple[str, Json]] = []
+    for branch in frag.get("anyOf") or frag.get("oneOf") or [frag]:
+        if branch.get("type") == "object" and "properties" in branch:
+            out.append((path, branch))
+        elif branch.get("type") == "array":
+            out += _objects(branch.get("items", {}), f"{path}[]")
+    return out
+
+
+def _nested(path: str, frag: Json) -> list[Json]:
+    """Dotted entries for the fields inside `frag`; a list of plain values ends in `[]`."""
+    out: list[Json] = []
+    for at, schema in _objects(frag, path):
+        need = set(schema.get("required", []))
+        for key, sub in schema["properties"].items():
+            name, kind = f"{at}.{key}", _type(sub)
+            if sub.get("type") == "array" and not _objects(sub, ""):
+                name, kind = f"{name}[]", _type(sub.get("items", {}))
+            out.append({"name": name, "type": kind, "required": key in need, "default": None})
+            out += _nested(name, sub)
+    return out
+
+
 def _describe(tpl: Template) -> Json:
     required = set(tpl.schema.get("required", []))
-    fields: list[Json] = [
-        {"name": name, "type": _type(frag), "required": name in required, "default": None}
-        for name, frag in tpl.schema["properties"].items()
-    ]
+    fields: list[Json] = []
+    for name, frag in tpl.schema["properties"].items():
+        fields.append(
+            {"name": name, "type": _type(frag), "required": name in required, "default": None}
+        )
+        fields += _nested(name, frag)
+    fields = list({f["name"]: f for f in fields}.values())  # oneOf branches may repeat a field
     fields += [
         {"name": "dur", "type": "number", "required": False, "default": "computed"},
         {

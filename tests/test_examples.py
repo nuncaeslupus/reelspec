@@ -82,3 +82,25 @@ def test_example_default_and_per_template(capsys: pytest.CaptureFixture[str]) ->
 
 def test_example_unknown_exits_2() -> None:
     assert run("example", "nope").returncode == 2
+
+
+def _fields(capsys: pytest.CaptureFixture[str], name: str) -> dict[str, dict[str, object]]:
+    assert main(["describe", name, "--json"]) == 0
+    return {f["name"]: f for f in json.loads(capsys.readouterr().out)["fields"]}
+
+
+def test_describe_nested_fields_expanded(capsys: pytest.CaptureFixture[str]) -> None:
+    fields = _fields(capsys, "board")
+    assert fields["data"]["type"] == "string | {columns, steps, cards}"
+    assert fields["data.steps[]"]["type"] == "string"
+    assert fields["data.cards"]["type"] == "list[{id, title, stages, blocked?}]"
+    assert fields["data.cards[].stages[]"]["type"] == "string"
+    assert fields["data.cards[].id"]["required"] is True
+    assert fields["data.cards[].blocked[]"]["required"] is False
+    assert {"big.label", "items[].value"} <= set(_fields(capsys, "numbers"))
+    assert main(["describe", "terminal"]) == 0
+    out = capsys.readouterr().out
+    assert "lines[].cmd: string" in out and "lines[].out: string" in out
+    for name, tpl in TEMPLATES.items():  # every nested name hangs off a real top-level field
+        tops = {n.split(".")[0].removesuffix("[]") for n in _fields(capsys, name)}
+        assert tops <= set(tpl.schema["properties"]) | {"dur", "transition", "id"}

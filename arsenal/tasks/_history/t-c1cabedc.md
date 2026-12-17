@@ -4,6 +4,7 @@ title: "Show nested field shapes in describe and SKILL.md"
 label: "Show nested field shapes in"
 priority: 10
 tags: [v0.1-followup]
+status: merged
 ---
 
 ## Description
