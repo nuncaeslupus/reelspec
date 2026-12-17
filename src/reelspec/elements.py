@@ -1,10 +1,10 @@
 """Element registry: name -> docs line, schema fragment, default size, accepted actions.
 
-Same shape as the template registry, so the v0.5 plugin API only opens it up. Entries
-arrive with the runtime tasks that draw them (`runtime/elements/*.js`); each name also
-exists in the page's JS registry. Element names share one name space with templates,
-actions, skins and themes, so an element that would clash with a template is
-`frame-<name>`.
+Same shape as the template registry, so the v0.5 plugin API only opens it up. Each
+group's entries live in their own module (`elements_basic.py`, ...), registered below, and
+are drawn by `runtime/elements/*.js`; each name also exists in the page's JS registry.
+Element names share one name space with templates, actions, skins and themes, so an
+element that would clash with a template is `frame-<name>`.
 """
 
 from dataclasses import dataclass, field
@@ -53,3 +53,8 @@ def timelines_of(scene: Any) -> list[tuple[Parts, list[Any]]]:
         if isinstance(part, dict) and isinstance(part.get("timeline"), list):
             out.append(([key, "timeline"], part["timeline"]))
     return out
+
+
+from reelspec.elements_basic import BASIC_ELEMENTS  # noqa: E402  (entries need Element)
+
+ELEMENTS.update((e.name, e) for e in BASIC_ELEMENTS)

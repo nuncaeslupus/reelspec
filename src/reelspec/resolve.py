@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from reelspec.elements import elements_of
 from reelspec.model import Finding, _pointer, _validator, parse, validate
 from reelspec.templates import scene_kind
 from reelspec.theme import apply_motion, resolve_theme
@@ -262,6 +263,9 @@ def inline_assets(board: Json, base: Path) -> tuple[Json, list[Finding]]:
     for i, scene in enumerate(out["scenes"]):
         name = scene_kind(scene)
         inl.scene(name, scene[name], ["scenes", i, name])
+        for parts, el in elements_of(scene):  # canvas and overlay elements: `src` assets
+            if "src" in el:
+                el["src"] = inl.asset(el["src"], ["scenes", i, *parts, "src"])
     inl.fonts(out)
     return out, inl.findings
 

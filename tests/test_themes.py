@@ -5,20 +5,15 @@ The theme defect boards in `examples/defects/theme/` start with `# expect: CODE 
 """
 
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-import pytest
-
 from reelspec import render
-from reelspec.actions import ACTIONS, Action
 from reelspec.checks.browser import browser_checks
-from reelspec.elements import ELEMENTS, Element
 from reelspec.model import validate
 from reelspec.presets import preset
 from reelspec.resolve import resolve
-from reelspec.templates import STR, obj
 
 ROOT = Path(__file__).resolve().parents[1]
 THEME_DEFECTS = ROOT / "examples" / "defects" / "theme"
@@ -91,22 +86,18 @@ def test_theme_extends_merges_keys(tmp_path: Path) -> None:
     assert resolve(_board(v01), tmp_path).board["theme"] == v01
 
 
-@pytest.fixture
-def registry(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    text = Element("text", "Text.", obj([], text=STR), ("fade-in", "pulse"))
-    monkeypatch.setitem(ELEMENTS, "text", text)
-    monkeypatch.setitem(ACTIONS, "fade-in", Action("fade-in", "Fade in.", obj([]), 0.4))
-    monkeypatch.setitem(ACTIONS, "pulse", Action("pulse", "Pulse once.", obj([]), 0.6))
-    yield
-
-
-@pytest.mark.usefixtures("registry")
 def test_motion_defaults_fill_missing_ease_and_dur(tmp_path: Path) -> None:
     timeline = [
         {"at": 0, "target": "a", "action": "fade-in"},
         {"at": 1, "target": "a", "action": "fade-in", "dur": 1, "ease": "linear"},
         {"at": 2, "target": "a", "action": "pulse"},
+        {"at": 3, "target": "a", "action": "fade-out"},
     ]
+    own_ease = [
+        {"at": 4 + i, "target": "a", "action": name}
+        for i, name in enumerate(("typewriter", "wiggle", "glow", "spotlight"))
+    ]
+    timeline += own_ease
     board = _board("calm")
     board["scenes"] = [
         {"canvas": {"elements": [{"id": "a", "type": "text", "text": "x"}], "timeline": timeline}}
@@ -116,7 +107,9 @@ def test_motion_defaults_fill_missing_ease_and_dur(tmp_path: Path) -> None:
     got = out.board["scenes"][0]["canvas"]["timeline"]
     assert got[0] == {**timeline[0], "ease": "soft", "dur": 0.3}  # enter: fade-in 0.3
     assert got[1] == timeline[1]  # explicit values win
-    assert got[2] == {**timeline[2], "ease": "soft"}  # no motion dur for pulse
+    assert got[2] == timeline[2]  # pulse keeps its own linear ease; no motion dur for it
+    assert got[3] == {**timeline[3], "ease": "soft", "dur": 0.3}  # exit: fade-out 0.3
+    assert got[4:] == own_ease  # actions with a built-in ease keep it
     assert board["scenes"][0]["canvas"]["timeline"][0] == timeline[0]  # input untouched
 
     plain = {**board, "theme": {"accent": "#fff"}}
