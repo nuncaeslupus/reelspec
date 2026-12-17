@@ -14,11 +14,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-<<<<<<< HEAD
-from reelspec.fonts import FontMode, embed
-=======
 from reelspec.elements import elements_of
->>>>>>> origin/main
+from reelspec.fonts import FontMode, embed
 from reelspec.model import Finding, _pointer, _validator, parse, validate
 from reelspec.templates import scene_kind
 from reelspec.theme import apply_motion, resolve_theme
@@ -261,14 +258,10 @@ def inline_assets(
     for i, scene in enumerate(out["scenes"]):
         name = scene_kind(scene)
         inl.scene(name, scene[name], ["scenes", i, name])
-<<<<<<< HEAD
-    inl.fonts(out, font_mode)
-=======
         for parts, el in elements_of(scene):  # canvas and overlay elements: `src` assets
             if "src" in el:
                 el["src"] = inl.asset(el["src"], ["scenes", i, *parts, "src"])
-    inl.fonts(out)
->>>>>>> origin/main
+    inl.fonts(out, font_mode)
     return out, inl.findings
 
 
