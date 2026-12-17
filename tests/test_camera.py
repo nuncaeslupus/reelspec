@@ -141,6 +141,22 @@ def test_follow_tracks_cursor(session: Session) -> None:
     assert len({round(x) for x in world.values()}) == 3
 
 
+def test_pan_by_after_follow_leaves_the_target(session: Session) -> None:
+    # follow lasts until the next camera entry: a pan `by` moves from where the camera was
+    # when the pan started, and the camera then stays put while the cursor moves on
+    cursor = {"id": "ptr", "type": "cursor", "at": [300, 200]}
+    tl = [
+        {"at": 0, "target": "camera", "action": "follow", "to": "ptr", "scale": 1.5, "dur": 0.4},
+        {"at": 0.5, "target": "camera", "action": "pan", "by": [200, 0], "dur": 0.3},
+        {"at": 1.0, "target": "ptr", "action": "move", "to": "ok", "dur": 1},
+    ]
+    timeline.load(session, _board([_canvas([*ELEMENTS_, cursor], tl, 2.5)]))
+    tip = _boxes(session, 0.9)["ptr"]["tip"]
+    assert _off((tip["x"], tip["y"]), (MID[0] - 200 * 1.5 * K, MID[1])) <= CENTRE_PX
+    oks = [_boxes(session, t)["ok"]["box"] for t in (0.9, 1.5, 2.2)]
+    assert all(_off((b["x"], b["y"]), (oks[0]["x"], oks[0]["y"])) <= 0.01 for b in oks)
+
+
 def test_shake_is_seeded_and_ends_at_rest(session: Session) -> None:
     def frames(seed: int) -> list[float]:
         tl = [{"at": 0.2, "target": "camera", "action": "shake", "seed": seed, "dur": 0.6}]
@@ -173,10 +189,19 @@ def test_zoomed_out_small_text_reports_font_min(session: Session) -> None:
     ]
     codes, measures = _font_min(session, tl)
     assert "E-FONT-MIN" in codes
-    small = next(m for m in measures if m["pointer"] == "/scenes/0/canvas/elements/0")
+    small = next(m for m in measures if m["pointer"] == "/scenes/0/canvas/elements/0/text")
     assert small["scale"] == pytest.approx(0.5)
     # overflow is judged at camera scale 1: zoomed in 3x the text runs off the frame, no error
     assert "E-OVERFLOW" not in codes
+
+
+def test_font_min_samples_an_overshooting_zoom(session: Session) -> None:
+    # `spring` overshoots: zooming out to 0.5 dips below 0.5 on the way
+    tl = [{"at": 0, "target": "camera", "action": "zoom-to", "to": "small", "scale": 0.5,
+           "ease": "spring", "dur": 1}]  # fmt: skip
+    _, measures = _font_min(session, tl)
+    small = next(m for m in measures if m["pointer"] == "/scenes/0/canvas/elements/0/text")
+    assert small["scale"] < 0.48
 
 
 def test_camera_entries_are_checked() -> None:

@@ -8,11 +8,15 @@ file with `uv run python -m reelspec.templates` after changing one.
 """
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 Json = dict[str, Any]
+# A canvas preset: template fields -> (canvas, sources); sources[j] maps the j-th element's
+# fields ("" for the element itself) to the template field pointer it draws.
+Expand = Callable[[Json], tuple[Json, list[dict[str, str]]]]
 
 SCHEMA_ID = "https://reelspec.dev/schema/v1/storyboard.json"
 SCHEMA_FILE = Path(__file__).parent / "schema" / "storyboard.schema.json"
@@ -23,6 +27,12 @@ CANVAS = "canvas"  # the scene key beside the templates
 DRAWSPEC_COLORS = {"ground": "bg", "rule": "line"}
 DRAWSPEC_FONTS = {"sans": "body", "serif": "heading", "mono": "code"}
 ID_PATTERN = "^[A-Za-z][A-Za-z0-9_-]*$"
+# Built-in stroke icons (24-unit grid); the page draws the same names.
+ICONS = (
+    "check", "x", "plus", "minus", "arrow-right", "arrow-left", "arrow-up", "arrow-down",
+    "chevron-right", "search", "star", "heart", "user", "mail", "lock", "file", "folder",
+    "play", "info", "alert", "link", "clock", "send",
+)  # fmt: skip
 RELATIVE_AT = r"^\+\d+(\.\d+)?$"  # "+s": seconds after the previous timeline entry ends
 
 STR: Json = {"type": "string"}
@@ -59,6 +69,7 @@ class Template:
     anim: float
     schema: Json
     example: Json
+    expand: Expand | None = None  # set for canvas presets (expanded in Python, not the page)
 
 
 _T = [
@@ -330,6 +341,10 @@ TEXT_FIELDS: dict[str, tuple[str, ...]] = {
     "compare": ("title", "fromLabel", "toLabel", "caption"),
     "numbers": ("title", "caption", "axisNote", "items/*/label", "items/*/note", "big/label"),
     "board": ("title", "caption", "data/columns/*", "data/steps/*", "data/cards/*/title"),
+    "steps": ("title", "caption", "items/*", "items/*/title", "items/*/text"),
+    "features": ("title", "caption", "items/*/title", "items/*/text"),
+    "device": ("title", "text", "caption"),
+    "quote": ("text", "author", "role"),
 }
 
 
@@ -510,6 +525,10 @@ def build_schema() -> Json:
     }
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # run as a script: write the schema of the package's registry
+    from reelspec import templates as registry
+
     SCHEMA_FILE.parent.mkdir(exist_ok=True)
-    SCHEMA_FILE.write_text(json.dumps(build_schema(), indent=2) + "\n")
+    SCHEMA_FILE.write_text(json.dumps(registry.build_schema(), indent=2) + "\n")
+else:  # last, so either import order works: the presets need Template and register here
+    import reelspec.canvas_presets  # noqa: F401

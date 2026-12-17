@@ -60,7 +60,11 @@ def compute(board: dict[str, Any], anims: list[float]) -> Timeline:
     end = 0.0
     for i, (scene, anim) in enumerate(zip(board["scenes"], anims, strict=True)):
         name = template_of(scene)
-        reading = scene_words(name, scene[name]) / wpm * 60
+        src = scene.get("_from")  # a canvas preset: read its template's fields
+        words = (
+            scene_words(src["template"], src["fields"]) if src else scene_words(name, scene[name])
+        )
+        reading = words / wpm * 60
         fixed = scene.get("dur") is not None
         dur = scene["dur"] if fixed else reading + anim
         if fixed and dur < reading + anim:

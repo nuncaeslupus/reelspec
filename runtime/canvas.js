@@ -254,21 +254,26 @@
       box: (id) => { if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; },
       point: (e, f) => points.get(e)[f],
       state: (ref) => (typeof ref === 'string' ? cur[items.findIndex(named(ref))] : undefined),
+      camAt: (e) => { const x = tl.find((y) => y.e === e); return frame(x.start, x).cam; }, // the camera as e starts
     };
 
     // Every state at t: element entries in start order, then camera entries (so a camera
     // entry reads its target's final state this frame).
-    function frame(t) {
+    // `stop`: a camera entry; the camera stops before it (its state at that entry's start).
+    function frame(t, stop) {
       const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, scroll: 0, home: it.home, props: structuredClone(it.el) }));
       const states = new Map(items.map((it, j) => [it.key, st[j]]));
+      const prev = cur;
       cur = st;
       const cam = { x: dw / 2, y: dh / 2, scale: 1 };
       for (const onCam of [false, true]) {
         for (const x of tl) {
+          if (onCam && x === stop) break;
           if ((x.e.target === CAMERA) !== onCam || (t < x.start && !x.first)) continue;
           actionOf(x.e.action).apply(onCam ? cam : states.get(x.key), progress(x, t), x.e, actx);
         }
       }
+      if (stop) cur = prev;
       return { st, cam };
     }
 
@@ -293,10 +298,10 @@
     }
     // For measure(): tags each element's text nodes with the element's pointer (at the
     // settled frame) and returns Map(node -> its smallest on-screen scale): the letterbox
-    // times the smallest camera scale at any entry's start or end (fixed elements: the
-    // letterbox only).
+    // times the smallest camera scale at 8 points over every entry, so an overshooting ease
+    // counts (fixed elements: the letterbox only).
     function textScales() {
-      const at = [0, ...tl.flatMap((x) => [x.start, x.end])];
+      const at = [0, ...tl.flatMap((x) => Array.from({ length: 9 }, (_, i) => x.start + (x.end - x.start) * i / 8))];
       const zoom = Math.min(...at.map((t) => frame(t).cam.scale));
       update(ctx.settle);
       const owners = new Set(items.map((it) => it.node)), out = new Map();
@@ -306,7 +311,8 @@
         if (it.implicit) continue;
         for (const n of [it.node, ...it.node.querySelectorAll('*')]) {
           if (n.dataset.pointer || !texty(n) || ownerOf(n) !== it.node) continue;
-          n.dataset.pointer = ctx.scenePtr + it.ptr;
+          // the element's `text` field when the node shows exactly it, else the element
+          n.dataset.pointer = ctx.scenePtr + it.ptr + (it.el.text != null && n.textContent === String(it.el.text) ? '/text' : '');
           out.set(n, it.def.fixed ? k : k * zoom);
         }
       }

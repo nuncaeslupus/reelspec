@@ -7,18 +7,13 @@ Colours take a theme token (`accent`, `ink`, `panel`, ...) or a CSS colour. File
 
 from reelspec.elements import Element
 from reelspec.templates import ASSET, POS, STR, obj
+from reelspec.templates import ICONS as ICONS  # re-exported: defined beside the templates
 
 ENTER_EXIT = tuple(
     f"{n}-{d}" for n in ("fade", "slide", "pop", "scale", "blur") for d in ("in", "out")
 )
 EMPHASIS = ("pulse", "wiggle", "glow", "spotlight")
 COMMON: tuple[str, ...] = (*ENTER_EXIT, *EMPHASIS)
-# Built-in stroke icons (24-unit grid); the page draws the same names.
-ICONS = (
-    "check", "x", "plus", "minus", "arrow-right", "arrow-left", "arrow-up", "arrow-down",
-    "chevron-right", "search", "star", "heart", "user", "mail", "lock", "file", "folder",
-    "play", "info", "alert", "link", "clock", "send",
-)  # fmt: skip
 FONT_ROLES = {"enum": ["heading", "body", "ui", "code"]}
 ALIGN = {"enum": ["left", "center", "right"]}
 WEIGHT = {"type": "integer", "minimum": 100, "maximum": 900}

@@ -961,6 +961,162 @@
             "data"
           ]
         },
+        "steps": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "caption": {
+              "type": "string"
+            },
+            "every": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "title"
+                    ]
+                  }
+                ]
+              },
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "items"
+          ]
+        },
+        "features": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "caption": {
+              "type": "string"
+            },
+            "every": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "cols": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "icon": {
+                    "enum": [
+                      "check",
+                      "x",
+                      "plus",
+                      "minus",
+                      "arrow-right",
+                      "arrow-left",
+                      "arrow-up",
+                      "arrow-down",
+                      "chevron-right",
+                      "search",
+                      "star",
+                      "heart",
+                      "user",
+                      "mail",
+                      "lock",
+                      "file",
+                      "folder",
+                      "play",
+                      "info",
+                      "alert",
+                      "link",
+                      "clock",
+                      "send"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "title"
+                ]
+              },
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "items"
+          ]
+        },
+        "device": {
+          "type": "object",
+          "properties": {
+            "screen": {
+              "$ref": "#/$defs/asset"
+            },
+            "skin": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "caption": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "screen"
+          ]
+        },
+        "quote": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "author": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ]
+        },
         "canvas": {
           "$ref": "#/$defs/canvas"
         },
@@ -1050,6 +1206,26 @@
         {
           "required": [
             "board"
+          ]
+        },
+        {
+          "required": [
+            "steps"
+          ]
+        },
+        {
+          "required": [
+            "features"
+          ]
+        },
+        {
+          "required": [
+            "device"
+          ]
+        },
+        {
+          "required": [
+            "quote"
           ]
         },
         {

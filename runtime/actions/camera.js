@@ -16,8 +16,10 @@
   R.action('pan', {
     dur: 0.8, targets: ['to'],
     apply(cam, p, e, ctx) {
-      if (e.by) { cam.x += e.by[0] * p; cam.y += e.by[1] * p; return; }
-      const c = ctx.point(e, 'to'); toward(cam, p, c.x, c.y);
+      // `by` from where the camera was as the pan started (so an earlier follow ends here)
+      const at = e.by && ctx.camAt(e);
+      const c = e.by ? { x: at.x + e.by[0], y: at.y + e.by[1] } : ctx.point(e, 'to');
+      toward(cam, p, c.x, c.y);
     },
   });
   // The target's live rest point (a cursor's tip) moved by its translation this frame; a

@@ -94,7 +94,7 @@ def timeline(session: Session, base: Path) -> dict[str, Any]:
 
 def test_fixture_covers_every_template() -> None:
     used = {next(k for k in s if k in TEMPLATES) for s in SCENES}
-    assert used == set(TEMPLATES)
+    assert used == {n for n, t in TEMPLATES.items() if t.expand is None}  # presets: canvas
     assert {s.get("transition", "fade") for s in SCENES} == set(TRANSITIONS)
 
 
