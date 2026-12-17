@@ -184,6 +184,7 @@ one browser session.
 | T5 | `batch_rows_wrong_output == 0` | 0 (4-row CSV, 1 bad row: 3 GIFs frame-identical to single renders, 1 `E-VAR-TYPE` failure; 3 tests pass) | `uv run pytest tests/test_batch.py -q` | [HERE] | local | 2026-12-17 |
 | T3 | `resolver_fixture_mismatches == 0` | 0 (10 fixtures for `count:`, `json:`, `env:`; 19 tests pass) | `uv run pytest tests/test_resolvers.py -q` | [HERE] | local | 2026-12-17 |
 | T4 | `network_hosts_outside_allowlist == 0` | 0 (9 recorded requests over 7 network resolvers; 20 tests pass, no live network) | `uv run pytest tests/test_resolvers_net.py -q` | [HERE] | local | 2026-12-17 |
+| T8 | `unchanged_boards_rerendered == 0` | 0 (2 boards, second build renders none; an edited board or a missing output renders that board alone; 3 tests pass) | `uv run pytest tests/test_build.py -q` | [HERE] | local | 2026-12-17 |
 | T7 | `locale_fit_misclassified == 0` | 0 of 20 board-locale pairs (5 boards in `examples/defects/i18n-fit/` × es, de, ja, ar; 4 tests pass) | `uv run pytest tests/test_i18n_browser.py -q` | [HERE] | local | 2026-12-17 |
 
 ---

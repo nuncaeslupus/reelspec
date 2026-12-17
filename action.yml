@@ -1,0 +1,112 @@
+name: reelspec build
+description: Render the reelspec storyboards whose inputs changed, then commit, upload or release the GIFs and MP4s.
+author: reelspec
+branding:
+  icon: film
+  color: purple
+
+inputs:
+  boards:
+    description: Board files or globs (`**` works), separated by spaces, e.g. "promo/*.yaml".
+    required: true
+  vars-file:
+    description: A YAML or JSON file of vars for every board (`--vars`).
+    default: ""
+  mode:
+    description: "What to do with changed outputs: commit (push them with the manifest), artifact (upload a workflow artifact) or release (render every board and upload all to the triggering release)."
+    default: artifact
+  formats:
+    description: Comma list of gif, mp4 (default each board's preset).
+    default: ""
+  manifest:
+    description: Where the input hash manifest lives; commit it so later runs skip unchanged boards.
+    default: .reelspec/manifest.json
+  token:
+    description: Token for `gh:` resolvers, release uploads and pushes. `contents write` is needed for commit and release.
+    default: ${{ github.token }}
+
+outputs:
+  changed:
+    description: How many output files this run rendered.
+    value: ${{ steps.build.outputs.changed }}
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+
+    - name: ffmpeg and Chromium
+      shell: bash
+      run: |
+        command -v ffmpeg >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq ffmpeg; }
+        uv run --project "$GITHUB_ACTION_PATH" playwright install --with-deps chromium
+
+    - name: reelspec build
+      id: build
+      shell: bash
+      env:
+        BOARDS: ${{ inputs.boards }}
+        VARS_FILE: ${{ inputs.vars-file }}
+        FORMATS: ${{ inputs.formats }}
+        MANIFEST: ${{ inputs.manifest }}
+        MODE: ${{ inputs.mode }}
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        case "$MODE" in commit|artifact|release) ;; *) echo "mode must be commit, artifact or release" >&2; exit 2;; esac
+        set -f  # reelspec expands the globs itself
+        read -ra globs <<< "$BOARDS"
+        # a release gets every output, so it builds against an empty manifest
+        [ "$MODE" = release ] && MANIFEST="$RUNNER_TEMP/reelspec-manifest.json"
+        args=(--manifest "$MANIFEST" --json)
+        [ -n "$VARS_FILE" ] && args+=(--vars "$VARS_FILE")
+        [ -n "$FORMATS" ] && args+=(--format "$FORMATS")
+        report="$RUNNER_TEMP/reelspec-build.jsonl"
+        status=0
+        uv run --project "$GITHUB_ACTION_PATH" reelspec build "${globs[@]}" "${args[@]}" > "$report" || status=$?
+        jq -r 'select(.rendered and .ok) | .outputs[]' "$report" > "$RUNNER_TEMP/reelspec-changed.txt"
+        jq -c 'select(.ok | not)' "$report" >&2 || true
+        {
+          echo "status=$status"
+          echo "changed=$(wc -l < "$RUNNER_TEMP/reelspec-changed.txt" | tr -d ' ')"
+          d="EOF_$(od -An -tx1 -N8 /dev/urandom | tr -d ' \n')"
+          echo "paths<<$d"
+          cat "$RUNNER_TEMP/reelspec-changed.txt"
+          echo "$d"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Commit changed outputs
+      if: inputs.mode == 'commit' && steps.build.outputs.changed != '0'
+      shell: bash
+      env:
+        MANIFEST: ${{ inputs.manifest }}
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        xargs -a "$RUNNER_TEMP/reelspec-changed.txt" -d '\n' git add --
+        git add -- "$MANIFEST"
+        git diff --cached --quiet && exit 0
+        git commit -m "reelspec: render changed boards [skip ci]"
+        git push
+
+    - name: Upload changed outputs
+      if: inputs.mode == 'artifact' && steps.build.outputs.changed != '0'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: reelspec-outputs
+        path: ${{ steps.build.outputs.paths }}
+        if-no-files-found: error
+
+    - name: Upload to the release
+      if: inputs.mode == 'release' && steps.build.outputs.changed != '0'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ github.event.release.tag_name }}
+      run: |
+        [ -n "$TAG" ] || { echo "mode release needs a release event" >&2; exit 1; }
+        xargs -a "$RUNNER_TEMP/reelspec-changed.txt" -d '\n' gh release upload "$TAG" --clobber
+
+    - name: Fail on board errors
+      if: steps.build.outputs.status != '0'
+      shell: bash
+      run: exit 1
