@@ -30,6 +30,10 @@ FIXTURE_JS = """() => {
     st.tx += (e.by ? e.by[0] : 40) * p; st.ty += (e.by ? e.by[1] : 0) * p; st.rotate += 20 * p;
     st.props.round = 30 * p;
   }});
+  reelspec.element('stack', {size: [100, 20], build(node) {
+    return {update(st) { node.style.height = st.props.items.length * 20 + 'px'; }};
+  }});
+  reelspec.action('push', {dur: 0.2, apply(st, p, e) { st.props.items.push(e.item); }});
   reelspec.action('fade-in', {dur: 0.4, enter: true, apply(st, p) { st.opacity *= p; }});
   reelspec.action('zoom-to', {dur: 0.9, apply(cam, p, e, ctx) {
     const b = ctx.box(e.to), s = e.scale || 1;
@@ -163,3 +167,55 @@ def test_canvas_unknown_element_type_is_a_page_error(session: Session) -> None:
     with pytest.raises(PageError, match="nope"):
         session.load(bad)
     session.load(BOARD)
+
+
+def test_canvas_in_place_prop_mutation_does_not_persist_across_seeks(session: Session) -> None:
+    stack: dict[str, Any] = {
+        "elements": [{"id": "s", "type": "stack", "at": [0, 0], "items": ["a"]}]
+    }
+    stack["timeline"] = [{"at": 0.5, "target": "s", "action": "push", "item": "b"}]
+    board = {**BOARD, "scenes": [{"canvas": stack, "dur": 2}]}
+    try:
+        session.load(board)
+        fresh = _boxes(session, 1.0)["s"]
+        for t in (1.5, 0.8, 1.9, 0.6):
+            session.seek(t)
+        again = _boxes(session, 1.0)["s"]
+        assert again == fresh
+        assert _boxes(session, 0.2)["s"]["h"] * 2 == fresh["h"]  # one item before the push
+    finally:
+        session.load(BOARD)
+
+
+def _stage_bg(session: Session) -> str:
+    js = "() => getComputedStyle(document.querySelector('.canvas-stage')).backgroundColor"
+    out: str = session.page.evaluate(js)
+    return out
+
+
+@pytest.mark.parametrize(
+    ("bg", "var"),
+    [("card", "--panel"), ("accent2", "--ac2"), ("ground", "--bg"), ("userBubble", "--me")],
+)
+def test_canvas_bg_theme_tokens_resolve(session: Session, bg: str, var: str) -> None:
+    board = {**BOARD, "scenes": [{"canvas": {"bg": bg, "elements": []}, "dur": 1}]}
+    probe = "v => { const d = document.createElement('div'); d.style.background = `var(${v})`;"
+    probe += " document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor;"
+    probe += " d.remove(); return c; }"
+    try:
+        session.load(board)
+        session.seek(0.5)
+        assert _stage_bg(session) == session.page.evaluate(probe, var)
+    finally:
+        session.load(BOARD)
+
+
+def test_canvas_bg_unknown_bare_word_is_a_page_error(session: Session) -> None:
+    for ok in ("tomato", "#123456"):
+        session.load({**BOARD, "scenes": [{"canvas": {"bg": ok, "elements": []}, "dur": 1}]})
+    bad = {**BOARD, "scenes": [{"canvas": {"bg": "crad", "elements": []}, "dur": 1}]}
+    try:
+        with pytest.raises(PageError, match="crad"):
+            session.load(bad)
+    finally:
+        session.load(BOARD)

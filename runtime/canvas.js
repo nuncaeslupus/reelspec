@@ -7,7 +7,8 @@
 //   reelspec.boxes(t)   -> [{scene, target, box}] element boxes at t in page px, camera applied
 //
 // Each seek resets every element's state ({tx, ty, scale, rotate, opacity, blur, clip,
-// props}) and the camera's ({x, y, scale}: the design point at the frame centre), then
+// props}; props is a deep copy of the element, so in-place edits never outlive the seek)
+// and the camera's ({x, y, scale}: the design point at the frame centre), then
 // applies every entry that has started, at eased progress p, in start order. An element
 // whose first entry is an `enter` action gets that entry at p = 0 until it starts.
 'use strict';
@@ -17,7 +18,9 @@
   const elements = {}, actions = {};
   const CAMERA = 'camera';
   const DEFAULT_EASE = 'out';
-  const TOKENS = { bg: '--bg', panel: '--panel', ink: '--ink', dim: '--dim', accent: '--ac', accent2: '--ac2', line: '--line' };
+  // Theme colour tokens (as the theme accepts them), drawspec's aliases, and `card` (a
+  // canvas background on the panel colour, spec §5).
+  const TOKENS = { ...R.util.THEME_VARS, ground: '--bg', rule: '--line', card: '--panel' };
 
   // cubic-bezier(x1, y1, x2, y2) as a function of x, solved by bisection (deterministic).
   function bezier(x1, y1, x2, y2) {
@@ -67,8 +70,11 @@
 
   function background(bg) {
     if (!bg) return '';
-    if (TOKENS[bg]) return 'var(' + TOKENS[bg] + ')';
+    if (Object.hasOwn(TOKENS, bg)) return 'var(' + TOKENS[bg] + ')';
     if (bg.startsWith('data:')) return 'center / cover no-repeat url("' + bg + '")';
+    if (/^[A-Za-z][A-Za-z0-9-]*$/.test(bg) && !CSS.supports('color', bg)) {
+      throw new Error('canvas bg ' + JSON.stringify(bg) + ' is neither a theme token nor a CSS colour; tokens: ' + Object.keys(TOKENS).join(', '));
+    }
     return bg;
   }
 
@@ -134,7 +140,7 @@
     const actx = { W: dw, H: dh, box: (id) => { if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; } };
 
     function update(t) {
-      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', props: { ...it.el } }));
+      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', props: structuredClone(it.el) }));
       const states = new Map(items.map((it, j) => [it.el.id, st[j]]));
       const cam = { x: dw / 2, y: dh / 2, scale: 1 };
       for (const x of tl) {

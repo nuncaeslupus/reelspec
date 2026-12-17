@@ -295,6 +295,6 @@
   window.reelspec = {
     anims, load, seek, measure, define, templates,
     scenes: () => state.scenes, now: () => state.t,
-    util: { svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, heading, caption },
+    util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, heading, caption },
   };
 })();
