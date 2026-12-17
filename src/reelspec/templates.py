@@ -49,7 +49,7 @@ TARGET: Json = {
 
 
 VAR_TYPES = ("text", "number", "image", "colour", "list")
-VAR_NAME = r"^(?!(t|row)$)[A-Za-z_][\w-]*$"  # no dots: {{t.key}} and {{row.col}} are reserved
+VAR_NAME = r"^(?!(t|row)\.)[A-Za-z_][\w.-]*$"  # {{t.key}} and {{row.col}} are reserved
 
 
 def obj(required: list[str], **props: Json) -> Json:

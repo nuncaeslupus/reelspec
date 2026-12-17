@@ -153,11 +153,13 @@ def test_list_var_fills_items(tmp_path: Path) -> None:
     assert res.board["scenes"][0]["canvas"]["elements"][0]["keys"] == ["A", "B"]
 
 
-def test_typed_header_validates_and_reserves_t_and_row() -> None:
+def test_typed_header_validates_and_reserves_t_and_row_prefixes() -> None:
     ok = _board("x", vars={"a": "plain", "n": {"value": 1, "type": "number", "format": "grouped"}})
     assert validate(ok) == []
-    for name in ("t", "row", "t.key", "row.col"):
+    for name in ("t.key", "row.col"):
         assert [f.code for f in validate(_board("x", vars={name: "v"}))] == ["E-SCHEMA"]
+    for name in ("t", "row", "a.b", "tx.y"):  # v0.1 accepted these
+        assert validate(_board("x", vars={name: "v"})) == []
     assert [f.code for f in validate(_board("x", vars={"a": {"type": "size"}}))] == ["E-SCHEMA"]
 
 
@@ -165,3 +167,15 @@ def test_reserved_placeholders_resolve_from_values(tmp_path: Path) -> None:
     """`{{row.col}}` and `{{t.key}}` are looked up like any name (batch and i18n supply them)."""
     raw = _board("{{row.slug}} / {{t.headline}}")
     assert _text(raw, tmp_path, {"row.slug": "a", "t.headline": "Hola"}) == "a / Hola"
+
+
+def test_v01_dotted_var_still_validates_and_renders(tmp_path: Path) -> None:
+    raw = _board("{{a.b}}", vars={"a.b": "x"})
+    assert validate(raw) == []
+    assert _text(raw, tmp_path) == "x"
+
+
+def test_huge_integer_var_is_a_type_finding(tmp_path: Path) -> None:
+    raw = _board("{{n}}", vars={"n": {"value": 1, "type": "number"}})
+    res = resolve(raw, tmp_path, {"n": "9" * 400})
+    assert [(f.code, f.pointer) for f in res.findings] == [("E-VAR-TYPE", "/vars/n")]

@@ -79,18 +79,25 @@ def _valid_format(fmt: str) -> bool:
     return fmt in FORMATS[:3] or _fixed_digits(fmt) is not None
 
 
+def _finite(num: int | float) -> int | float | None:
+    try:
+        return num if math.isfinite(num) else None
+    except OverflowError:  # an int past float range
+        return None
+
+
 def _as_number(value: Any) -> int | float | None:
     if isinstance(value, bool):
         return None
     if isinstance(value, int | float):
-        return value if math.isfinite(value) else None
+        return _finite(value)
     if isinstance(value, str):
         for kind in (int, float):
             try:
                 num = kind(value.strip().replace("_", ""))
             except ValueError:
                 continue
-            return num if math.isfinite(num) else None
+            return _finite(num)
     return None
 
 

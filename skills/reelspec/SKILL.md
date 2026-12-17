@@ -44,6 +44,7 @@ Vars: the `vars` header holds plain values or `{value, from, type, format, fallb
 `fixed:N`), `image`, `colour` or `list` (fills a field whose whole value is `"{{name}}"`).
 Highest first: `--var`, `--vars FILE` (YAML/JSON), env `REELSPEC_VAR_<NAME>`, the header
 `value`, then `from`, then `fallback`. `{{t.key}}` and `{{row.col}}` are reserved.
+`--vars` YAML values are parsed as YAML: quote versions (`v: "2.10"`), or 2.10 reads as 2.1.
 
 ## Board
 
