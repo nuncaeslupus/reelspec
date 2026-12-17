@@ -1,0 +1,8 @@
+# expect: E-SCHEMA /scenes/0/terminal/lines/1
+version: 1
+title: A terminal line that is neither cmd nor out
+scenes:
+  - terminal:
+      lines:
+        - { cmd: ls }
+        - { text: README.md }

@@ -1,0 +1,4 @@
+# expect: E-SCHEMA /scenes
+version: 1
+title: Empty scenes
+scenes: []

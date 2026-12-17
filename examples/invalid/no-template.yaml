@@ -1,0 +1,6 @@
+# expect: E-SCHEMA /scenes/1
+version: 1
+title: Scene with no template
+scenes:
+  - title: { text: Hello }
+  - dur: 3

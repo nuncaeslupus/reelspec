@@ -1,0 +1,9 @@
+# expect: E-SCHEMA /scenes/1/numbers/items/0/value
+version: 1
+title: A bar value given as text
+scenes:
+  - title: { text: Speed }
+  - numbers:
+      items:
+        - { label: reelspec, value: fast }
+        - { label: other, value: 3 }

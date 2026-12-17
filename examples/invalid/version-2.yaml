@@ -1,0 +1,5 @@
+# expect: E-VERSION /version
+version: 2
+title: From the future
+scenes:
+  - title: { text: Hello }

@@ -1,0 +1,5 @@
+# expect: E-SCHEMA /scenes/0/outro/link
+version: 1
+title: Outro with an unknown field
+scenes:
+  - outro: { text: Try it, link: example.com }

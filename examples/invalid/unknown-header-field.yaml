@@ -1,0 +1,6 @@
+# expect: E-SCHEMA /colour
+version: 1
+title: Typo in the header
+colour: red
+scenes:
+  - title: { text: Hello }

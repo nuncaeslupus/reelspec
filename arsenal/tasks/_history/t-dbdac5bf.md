@@ -5,6 +5,7 @@ label: "T2: Storyboard model and schema"
 priority: 5
 deps: [t-4fa5d920]
 tags: [v0.1]
+status: merged
 ---
 
 ## Description

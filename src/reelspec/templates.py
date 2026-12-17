@@ -1,0 +1,360 @@
+"""Template registry: name -> schema fragment, docs line, default animation seconds.
+
+The storyboard JSON Schema is assembled from these fragments; regenerate the committed
+file with `uv run python -m reelspec.templates` after changing one.
+"""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+Json = dict[str, Any]
+
+SCHEMA_ID = "https://reelspec.dev/schema/v1/storyboard.json"
+SCHEMA_FILE = Path(__file__).parent / "schema" / "storyboard.schema.json"
+TRANSITIONS = ["cut", "fade", "slide", "zoom", "wipe"]
+
+STR: Json = {"type": "string"}
+NUM: Json = {"type": "number"}
+POS: Json = {"type": "number", "exclusiveMinimum": 0}
+BOOL: Json = {"type": "boolean"}
+ASSET: Json = {"$ref": "#/$defs/asset"}
+XY: Json = {"type": "array", "items": NUM, "minItems": 2, "maxItems": 2}
+
+
+def obj(required: list[str], **props: Json) -> Json:
+    """A closed object schema: unknown fields are errors, so typos surface."""
+    out: Json = {"type": "object", "properties": props, "additionalProperties": False}
+    if required:
+        out["required"] = required
+    return out
+
+
+def items_of(item: Json, *, path_ok: bool = False) -> Json:
+    """A non-empty array of `item`; with path_ok also a path to a JSON file."""
+    arr: Json = {"type": "array", "items": item, "minItems": 1}
+    return {"anyOf": [STR, arr]} if path_ok else arr
+
+
+@dataclass(frozen=True)
+class Template:
+    name: str
+    doc: str
+    anim: float
+    schema: Json
+    example: Json
+
+
+_T = [
+    Template(
+        "title",
+        "Big heading with an optional subtitle.",
+        1.5,
+        obj(["text"], text=STR, sub=STR),
+        {"text": "reelspec"},
+    ),
+    Template(
+        "outro",
+        "Closing card: text, install command and URL.",
+        2.0,
+        obj(["text"], text=STR, sub=STR, cmd=STR, url=STR),
+        {"text": "Try it", "cmd": "uvx reelspec"},
+    ),
+    Template(
+        "chat",
+        "Ask an assistant, see its answer and the result.",
+        5.0,
+        obj(
+            ["user", "agent"],
+            user=STR,
+            agent=STR,
+            agentName=STR,
+            result=ASSET,
+            resultW=POS,
+            resultH=POS,
+            caption=STR,
+            cps=POS,
+        ),
+        {"user": "Draw a diagram", "agent": "Here it is."},
+    ),
+    Template(
+        "split",
+        "Source code typed on the left, its result on the right.",
+        5.0,
+        obj(
+            ["code", "result"],
+            title=STR,
+            file=STR,
+            code=STR,
+            lang=STR,
+            cmd=STR,
+            result=ASSET,
+            resultW=POS,
+            resultH=POS,
+            codeW=POS,
+            fontSize=POS,
+            typeDur=POS,
+            wrap=BOOL,
+            caption=STR,
+        ),
+        {"code": "print('hi')", "result": "out.svg"},
+    ),
+    Template(
+        "terminal",
+        "A short shell session in large type.",
+        4.0,
+        obj(
+            ["lines"],
+            title=STR,
+            file=STR,
+            w=POS,
+            h=POS,
+            fontSize=POS,
+            cps=POS,
+            lines={
+                "anyOf": [
+                    STR,
+                    items_of(
+                        {
+                            "oneOf": [
+                                obj(["cmd"], cmd=STR, pause=POS),
+                                obj(["out"], out=STR),
+                            ]
+                        }
+                    ),
+                ]
+            },
+        ),
+        {"lines": [{"cmd": "pip install reelspec"}, {"out": "done"}]},
+    ),
+    Template(
+        "stack",
+        "Code and result cards piling up, tilted.",
+        3.0,
+        obj(
+            ["items"],
+            title=STR,
+            every=POS,
+            cardW=POS,
+            cardH=POS,
+            items=items_of(
+                {
+                    "oneOf": [
+                        obj(["code"], code=STR, lang=STR, file=STR),
+                        obj(["result"], result=ASSET),
+                    ]
+                },
+                path_ok=True,
+            ),
+        ),
+        {"items": [{"code": "x = 1"}, {"result": "out.svg"}]},
+    ),
+    Template(
+        "gallery",
+        "A grid of results popping in.",
+        3.0,
+        obj(
+            ["items"],
+            title=STR,
+            cols={"type": "integer", "minimum": 1},
+            ratio=POS,
+            zoomIn=BOOL,
+            every=POS,
+            caption=STR,
+            bigW=POS,
+            bigH=POS,
+            items=items_of(
+                {
+                    "anyOf": [
+                        ASSET,
+                        obj(["result"], result=ASSET, label=STR, caption=STR),
+                    ]
+                },
+                path_ok=True,
+            ),
+        ),
+        {"items": ["a.svg", "b.png"]},
+    ),
+    Template(
+        "layers",
+        "Sheets stacking, each with a tab label.",
+        4.0,
+        obj(
+            ["items"],
+            title=STR,
+            cardW=POS,
+            step=NUM,
+            every=POS,
+            caption=STR,
+            items=items_of(
+                obj(["label", "result"], label=STR, note=STR, result=ASSET, h=POS), path_ok=True
+            ),
+        ),
+        {"items": [{"label": "base", "result": "a.svg"}]},
+    ),
+    Template(
+        "window",
+        "Screenshots in turn, slowly drifting.",
+        4.0,
+        obj(
+            ["items"],
+            title=STR,
+            w=POS,
+            h=POS,
+            items=items_of(obj(["result"], result=ASSET, caption=STR)),
+        ),
+        {"items": [{"result": "shot.png"}]},
+    ),
+    Template(
+        "zoom",
+        "Two renderings side by side, zooming into the same point.",
+        5.0,
+        obj(
+            ["a", "b"],
+            title=STR,
+            a=ASSET,
+            b=ASSET,
+            labelA=STR,
+            labelB=STR,
+            aspect=POS,
+            focus=XY,
+            max=POS,
+            caption=STR,
+        ),
+        {"a": "a.svg", "b": "b.png"},
+    ),
+    Template(
+        "compare",
+        "Before/after: a divider sweeps across from one to the other.",
+        4.0,
+        obj(
+            ["from", "to"],
+            title=STR,
+            **{"from": ASSET},
+            to=ASSET,
+            fromLabel=STR,
+            toLabel=STR,
+            caption=STR,
+            w=POS,
+            h=POS,
+            sweep=POS,
+        ),
+        {"from": "before.png", "to": "after.png"},
+    ),
+    Template(
+        "numbers",
+        "Horizontal bars growing in turn, with an optional counter.",
+        5.0,
+        obj(
+            ["items"],
+            title=STR,
+            unit=STR,
+            min=NUM,
+            max=NUM,
+            decimals={"type": "integer", "minimum": 0},
+            comma=BOOL,
+            every=POS,
+            caption=STR,
+            axisNote=STR,
+            barH=POS,
+            gap=NUM,
+            big=obj(["label", "to"], label=STR, to=NUM, unit=STR, **{"from": NUM}),
+            items=items_of(obj(["label", "value"], label=STR, value=NUM, note=STR, ref=BOOL)),
+        ),
+        {"items": [{"label": "reelspec", "value": 3}]},
+    ),
+    Template(
+        "board",
+        "A task board: cards move between columns, one step at a time.",
+        6.0,
+        obj(
+            ["data"],
+            title=STR,
+            every=POS,
+            caption=STR,
+            data={
+                "anyOf": [
+                    STR,
+                    obj(
+                        ["columns", "steps", "cards"],
+                        columns=items_of(STR),
+                        steps=items_of(STR),
+                        cards=items_of(
+                            obj(
+                                ["id", "title", "stages"],
+                                id=STR,
+                                title=STR,
+                                stages=items_of(STR),
+                                blocked={"type": "array", "items": {"type": ["string", "null"]}},
+                            )
+                        ),
+                    ),
+                ]
+            },
+        ),
+        {"data": "board.json"},
+    ),
+]
+
+TEMPLATES: dict[str, Template] = {t.name: t for t in _T}
+
+
+def build_schema() -> Json:
+    """Assemble the storyboard schema (draft 2020-12) from the header and the registry."""
+    names = list(TEMPLATES)
+    scene_props: Json = {name: TEMPLATES[name].schema for name in names}
+    scene_props |= {
+        "dur": POS,
+        "transition": {"enum": TRANSITIONS},
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"},
+    }
+    colors = ["bg", "panel", "ink", "dim", "accent", "accent2", "userBubble", "line", "shadow"]
+    colors += ["k", "s", "n"]  # code colours: keyword, string, number
+    theme = obj(
+        [],
+        radius={"type": "number", "minimum": 0},
+        fonts=obj([], heading=STR, body=STR, ui=STR, code=STR),
+        **{c: STR for c in colors},
+    )
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": SCHEMA_ID,
+        "title": "reelspec storyboard",
+        "type": "object",
+        "required": ["version", "title", "scenes"],
+        "additionalProperties": False,
+        "properties": {
+            "$schema": STR,
+            "version": {"const": 1},
+            "title": STR,
+            "description": {**STR, "description": "Alt text for the rendered video."},
+            "preset": STR,
+            "theme": theme,
+            "locales": {"type": "array", "items": STR, "minItems": 1, "uniqueItems": True},
+            "vars": {
+                "type": "object",
+                "additionalProperties": {"type": ["string", "number", "boolean"]},
+            },
+            "defaults": obj([], transition={"enum": TRANSITIONS}, pace_wpm=POS),
+            "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}},
+        },
+        "$defs": {
+            "asset": {
+                "description": "A path relative to the storyboard, or inline HTML.",
+                "anyOf": [STR, obj(["html"], html=STR)],
+            },
+            "scene": {
+                "type": "object",
+                "description": "Exactly one template key, plus optional dur, transition, id.",
+                "properties": scene_props,
+                "additionalProperties": False,
+                "oneOf": [{"required": [name]} for name in names],
+            },
+        },
+    }
+
+
+if __name__ == "__main__":
+    SCHEMA_FILE.parent.mkdir(exist_ok=True)
+    SCHEMA_FILE.write_text(json.dumps(build_schema(), indent=2) + "\n")

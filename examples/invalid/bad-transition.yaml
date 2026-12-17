@@ -1,0 +1,6 @@
+# expect: E-SCHEMA /scenes/0/transition
+version: 1
+title: Unknown transition
+scenes:
+  - title: { text: Hello }
+    transition: dissolve
