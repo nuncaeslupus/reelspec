@@ -168,16 +168,19 @@
       + 'font-family:var(--font-ui);font-size:15px;white-space:pre;box-shadow:0 6px 16px rgba(0,0,0,.25)', node);
     const label = div('', v);
     div('position:absolute;width:10px;height:10px;background:#1d1f27;transform:rotate(45deg);' + NOTCH[side], v);
+    let t = null; // the target's box, once laid out
+    const box = () => {
+      const w = v.offsetWidth, h = v.offsetHeight, cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+      const x = side === 'left' ? t.x - GAP - w : side === 'right' ? t.x + t.w + GAP : cx - w / 2;
+      const y = side === 'top' ? t.y - GAP - h : side === 'bottom' ? t.y + t.h + GAP : cy - h / 2;
+      return [x, y, w, h];
+    };
     return {
-      draw(p) { label.textContent = p.text; },
-      fit(a) {
-        const t = a.target;
-        if (!t) return null;
-        const w = v.offsetWidth, h = v.offsetHeight, cx = t.x + t.w / 2, cy = t.y + t.h / 2;
-        const x = side === 'left' ? t.x - GAP - w : side === 'right' ? t.x + t.w + GAP : cx - w / 2;
-        const y = side === 'top' ? t.y - GAP - h : side === 'bottom' ? t.y + t.h + GAP : cy - h / 2;
-        return [x, y, w, h];
+      draw(p) { // new text: re-place from the label's current size
+        label.textContent = p.text;
+        if (t) { const ns = node.style; [ns.left, ns.top, ns.width, ns.height] = box().map((n) => n + 'px'); }
       },
+      fit(a) { t = a.target || null; return t && box(); },
     };
   }, { targets: ['target'] });
 })();

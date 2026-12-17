@@ -17,6 +17,7 @@ from PIL import Image
 
 from reelspec import timeline
 from reelspec.actions import ACTIONS
+from reelspec.checks.static import static_checks
 from reelspec.elements import ELEMENTS
 from reelspec.resolve import resolve
 from reelspec.runtime import RUNTIME_PREFIX, Session
@@ -163,6 +164,49 @@ def test_modal_dims_backdrop(session: Session) -> None:
     assert _luma(shown, corner) < 0.75 * _luma(hidden, corner)  # backdrop dimmed
     inside = (240, 160)
     assert _luma(shown, inside) != _luma(shown, corner)  # the dialog itself is not dimmed
+
+
+def test_calm_theme_scale_in_renders_small(session: Session) -> None:
+    modal = {**ELEMENTS["modal"].example, "id": "m", "at": [120, 80, 240, 160]}
+    tl = [{"at": 0.5, "target": "m", "action": "scale-in", "dur": 0.4, "ease": "linear"}]
+    timeline.load(session, _board([_scene([modal], tl, 1.5)], theme="calm"))
+    width = {
+        t: next(b["box"]["w"] for b in session.boxes(t) if b["target"] == "m") for t in (0.5, 1.2)
+    }
+    assert width[0.5] / width[1.2] == pytest.approx(0.96, abs=0.005)
+
+
+@pytest.mark.parametrize(
+    ("element", "props"),
+    [("modal", {"buttons": "x"}), ("list", {"items": "x"}), ("button", {"text": 5}),
+     ("button", {"nope": "x"})],
+)  # fmt: skip
+def test_set_props_are_checked_against_the_target(element: str, props: dict[str, Any]) -> None:
+    entry = {"at": 0.2, "target": "x", "action": "set", "props": props}
+    board = _board([_scene([_placed(element)], [entry], 1)])
+    found = [(f.code, f.pointer) for f in static_checks(board)]
+    assert found == [("E-ACTION", "/scenes/0/canvas/timeline/0/props")]
+
+
+def test_tooltip_stays_centred_after_text_change(session: Session) -> None:
+    btn = {"id": "b", "type": "button", "text": "Copy", "at": [180, 140, 120, 40]}
+    tip = {"id": "t", "type": "tooltip", "text": "Hi", "target": "b"}
+    tl = [
+        {"at": 0.5, "target": "t", "action": "set", "props": {"text": "A much longer tooltip"}},
+        {"at": 1, "target": "t", "action": "show-tooltip", "text": "Mid"},
+    ]
+    timeline.load(session, _board([_scene([btn, tip], tl, 1.5)]))
+    for t in (0.2, 0.8, 1.4):
+        boxes = {b["target"]: b["box"] for b in session.boxes(t)}
+        session.seek(t)
+        label = session.page.evaluate(
+            "() => { const r = [...document.querySelectorAll('[data-el=t]')].find("
+            "n => n.closest('.scene').style.visibility === 'visible').firstChild"
+            ".getBoundingClientRect(); return {x: r.x, w: r.width}; }"
+        )
+        target = boxes["b"]
+        assert abs(label["x"] + label["w"] / 2 - target["x"] - target["w"] / 2) <= 2, t
+        assert abs(boxes["t"]["w"] - label["w"]) <= 2, t
 
 
 def test_calm_theme_scale_in_is_small() -> None:
