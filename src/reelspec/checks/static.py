@@ -18,11 +18,11 @@ Timing uses the page's animation seconds when given, else the registry defaults.
 from pathlib import Path
 from typing import Any
 
-from reelspec import canvas, timeline
+from reelspec import canvas, i18n, timeline
 from reelspec.backgrounds import motion_cost
 from reelspec.checks.motion import cut_checks
 from reelspec.estimate import estimate_gif_bytes
-from reelspec.model import Finding
+from reelspec.model import Finding, parse
 from reelspec.presets import DEFAULT_PRESET, load_presets
 from reelspec.resolve import load_board
 from reelspec.templates import CANVAS, TEMPLATES
@@ -119,9 +119,18 @@ def static_checks(board: Json, anims: list[float] | None = None) -> list[Finding
     return [canvas.to_source(board, f) for f in found]
 
 
-def check_file(path: Path, variables: dict[str, Any] | None = None) -> list[Finding]:
-    """Resolve a board file, then run the static checks if it is valid enough to time."""
-    resolved = load_board(path, variables)
+def check_file(
+    path: Path, variables: dict[str, Any] | None = None, locale: str | None = None
+) -> list[Finding]:
+    """Resolve a board file for each locale (`locale`, else all), then run the static checks
+    on each that is valid enough to time; a problem every locale shares is listed once."""
+    return i18n.merge(
+        _check_locale(path, variables, loc) for loc in i18n.chosen(parse(path), locale or "all")
+    )
+
+
+def _check_locale(path: Path, variables: dict[str, Any] | None, locale: str) -> list[Finding]:
+    resolved = load_board(path, variables, locale=locale)
     if any(f.code in ("E-SCHEMA", "E-VERSION", "E-ELEMENT") for f in resolved.findings):
         return resolved.findings
     return resolved.findings + static_checks(resolved.board)

@@ -8,10 +8,10 @@ starts are these starts.
 """
 
 import copy
-import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from reelspec.i18n import board_locale, reading_units
 from reelspec.model import Finding
 from reelspec.runtime import Session
 from reelspec.templates import scene_kind, text_values
@@ -19,7 +19,6 @@ from reelspec.templates import scene_kind, text_values
 PACE_WPM = 180.0
 TRANSITION = 0.5
 SCENE_KEYS = ("dur", "transition", "id")
-WORD = re.compile(r"\S+")
 
 
 @dataclass(frozen=True)
@@ -47,14 +46,16 @@ def template_of(scene: dict[str, Any]) -> str:
     return scene_kind(scene)
 
 
-def scene_words(name: str, fields: Any) -> int:
-    return sum(len(WORD.findall(text)) for _, text in text_values(name, fields))
+def scene_words(name: str, fields: Any, locale: str = "en") -> float:
+    """Reading units of the scene's text: words, or CJK characters / 2 (see `i18n`)."""
+    return sum(reading_units(text, locale) for _, text in text_values(name, fields))
 
 
 def compute(board: dict[str, Any], anims: list[float]) -> Timeline:
     """Durations, overlaps and starts for a valid board, given each scene's animation seconds."""
     defaults = board.get("defaults", {})
     wpm = float(defaults.get("pace_wpm", PACE_WPM))
+    locale = board_locale(board)
     scenes: list[SceneTime] = []
     findings: list[Finding] = []
     end = 0.0
@@ -62,7 +63,9 @@ def compute(board: dict[str, Any], anims: list[float]) -> Timeline:
         name = template_of(scene)
         src = scene.get("_from")  # a canvas preset: read its template's fields
         words = (
-            scene_words(src["template"], src["fields"]) if src else scene_words(name, scene[name])
+            scene_words(src["template"], src["fields"], locale)
+            if src
+            else scene_words(name, scene[name], locale)
         )
         reading = words / wpm * 60
         fixed = scene.get("dur") is not None

@@ -15,7 +15,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 from reelspec.fonts import FontMode
-from reelspec.render import Outcome, Session, _blocked, _open, _start
+from reelspec.render import Outcome, Session, _blocked, _open, _start, one_locale
 from reelspec.runtime import PageError
 from reelspec.timeline import SceneTime, template_of
 
@@ -77,9 +77,11 @@ def sheet(
     force: bool = False,
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
+    locale: str | None = None,
 ) -> Outcome:
     """Write the contact sheet of `path` to `dest`; outputs stay empty when findings stop it."""
-    resolved, preset, out = _open(path, preset_name, variables, font_mode)
+    loc = one_locale(path, locale)
+    resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
     if _blocked(out.findings, force):
         return out
     frames: list[Image.Image] = []
