@@ -50,7 +50,10 @@ Highest first: `--var`, `--vars FILE` (YAML/JSON), env `REELSPEC_VAR_<NAME>`, th
 Resolvers for `from`: `count:` (`count:assets/*.png`, files matching a glob), `json:`
 (`json:reports/tests.json#/summary/passed`), `env:` (`env:REELSPEC_NAME`; only `REELSPEC_*` variables, so tokens and other secrets
 never reach a frame). Paths are relative to the
-board and may not leave its directory. Network results are cached in `.reelspec/cache.json`
+board and may not leave its directory. Network resolvers (argument `owner/repo` or a package):
+`gh:stars`, `gh:release`, `gh:contributors`, `gh:views` (needs `GITHUB_TOKEN`), `npm:version`,
+`npm:downloads` (last week), `pypi:version`; each reaches only its own host over HTTPS, and
+the token is read from `GITHUB_TOKEN` only and never cached or shown. Network results are cached in `.reelspec/cache.json`
 beside the board for `defaults.var_ttl` seconds (default 3600).
 
 ## Board

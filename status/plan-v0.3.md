@@ -183,6 +183,7 @@ one browser session.
 | T17 | `auto_style_distinct_picks >= 8` | 20 (distinct (theme, bg) over 20 seeds; each seed stable; 14 tests pass) | `uv run pytest tests/test_styles.py -q` | [HERE] | local | 2026-12-17 |
 | T5 | `batch_rows_wrong_output == 0` | 0 (4-row CSV, 1 bad row: 3 GIFs frame-identical to single renders, 1 `E-VAR-TYPE` failure; 3 tests pass) | `uv run pytest tests/test_batch.py -q` | [HERE] | local | 2026-12-17 |
 | T3 | `resolver_fixture_mismatches == 0` | 0 (10 fixtures for `count:`, `json:`, `env:`; 19 tests pass) | `uv run pytest tests/test_resolvers.py -q` | [HERE] | local | 2026-12-17 |
+| T4 | `network_hosts_outside_allowlist == 0` | 0 (9 recorded requests over 7 network resolvers; 20 tests pass, no live network) | `uv run pytest tests/test_resolvers_net.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
