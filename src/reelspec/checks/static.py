@@ -22,12 +22,11 @@ from reelspec import canvas, timeline
 from reelspec.checks.motion import cut_checks
 from reelspec.estimate import estimate_gif_bytes
 from reelspec.model import Finding
-from reelspec.presets import load_presets
+from reelspec.presets import DEFAULT_PRESET, load_presets
 from reelspec.resolve import load_board
 from reelspec.templates import CANVAS, TEMPLATES
 
 STATIC_CODES = {"E-ASSET", "E-VAR", "E-TARGET", "E-LENGTH", "E-SIZE-BUDGET"}
-DEFAULT_PRESET = "readme-gif"
 
 Json = dict[str, Any]
 

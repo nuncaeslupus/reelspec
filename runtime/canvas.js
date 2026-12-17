@@ -90,6 +90,10 @@
   // A colour: a theme token, else the CSS colour as given.
   const paint = (v, fallback) => (v == null ? fallback : Object.hasOwn(TOKENS, v) ? 'var(' + TOKENS[v] + ')' : v);
 
+  // Text on a fill: black or white, whichever reads on it (the fill's OKLCH lightness; at
+  // L 0.57 the two contrast about equally). Any CSS colour, var() included.
+  const onPaint = (fill) => 'oklch(from ' + fill + ' clamp(0, (0.57 - l) * 1000, 1) 0 0)';
+
   function background(bg) {
     if (!bg) return '';
     if (Object.hasOwn(TOKENS, bg)) return 'var(' + TOKENS[bg] + ')';
@@ -117,7 +121,9 @@
   // implicit box for an overlay timeline's pointer or region target) are placed by layout
   // on their target's box: an element id, a field pointer or a region.
   function engine(s, sceneEl, ctx, tpl) {
-    const [dw, dh] = s.size || [ctx.W, ctx.H];
+    // design space: the canvas's size, else the preset's (ctx.design: its narrowest output's
+    // px); an overlay layer on a template scene shares the template's page px
+    const [dw, dh] = s.size || (!tpl && ctx.design) || [ctx.W, ctx.H];
     const k = Math.min(ctx.W / dw, ctx.H / dh), ox = (ctx.W - dw * k) / 2, oy = (ctx.H - dh * k) / 2;
     const ov = overlaysOf(ctx.scene) || { elements: [], timeline: [], base: '' };
     const stage = document.createElement('div');
@@ -391,5 +397,6 @@
     overlayAnim,
     eases: EASES,
     paint,
+    onPaint,
   });
 })();

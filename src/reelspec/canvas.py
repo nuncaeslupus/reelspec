@@ -8,8 +8,9 @@
   pointer must lie in an element (`/canvas/elements/<i>...`); the page draws no other field.
   An action's target params (`Action.targets`, a `move`'s `to`) take the same as those.
 - `E-ACTION`: the action is not registered, or the target does not accept it (an
-  element's accepted actions; camera actions only on `camera`), or a `set` entry's
-  `props` do not fit the target element's own fields (unknown key or wrong type).
+  element's accepted actions; camera actions only on `camera`), or a `set` entry's fields
+  (beside `action` or under `props`) do not fit the target element's own (unknown key or
+  wrong type), or it sets nothing.
   A cursor's `type` needs an earlier click or tap on that cursor (the field it fills).
 - `E-TIMELINE`: an entry ends after the scene's fixed `dur`, or it drives a property its
   target is already driven on (`Action.drives`) by an entry still running, or starting at
@@ -26,13 +27,16 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from reelspec.actions import ACTIONS
+from reelspec.actions_inplace import set_props
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.model import Finding, _pointer
+from reelspec.presets import DEFAULT_PRESET, design_size, load_presets
 from reelspec.templates import TEMPLATES
 
 CANVAS_CODES = {"E-ELEMENT", "E-DUP-ID", "E-ACTION", "E-TIMELINE", "E-TARGET"}
 CAMERA = "camera"
 EPS = 1e-9
+EDGE = 1.0  # px an element may run past the design space (rounding, borders)
 DATA = Path(__file__).parent
 KINDS = ("template", "element", "action", "skin", "theme")
 
@@ -216,9 +220,15 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
             elif kind is not None and not _accepts(kind, action):
                 err([*at, "action"], "E-ACTION", f"{target!r} does not accept {action!r}")
             elif kind is not None and action == "set" and kind.startswith("element:"):
-                bad = _bad_props(kind.removeprefix("element:"), entry["props"])
+                props = set_props(entry)
+                bad = _bad_props(kind.removeprefix("element:"), props) if props else "none given"
                 if bad:
-                    err([*at, "props"], "E-ACTION", f"set props do not fit {target!r}: {bad}")
+                    beside = set(props) - set(entry.get("props", {})) or not props
+                    err(
+                        at if beside else [*at, "props"],
+                        "E-ACTION",
+                        f"set fields do not fit {target!r}: {bad}",
+                    )
             elif (
                 kind == "element:cursor"
                 and action == "type"
@@ -261,9 +271,42 @@ def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
     return out
 
 
+def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> list[Finding]:
+    """E-OVERFLOW for each top-level canvas element (no `in`) placed with px `at` whose box
+    runs past the design space (a cursor may start off it)."""
+    canvas = scene.get("canvas")
+    if not isinstance(canvas, dict):
+        return []
+    dw, dh = canvas.get("size") or default
+    out: list[Finding] = []
+    for j, el in enumerate(canvas["elements"]):
+        entry, at = ELEMENTS.get(el["type"]), el.get("at")
+        size = list(at[2:]) if at and len(at) == 4 else list(entry.size or ()) if entry else []
+        box = [*(at or [])[:2], *size]
+        if "in" in el or el["type"] == "cursor" or len(box) != 4:
+            continue
+        if not all(isinstance(v, int | float) for v in box):
+            continue  # "n%" coordinates stay inside by construction
+        x, y, w, h = box
+        if x < -EDGE or y < -EDGE or x + w > dw + EDGE or y + h > dh + EDGE:
+            where = "a canvas without `size`" if "size" not in canvas else "this canvas"
+            msg = f"element box [{x:g}, {y:g}, {w:g}, {h:g}] runs past the {dw}x{dh} design"
+            msg += f" space ({where} on {name}); move it inside or set canvas `size`"
+            at_ptr = _pointer(["scenes", i, "canvas", "elements", j, "at"])
+            out.append(Finding(at_ptr, "E-OVERFLOW", "error", msg, scene=i))
+    return out
+
+
 def canvas_checks(board: Json) -> list[Finding]:
-    """E-DUP-ID, E-TARGET, E-ACTION and E-TIMELINE for a schema-valid board."""
-    return [f for i, s in enumerate(board["scenes"]) for f in _scene_checks(i, s)]
+    """E-DUP-ID, E-TARGET, E-ACTION and E-TIMELINE for a schema-valid board, and E-OVERFLOW
+    for a canvas element placed past its design space (`presets.design_size` by default)."""
+    name = board.get("preset", DEFAULT_PRESET)
+    p = load_presets().get(name)
+    default = design_size(p) if p else (0, 0)
+    out = [f for i, s in enumerate(board["scenes"]) for f in _scene_checks(i, s)]
+    if p:
+        out += [f for i, s in enumerate(board["scenes"]) for f in _off_canvas(i, s, default, name)]
+    return out
 
 
 # Canvas presets (spec §5 "Templates and canvas presets"): a preset scene becomes a canvas

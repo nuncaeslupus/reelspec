@@ -16,6 +16,7 @@ from reelspec.templates import CANVAS, SCHEMA_FILE, TEMPLATES, build_schema
 
 SCHEMA_PATH = SCHEMA_FILE
 VERSION = 1
+SCENE_KEYS = ("overlays", "dur", "transition", "id")  # beside the template key, not in it
 
 Severity = Literal["error", "warning", "info"]
 
@@ -101,6 +102,9 @@ def _schema_finding(err: ValidationError) -> Finding | None:
         message = f"unknown field {extra[0]!r}"
         if path[:1] == ["scenes"] and len(path) == 3:
             message += f"; templates: {', '.join(TEMPLATES)}"
+        elif path[:1] == ["scenes"] and len(path) == 4 and extra[0] in SCENE_KEYS:
+            where = _pointer([*path[:2], extra[0]])
+            message += f"; {extra[0]} goes at scene level, beside {path[2]}: {where}"
     elif err.validator == "oneOf" and props.keys() >= TEMPLATES.keys():
         keys = [k for k in inst if k in TEMPLATES or k == CANVAS]
         if not keys and set(inst) - set(props):

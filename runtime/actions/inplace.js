@@ -7,7 +7,10 @@
   const row = (x) => (typeof x === 'string' ? { text: x } : { ...x });
   const rows = (st) => (st.props.items = (st.props.items || []).map(row));
 
-  R.action('set', { dur: 0, ease: 'linear', apply(st, p, e) { Object.assign(st.props, structuredClone(e.props)); } });
+  // set: the target's fields beside `action`, then `props` over them (actions_inplace.set_props)
+  const ENTRY = ['at', 'target', 'action', 'dur', 'ease', 'props'];
+  const setProps = (e) => ({ ...Object.fromEntries(Object.entries(e).filter(([k]) => !ENTRY.includes(k))), ...e.props });
+  R.action('set', { dur: 0, ease: 'linear', apply(st, p, e) { Object.assign(st.props, structuredClone(setProps(e))); } });
   R.action('insert', {
     dur: 0.35,
     apply(st, p, e) { const r = rows(st); r.splice(Math.min(e.index != null ? e.index : r.length, r.length), 0, { ...row(e.item), _k: p }); },

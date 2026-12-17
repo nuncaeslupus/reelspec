@@ -150,7 +150,7 @@
       row.style.color = paint(el.color, 'var(--ink)');
       if (el.mark) {
         const m = document.createElement('span');
-        m.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:.35em;background:var(--ac);color:#fff';
+        m.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:.35em;background:var(--ac);color:' + R.onPaint('var(--ac)');
         m.textContent = el.mark; row.appendChild(m);
       }
       const w = document.createElement('span'); w.textContent = el.text; row.appendChild(w);

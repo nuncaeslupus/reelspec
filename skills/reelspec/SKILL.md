@@ -87,20 +87,30 @@ scene before rendering, and findings still point at their own fields.
 A product walkthrough is one long `canvas` scene: `elements` placed in design-space px and a
 `timeline` of actions, so the camera stays continuous. Run `reelspec example walkthrough`.
 
+**Design space** = `canvas.size`, default the preset's narrowest output in px, shown 1:1
+there: **`readme-gif` and `x`: 800x450** (their GIF is 800 wide); every other preset: its
+`size` (`blog-walkthrough` 1080x608, `instagram-square` 1080x1080, `linkedin` 1920x1080).
+Keep every top-level element inside it (else `E-OVERFLOW` on its `at`). Frames and UI kit
+elements use real UI sizes (14-20 px text), so on an 800 px canvas a window 500-700 px
+wide reads well. Setting `size` larger (e.g. `[1280, 720]` on `readme-gif`) shrinks the
+whole canvas in the GIF: UI kit text then fails `E-FONT-MIN`.
+
 ```yaml
+# preset: readme-gif  ->  design space 800x450
 - dur: 18
   canvas:
     elements:                    # {type, id?, at?: [x, y] or [x, y, w, h], in?: <id>, skin?, ...props}
-      - { id: win, type: frame-window, skin: macos-light, at: [60, 24, 960, 560], title: Assistant }
-      - { id: ask, type: composer, in: win, at: [32, 436, 896, 64], placeholder: Reply… }
-      - { id: ptr, type: cursor, at: [900, 560] }
+      - { id: win, type: frame-window, skin: macos-light, at: [80, 20, 640, 400], title: Assistant }
+      - { id: ask, type: composer, in: win, at: [24, 290, 592, 64], placeholder: Reply… }
+      - { id: ptr, type: cursor, at: [700, 420] }
     timeline:                    # {at: s or "+s" after the previous entry, target, action, dur?, ease?, ...}
       - { at: 0.5, target: ptr, action: move, to: ask, dur: 1 }
       - { at: +0, target: ptr, action: click }
       - { at: +0.2, target: ptr, action: type, text: Connect my GitHub, cps: 10 }
       - { at: +0.3, target: camera, action: zoom-to, to: ask, scale: 1.5 }
       - { at: +0.2, target: ask, action: send }
-  overlays: [{ type: footnote, text: "Simulated, with sample data" }]
+      - { at: +0.6, target: ask, action: set, placeholder: Ask a follow-up… }   # set: fields beside action
+  overlays: [{ type: footnote, text: "Simulated, with sample data" }]   # scene level, beside canvas:, never inside it
 ```
 
 - An element starts visible unless its first action is an enter action. Later elements
@@ -108,8 +118,15 @@ A product walkthrough is one long `canvas` scene: `elements` placed in design-sp
 - `ease`: `linear`, `in`, `out`, `in-out`, `soft`, `spring`. Without `ease`/`dur` an action
   takes the theme's `motion` defaults.
 - Targets: an element id, `camera`, a field pointer (`/title/text`), `[x, y]` or `[x, y, w, h]`.
-- `overlays:` (any scene, template or canvas): annotation elements plus an optional
-  `timeline`, above the scene; a `cursor` overlay can point at a template's fields.
+- `set` changes the target's own fields from its start: write them beside `action`
+  (`{ at: 2, target: tool, action: set, status: done, result: patched 1 file }`) or under
+  `props:` (needed only for a field named like an entry key: `at`, `dur`, `ease`).
+- `overlays:` is a **scene key**, a sibling of `canvas:`/the template key (like `dur`), never
+  inside `canvas:`: annotation elements plus an optional `timeline`, above the scene; a
+  `cursor` overlay can point at a template's fields. On a canvas scene a `footnote` may
+  instead be one more entry of `elements`.
+- Elements placed `in` a frame get the frame's surface colours (light or dark skin), so
+  their text contrasts with it whatever the theme.
 - `defaults: { loop: true }` ends the video on its first frame (or holds a final
   `title`/`outro`). `defaults: { skin: <name> }` sets frames' skin.
 
@@ -156,8 +173,8 @@ defaults. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inte
 | `E-ASSET` | File not found: fix the path (relative to the board) or create the file. |
 | `E-VAR` | `{{name}}` unresolved: pass `--var name=value` or remove it. |
 | `E-TARGET` | Reference to nothing (column, scene id, zoom `focus` outside 0..1): use a real one. |
-| `E-OVERFLOW` | Text does not fit: shorten it, split the scene, or widen the box (`w`, `codeW`). |
-| `E-FONT-MIN` | Text too small at output width: raise `fontSize` or shorten lines. |
+| `E-OVERFLOW` | Text does not fit: shorten it, split the scene, or widen the box (`w`, `codeW`). On a canvas `at`: the element runs past the design space; move or shrink it. |
+| `E-FONT-MIN` | Text too small at output width: raise `fontSize`/`size` or shorten lines; on a canvas, drop a `size` larger than the default. |
 | `E-SAFE-AREA` | Text under platform UI: move or shorten it (vertical presets keep big margins). |
 | `E-LENGTH` | Board longer than the preset allows: drop scenes or shorten `dur`. |
 | `E-SIZE-BUDGET` | Estimated file too big: fewer/shorter scenes, smaller images, another preset. |
@@ -178,7 +195,8 @@ defaults. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inte
 ## Presets
 
 Names and limits (size, fps, `max_seconds`, `budget_bytes`, `safe_area`, outputs, source)
-are in `src/reelspec/presets.yaml`. Default `readme-gif` (1280x720, 30 s, 5 MB).
+are in `src/reelspec/presets.yaml`. Default `readme-gif` (1280x720 frame, an 800 px wide GIF,
+30 s, 5 MB; canvas design space 800x450).
 `readme-gif`, `readme-mp4`, `github-social`, `youtube`, `youtube-shorts`, `instagram-reels`,
 `tiktok`, `x`, `linkedin`, `instagram-square`, `instagram-portrait`, `product-hunt`,
 `chrome-screenshot`, `chrome-promo-small`, `chrome-promo-marquee`, `firefox-amo`,

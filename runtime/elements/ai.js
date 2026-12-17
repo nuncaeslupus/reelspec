@@ -7,11 +7,11 @@
 (() => {
   const R = window.reelspec;
   const { esc } = R.util;
-  const { div, tag, kit, whole, composer, VIEW, PANEL, LINE, OK, BAD } = R.uikit;
+  const { div, tag, kit, whole, composer, VIEW, PANEL, LINE, OK, BAD, inked } = R.uikit;
   const MONO = 'font-family:var(--font-code)';
   const ROW = 32; // file-tree row height, so rows slide by exact px
   const mark = (letter) => tag('width:32px;height:32px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;'
-    + 'font-size:16px;font-weight:700;color:#fff;background:var(--ac)', esc(letter));
+    + 'font-size:16px;font-weight:700;color:' + R.onPaint('var(--ac)') + ';background:var(--ac)', esc(letter));
   const dots = '<span style="letter-spacing:3px;color:var(--ac)">•••</span>';
 
   const SEND = '<svg viewBox="0 0 24 24" style="width:20px;height:20px" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
@@ -38,7 +38,7 @@
       tag('display:flex;align-items:center;gap:10px;font-size:16px',
         '<span style="width:10px;height:10px;border-radius:50%;flex:none;background:' + color + '"></span>'
           + '<b style="' + MONO + ';white-space:pre">' + esc(p.name) + '</b>'
-          + '<span style="margin-left:auto;font-size:14px;color:' + color + '">' + word + '</span>')
+          + '<span style="margin-left:auto;font-size:14px;color:' + inked(color) + '">' + word + '</span>')
         + (p.args ? tag(MONO + ';font-size:14px;color:var(--dim);white-space:pre;overflow:hidden', esc(p.args)) : '')
         + (p.result ? tag('font-size:15px;padding-top:8px;border-top:1px solid ' + LINE + ';white-space:pre;overflow:hidden', esc(p.result)) : ''));
   });
@@ -49,7 +49,7 @@
       + (p.lines || []).map((l) => {
         const [bg, ink] = DIFF[l.charAt(0)] || ['transparent', 'var(--dim)'];
         return tag('display:flex;white-space:pre;line-height:24px;background:' + bg,
-          '<span style="width:24px;flex:none;text-align:center;color:' + ink + '">' + esc(l.charAt(0).trim()) + '</span>' + esc(l.slice(1)));
+          '<span style="width:24px;flex:none;text-align:center;color:' + inked(ink) + '">' + esc(l.charAt(0).trim()) + '</span>' + esc(l.slice(1)));
       }).join('')));
 
   const FOLDER = '<svg viewBox="0 0 24 24" style="width:16px;height:16px;flex:none" fill="none" stroke="var(--ac)" stroke-width="2"><path d="M3 6h6l2 2h10v11H3z"/></svg>';

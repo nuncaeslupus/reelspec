@@ -26,7 +26,7 @@ else `en`), and every finding carries it in `locale`; per-locale checks come in 
 from typing import Any
 
 from reelspec.model import Finding, Severity
-from reelspec.presets import Preset
+from reelspec.presets import Preset, design_size, output_width
 
 DEFAULT_LOCALE = "en"
 FONT_MIN_PX = 12.0
@@ -43,12 +43,6 @@ SIDES = ("top", "right", "bottom", "left")
 def _scene(pointer: str) -> int | None:
     parts = pointer.split("/")
     return int(parts[2]) if len(parts) > 2 and parts[1] == "scenes" else None
-
-
-def output_width(preset: Preset) -> int:
-    """The narrowest width the preset's outputs are shown at."""
-    width = preset.size[0]
-    return min(width, preset.gif_width) if "gif" in preset.outputs else width
 
 
 def _overflow(m: dict[str, Any], frame: tuple[int, int]) -> str | None:
@@ -122,7 +116,11 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
             at = f" (on-screen scale {zoom:.2f})" if zoom != 1 else ""
             msg = f"{m['fontPx']:g}px text shows at {shown:.1f}px{at}"
             msg += f" in the {output_width(preset)} px"
-            found.append(("E-FONT-MIN", f"{msg} wide output; the minimum is {FONT_MIN_PX:g}px"))
+            msg += f" wide output; the minimum is {FONT_MIN_PX:g}px"
+            if "/canvas/" in ptr or "/overlays" in ptr:
+                w, h = design_size(preset)
+                msg += f" (a canvas without `size` is {w}x{h} design px, shown 1:1)"
+            found.append(("E-FONT-MIN", msg))
         text = m.get("text", box)
         if text["w"] > 0 and text["h"] > 0 and (sides := _safe_area(text, preset)):
             margins = ",".join(map(str, preset.safe_area))
