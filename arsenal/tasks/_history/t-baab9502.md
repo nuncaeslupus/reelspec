@@ -5,6 +5,7 @@ label: "T10: Agent verbs and reference"
 priority: 10
 deps: [t-dbdac5bf]
 tags: [v0.1]
+status: merged
 ---
 
 ## Description
