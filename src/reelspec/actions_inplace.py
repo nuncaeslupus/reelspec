@@ -20,6 +20,7 @@ INPLACE_ACTIONS: list[Action] = [
         0.0,
         ease="linear",
         example={"at": 1, "target": "save", "action": "set", "props": {"text": "Saved"}},
+        drives=("props",),
     ),
     Action(
         "insert",
@@ -27,6 +28,7 @@ INPLACE_ACTIONS: list[Action] = [
         obj(["item"], item=ROW, index=INDEX),
         0.35,
         example={"at": 1, "target": "list", "action": "insert", "item": "GitHub", "index": 0},
+        drives=("rows",),
     ),
     Action(
         "remove",
@@ -34,6 +36,7 @@ INPLACE_ACTIONS: list[Action] = [
         obj([], index=INDEX),
         0.35,
         example={"at": 1, "target": "list", "action": "remove", "index": 0},
+        drives=("rows",),
     ),
     Action(
         "tick",
@@ -42,6 +45,7 @@ INPLACE_ACTIONS: list[Action] = [
         obj([], index=INDEX, done=BOOL),
         0.25,
         example={"at": 1, "target": "todo", "action": "tick", "index": 0},
+        drives=("checks",),
     ),
     Action(
         "show-tooltip",
@@ -50,5 +54,6 @@ INPLACE_ACTIONS: list[Action] = [
         0.2,
         enter=True,
         example={"at": 1, "target": "tip", "action": "show-tooltip"},
+        drives=("opacity", "position"),
     ),
 ]

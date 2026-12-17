@@ -11,6 +11,8 @@
 //                          page px, camera applied, on canvas and overlay scenes; scale: the
 //                          on-screen scale (letterbox x camera zoom); tip: a cursor's
 //                          tip point; content: the content box of a frame (what `in` fills)
+//   reelspec.motion()   -> [{pointer, action, cursor, dur, px}] each cursor move/swipe and
+//                          camera zoom-to/pan/follow with its on-screen travel (page px)
 //   reelspec.overlay(tpl, sceneEl, ctx), reelspec.overlayAnim(scene) -> a template scene's
 //                          overlay layer around its update, and the overlay timeline's seconds
 //
@@ -31,6 +33,7 @@
   const { clamp } = R.util;
   const elements = {}, actions = {};
   const CAMERA = 'camera';
+  const CURSOR_MOVES = ['move', 'swipe'], CAMERA_MOVES = ['zoom-to', 'pan', 'follow']; // checked by motion()
   const DEFAULT_EASE = 'out';
   // Theme colour tokens (as the theme accepts them), drawspec's aliases, and `card` (a
   // canvas background on the panel colour, spec §5).
@@ -160,7 +163,8 @@
       }
       pending = next;
     }
-    const tl = [...times(s.timeline), ...times(ov.timeline).map((x) => ({ ...x, over: true }))]
+    const tl = [...times(s.timeline).map((x, j) => ({ ...x, ptr: '/canvas/timeline/' + j })),
+      ...times(ov.timeline).map((x, j) => ({ ...x, over: true, ptr: '/overlays/timeline/' + j }))]
       .map((x, i) => ({ ...x, i, key: keyOf(x.e.target) })).sort((a, b) => a.start - b.start || a.i - b.i);
     for (const x of tl) {
       actionOf(x.e.action);
@@ -318,7 +322,28 @@
       }
       return out;
     }
-    Object.assign(update, { layout, items, textScales, k, still: false, cam: null });
+    // For motion checks: each cursor move or swipe and camera move with its start-to-end
+    // on-screen travel in page px (design px x letterbox x the larger camera zoom; a zoom
+    // adds half the frame width per e-fold of scale). Leaves the frame to the caller's seek.
+    function motion() {
+      const out = [];
+      for (const x of tl) {
+        const onCam = x.e.target === CAMERA;
+        if (!(onCam ? CAMERA_MOVES : CURSOR_MOVES).includes(x.e.action)) continue;
+        const a = frame(x.start), b = frame(x.end), zoom = Math.max(a.cam.scale, b.cam.scale);
+        let px;
+        if (onCam) {
+          px = Math.hypot(b.cam.x - a.cam.x, b.cam.y - a.cam.y) * k * zoom + Math.abs(Math.log(b.cam.scale / a.cam.scale)) * ctx.W / 2;
+        } else {
+          const j = items.indexOf(byId[x.key]), at = (f) => [f.st[j].home[0] + f.st[j].tx, f.st[j].home[1] + f.st[j].ty];
+          const [p, q] = [at(a), at(b)];
+          px = Math.hypot(q[0] - p[0], q[1] - p[1]) * k * (items[j].def.fixed ? 1 : zoom);
+        }
+        out.push({ pointer: ctx.scenePtr + x.ptr, action: x.e.action, cursor: !onCam, dur: x.end - x.start, px });
+      }
+      return out;
+    }
+    Object.assign(update, { layout, items, textScales, motion, k, still: false, cam: null });
     return update;
   }
   const build = (s, sceneEl, ctx) => engine(s, sceneEl, ctx, null);
@@ -347,12 +372,21 @@
     return out;
   }
 
+  // Every scene's cursor and camera moves (engine motion()), pointers from the board root.
+  function motion() {
+    const prev = R.now();
+    const out = R.scenes().flatMap((sc) => (sc.upd.motion ? sc.upd.motion() : []));
+    R.seek(prev);
+    return out;
+  }
+
   R.define('canvas', { anim, build });
   Object.assign(R, {
     element: (name, def) => { elements[name] = def; },
     action: (name, def) => { actions[name] = def; },
     registry: () => ({ elements: Object.keys(elements), actions: Object.keys(actions) }),
     boxes,
+    motion,
     overlay,
     overlayAnim,
     eases: EASES,

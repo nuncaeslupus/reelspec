@@ -14,6 +14,10 @@
 (() => {
   const TRANSITION = 0.5; // seconds a non-cut transition overlaps two scenes
   const HOLD = 1.5; // fallback hold for a scene without dur; reelspec.timeline passes every dur
+  // defaults.loop: over the last scene's end a copy of the first scene, at its t = 0, fades in
+  // and holds LOOP_HOLD s (over one frame at 15 fps), so the last frame is the first;
+  // a board ending on one of FINAL_CARDS holds on it instead.
+  const LOOP_HOLD = 0.1, FINAL_CARDS = ['title', 'outro'];
   const THEME_VARS = {
     bg: '--bg', panel: '--panel', ink: '--ink', dim: '--dim', accent: '--ac', accent2: '--ac2',
     userBubble: '--me', line: '--line', shadow: '--shadow', k: '--k', s: '--s', n: '--n',
@@ -161,16 +165,24 @@
       scenes.push({ id: scene.id || 'scene' + (i + 1), name, scene, s, el, start, dur, anim, kind, tr, ptr: '/scenes/' + i + '/' + name });
       end = start + dur;
     });
+    const last = scenes[scenes.length - 1];
+    let loop = null;
+    if (defaults.loop && !FINAL_CARDS.includes(last.name)) {
+      const el = document.createElement('div'); el.className = 'scene'; root.appendChild(el);
+      const tr = Math.max(0, Math.min(TRANSITION, (last.dur - LOOP_HOLD) / 2, scenes[0].dur / 2));
+      loop = { ...scenes[0], el, tr, start: Math.max(last.start, end - LOOP_HOLD - tr) };
+    }
     await settle(root); // fonts first, so builders that read layout see final metrics
-    for (const [i, sc] of scenes.entries()) {
+    const builds = [...scenes.map((sc, i) => [sc, i]), ...(loop ? [[loop, 0]] : [])];
+    for (const [sc, i] of builds) {
       const ctx = { W, H, dur: sc.dur, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe: board._safe };
       const upd = templates[sc.name].build(sc.s, sc.el, ctx);
       sc.upd = sc.scene.overlays && sc.name !== 'canvas' ? window.reelspec.overlay(upd, sc.el, ctx) : upd;
     }
     await settle(root);
     fitResults(root);
-    for (const sc of scenes) if (sc.upd.layout) sc.upd.layout(); // geometry read once, before any seek
-    state = { board, scenes, total: end, t: 0 };
+    for (const [sc] of builds) if (sc.upd.layout) sc.upd.layout(); // geometry read once, before any seek
+    state = { board, scenes, loop, total: end, t: 0 };
     seek(0);
     return { scenes: scenes.map((sc) => ({ id: sc.id, start: sc.start, dur: sc.dur, anim: sc.anim })), total: end };
   }
@@ -188,7 +200,7 @@
   }
 
   function seek(t) {
-    const { scenes, total } = state;
+    const { scenes, loop, total } = state;
     t = Math.max(0, Math.min(total, t));
     state.t = t;
     const W = window.innerWidth;
@@ -201,6 +213,11 @@
       if (sc.tr > 0 && lt < sc.tr) style = transitionStyle(sc.kind, ease(lt / sc.tr), true, W);
       const next = scenes[i + 1];
       if (next && next.tr > 0 && t >= next.start) style = transitionStyle(next.kind, ease((t - next.start) / next.tr), false, W);
+      if (last && loop && t >= loop.start) {
+        const e = loop.tr > 0 ? ease((t - loop.start) / loop.tr) : 1;
+        if (e >= 1) { sc.el.style.visibility = 'hidden'; sc.el.style.opacity = 0; return; }
+        style = transitionStyle('fade', e, false, W);
+      }
       sc.el.style.opacity = style.opacity;
       sc.el.style.transform = style.transform;
       sc.el.style.clipPath = style.clip;
@@ -209,8 +226,14 @@
     });
     // Re-attach the scenes so Chromium rebuilds their layout and paint layers: its compositing
     // heuristics remember earlier transforms, which would make a frame depend on the frames before.
+    if (loop) {
+      const on = t >= loop.start, e = loop.tr > 0 ? ease((t - loop.start) / loop.tr) : 1;
+      Object.assign(loop.el.style, { visibility: on ? 'visible' : 'hidden', opacity: on ? e : 0, zIndex: scenes.length });
+      if (on) loop.upd(0);
+    }
     const root = document.getElementById('root');
     for (const sc of scenes) root.appendChild(sc.el);
+    if (loop) root.appendChild(loop.el);
   }
 
   function lineCount(e) {

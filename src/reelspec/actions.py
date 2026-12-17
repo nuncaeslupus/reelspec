@@ -23,6 +23,9 @@ class Action:
     ease: str | None = None  # built-in ease (runtime's own); the theme's motion.ease skips it
     example: Json = field(default_factory=dict)
     targets: tuple[str, ...] = ()  # params naming an element id, a field pointer or a region
+    # what it drives on its target (`opacity`, `scale`, `position`, `camera`, ...): two
+    # entries on one target sharing one at once are `E-TIMELINE`
+    drives: tuple[str, ...] = ()
 
 
 ACTIONS: dict[str, Action] = {}

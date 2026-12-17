@@ -189,6 +189,11 @@ class Session:
         result: list[dict[str, Any]] = self._call("t => reelspec.boxes(t)", t)
         return result
 
+    def motion(self) -> list[dict[str, Any]]:
+        """Each cursor and camera move: [{pointer, action, cursor, dur, px}] (on-screen travel)."""
+        result: list[dict[str, Any]] = self._call("() => reelspec.motion()")
+        return result
+
     def measure(self) -> list[dict[str, Any]]:
         result: list[dict[str, Any]] = self._call("() => reelspec.measure()")
         return result

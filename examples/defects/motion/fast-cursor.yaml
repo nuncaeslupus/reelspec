@@ -1,0 +1,11 @@
+# expect: W-MOTION-FAST /scenes/0/canvas/timeline/0
+version: 1
+title: The cursor crosses the frame in half a second
+scenes:
+  - canvas:
+      elements:
+        - { id: save, type: text, text: Save, at: [1040, 600], size: 32 }
+        - { id: ptr, type: cursor, at: [80, 80] }
+      timeline:
+        - { at: 0.3, target: ptr, action: move, to: save, dur: 0.5 }
+        - { at: +0.2, target: ptr, action: click }

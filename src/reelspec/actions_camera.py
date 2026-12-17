@@ -30,6 +30,7 @@ CAMERA_ACTIONS: list[Action] = [
         camera=True,
         example=_example("zoom-to", to="ask", scale=1.5),
         targets=("to",),
+        drives=("camera",),
     ),
     Action(
         "pan",
@@ -39,6 +40,7 @@ CAMERA_ACTIONS: list[Action] = [
         camera=True,
         example=_example("pan", by=[200, 0]),
         targets=("to",),
+        drives=("camera",),
     ),
     Action(
         "follow",
@@ -49,6 +51,7 @@ CAMERA_ACTIONS: list[Action] = [
         camera=True,
         example=_example("follow", to="ptr", scale=1.4),
         targets=("to",),
+        drives=("camera",),
     ),
     Action(
         "shake",
@@ -58,5 +61,6 @@ CAMERA_ACTIONS: list[Action] = [
         camera=True,
         ease="linear",
         example=_example("shake", px=6, seed=1),
+        drives=("shake",),
     ),
 ]

@@ -11,7 +11,9 @@
   element's accepted actions; camera actions only on `camera`), or a `set` entry's
   `props` do not fit the target element's own fields (unknown key or wrong type).
   A cursor's `type` needs an earlier click or tap on that cursor (the field it fills).
-- `E-TIMELINE`: an entry ends after the scene's fixed `dur`.
+- `E-TIMELINE`: an entry ends after the scene's fixed `dur`, or it drives a property its
+  target is already driven on (`Action.drives`) by an entry still running, or starting at
+  the same instant (both timelines of the scene together; reported on the later entry).
 
 `E-ELEMENT` (unknown element type) comes from `model.validate`, beside the schema.
 """
@@ -231,6 +233,31 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
             if fixed is not None and end > fixed + EPS:
                 msg = f"entry ends at {end:g} s, after the scene's dur {fixed:g} s"
                 err(at, "E-TIMELINE", msg)
+    for at, msg in _conflicts(scene):
+        err(at, "E-TIMELINE", msg)
+    return out
+
+
+def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
+    """(entry path, message) for each entry driving a property of its target while an
+    earlier-starting entry on that target still drives it (or both start at once)."""
+    runs = sorted(
+        (start, end, [*parts, j], entry)
+        for parts, entries in timelines_of(scene)
+        for j, (entry, (start, end)) in enumerate(zip(entries, resolve_at(entries), strict=True))
+        if entry["action"] in ACTIONS
+    )
+    out: list[tuple[Parts, str]] = []
+    for n, (start, _, at, entry) in enumerate(runs):
+        drives = set(ACTIONS[entry["action"]].drives)
+        for s0, e0, _, prev in runs[:n]:
+            shared = drives & set(ACTIONS[prev["action"]].drives)
+            at_once = start < e0 - EPS or abs(start - s0) <= EPS
+            if prev["target"] == entry["target"] and shared and at_once:
+                what = ", ".join(sorted(shared))
+                msg = f"{entry['action']!r} drives {what} of {entry['target']!r} while"
+                out.append((at, f"{msg} {prev['action']!r} (at {s0:g} s) still does"))
+                break
     return out
 
 

@@ -13,7 +13,7 @@ UNIT: Json = {"type": "number", "minimum": 0, "maximum": 1}
 PX: Json = {"type": "number", "minimum": 0}
 
 
-def _pair(name: str, doc: str, dur: float, **params: Json) -> list[Action]:
+def _pair(name: str, doc: str, dur: float, drives: tuple[str, ...], **params: Json) -> list[Action]:
     """`<name>-in` and `<name>-out` with the same params."""
     return [
         Action(
@@ -23,6 +23,7 @@ def _pair(name: str, doc: str, dur: float, **params: Json) -> list[Action]:
             dur,
             enter=True,
             example={"at": 0, "target": "hero", "action": f"{name}-in"},
+            drives=drives,
         ),
         Action(
             f"{name}-out",
@@ -30,26 +31,38 @@ def _pair(name: str, doc: str, dur: float, **params: Json) -> list[Action]:
             obj([], **params),
             dur,
             example={"at": 2, "target": "hero", "action": f"{name}-out"},
+            drives=drives,
         ),
     ]
 
 
-def _emphasis(name: str, doc: str, dur: float, **params: Json) -> Action:
+def _emphasis(name: str, doc: str, dur: float, drives: str, **params: Json) -> Action:
     example = {"at": 1, "target": "hero", "action": name}
-    return Action(name, doc, obj([], **params), dur, ease="linear", example=example)
+    return Action(
+        name, doc, obj([], **params), dur, ease="linear", example=example, drives=(drives,)
+    )
 
 
 BASIC_ACTIONS: list[Action] = [
-    *_pair("fade", "opacity between 0 and 1.", 0.4),
+    *_pair("fade", "opacity between 0 and 1.", 0.4, ("opacity",)),
     *_pair(
         "slide",
         "fades while moving `by` px (default 60) from or to side `from`.",
         0.5,
+        ("opacity", "position"),
         **{"from": SIDES, "by": PX},
     ),
-    *_pair("pop", "scales from 0 with a small overshoot.", 0.35),
-    *_pair("scale", "fades while scaling from `from` (default 0.9) to 1.", 0.4, **{"from": NUM}),
-    *_pair("blur", "fades while blurring by `by` px (default 12).", 0.5, by=PX),
+    *_pair("pop", "scales from 0 with a small overshoot.", 0.35, ("opacity", "scale")),
+    *_pair(
+        "scale",
+        "fades while scaling from `from` (default 0.9) to 1.",
+        0.4,
+        ("opacity", "scale"),
+        **{"from": NUM},
+    ),
+    *_pair(
+        "blur", "fades while blurring by `by` px (default 12).", 0.5, ("opacity", "blur"), by=PX
+    ),
     Action(
         "typewriter",
         "Enter: a text element's characters appear one by one over dur.",
@@ -58,6 +71,7 @@ BASIC_ACTIONS: list[Action] = [
         enter=True,
         ease="linear",
         example={"at": 0, "target": "hero", "action": "typewriter", "dur": 1.2},
+        drives=("text",),
     ),
     Action(
         "draw",
@@ -67,21 +81,30 @@ BASIC_ACTIONS: list[Action] = [
         enter=True,
         ease="in-out",
         example={"at": 0, "target": "hero", "action": "draw"},
+        drives=("draw",),
     ),
-    _emphasis("pulse", "Emphasis: scales up to `scale` (default 1.08) and back.", 0.6, scale=NUM),
     _emphasis(
-        "wiggle", "Emphasis: rotates `deg` (default 6) back and forth, settling.", 0.6, deg=NUM
+        "pulse", "Emphasis: scales up to `scale` (default 1.08) and back.", 0.6, "scale", scale=NUM
+    ),
+    _emphasis(
+        "wiggle",
+        "Emphasis: rotates `deg` (default 6) back and forth, settling.",
+        0.6,
+        "rotate",
+        deg=NUM,
     ),
     _emphasis(
         "glow",
         "Emphasis: a halo in `color` (default accent) rises, holds and fades.",
         1.2,
+        "glow",
         color=STR,
     ),
     _emphasis(
         "spotlight",
         "Emphasis: dims the rest of the canvas by `dim` (default 0.6), then restores it.",
         1.5,
+        "spotlight",
         dim=UNIT,
     ),
 ]

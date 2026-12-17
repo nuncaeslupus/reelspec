@@ -18,6 +18,7 @@ from typing import Any
 from reelspec import encode, timeline
 from reelspec.canvas import to_source
 from reelspec.checks.browser import browser_checks
+from reelspec.checks.motion import fast_checks
 from reelspec.checks.static import static_checks
 from reelspec.fonts import FontMode
 from reelspec.model import Finding
@@ -75,17 +76,18 @@ def run_checks(
     session: Session, resolved: Resolved, tl: timeline.Timeline, preset: Preset
 ) -> list[Finding]:
     """The full `check`: resolve's findings, static checks (with the page's anims), the
-    timeline's W-READING-TIME, then the browser checks on the loaded page."""
+    timeline's W-READING-TIME, then the browser checks (and W-MOTION-FAST) on the loaded page."""
     board = resolved.board
     if board.get("preset", DEFAULT_PRESET) != preset.name:  # --preset overrides the board's
         board = {**board, "preset": preset.name}
     anims = [sc.anim for sc in tl.scenes]
     measures = session.measure()
+    browser = browser_checks(measures, preset) + fast_checks(session.motion(), preset.size[0])
     return [
         *resolved.findings,
         *static_checks(board, anims),
         *tl.findings,
-        *(to_source(board, f) for f in browser_checks(measures, preset)),
+        *(to_source(board, f) for f in browser),
     ]
 
 
