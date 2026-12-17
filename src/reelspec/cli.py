@@ -17,60 +17,103 @@ from reelspec.templates import TEMPLATES, TRANSITIONS, Json, Template, build_sch
 EXAMPLE = "readme-demo.yaml"
 
 
-def _type(frag: Json) -> str:
+DEFS: Json = build_schema()["$defs"]
+
+
+def _resolve(frag: Json, seen: frozenset[str]) -> tuple[Json, frozenset[str]]:
+    """Follow `#/$defs/...` refs; a ref already on the path resolves to `{}` (cycle guard)."""
+    while "$ref" in frag:
+        name = str(frag["$ref"]).rsplit("/", 1)[-1]
+        if name in seen or name not in DEFS:
+            return {}, seen
+        frag, seen = DEFS[name], seen | {name}
+    return frag, seen
+
+
+def _branches(frag: Json, seen: frozenset[str]) -> list[tuple[Json, frozenset[str]]]:
+    """The resolved alternatives `frag` can be, anyOf/oneOf flattened."""
+    frag, seen = _resolve(frag, seen)
+    alts = frag.get("anyOf") or frag.get("oneOf")
+    if not alts:
+        return [(frag, seen)]
+    return [b for alt in alts for b in _branches(alt, seen)]
+
+
+def _is_object(frag: Json) -> bool:
+    return frag.get("type") == "object" and "properties" in frag
+
+
+def _type(frag: Json, seen: frozenset[str] = frozenset()) -> str:
     """A short human type name for a schema fragment."""
-    if "$ref" in frag:
-        return str(frag["$ref"]).rsplit("/", 1)[-1]
+    return " | ".join(dict.fromkeys(_one_type(b, s) for b, s in _branches(frag, seen)))
+
+
+def _one_type(frag: Json, seen: frozenset[str]) -> str:
     if "const" in frag:
         return json.dumps(frag["const"])
     if "enum" in frag:
         return "|".join(map(str, frag["enum"]))
-    for key in ("anyOf", "oneOf"):
-        if key in frag:
-            return " | ".join(_type(f) for f in frag[key])
     kind = frag.get("type", "any")
-    if kind == "object" and "properties" in frag:
+    if _is_object(frag):
         need = set(frag.get("required", []))
         return "{" + ", ".join(k if k in need else f"{k}?" for k in frag["properties"]) + "}"
     if kind == "array":
-        return f"list[{_type(frag.get('items', {}))}]"
+        return f"list[{_type(frag.get('items', {}), seen)}]"
     return "|".join(kind) if isinstance(kind, list) else str(kind)
 
 
-def _objects(frag: Json, path: str) -> list[tuple[str, Json]]:
-    """(path, object schema) for each object `frag` can be, `[]` marking list items."""
-    out: list[tuple[str, Json]] = []
-    for branch in frag.get("anyOf") or frag.get("oneOf") or [frag]:
-        if branch.get("type") == "object" and "properties" in branch:
-            out.append((path, branch))
-        elif branch.get("type") == "array":
-            out += _objects(branch.get("items", {}), f"{path}[]")
-    return out
+def _field(name: str, frag: Json, required: bool, seen: frozenset[str]) -> list[Json]:
+    """The entry for `name`, then the paths inside it (`x[]` list items, `x.k` fields)."""
+    entry = {"name": name, "type": _type(frag, seen), "required": required, "default": None}
+    return [entry, *_inside(name, frag, required, seen)]
 
 
-def _nested(path: str, frag: Json) -> list[Json]:
-    """Dotted entries for the fields inside `frag`; a list of plain values ends in `[]`."""
+def _inside(path: str, frag: Json, required: bool, seen: frozenset[str]) -> list[Json]:
     out: list[Json] = []
-    for at, schema in _objects(frag, path):
-        need = set(schema.get("required", []))
-        for key, sub in schema["properties"].items():
-            name, kind = f"{at}.{key}", _type(sub)
-            if sub.get("type") == "array" and not _objects(sub, ""):
-                name, kind = f"{name}[]", _type(sub.get("items", {}))
-            out.append({"name": name, "type": kind, "required": key in need, "default": None})
-            out += _nested(name, sub)
+    for branch, at in _branches(frag, seen):
+        if _is_object(branch):
+            need = set(branch.get("required", []))
+            for key, sub in branch["properties"].items():
+                out += _field(f"{path}.{key}", sub, key in need, at)
+        elif branch.get("type") == "array":
+            items = branch.get("items", {})
+            if all(_is_object(b) for b, _ in _branches(items, at)):
+                out += _inside(f"{path}[]", items, required, at)
+            else:  # scalar items get their own `x[]` entry
+                out += _field(f"{path}[]", items, required, at)
     return out
+
+
+def _alternatives(kind: str) -> list[str]:
+    """Split a type name on its top-level ` | ` only (not inside `list[...]` or `{...}`)."""
+    parts, depth, start = [], 0, 0
+    for i, ch in enumerate(kind):
+        depth += (ch in "[{") - (ch in "]}")
+        if depth == 0 and kind.startswith(" | ", i):
+            parts.append(kind[start:i])
+            start = i + 3
+    return [*parts, kind[start:]]
+
+
+def _merge(fields: list[Json]) -> list[Json]:
+    """One entry per name; anyOf/oneOf branches that repeat a field union their types."""
+    merged: dict[str, Json] = {}
+    for f in fields:
+        if (old := merged.get(f["name"])) is None:
+            merged[f["name"]] = dict(f)
+            continue
+        kinds = _alternatives(old["type"]) + _alternatives(f["type"])
+        old["type"] = " | ".join(dict.fromkeys(kinds))
+        old["required"] = old["required"] or f["required"]
+    return list(merged.values())
 
 
 def _describe(tpl: Template) -> Json:
     required = set(tpl.schema.get("required", []))
     fields: list[Json] = []
     for name, frag in tpl.schema["properties"].items():
-        fields.append(
-            {"name": name, "type": _type(frag), "required": name in required, "default": None}
-        )
-        fields += _nested(name, frag)
-    fields = list({f["name"]: f for f in fields}.values())  # oneOf branches may repeat a field
+        fields += _field(name, frag, name in required, frozenset())
+    fields = _merge(fields)
     fields += [
         {"name": "dur", "type": "number", "required": False, "default": "computed"},
         {
