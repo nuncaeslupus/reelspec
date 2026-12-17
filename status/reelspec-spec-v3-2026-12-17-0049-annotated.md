@@ -1,17 +1,27 @@
-# Reelspec — Specification
+# Reelspec — Specification (annotated edition)
 
-> Readable copy of the specification: the document and its pictures. Generated 2026-12-17. The annotatable version is [`reelspec-spec-v2-2026-12-17-0045-reader.html`](reelspec-spec-v2-2026-12-17-0045-reader.html).
+> Generated 2026-12-17. This is the document with a **note slot** after every section that has text of its own. Read it in any Markdown app. To annotate, replace the `_(your notes…)_` placeholder under any section. When done, send the file back — notes are acted on.
+
+---
+
+# Specification
 
 ## Preamble & scope
 
 **Date**: 2026-12-16
 **Ticket / PR**: #1
 **Author**: Ivan (decisions), Claude (draft)
-**Revision**: 2
-**Status**: approved (2026-12-17, revision 2) — without annotations
+**Revision**: 3
+**Status**: draft (revision 2 approved 2026-12-17; r3 adds R19, pending approval)
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by Ivan in the project thread
+- r3 — R19 product-walkthrough style proposed, from the Anthropic GIF reference Ivan shared
+
+<!-- -->
+
+> **✎ Notes** · `SPEC · intro`
+> _(your notes here — replace this line)_
 
 ## §1 Problem statement
 
@@ -41,6 +51,11 @@ checks and low token cost.
 - [ ] A fresh agent, given only the skill, writes a storyboard that passes `check` on the first or second try in 4 of 5 trial prompts (judged by a recorded eval run).
 - [ ] Skill tool names and MCP tool names mirror drawspec's (`list_scenes`, `get_example`, `get_schema`, `validate_storyboard`, `render_*`).
 
+<!-- -->
+
+> **✎ Notes** · `SPEC §1`
+> _(your notes here — replace this line)_
+
 ## §2 Systems & Impact
 
 | System | Type | Role | Needs changes? | Impact | Severity |
@@ -56,11 +71,21 @@ checks and low token cost.
 
 **Risk of inaction**: every demo stays a one-off; tokens and inconsistent results repeat on each repo.
 
+<!-- -->
+
+> **✎ Notes** · `SPEC §2`
+> _(your notes here — replace this line)_
+
 ## §3 Options
 
 Storyboard format and features are fixed by D-1 to D-7. The open choice is the stack (D-8).
 In every option the frame is drawn by an HTML/JS page in Chromium (as in promo.cjs);
 the options differ in the language of everything around it.
+
+<!-- -->
+
+> **✎ Notes** · `SPEC §3`
+> _(your notes here — replace this line)_
 
 ### Option A: Keep promo.cjs, add a schema (Conservative)
 
@@ -70,6 +95,11 @@ the options differ in the language of everything around it.
 - **Tradeoffs**: fastest start; a single file cannot hold plugins, presets, i18n and captures; no MCP story.
 - **Compatibility**: keeps current scene names (contradicts D-6).
 
+<!-- -->
+
+> **✎ Notes** · `SPEC › Option A: Keep promo.cjs, add a schema (Conservative)`
+> _(your notes here — replace this line)_
+
 ### Option B: Python core, like drawspec (Recommended)
 
 - **Description**: Python package (`reelspec`, uv, typed) with CLI, validator, presets, resolvers, checks, MCP server; Playwright for Python drives the JS runtime page; ffmpeg encodes.
@@ -78,6 +108,11 @@ the options differ in the language of everything around it.
 - **Tradeoffs**: same toolchain, layout, schema style, MCP shape and arsenal python skills as drawspec, so the two tools stay comparable and drawspec can be imported in-process for diagram scenes; two languages (Python + runtime JS); `npx` users install via `uvx`/`pipx` instead.
 - **Compatibility**: new format (D-6).
 
+<!-- -->
+
+> **✎ Notes** · `SPEC › Option B: Python core, like drawspec (Recommended)`
+> _(your notes here — replace this line)_
+
 ### Option C: TypeScript core on Node
 
 - **Description**: one language end to end; Playwright, MCP SDK and npm are native; schema generated from types.
@@ -85,6 +120,11 @@ the options differ in the language of everything around it.
 - **Effort**: Medium
 - **Tradeoffs**: single language and smooth `npx`; diverges from drawspec's conventions and tooling; drawspec only reachable as a subprocess.
 - **Compatibility**: new format (D-6).
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › Option C: TypeScript core on Node`
+> _(your notes here — replace this line)_
 
 ### Comparison
 
@@ -95,6 +135,11 @@ the options differ in the language of everything around it.
 | Completeness | Low | Full | Full |
 | Compatibility with drawspec conventions | Low | High | Medium |
 | Maintenance | Poor | Good (one toolchain with drawspec) | Good |
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › Comparison`
+> _(your notes here — replace this line)_
 
 ## §4 Recommendation
 
@@ -198,6 +243,13 @@ conventions, shared theme code and in-process diagrams. The browser work is JS e
 - Encoding happens once.
 - The same input gives the same frames.
 
+*R19. Product-walkthrough style* (proposed in r3; reference: Anthropic's product GIFs, 1080×608, about 18 s).
+- Recreated UI is first-class, alongside screenshots. A UI kit of clean vector components themed by the brand: composer/input (with typing), chat bubbles, buttons, cards, lists, modal over a dimmed backdrop, browser-window popup, consent dialog, toast, checklist, connector/plugin row. If approved, this replaces R11's "html mock UI as a last resort".
+- One continuous camera that eases in on the active element and back out, instead of hard cuts.
+- Cursor choreography: move, hover, click with a press state, and a typed prompt that is sent.
+- A calm motion theme preset: soft easing, small scale-in for modals, short fades, whitespace, warm neutral background, serif closing title.
+- `check` flags motion too fast to follow (cursor speed, cuts per second).
+
 **Milestones**: v0.1 format + schema + runtime port + presets + check + still + sheet + skill;
 v0.2 canvas, elements, actions, skins, cursor, camera; v0.3 vars + resolvers, batch, i18n, GitHub Action;
 v0.4 captures and `frame`; v0.5 MCP, plugin API, drawspec scene. Audio later.
@@ -223,3 +275,9 @@ v0.4 captures and `frame`; v0.5 MCP, plugin API, drawspec scene. Audio later.
 
 
 > Sections 5–6 (contracts, risks) are appended by `design`.
+
+<!-- -->
+
+> **✎ Notes** · `SPEC §4`
+> _(your notes here — replace this line)_
+

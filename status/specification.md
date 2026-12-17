@@ -3,11 +3,12 @@
 **Date**: 2026-12-16
 **Ticket / PR**: #1
 **Author**: Ivan (decisions), Claude (draft)
-**Revision**: 2
-**Status**: approved (2026-12-17, revision 2) — without annotations
+**Revision**: 3
+**Status**: draft (revision 2 approved 2026-12-17; r3 adds R19, pending approval)
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by Ivan in the project thread
+- r3 — R19 product-walkthrough style proposed, from the Anthropic GIF reference Ivan shared
 
 ---
 
@@ -195,6 +196,13 @@ conventions, shared theme code and in-process diagrams. The browser work is JS e
 - Frames are JPEG while stepping.
 - Encoding happens once.
 - The same input gives the same frames.
+
+*R19. Product-walkthrough style* (proposed in r3; reference: Anthropic's product GIFs, 1080×608, about 18 s).
+- Recreated UI is first-class, alongside screenshots. A UI kit of clean vector components themed by the brand: composer/input (with typing), chat bubbles, buttons, cards, lists, modal over a dimmed backdrop, browser-window popup, consent dialog, toast, checklist, connector/plugin row. If approved, this replaces R11's "html mock UI as a last resort".
+- One continuous camera that eases in on the active element and back out, instead of hard cuts.
+- Cursor choreography: move, hover, click with a press state, and a typed prompt that is sent.
+- A calm motion theme preset: soft easing, small scale-in for modals, short fades, whitespace, warm neutral background, serif closing title.
+- `check` flags motion too fast to follow (cursor speed, cuts per second).
 
 **Milestones**: v0.1 format + schema + runtime port + presets + check + still + sheet + skill;
 v0.2 canvas, elements, actions, skins, cursor, camera; v0.3 vars + resolvers, batch, i18n, GitHub Action;

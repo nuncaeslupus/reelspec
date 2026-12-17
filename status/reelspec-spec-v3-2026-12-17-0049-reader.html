@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="arsenal-source-sha256" content="31aa94ffbc725bf184583cd6c2c99257b449b80017f267a248df9caf5ece212b">
+<meta name="arsenal-source-sha256" content="027df88f74b85cadc3a2cdf262ea3f42bf0ce7d6a1213e47e8bfbcd00c185fdf">
 <title>Reelspec — Specification: reelspec — promo videos from a checked storyboard (annotatable)</title>
 <style>:root{
   --bg:#fbfaf7;--fg:#1d1c1a;--muted:#5f5c56;--line:#e3ded4;
@@ -224,7 +224,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <body>
 <div class="topbar">
   <div class="wrap">
-    <div class="brand">Reelspec — Specification: reelspec — promo videos from a checked storyboard<small>annotatable reader · 2026-12-16</small></div>
+    <div class="brand">Reelspec — Specification: reelspec — promo videos from a checked storyboard<small>annotatable reader · 2026-12-17</small></div>
     <span class="savestate ok" id="savestate">✓ Auto-saving</span>
     <button class="btn" id="btn-import">Import</button>
     <button class="btn primary" id="btn-export">Save / Export</button>
@@ -268,10 +268,12 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <div class="sec-body"><p><strong>Date</strong>: 2026-12-16<br />
 <strong>Ticket / PR</strong>: #1<br />
 <strong>Author</strong>: Ivan (decisions), Claude (draft)<br />
-<strong>Revision</strong>: 1<br />
-<strong>Status</strong>: draft<br />
+<strong>Revision</strong>: 3<br />
+<strong>Status</strong>: draft (revision 2 approved 2026-12-17; r3 adds R19, pending approval)<br />
 <strong>Revision log</strong>:
-- r1 — first draft, from the exploration and design drafts in the project thread</p></div>
+- r1 — first draft, from the exploration and design drafts in the project thread
+- r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by Ivan in the project thread
+- r3 — R19 product-walkthrough style proposed, from the Anthropic GIF reference Ivan shared</p></div>
 <div class="note" data-for="s-spec-intro"><label class="note-head" for="n-s-spec-intro"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC · intro</span></label><textarea class="note-ta" data-key="s-spec-intro" id="n-s-spec-intro" data-label="Preamble &amp; scope" data-part="Specification" rows="1" placeholder="Add a note on this section…"></textarea></div>
 </article>
 <article class="sec l2" id="s-spec-1" data-ref="SPEC §1" data-label="§1 Problem statement" data-part="Specification">
@@ -476,21 +478,94 @@ the options differ in the language of everything around it.</p></div>
 <div class="sec-body"><p><strong>Recommended option</strong>: Option B — Python core with a JS runtime page. drawspec is Python
 with a pip MCP server and an arsenal Python toolchain; matching it gives the same
 conventions, shared theme code and in-process diagrams. The browser work is JS either way.</p>
-<p><strong>Format summary</strong> (details go to <code>design</code>):</p>
-<ul>
-<li>Header: <code>$schema</code>, <code>version</code>, <code>preset</code>, <code>theme</code>, <code>locales</code>, <code>vars</code>, <code>defaults</code> (transition, pace).</li>
-<li>Scenes: <code>title</code>, <code>outro</code>, <code>window</code>, <code>device</code>, <code>terminal</code>, <code>split</code>, <code>chat</code>, <code>steps</code>, <code>features</code>, <code>gallery</code>, <code>stack</code>, <code>layers</code>, <code>compare</code>, <code>zoom</code>, <code>numbers</code>, <code>board</code>, <code>quote</code>, <code>diagram</code>, <code>canvas</code>.</li>
-<li>Elements: basics, frames/skins, AI elements, annotations, data (I-5, I-6).</li>
-<li>Actions: enter/exit, camera, interaction, emphasis, data (I-7).</li>
-<li>Overlays on any scene; targets by element id, region, or a capture's box name.</li>
-<li>Verbs (CLI = skill = MCP): <code>scenes</code>, <code>describe</code>, <code>schema</code>, <code>check</code>, <code>still</code>, <code>sheet</code>, <code>render</code>, <code>batch</code>, <code>capture</code>, <code>frame</code>, <code>init</code>.</li>
-</ul>
+<p><strong>Agreed requirements</strong> (everything decided in the project thread; <code>design</code> turns them into contracts and tasks):</p>
+<p><em>R1. Use cases.</em> Repo demos (README GIF/MP4, release clips) and app promotion (web apps, browser extensions, desktop and mobile apps, store previews, social posts). Short videos, typically 5–60 s. Not a general video editor (D-1).</p>
+<p><em>R2. Storyboard.</em> A header plus a list of scenes, in YAML (examples) or JSON (accepted), one schema. It is comparable to drawspec: <code>$schema</code>, <code>version</code>, <code>title</code>, <code>description</code> (alt text), and validation errors as <code>{pointer, code, message}</code> (D-5).
+- Header: <code>preset</code>, <code>theme</code>, <code>locales</code>, <code>vars</code>, <code>defaults</code> (transition, reading pace, fonts).
+- A scene is a <strong>template</strong> (cheap, high level) or a <strong>canvas</strong> (elements plus a timeline). Templates are canvas presets on one engine.
+- <code>dur</code> is optional: by default it is computed from reading time per locale plus animation time.
+- Transitions between scenes: <code>cut</code>, <code>fade</code>, <code>slide</code>, <code>zoom</code>, <code>wipe</code>.
+- Overlays on any scene: <code>arrows</code>, <code>callouts</code>, <code>balloons</code>, <code>highlights</code>, <code>badges</code>, <code>cursor</code>. Targets are an element id, a region <code>[x, y, w, h]</code>, or a named box from a capture.</p>
+<p><em>R3. Scene templates</em> (D-6): <code>title</code>, <code>outro</code> (logo, command, URL, QR), <code>window</code>, <code>device</code>, <code>terminal</code>, <code>split</code>, <code>chat</code>, <code>steps</code>, <code>features</code>, <code>gallery</code>, <code>stack</code>, <code>layers</code>, <code>compare</code> (before/after wipe, A vs B), <code>zoom</code>, <code>numbers</code> (counters, bars), <code>board</code>, <code>quote</code>, <code>diagram</code> (drawspec), <code>canvas</code>. <code>evidence</code> from promo.cjs becomes an example plugin.</p>
+<p><em>R4. Elements.</em>
+- Basics: <code>text</code>, <code>image</code>, <code>svg</code>, <code>html</code>, <code>shape</code>, <code>icon</code>, <code>logo</code>, <code>qr</code>, <code>kbd</code>.
+- Frames: <code>window</code>, <code>browser</code>, <code>device</code>, <code>terminal</code>, <code>extension-popup</code>.
+- AI elements: <code>prompt-box</code>, <code>agent-message</code> (streaming), <code>thinking</code>, <code>tool-call</code>, <code>diff</code>, <code>file-tree</code>, <code>sparkle</code>, <code>model-badge</code>.
+- Annotations: <code>arrow</code> (straight, curved, hand-drawn), <code>callout</code>, comic <code>balloon</code>, <code>highlight</code> (box, circle, marker, spotlight), <code>badge</code>, <code>sticker</code>, <code>cursor</code> (pointer, hand, touch).
+- Data: <code>counter</code>, <code>bar</code>, <code>sparkline</code>, <code>chart</code>.</p>
+<p><em>R5. Actions.</em>
+- Enter/exit: <code>fade</code>, <code>slide</code>, <code>pop</code>, <code>scale</code>, <code>genie</code> (in and out), <code>blur</code>, <code>typewriter</code>, <code>draw</code>.
+- Camera: <code>zoom-to</code>, <code>pan</code>, <code>follow</code>, <code>shake</code>.
+- Interaction: cursor <code>move</code>, <code>click</code>, <code>tap</code>, <code>swipe</code>, <code>type</code>, <code>scroll</code>, <code>hover</code>.
+- Emphasis: <code>pulse</code>, <code>wiggle</code>, <code>glow</code>, <code>spotlight</code>.
+- Data: <code>count</code>, <code>grow</code>.</p>
+<p><em>R6. Skins and themes.</em>
+- OS modes: macOS, Windows, GNOME, KDE, iOS, Android, each light and dark.
+- Browsers: Chrome, Firefox, Safari, Edge.
+- Devices: iPhone, Android phone, iPad, Android tablet, laptop.
+- Terminals.
+- Brand theme (colours, fonts, radius), shared with drawspec's theme format.
+- Skins use generic controls, never copied artwork.</p>
+<p><em>R7. Presets (formats).</em> One data file, easy to extend. Each preset sets size, fps, length limit, size budget, safe areas and GIF width.
+- Repo: README GIF and MP4, GitHub social card.
+- Video sites: YouTube, Shorts, Reels, TikTok.
+- Social: X, LinkedIn, Instagram feed (1:1, 4:5), Product Hunt.
+- Stores: Chrome Web Store (screenshots and promo tiles), Firefox AMO, App Store previews, Google Play (feature graphic, promo).
+- Any preset can output stills only.
+- Exact sizes are verified against platform docs in <code>design</code>.</p>
+<p><em>R8. Variables and data.</em>
+- Types: text, number (with formatting), image, colour, list.
+- Sources: <code>--var</code>, vars file, environment.
+- Resolvers (plugins): <code>gh:stars</code>, <code>gh:views</code> (token), <code>gh:release</code>, <code>gh:contributors</code>, <code>npm:version</code>, <code>npm:downloads</code>, <code>pypi:version</code>, <code>json:file#path</code> (test counts, coverage), <code>count:glob</code>.</p>
+<p><em>R9. Batch.</em> One output per row of CSV, JSON, JSONL or YAML, with a templated output name.</p>
+<p><em>R10. Localization.</em>
+- Strings live in <code>i18n/&lt;locale&gt;.yaml</code> and are referenced as <code>{{t.key}}</code>.
+- Each locale is measured in the real browser: fit, auto-shrink to a minimum size, line count and reading time.
+- Supports RTL, CJK and emoji fonts.</p>
+<p><em>R11. Captures</em> (make real images easy to get):
+- <code>capture web</code>: Playwright steps, producing screenshots plus element boxes.
+- <code>capture android</code>: adb.
+- <code>capture ios</code>: Simulator.
+- <code>capture desktop</code>: the OS tool.
+- <code>frame</code>: trims a raw screenshot's native window and re-skins it.
+- <code>html</code> mock UI as a last resort.
+- Box files (<code>&lt;image&gt;.boxes.json</code>) name regions for targeting.</p>
+<p><em>R12. Checks</em> (<code>check</code>, coded findings): overflow per locale, minimum font size at output width, reading time, length limits, safe areas, contrast, missing assets, unresolved variables, unknown targets, and estimated file size against the budget.</p>
+<p><em>R13. Agent interface.</em>
+- Verbs are the same in the CLI, the skill and MCP: <code>scenes</code>, <code>describe</code>, <code>schema</code>, <code>example</code>, <code>check</code>, <code>still</code>, <code>sheet</code> (contact sheet), <code>render</code>, <code>batch</code>, <code>capture</code>, <code>frame</code>, <code>init</code> (drafts a storyboard from a repo).
+- MCP tool names mirror drawspec's: <code>list_scenes</code>, <code>get_example</code>, <code>get_schema</code>, <code>validate_storyboard</code>, <code>render_still</code>, <code>render_sheet</code>, <code>render_video</code>.
+- The skill comes first, then MCP (D-4).
+- <code>AGENTS.md</code> and <code>llms.txt</code> as in drawspec.</p>
+<p><em>R14. GitHub Action.</em>
+- Rebuilds demos with live variables.
+- Commits the GIF, attaches it to a release or uploads it as an artifact.
+- Skips storyboards that haven't changed.</p>
+<p><em>R15. Plugins.</em>
+- One registry for scenes, elements, actions, skins, presets, resolvers and checks. Built-ins use it too.
+- Each plugin brings its schema fragment and a docs line, so <code>scenes</code>, <code>describe</code> and <code>check</code> pick it up.</p>
+<p><em>R16. drawspec.</em>
+- A <code>diagram</code> scene renders drawspec in-process, with node-by-node reveal.
+- drawspec also produces assets (icons, arrows, charts, backgrounds) and shares the theme.</p>
+<p><em>R17. Out of scope for now.</em>
+- Audio (music, voiceover, captions) (D-3).
+- Generative clips.
+- Changes to claude-arsenal: it keeps promo.cjs and will later recommend reelspec (D-7).</p>
+<p><em>R18. Determinism and performance.</em>
+- Frame = f(t).
+- Frames are JPEG while stepping.
+- Encoding happens once.
+- The same input gives the same frames.</p>
+<p><em>R19. Product-walkthrough style</em> (proposed in r3; reference: Anthropic's product GIFs, 1080×608, about 18 s).
+- Recreated UI is first-class, alongside screenshots. A UI kit of clean vector components themed by the brand: composer/input (with typing), chat bubbles, buttons, cards, lists, modal over a dimmed backdrop, browser-window popup, consent dialog, toast, checklist, connector/plugin row. If approved, this replaces R11's "html mock UI as a last resort".
+- One continuous camera that eases in on the active element and back out, instead of hard cuts.
+- Cursor choreography: move, hover, click with a press state, and a typed prompt that is sent.
+- A calm motion theme preset: soft easing, small scale-in for modals, short fades, whitespace, warm neutral background, serif closing title.
+- <code>check</code> flags motion too fast to follow (cursor speed, cuts per second).</p>
 <p><strong>Milestones</strong>: v0.1 format + schema + runtime port + presets + check + still + sheet + skill;
 v0.2 canvas, elements, actions, skins, cursor, camera; v0.3 vars + resolvers, batch, i18n, GitHub Action;
 v0.4 captures and <code>frame</code>; v0.5 MCP, plugin API, drawspec scene. Audio later.</p>
-<p><strong>Immediate next action</strong>: approve this spec (reader), then run <code>design</code> to produce contracts, risks and the v0.1 task plan.</p>
+<p><strong>Immediate next action</strong>: run <code>design</code> to produce contracts, risks and the v0.1 task plan.</p>
 <p><strong>Open questions</strong>:
-- [ ] D-8: Option B (Python, like drawspec) or Option C (TypeScript)?
 - [ ] Exact store and social sizes to be verified against current platform docs during design.</p>
 <p><strong>Decisions log</strong>:</p>
 <table>
@@ -547,9 +622,9 @@ v0.4 captures and <code>frame</code>; v0.5 MCP, plugin API, drawspec scene. Audi
 </tr>
 <tr>
 <td>D-8</td>
-<td>Implementation stack</td>
-<td>open</td>
-<td>2026-12-16</td>
+<td>Python core + JS runtime page (Option B)</td>
+<td>agreed</td>
+<td>2026-12-17</td>
 </tr>
 <tr>
 <td>D-9</td>
@@ -584,7 +659,7 @@ v0.4 captures and <code>frame</code>; v0.5 MCP, plugin API, drawspec scene. Audi
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>var SPEC_SEED_NOTES={};var SPEC_SEED_PICTURES={};</script>
 <script>(function(){
-  var NS = 'reelspec-spec-v1:';
+  var NS = 'reelspec-spec-v3:';
   // A reviewed copy (--bake) shows only the notes it was built with: nothing from
   // this browser's storage, nothing editable.
   var BAKED = false;
@@ -1010,7 +1085,7 @@ v0.4 captures and <code>frame</code>; v0.5 MCP, plugin API, drawspec scene. Audi
   function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
   function stamp(){var d=new Date();return today()+'-'+pad(d.getHours())+pad(d.getMinutes());}
   // Named like the reader, <repo>-<doc>-v<N>-<YYYY-MM-DD-HHMM>-notes.md, stamped at export.
-  function exportBase(){return 'reelspec-spec-v1-'+stamp()+'-notes';}
+  function exportBase(){return 'reelspec-spec-v3-'+stamp()+'-notes';}
 
   // With pictures the export is a .zip holding `<base>.md` and `<base>-img/NN.ext`,
   // the Markdown linking each picture by that path: a session reads the notes and
@@ -1058,11 +1133,11 @@ v0.4 captures and <code>frame</code>; v0.5 MCP, plugin API, drawspec scene. Audi
     if(verdicts.length){lines.push('## Verdicts','');
       verdicts.forEach(function(v){lines.push('- **'+v[0]+'** `'+v[1]+'`: '+v[2]);});lines.push('');}
     // Which page wrote this, so an import into a different page can say so.
-    lines.push('<!-- SPEC-NOTES-DOC reelspec-spec-v1 -->');
+    lines.push('<!-- SPEC-NOTES-DOC reelspec-spec-v3 -->');
     // Which picture files belong to which note. Its own block, so a reader or
     // seeder from before pictures reads the notes and ignores it.
     if(files.length){lines.push('<!-- SPEC-NOTES-PICTURES');lines.push(JSON.stringify(picmap));lines.push('-->');}
-    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-v1',built:'2026-12-16T22:23Z',source:'31aa94ffbc725bf184583cd6c2c99257b449b80017f267a248df9caf5ece212b',items:items}));
+    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-v3',built:'2026-12-17T00:49Z',source:'027df88f74b85cadc3a2cdf262ea3f42bf0ce7d6a1213e47e8bfbcd00c185fdf',items:items}));
     lines.push('<!-- SPEC-NOTES-DATA');
     lines.push(JSON.stringify(data));
     lines.push('-->');
@@ -1334,8 +1409,8 @@ v0.4 captures and <code>frame</code>; v0.5 MCP, plugin API, drawspec scene. Audi
       }catch(err){obj=null;}
       if(!obj){toast('Could not read notes from that file');return;}
       var dm=/^<!-- SPEC-NOTES-DOC (\S+) -->/m.exec(txt);
-      if(dm&&dm[1]!=='reelspec-spec-v1'&&
-         !confirm('That file holds notes for '+dm[1]+', not for this page (reelspec-spec-v1). Import anyway?'))return;
+      if(dm&&dm[1]!=='reelspec-spec-v3'&&
+         !confirm('That file holds notes for '+dm[1]+', not for this page (reelspec-spec-v3). Import anyway?'))return;
       return Promise.all([picturesFrom(txt,got.bin,got.bad),picsReady]).then(function(all){var pf=all[0];
         var r=applyData(obj,pf.pics);
         // Verdicts and compare pairs come back from the review-notes block.
