@@ -7,7 +7,7 @@
 (() => {
   const R = window.reelspec;
   const { esc } = R.util;
-  const { tag, whole, composer, PANEL, LINE, OK, BAD } = R.uikit;
+  const { div, tag, kit, whole, composer, VIEW, PANEL, LINE, OK, BAD } = R.uikit;
   const MONO = 'font-family:var(--font-code)';
   const ROW = 32; // file-tree row height, so rows slide by exact px
   const mark = (letter) => tag('width:32px;height:32px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;'
@@ -33,7 +33,7 @@
 
   const STATUS = { running: ['var(--ac)', 'Running'], done: [OK, 'Done'], error: [BAD, 'Failed'] };
   whole('tool-call', [440, 120], (p) => {
-    const [color, word] = STATUS[p.status || 'running'];
+    const [color, word] = STATUS[Object.hasOwn(STATUS, p.status) ? p.status : 'running'];
     return tag('height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:14px 16px;overflow:hidden;' + PANEL + ';border-radius:12px',
       tag('display:flex;align-items:center;gap:10px;font-size:16px',
         '<span style="width:10px;height:10px;border-radius:50%;flex:none;background:' + color + '"></span>'
@@ -85,11 +85,21 @@
         + (p.label ? tag('font-size:17px;color:var(--dim)', esc(p.label)) : ''));
   });
 
-  whole('bar', [420, 56], (p) => {
+  // The fill's colour is set on the node, never spliced into markup: a board's `color` is free text.
+  const barHtml = (p) => {
     const max = p.max || 100, v = p.value || 0, w = Math.max(0, Math.min(1, v / max));
     return tag('height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px',
       tag('display:flex;font-size:16px', esc(p.label || '') + '<span style="margin-left:auto;font-variant-numeric:tabular-nums;color:var(--dim)">' + esc(Math.round(v) + (p.suffix || '')) + '</span>')
         + tag('height:12px;border-radius:6px;overflow:hidden;background:rgba(127,127,127,.25)',
-          '<div style="height:100%;width:' + 100 * w + '%;border-radius:6px;background:' + R.paint(p.color, 'var(--ac)') + '"></div>'));
+          '<div data-fill style="height:100%;width:' + 100 * w + '%;border-radius:6px"></div>'));
+  };
+  kit('bar', [420, 56], (node) => {
+    const v = div(VIEW, node);
+    return {
+      draw(p) {
+        v.innerHTML = barHtml(p);
+        v.querySelector('[data-fill]').style.background = R.paint(p.color, 'var(--ac)');
+      },
+    };
   });
 })();

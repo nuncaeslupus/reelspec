@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from reelspec import timeline
+from reelspec import canvas, timeline
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.resolve import resolve
@@ -198,3 +198,49 @@ def test_python_and_js_registries_list_same_names(session: Session) -> None:
     assert set(AI) | set(DATA) <= set(ELEMENTS)
     assert sorted(names["elements"]) == sorted(ELEMENTS)
     assert sorted(names["actions"]) == sorted(ACTIONS)
+
+
+HOSTILE = 'red"><img src="http://127.0.0.1:9/x" onerror="window.pwned=1">'
+
+
+def _load_raw(session: Session, el: dict[str, Any], **props: Any) -> tuple[list[str], list[str]]:
+    """Load a board whose element then gets `props` past validation; page errors, requests."""
+    board = _board([_scene([{**el, "id": "x", "at": [40, 140, 400, 150]}], [], 1)])
+    board["scenes"][0]["canvas"]["elements"][0].update(props)
+    errors: list[str] = []
+    urls: list[str] = []
+    page = session.page
+    on_error = lambda e: errors.append(str(e))  # noqa: E731
+    on_request = lambda r: urls.append(r.url)  # noqa: E731
+    page.on("pageerror", on_error)
+    page.on("request", on_request)
+    try:
+        timeline.load(session, board)
+        session.seek(0.5)
+    finally:
+        page.remove_listener("pageerror", on_error)
+        page.remove_listener("request", on_request)
+    return errors, [u for u in urls if "127.0.0.1:9" in u]
+
+
+def test_bar_colour_cannot_inject_markup(session: Session) -> None:
+    errors, hits = _load_raw(session, ELEMENTS["bar"].example, color=HOSTILE)
+    assert errors == [] and hits == []
+    assert _visible(session, "[data-el=x]", "n => n.querySelectorAll('img').length") == 0
+    assert not session.page.evaluate("() => window.pwned")
+    _load_raw(session, ELEMENTS["bar"].example, color="accent2")
+    fill = "n => n.querySelector('[data-fill]').style.background"
+    assert _visible(session, "[data-el=x]", fill) == "var(--ac2)"
+
+
+def test_tool_call_unknown_status_falls_back(session: Session) -> None:
+    errors, _ = _load_raw(session, ELEMENTS["tool-call"].example, status="bogus")
+    assert errors == []
+    assert "Running" in _visible(session, "[data-el=x]", "n => n.textContent")
+
+
+def test_set_unknown_status_is_e_action() -> None:
+    el = {**ELEMENTS["tool-call"].example, "id": "x", "at": [0, 0, 100, 100]}
+    tl = [{"at": 0, "target": "x", "action": "set", "props": {"status": "bogus"}}]
+    found = canvas.canvas_checks(_board([_scene([el], tl, 1)]))
+    assert [f.code for f in found] == ["E-ACTION"]
