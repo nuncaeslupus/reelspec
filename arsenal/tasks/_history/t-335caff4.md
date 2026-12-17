@@ -5,7 +5,7 @@ label: "v0.3 T10: Action `genie`"
 priority: 3
 deps: []
 tags: [v0.3]
-status: pending
+status: merged
 ---
 
 ## Description
