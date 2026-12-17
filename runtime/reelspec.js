@@ -1,5 +1,6 @@
 // reelspec runtime page: draws a resolved storyboard as a pure function of time.
 //
+//   reelspec.anims(board) -> [seconds] each scene's animation time, without building anything
 //   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
 //   reelspec.measure()    -> [{pointer, locale, box, needed, lines, fontPx}] per marked text node
@@ -10,7 +11,7 @@
 'use strict';
 (() => {
   const TRANSITION = 0.5; // seconds a non-cut transition overlaps two scenes
-  const HOLD = 1.5; // placeholder reading time for a scene without dur (the timeline owns real timing)
+  const HOLD = 1.5; // fallback hold for a scene without dur; reelspec.timeline passes every dur
   const THEME_VARS = {
     bg: '--bg', panel: '--panel', ink: '--ink', dim: '--dim', accent: '--ac', accent2: '--ac2',
     userBubble: '--me', line: '--line', shadow: '--shadow', k: '--k', s: '--s', n: '--n',
@@ -127,6 +128,14 @@
     });
   }
 
+  function templateOf(scene, i) {
+    const name = Object.keys(templates).find((k) => k in scene);
+    if (!name) throw new Error('scene ' + i + ': no known template in ' + JSON.stringify(Object.keys(scene)));
+    return name;
+  }
+
+  const anims = (board) => board.scenes.map((scene, i) => { const name = templateOf(scene, i); return templates[name].anim(scene[name]); });
+
   async function load(board) {
     const root = document.getElementById('root');
     root.innerHTML = '';
@@ -136,8 +145,7 @@
     const scenes = [];
     let end = 0;
     board.scenes.forEach((scene, i) => {
-      const name = Object.keys(templates).find((k) => k in scene);
-      if (!name) throw new Error('scene ' + i + ': no known template in ' + JSON.stringify(Object.keys(scene)));
+      const name = templateOf(scene, i);
       const tpl = templates[name], s = scene[name];
       const anim = tpl.anim(s);
       const dur = scene.dur != null ? scene.dur : anim + HOLD;
@@ -229,7 +237,7 @@
 
   const define = (name, tpl) => { templates[name] = tpl; };
   window.reelspec = {
-    load, seek, measure, define, templates,
+    anims, load, seek, measure, define, templates,
     util: { svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, heading, caption },
   };
 })();
