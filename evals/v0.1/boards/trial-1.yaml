@@ -1,0 +1,13 @@
+version: 1
+title: sizer shrinks images
+description: A title card, a terminal session running sizer on a photos folder, and the install command.
+preset: readme-gif
+defaults: { transition: fade }
+scenes:
+  - title: { text: sizer, sub: "Shrink a folder of images in one command" }
+  - terminal:
+      title: sizer
+      lines:
+        - { cmd: "sizer photos/ --max 1200" }
+        - { out: "resized 24 images to max 1200px" }
+  - outro: { text: Try sizer, cmd: pipx install sizer }

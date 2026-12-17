@@ -1,0 +1,19 @@
+version: 1
+title: Tasko in 15 seconds
+description: Tasko task board where two cards move from Todo to Done in three steps.
+preset: linkedin
+scenes:
+  - title: { text: Tasko, sub: "Your project board, simply clear" }
+  - board:
+      title: Sprint board
+      caption: Two cards, Todo to Done
+      data:
+        columns: [Todo, Doing, Done]
+        cards:
+          - { id: a, title: Design landing page, column: Todo }
+          - { id: b, title: Ship v1, column: Todo }
+        steps:
+          - "a -> Doing"
+          - "a -> Done"
+          - "b -> Done"
+  - outro: { text: Try Tasko, url: tasko.app }

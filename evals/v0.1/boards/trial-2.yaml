@@ -1,0 +1,12 @@
+version: 1
+title: Quill 2.0
+description: Announcing Quill 2.0, a note-taking web app, with 2x faster sync, 40 new themes and 0 ads.
+preset: x
+scenes:
+  - title: { text: Quill 2.0, sub: "Notes, but better" }
+  - numbers:
+      items:
+        - { label: "faster sync (x)", value: 2 }
+        - { label: "new themes", value: 40 }
+        - { label: "ads", value: 0 }
+  - outro: { text: Try Quill 2.0, url: quill.example.com }

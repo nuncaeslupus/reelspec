@@ -151,6 +151,7 @@ from the total length) → for each frame `seek(t)` + JPEG screenshot → `encod
 | T7 | `sheet_png_bytes <= 300000` | 116708 (reference board, 5 tiles at mid times, 4-column grid, 480 px tiles, 256-colour PNG 1960x612; sheet in 1.6 s; 5 passed) | `uv run pytest tests/test_sheet.py -q` | [HERE] | local | 2026-12-17 |
 | T9 | `check_false_positives == 0` | 0 (`check` finds nothing on 4 clean boards; recall 1.0: 13/13 defect boards, static and browser, yield exactly their code and pointer, terminal lines clipped by their panel included; E-SAFE-AREA on the text extent; one finding per pointer and code; E-FONT-MIN floor 12 px at output width; 25 passed) | `uv run pytest tests/test_checks_browser.py -q` | [HERE] | local | 2026-12-17 |
 | T11 | `skill_verbs_missing == 0` | 0 (8 argparse verbs, each as `reelspec <verb>` in SKILL.md and llms.txt; SKILL.md also names all 13 templates, 12 finding codes, 22 presets; llms.txt local links all exist; 3 passed) | `uv run pytest tests/test_docs.py -q` | [HERE] | local | 2026-12-17 |
+| T12 | `eval_trials_passed_within_2_tries >= 4` | 4 (5 trials, model claude-sonnet-5-5; trial 4 failed on undocumented board data shape) | `uv run python evals/run_eval.py evals/v0.1` | [HERE] | local | 2026-12-17 |
 
 ---
 
