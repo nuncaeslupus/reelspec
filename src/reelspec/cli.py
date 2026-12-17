@@ -91,6 +91,25 @@ def print_findings(findings: list[Finding], as_json: bool) -> None:
         print(f"{f.severity} {f.code} {f.pointer or '/'}: {f.message}", file=sys.stderr)
 
 
+def _check(args: argparse.Namespace) -> int:
+    """`check`: findings as text or JSON; exit 1 on errors, 2 on usage problems."""
+    from reelspec import render  # Playwright loads only for the verbs that need a page
+
+    try:
+        out = render.check(args.board, args.preset, dict(args.var))
+    except render.UsageError as exc:
+        print(f"reelspec: {exc}", file=sys.stderr)
+        return 2
+    except BoardError as exc:
+        print_findings(exc.findings, args.json)
+        return 1
+    except OSError as exc:
+        print(f"reelspec: {exc}", file=sys.stderr)
+        return 2
+    print_findings(out.findings, args.json)
+    return 1 if out.errors else 0
+
+
 def _draw(args: argparse.Namespace) -> int:
     from reelspec import render  # Playwright loads only for the verbs that draw
 
@@ -139,6 +158,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("schema", help="print the storyboard JSON Schema")
     example = sub.add_parser("example", help="print an example storyboard")
     example.add_argument("name", nargs="?", help="a template name (default: the README demo)")
+    check = sub.add_parser("check", help="find problems: text, timing, layout, budgets")
+    check.add_argument("board", type=Path, help="storyboard file (YAML or JSON)")
+    check.add_argument("--preset", help="output preset (default: the board's, else readme-gif)")
+    check.add_argument("--var", type=_var, action="append", default=[], metavar="K=V")
+    check.add_argument("--json", action="store_true", help="findings as JSON on stdout")
     still = sub.add_parser("still", help="PNG of the frame at time t")
     _board_args(still)
     still.add_argument("--t", type=float, required=True, help="time in seconds")
@@ -156,6 +180,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.verb == "check":
+        return _check(args)
     if args.verb in ("still", "sheet", "render"):
         return _draw(args)
     if args.verb == "scenes":

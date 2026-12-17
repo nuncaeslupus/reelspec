@@ -1,0 +1,2 @@
+$ tidyup sort ~/Downloads --by type,date --dedupe --watch
+moved 412 files into 37 folders, removed 18 duplicates

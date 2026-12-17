@@ -5,6 +5,7 @@ label: "T9: Browser checks and the"
 priority: 5
 deps: [t-827bd1bf, t-f5fc514f]
 tags: [v0.1]
+status: merged
 ---
 
 ## Description
