@@ -1,0 +1,44 @@
+version: 1
+title: Connect GitHub to an assistant
+description: A request typed and sent, a dialog confirmed, access allowed, and a success notice.
+preset: blog-walkthrough
+theme: { extends: calm, fonts: { heading: "google:Source Serif 4:600", ui: "google:Inter:400,600" } }
+defaults: { loop: true }
+scenes:
+  - dur: 18
+    canvas:
+      bg: bg
+      elements:
+        - { id: win, type: frame-window, skin: macos-light, at: [60, 24, 960, 560], title: Assistant }
+        - { id: hello, type: bubble, from: assistant, in: win, at: [32, 28, 640, 60], text: "Hi! What should I set up today?" }
+        - { id: ask, type: composer, in: win, at: [32, 436, 896, 64], placeholder: Reply to Assistant… }
+        - { id: modal, type: modal, at: [300, 190, 480, 180], title: Connect GitHub, text: Assistant will open GitHub to ask for access., buttons: [Cancel, Continue] }
+        - id: consent
+          type: consent
+          at: [320, 150, 440, 250]
+          title: Allow Assistant to access GitHub?
+          items: [Read your repositories, Open issues and pull requests]
+          allow: Allow
+          deny: Cancel
+        - { id: note, type: toast, kind: success, at: [404, 470], text: GitHub connected }
+        - { id: ptr, type: cursor, kind: pointer, at: [900, 560] }
+      timeline:
+        - { at: 0.4, target: hello, action: fade-in }
+        - { at: 1.2, target: ptr, action: move, to: ask, dur: 1 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.3, target: ptr, action: type, text: Connect my GitHub, cps: 10 }
+        - { at: 2.6, target: camera, action: zoom-to, to: [96, 470, 520, 100], scale: 1.5, dur: 1.2 }
+        - { at: +0.6, target: camera, action: zoom-to, to: [0, 0, 1080, 608], scale: 1, dur: 1.2 }
+        - { at: 4.8, target: ask, action: send }
+        - { at: +1, target: modal, action: scale-in }
+        - { at: +0.8, target: ptr, action: move, to: [698, 330], dur: 0.9 }
+        - { at: +0.1, target: ptr, action: click }
+        - { at: +0.25, target: modal, action: fade-out }
+        - { at: +0, target: consent, action: scale-in }
+        - { at: +1, target: ptr, action: move, to: [692, 358], dur: 0.8 }
+        - { at: +0.2, target: ptr, action: click }
+        - { at: +0.25, target: consent, action: fade-out }
+        - { at: +0, target: note, action: slide-in, from: bottom }
+        - { at: +0.3, target: ptr, action: move, to: [900, 560], dur: 1 }
+    overlays:
+      - { type: footnote, text: "Simulated, with sample data" }

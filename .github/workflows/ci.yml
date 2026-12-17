@@ -42,6 +42,11 @@ jobs:
           git worktree add -q --detach "$RUNNER_TEMP/base" "${BASE_SHA:-HEAD^}"
           uv run python tests/test_v01_compat.py --frames-from "$RUNNER_TEMP/base" "$RUNNER_TEMP/v01_frames.json"
           echo "REELSPEC_V01_BASELINE=$RUNNER_TEMP/v01_frames.json" >> "$GITHUB_ENV"
+      - name: Font cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/reelspec/fonts
+          key: reelspec-fonts-${{ hashFiles('**/reelspec.fonts.lock') }}
       - name: Lint
         run: uv run ruff check . && uv run ruff format --check .
       - name: Types

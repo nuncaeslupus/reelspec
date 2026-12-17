@@ -2,7 +2,15 @@
 
 > Promo videos (GIF/MP4) from a YAML or JSON storyboard of scenes, written by an agent: `reelspec check` finds text that overflows, scenes too short to read, files over budget; `reelspec render` draws deterministic frames in headless Chromium and encodes with ffmpeg.
 
-Verbs: `reelspec scenes`, `reelspec describe <template>`, `reelspec schema`, `reelspec example [template]`, `reelspec check <board> --json`, `reelspec still <board> --t <s> -o f.png`, `reelspec sheet <board> -o f.png`, `reelspec render <board> -o base`.
+Verbs: `reelspec scenes [--kind template|element|action|skin|theme]`, `reelspec describe <name>`, `reelspec schema`, `reelspec example [template|walkthrough]`, `reelspec check <board> --json [--info]`, `reelspec still <board> --t <s> -o f.png`, `reelspec sheet <board> -o f.png`, `reelspec render <board> -o base`. `--offline` uses cached fonts only; `--update-fonts` downloads `google:` fonts again and re-pins `reelspec.fonts.lock`.
+
+## Names
+
+- Templates: `title`, `outro`, `chat`, `split`, `terminal`, `stack`, `gallery`, `layers`, `window`, `zoom`, `compare`, `numbers`, `board`; canvas presets `steps`, `features`, `device`, `quote`
+- Canvas elements: `text`, `image`, `svg`, `html`, `shape`, `icon`, `logo`, `kbd`; `frame-window`, `frame-browser`, `frame-device`, `frame-terminal`; `composer`, `bubble`, `button`, `card`, `list`, `modal`, `popup`, `consent`, `toast`, `checklist`, `connector-row`, `tooltip`; `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree`; `arrow`, `callout`, `balloon`, `highlight`, `badge`, `footnote`, `cursor`; `counter`, `bar`
+- Actions: `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out`, `blur-in`, `blur-out`, `typewriter`, `draw`; `pulse`, `wiggle`, `glow`, `spotlight`; `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send`; `count`, `grow`; cursor `move`, `hover`, `click`, `tap`, `swipe`, `type`, `scroll`; camera `zoom-to`, `pan`, `follow`, `shake`
+- Skins: `macos-light`, `macos-dark`, `windows-light`, `windows-dark`, `gnome-light`, `gnome-dark`, `kde-light`, `kde-dark`, `ios-light`, `ios-dark`, `android-light`, `android-dark`, `chrome`, `firefox`, `safari`, `edge`, `iphone`, `android-phone`, `ipad`, `android-tablet`, `laptop`, `terminal-light`, `terminal-dark`
+- Themes: `default`, `calm` (or a theme file; any may `extends` one)
 
 ## Docs
 
@@ -13,12 +21,14 @@ Verbs: `reelspec scenes`, `reelspec describe <template>`, `reelspec schema`, `re
 ## Reference
 
 - [Storyboard JSON Schema](src/reelspec/schema/storyboard.schema.json): also printed by `reelspec schema`
+- [Elements](src/reelspec/elements.py), [actions](src/reelspec/actions.py), [skins](src/reelspec/skins/), [themes](src/reelspec/themes/): registries; `reelspec describe <name>` for any of them
 - [Presets](src/reelspec/presets.yaml): output sizes, lengths, budgets and safe areas, each with its source
-- [Specification](status/specification.md): contracts in section 5 (storyboard, findings, CLI)
+- [Specification](status/specification.md): contracts in section 5 (storyboard, findings, CLI; v0.2 canvas, registries, skins, themes, fonts)
 
 ## Examples
 
 - [README demo board](examples/readme-demo.yaml): also printed by `reelspec example`
+- [Walkthrough board](examples/walkthrough.yaml): a product walkthrough on one canvas (composer, send, modal, consent, toast, cursor, camera, loop, calm theme, Google fonts pinned in [the lock](examples/reelspec.fonts.lock)); printed by `reelspec example walkthrough`
 - [Clean boards](examples/clean/): boards that pass `check`
 - [Defect boards](examples/defects/): one finding code each
 

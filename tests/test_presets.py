@@ -27,6 +27,7 @@ REQUIRED_NAMES = {
     "blog-wide",
     "blog-1360",
     "blog-square",
+    "blog-walkthrough",
 }
 
 
