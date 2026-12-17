@@ -57,7 +57,21 @@ Agents: start from [`skills/reelspec/SKILL.md`](skills/reelspec/SKILL.md) and
 ## Scene types
 
 `title`, `outro`, `chat`, `split`, `terminal`, `stack`, `gallery` (optionally zooming in),
-`layers`, `window`, `zoom`, `compare`, `numbers`, `board` (`reelspec scenes` lists them).
+`layers`, `window`, `zoom`, `compare`, `numbers`, `board`, and the canvas presets `steps`,
+`features`, `device`, `quote` (`reelspec scenes` lists them).
+
+## v0.2
+
+- **Canvas scenes**: free layout of elements with a `timeline` of actions, beside the
+  templates. Presets build common canvases for you.
+- **Overlays**: annotations (footnote, cursor, ...) above any scene, template or canvas.
+- **UI kit and skins**: composer, modal, consent, toast, cards and more, styled by a skin.
+- **Cursor and camera**: cursor moves and clicks; camera `zoom-to`, `pan`, `follow`, `shake`.
+- **Presets**: output sizes for READMEs, social, stores and blogs (`--preset`).
+- **Themes and fonts**: `default`, `calm` or a theme file; `google:` fonts are pinned by
+  sha256 in `reelspec.fonts.lock` (`--offline` uses the cache, `--update-fonts` re-pins).
+- `reelspec example walkthrough` prints a full canvas example; `reelspec scenes --kind
+  element` (or `template`, `action`, `skin`, `theme`) lists each registry.
 
 ## Origin
 

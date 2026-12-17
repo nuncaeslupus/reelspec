@@ -36,7 +36,8 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
 
 Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--preset <name>`, `--json`,
-`--offline` (Google Fonts from the cache only).
+`--offline` (Google Fonts from the cache only), `--update-fonts` (download `google:` fonts
+again and re-pin `reelspec.fonts.lock`, e.g. after a sha256 mismatch).
 
 ## Board
 

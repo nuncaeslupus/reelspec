@@ -1,7 +1,9 @@
 """The v0.2 walkthrough example: a calm product walkthrough on one canvas scene (R19)."""
 
 import json
+import os
 import shutil
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -11,11 +13,48 @@ import yaml
 from PIL import Image
 
 from reelspec import render
-from reelspec.fonts import LOCK_NAME
+from reelspec.fonts import LOCK_NAME, cache_dir
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARD = ROOT / "examples" / "walkthrough.yaml"
 PACKAGED = ROOT / "src" / "reelspec" / "examples" / "walkthrough.yaml"
+
+
+def fonts_unavailable(env: dict[str, str] | None = None) -> bool:
+    """True only off CI, when the cache lacks a pinned face and fonts.gstatic.com is down."""
+    if (os.environ if env is None else env).get("CI") == "true":
+        return False
+    lock = json.loads((BOARD.parent / LOCK_NAME).read_text())
+    shas = {face["sha256"] for faces in lock.values() for face in faces}
+    if all((cache_dir() / f"{sha}.woff2").is_file() for sha in shas):
+        return False
+    try:
+        socket.create_connection(("fonts.gstatic.com", 443), timeout=2).close()
+    except OSError:
+        return True
+    return False
+
+
+needs_fonts = pytest.mark.skipif(
+    "fonts_unavailable()", reason="pinned fonts not cached and fonts.gstatic.com unreachable"
+)
+
+
+def test_fonts_unavailable_never_on_ci_and_not_with_a_full_cache(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def down(*_: object, **__: object) -> None:
+        raise OSError("offline")
+
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    monkeypatch.setattr(socket, "create_connection", down)
+    assert fonts_unavailable({}) is True
+    assert fonts_unavailable({"CI": "true"}) is False
+    lock = json.loads((BOARD.parent / LOCK_NAME).read_text())
+    cache_dir().mkdir(parents=True)
+    for face in (f for faces in lock.values() for f in faces):
+        (cache_dir() / f"{face['sha256']}.woff2").write_bytes(b"")
+    assert fonts_unavailable({}) is False
 
 
 def run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -50,6 +89,7 @@ def test_walkthrough_shows_every_listed_feature() -> None:
     assert [o["type"] for o in scene["overlays"]] == ["footnote"]
 
 
+@needs_fonts
 def test_walkthrough_checks_clean() -> None:
     result = run("check", str(BOARD), "--info", "--json")
     findings = json.loads(result.stdout)["findings"]
@@ -57,6 +97,7 @@ def test_walkthrough_checks_clean() -> None:
     assert result.returncode == 0 and findings == []
 
 
+@needs_fonts
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
 def test_walkthrough_renders_gif_within_budget(tmp_path: Path) -> None:
     out = render.render(BOARD, tmp_path / "walkthrough", formats=("gif",))

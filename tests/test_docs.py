@@ -93,3 +93,14 @@ def test_docs_name_every_registered_name() -> None:
         text = doc.read_text()
         assert all(f"`{n}`" in text for n in CANVAS_PRESETS), doc.name
     assert "examples/walkthrough.yaml" in LLMS.read_text()
+
+
+def test_docs_name_update_fonts_and_v02_readme() -> None:
+    for doc in (SKILL, LLMS):
+        text = doc.read_text()
+        assert "--offline" in text and "--update-fonts" in text, doc.name
+    readme = (ROOT / "README.md").read_text()
+    assert "## v0.2" in readme
+    assert "reelspec example walkthrough" in readme and "scenes --kind" in readme
+    scene_types = readme.split("## Scene types", 1)[1].split("\n## ", 1)[0]
+    assert all(f"`{n}`" in scene_types for n in CANVAS_PRESETS)
