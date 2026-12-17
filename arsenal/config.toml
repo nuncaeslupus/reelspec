@@ -198,7 +198,7 @@ reviewers = ""
 # approval-low / approval-medium / approval-high override one preset row:
 # auto | agent | human:<N> | human-after.
 [review]
-reviewer-identity = "distinct-session"
+reviewer-identity = "cold-subagent"
 preset = "solo-trust"
 
 [skills]
