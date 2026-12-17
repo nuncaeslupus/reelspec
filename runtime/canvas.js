@@ -13,6 +13,7 @@
 //   reelspec.overlay(tpl, sceneEl, ctx), reelspec.overlayAnim(scene) -> a template scene's
 //                          overlay layer around its update, and the overlay timeline's seconds
 //
+// build's ctx.ptr is the element's pointer (/scenes/i/canvas/elements/j), for measure().
 // An element's build may also return fit(anchors, {safe, at, W, H}) -> [x, y, w, h] | null:
 // its box from its targets' boxes (def `targets`: field names) or the safe area, and
 // home(box) -> [x, y]: its rest point (default the box centre; a cursor's tip).
@@ -141,7 +142,7 @@
       node.style.position = 'absolute';
       if (el.id) node.dataset.el = el.id;
       parent.appendChild(node);
-      const made = def.build(node, el, ctx) || {};
+      const made = def.build(node, el, spec.ptr ? { ...ctx, ptr: ctx.scenePtr + spec.ptr } : ctx) || {}; // ptr: the element's pointer
       const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, homeOf: made.home, box: null, j: items.length, up: el.in ? byId[el.in] : null };
       items.push(item);
       if (item.key != null) byId[item.key] = item;

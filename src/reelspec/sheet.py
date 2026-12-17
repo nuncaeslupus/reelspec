@@ -96,7 +96,10 @@ def sheet(
             out.findings.append(exc.finding)
             out.frame_hashes = []
             return out
-    labels = [f"{i} · {template_of(s)}" for i, s in enumerate(resolved.board["scenes"])]
+    names = [
+        s["_from"]["template"] if "_from" in s else template_of(s) for s in resolved.board["scenes"]
+    ]
+    labels = [f"{i} · {name}" for i, name in enumerate(names)]
     dest.write_bytes(encode_png(frames, labels))
     out.outputs = {"png": dest}
     return out
