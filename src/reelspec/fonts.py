@@ -35,6 +35,7 @@ LocalFile = Callable[[str, list[str | int]], Path | None]
 
 LOCK_NAME = "reelspec.fonts.lock"
 GOOGLE_CSS = "https://fonts.googleapis.com/css2"
+GOOGLE_FILES = "https://fonts.gstatic.com"
 # A browser user agent, so the CSS2 API answers with woff2 files.
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -54,9 +55,10 @@ OS_FONT_DIRS = {
     "win32": ["C:/Windows/Fonts", "~/AppData/Local/Microsoft/Windows/Fonts"],
 }
 FACE = re.compile(r"@font-face\s*\{([^}]*)\}")
-# What a face may carry into the page's CSS; anything else drops the face.
+# What a face may carry into the page's CSS (and the lock); anything else drops the face.
 VALID = {
     "url": re.compile(r"https?://[^\s'\"()]+"),
+    "sha256": re.compile(r"[0-9a-f]{64}"),
     "weight": re.compile(r"\d{1,4}( \d{1,4})?"),
     "style": re.compile(r"normal|italic|oblique"),
     "range": re.compile(
@@ -104,6 +106,20 @@ def _parse_google(spec: str) -> tuple[str, list[str]]:
     return family.strip(), ws
 
 
+def _valid(face: Any, pinned: bool) -> bool:
+    """A face (from the CSS2 API, or a lock / cache-index record when `pinned`) safe to use:
+    known keys with valid values, its URL on the font host, and a sha256 when pinned."""
+    if not isinstance(face, dict) or (pinned and "sha256" not in face):
+        return False
+    if not all(
+        k in VALID and isinstance(v, str) and VALID[k].fullmatch(v) for k, v in face.items()
+    ):
+        return False
+    host = urllib.parse.urlsplit(os.environ.get("REELSPEC_GOOGLE_FONTS_URL") or GOOGLE_FILES)
+    url = urllib.parse.urlsplit(face.get("url", ""))
+    return (url.scheme, url.netloc) == (host.scheme, host.netloc)
+
+
 def _faces_from_css(css: str) -> list[Json]:
     faces = []
     for block in FACE.findall(css):
@@ -117,14 +133,16 @@ def _faces_from_css(css: str) -> list[Json]:
             m = re.search(rf"{prop}\s*:\s*([^;]+);", block)
             if m:
                 face[key] = m.group(1).strip()
-        if all(VALID[k].fullmatch(str(v)) for k, v in face.items()):
+        if _valid(face, pinned=False):
             faces.append(face)
     return faces
 
 
 def _cached(sha: str | None) -> bytes | None:
+    if sha is None or not VALID["sha256"].fullmatch(sha):
+        return None
     path = cache_dir() / f"{sha}.woff2"
-    if sha is None or not path.is_file():
+    if not path.is_file():
         return None
     data = path.read_bytes()
     return data if hashlib.sha256(data).hexdigest() == sha else None
@@ -137,6 +155,10 @@ def google(spec: str, lock: Json, mode: FontMode) -> list[tuple[Json, bytes]]:
     faces: list[Json] | None = None
     if mode != "update":
         faces = lock.get(spec) or (json.loads(index.read_text()) if index.is_file() else None)
+        if faces is not None and not (
+            isinstance(faces, list) and faces and all(_valid(f, pinned=True) for f in faces)
+        ):
+            raise FontError(f"{spec}: a bad record in the font lock or cache; run --update-fonts")
     if faces is None:
         if mode == "offline":
             raise FontError(f"{spec} is not in the font cache ({cache_dir()}); run once online")

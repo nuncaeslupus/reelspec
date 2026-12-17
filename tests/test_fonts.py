@@ -182,3 +182,42 @@ def test_bare_family_is_info_shown_only_with_flag(tmp_path: Path) -> None:
     assert [(f["code"], f["severity"], f["pointer"]) for f in shown["findings"]] == [
         ("W-FONT-UNEMBEDDED", "info", "/theme/fonts/heading")
     ]
+
+
+@pytest.mark.parametrize(
+    "poison",
+    [
+        {"weight": "400;}body{display:none"},  # CSS injection through a descriptor
+        {"sha256": "../../escape"},  # not 64 hex: never a cache path
+        {"sha256": None},  # no sha256: would be fetched but never pinned
+        {"url": "https://evil.example/f.woff2"},  # a host other than the font host
+    ],
+)
+def test_poisoned_lock_reports_e_font(
+    server: FontServer, tmp_path: Path, poison: dict[str, Any]
+) -> None:
+    board = _write(tmp_path, {"body": "google:Fixture Serif"})
+    assert load_board(board).ok
+    lock_path = board.parent / LOCK_NAME
+    lock = json.loads(lock_path.read_text())
+    face = lock["google:Fixture Serif"][0]
+    face.update(poison)
+    if face["sha256"] is None:
+        del face["sha256"]
+    lock_path.write_text(json.dumps(lock))
+    hits = sum(server.hits.values())
+    res = load_board(board)
+    assert _codes(res.findings) == [("E-FONT", "error", "/theme/fonts/body")]
+    assert sum(server.hits.values()) == hits  # nothing fetched for a bad record
+
+
+def test_font_index_is_validated(server: FontServer, tmp_path: Path) -> None:
+    board = _write(tmp_path, {"body": "google:Fixture Serif"})
+    assert load_board(board).ok
+    (board.parent / LOCK_NAME).unlink()
+    [index] = (tmp_path / "cache" / "reelspec" / "fonts").glob("*.json")
+    recs = json.loads(index.read_text())
+    recs[0]["style"] = "normal}*{color:red"
+    index.write_text(json.dumps(recs))
+    res = load_board(board)
+    assert _codes(res.findings) == [("E-FONT", "error", "/theme/fonts/body")]
