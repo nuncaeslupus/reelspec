@@ -2,6 +2,7 @@ import argparse
 import re
 from pathlib import Path
 
+from reelspec.canvas import registry_names
 from reelspec.cli import build_parser
 from reelspec.presets import load_presets
 from reelspec.templates import TEMPLATES
@@ -24,6 +25,20 @@ CODES = [
     "E-RUNTIME",
     "W-READING-TIME",
 ]
+V02_CODES = [
+    "E-ELEMENT",
+    "E-DUP-ID",
+    "E-ACTION",
+    "E-TIMELINE",
+    "E-SKIN",
+    "E-THEME",
+    "E-FONT",
+    "W-FONT-UNEMBEDDED",
+    "W-MOTION-FAST",
+    "W-MOTION-CUTS",
+    "W-CONTRAST",
+]
+CANVAS_PRESETS = ["steps", "features", "device", "quote"]
 
 
 def _verbs() -> list[str]:
@@ -56,3 +71,25 @@ def test_agents_and_llms_point_at_real_files() -> None:
     for link in re.findall(r"\]\(([^)]+)\)", llms):
         if not link.startswith("http"):
             assert (ROOT / link).exists(), link
+
+
+def test_docs_name_every_registered_name() -> None:
+    names = [n for kind in registry_names().values() for n in kind]
+    for doc in (SKILL, LLMS):
+        text = doc.read_text()
+        missing = [n for n in names if f"`{n}`" not in text]
+        assert missing == [], f"{doc.name} lacks {missing}"
+    skill = SKILL.read_text()
+    assert [c for c in V02_CODES if f"`{c}`" not in skill] == []
+    assert all(flag in skill for flag in ("--kind", "--info", "--offline"))
+    agents = AGENTS.read_text()
+    # Python modules by file name (their package's row names the folder), page code by path.
+    code = [p.name for p in sorted((ROOT / "src" / "reelspec").glob("**/*.py"))]
+    code += [p.relative_to(ROOT).as_posix() for p in sorted(ROOT.glob("runtime/*/*.js"))]
+    skip = ("__init__.py", "runtime/templates/")
+    missing = [c for c in code if not c.startswith(skip) and c not in agents]
+    assert missing == [], f"AGENTS.md lacks {missing}"
+    for doc in (AGENTS, LLMS):
+        text = doc.read_text()
+        assert all(f"`{n}`" in text for n in CANVAS_PRESETS), doc.name
+    assert "examples/walkthrough.yaml" in LLMS.read_text()

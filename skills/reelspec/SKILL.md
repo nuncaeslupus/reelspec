@@ -10,7 +10,8 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 
 ## Loop
 
-1. `reelspec example > demo.yaml` (or `reelspec example <template>` for one scene).
+1. `reelspec example > demo.yaml` (or `reelspec example <template>` for one scene;
+   `reelspec example walkthrough` for a product walkthrough on a canvas).
 2. Edit: one template per scene. `reelspec describe <template>` lists its fields, nested ones
    too as dotted paths (`data.cards[].stages[]`: `[]` is each list item); run it before
    writing nested data such as `board` cards or `terminal` lines.
@@ -25,16 +26,17 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 
 | Verb | Does |
 |------|------|
-| `reelspec scenes` | template names, one docs line each |
-| `reelspec describe <template> [--json]` | fields, types, defaults |
+| `reelspec scenes [--kind template\|element\|action\|skin\|theme]` | names of a kind (default `template`), one docs line each |
+| `reelspec describe <name> [--json]` | any registered name: fields, types, defaults, accepted actions |
 | `reelspec schema` | the storyboard JSON Schema |
-| `reelspec example [template]` | a full example board, or one for a template |
-| `reelspec check <board> [--json]` | findings; exit 0 / 1 / 2 |
+| `reelspec example [template\|walkthrough]` | a full example board, or one for a template |
+| `reelspec check <board> [--json] [--info]` | findings; exit 0 / 1 / 2; `--info` adds `info` findings |
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
 
-Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--preset <name>`, `--json`.
+Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--preset <name>`, `--json`,
+`--offline` (Google Fonts from the cache only).
 
 ## Board
 
@@ -79,6 +81,71 @@ relative to the board file.
 `steps`, `features`, `device` and `quote` are canvas presets: they expand to a canvas
 scene before rendering, and findings still point at their own fields.
 
+## Canvas (`canvas:` scene key)
+
+A product walkthrough is one long `canvas` scene: `elements` placed in design-space px and a
+`timeline` of actions, so the camera stays continuous. Run `reelspec example walkthrough`.
+
+```yaml
+- dur: 18
+  canvas:
+    elements:                    # {type, id?, at?: [x, y] or [x, y, w, h], in?: <id>, skin?, ...props}
+      - { id: win, type: frame-window, skin: macos-light, at: [60, 24, 960, 560], title: Assistant }
+      - { id: ask, type: composer, in: win, at: [32, 436, 896, 64], placeholder: Reply… }
+      - { id: ptr, type: cursor, at: [900, 560] }
+    timeline:                    # {at: s or "+s" after the previous entry, target, action, dur?, ease?, ...}
+      - { at: 0.5, target: ptr, action: move, to: ask, dur: 1 }
+      - { at: +0, target: ptr, action: click }
+      - { at: +0.2, target: ptr, action: type, text: Connect my GitHub, cps: 10 }
+      - { at: +0.3, target: camera, action: zoom-to, to: ask, scale: 1.5 }
+      - { at: +0.2, target: ask, action: send }
+  overlays: [{ type: footnote, text: "Simulated, with sample data" }]
+```
+
+- An element starts visible unless its first action is an enter action. Later elements
+  draw on top: list a `modal` after the window it dims, the `cursor` last.
+- `ease`: `linear`, `in`, `out`, `in-out`, `soft`, `spring`. Without `ease`/`dur` an action
+  takes the theme's `motion` defaults.
+- Targets: an element id, `camera`, a field pointer (`/title/text`), `[x, y]` or `[x, y, w, h]`.
+- `overlays:` (any scene, template or canvas): annotation elements plus an optional
+  `timeline`, above the scene; a `cursor` overlay can point at a template's fields.
+- `defaults: { loop: true }` ends the video on its first frame (or holds a final
+  `title`/`outro`). `defaults: { skin: <name> }` sets frames' skin.
+
+Elements (`reelspec describe <name>` for props and accepted actions):
+
+| Group | Elements |
+|-------|----------|
+| Basics | `text`, `image`, `svg`, `html`, `shape`, `icon`, `logo`, `kbd` |
+| Frames | `frame-window`, `frame-browser`, `frame-device`, `frame-terminal` |
+| UI kit | `composer`, `bubble`, `button`, `card`, `list`, `modal`, `popup`, `consent`, `toast`, `checklist`, `connector-row`, `tooltip` |
+| AI | `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |
+| Annotations | `arrow`, `callout`, `balloon`, `highlight`, `badge`, `footnote`, `cursor` |
+| Data | `counter`, `bar` |
+
+Actions:
+
+| Group | Actions |
+|-------|---------|
+| Enter/exit | `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out`, `blur-in`, `blur-out`, `typewriter`, `draw` |
+| Emphasis | `pulse`, `wiggle`, `glow`, `spotlight` |
+| In place | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send` |
+| Data | `count`, `grow` |
+| Cursor | `move`, `hover`, `click`, `tap`, `swipe`, `type`, `scroll` |
+| Camera (`target: camera`) | `zoom-to`, `pan`, `follow`, `shake` |
+
+Skins (`skin:` on a frame): OS windows `macos-light`, `macos-dark`, `windows-light`,
+`windows-dark`, `gnome-light`, `gnome-dark`, `kde-light`, `kde-dark`, `ios-light`,
+`ios-dark`, `android-light`, `android-dark`; browsers `chrome`, `firefox`, `safari`,
+`edge`; devices `iphone`, `android-phone`, `ipad`, `android-tablet`, `laptop`; terminals
+`terminal-light`, `terminal-dark`.
+
+Themes: `theme:` is an inline object, a built-in name (`default`, `calm`) or a theme file;
+any may carry `extends`. `motion: {ease, enter, exit, scale_in, cursor_speed}` sets action
+defaults. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inter:400,600`
+(downloaded once, pinned in `reelspec.fonts.lock` beside the board: commit it),
+`system:Helvetica Neue`, or a bare family (not embedded: `W-FONT-UNEMBEDDED`).
+
 ## Findings
 
 | Code | Fix |
@@ -95,6 +162,17 @@ scene before rendering, and findings still point at their own fields.
 | `E-SIZE-BUDGET` | Estimated file too big: fewer/shorter scenes, smaller images, another preset. |
 | `E-RUNTIME` | The page threw: check field values; the message holds the stack. |
 | `W-READING-TIME` | `dur` shorter than reading + animation time: omit `dur` or raise it. |
+| `E-ELEMENT` | Unknown element `type`: pick one from `reelspec scenes --kind element`. |
+| `E-DUP-ID` | Two elements of a scene share an `id`: rename one. |
+| `E-ACTION` | Unknown action, or one the target's element does not accept: see `reelspec describe <element>`. |
+| `E-TIMELINE` | An entry ends after the scene's `dur`, or two entries drive one property at once: move one. |
+| `E-SKIN` | Unknown skin: pick one from `reelspec scenes --kind skin`. |
+| `E-THEME` | Unknown theme name or `extends`, or a theme file that does not load. |
+| `E-FONT` | A `google:`/`system:` font not found (or not cached with `--offline`): fix the name or go online once. |
+| `W-FONT-UNEMBEDDED` | (`info`, shown with `--info`) a bare family: use `google:`, `system:` or a file. |
+| `W-MOTION-FAST` | Cursor or camera too fast, or a cursor move under 0.25 s: raise `dur`. |
+| `W-MOTION-CUTS` | More than one cut a second: merge scenes or use `fade`. |
+| `W-CONTRAST` | Text below 4.5:1 (3:1 at 24 px and up) on its background: change colours. |
 
 ## Presets
 
@@ -104,11 +182,12 @@ are in `src/reelspec/presets.yaml`. Default `readme-gif` (1280x720, 30 s, 5 MB).
 `tiktok`, `x`, `linkedin`, `instagram-square`, `instagram-portrait`, `product-hunt`,
 `chrome-screenshot`, `chrome-promo-small`, `chrome-promo-marquee`, `firefox-amo`,
 `app-store-preview`, `google-play-feature`, `google-play-video`, `blog-wide`, `blog-1360`,
-`blog-square`. Stills-only presets (no `max_seconds`) use `still`, not `render`.
+`blog-square`, `blog-walkthrough` (1080x608). Stills-only presets (no `max_seconds`) use `still`, not `render`.
 
 ## Tips
 
-- 4-6 scenes, 15-30 s. Open with `title`, close with `outro`.
+- 4-6 scenes, 15-30 s. Open with `title`, close with `outro`. A walkthrough is one
+  `canvas` scene of 15-20 s with `defaults.loop: true` and a `footnote` saying it is simulated.
 - One idea per scene; short lines. Leave `dur` out unless a scene must linger.
 - Show real output (files the build wrote), not mock-ups; use `--var` for live numbers.
 - Check the sheet before `render`: rendering is the slow step.

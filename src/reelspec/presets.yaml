@@ -250,6 +250,18 @@ blog-1360:
   verified: 2026-12-17
   note: The spec fixes only the 1360 width; the height keeps 16:9.
 
+blog-walkthrough:
+  size: [1080, 608]
+  fps: 15
+  gif_width: 1080
+  max_seconds: 30
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [gif, mp4]
+  source: spec R19
+  verified: 2026-12-17
+  note: The product-walkthrough size from the spec's v0.2 contracts (1080x608, near 16:9).
+
 blog-square:
   size: [1080, 1080]
   fps: 15

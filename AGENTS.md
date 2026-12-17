@@ -7,17 +7,27 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 
 | Path | Holds |
 |------|-------|
-| `src/reelspec/cli.py` | the CLI verbs (`scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet`, `render`) |
+| `src/reelspec/cli.py`, `__main__.py` | the CLI verbs (`scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet`, `render`) |
 | `src/reelspec/templates.py` | template registry: schema fragment, docs line, example per template; builds the JSON Schema |
 | `src/reelspec/schema/storyboard.schema.json` | generated schema (never edit by hand) |
 | `src/reelspec/model.py`, `resolve.py`, `timeline.py`, `estimate.py` | load + validate, vars/assets, durations, size estimate |
-| `src/reelspec/checks/` | `static.py` (Python-only checks), `browser.py` (fit checks measured in the page) |
+| `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
+| `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`; OS, browser, device, terminal skins) |
+| `src/reelspec/canvas.py` | canvas scenes: `"+s"` times, targets, `E-DUP-ID`/`E-ACTION`/`E-TIMELINE`, canvas-preset expansion, one name space for every registry |
+| `src/reelspec/elements.py`, `actions.py` | element and action registries (name, doc, schema fragment, default size, accepted actions / default dur) |
+| `src/reelspec/elements_basic.py`, `elements_frames.py`, `elements_uikit.py`, `elements_ai.py`, `elements_annotations.py` | element groups: basics, frames, UI kit, AI and data, annotations |
+| `src/reelspec/actions_basic.py`, `actions_inplace.py`, `actions_ai.py`, `actions_cursor.py`, `actions_camera.py` | action groups: enter/exit and emphasis, in place, AI and data, cursor, camera |
+| `src/reelspec/canvas_presets/` | templates expanded to canvas scenes: `steps` (`steps.py`), `features` (`features.py`), `device` (`device.py`), `quote` (`quote.py`); shared helpers in `build.py` |
+| `src/reelspec/checks/` | `static.py` (Python-only checks), `motion.py` (`W-MOTION-*` from page boxes), `browser.py` (fit and contrast checks measured in the page) |
 | `src/reelspec/render.py`, `runtime.py`, `encode.py`, `sheet.py` | Playwright session, frame capture, ffmpeg, contact sheet |
-| `src/reelspec/presets.yaml` | output presets; each has `source` and `verified` |
-| `runtime/` | the page: `index.html`, `reelspec.js`, `templates/<name>.js`, `base.css` |
+| `src/reelspec/presets.py`, `presets.yaml` | output presets; each has `source` and `verified` |
+| `runtime/` | the page: `index.html`, `reelspec.js`, `templates/<name>.js`, `base.css`; `canvas.js` (canvas engine: timeline at t, easing, layout, camera, `boxes(t)`, `registry()`) |
+| `runtime/elements/*.js` | `runtime/elements/basic.js`, `runtime/elements/frames.js`, `runtime/elements/uikit.js`, `runtime/elements/ai.js`, `runtime/elements/annotations.js`: element builders, one file per Python group |
+| `runtime/actions/*.js` | `runtime/actions/basic.js`, `runtime/actions/inplace.js`, `runtime/actions/ai.js`, `runtime/actions/cursor.js`, `runtime/actions/camera.js`: action appliers |
 | `examples/clean/`, `examples/defects/`, `examples/invalid/` | boards that must pass, must raise one finding, must fail to load |
-| `skills/reelspec/SKILL.md`, `llms.txt` | agent-facing docs; must name every CLI verb |
-| `status/specification.md`, `status/plan.md` | spec (contracts in section 5) and plan |
+| `examples/walkthrough.yaml`, `examples/reelspec.fonts.lock` | the v0.2 walkthrough (`reelspec example walkthrough`) and its pinned Google Fonts |
+| `skills/reelspec/SKILL.md`, `llms.txt` | agent-facing docs; must name every CLI verb and every registered name |
+| `status/specification.md`, `status/plan.md`, `status/plan-v0.2.md` | spec (contracts in section 5) and plans |
 
 ## Commands
 
@@ -34,6 +44,9 @@ Browser tests need Chromium for Playwright; ffmpeg on PATH for `render`.
 
 - **Generated schema**: never edit `storyboard.schema.json`; change `templates.py`, then run
   `python -m reelspec.templates`. A test compares the file with `build_schema()`.
+- **Walkthrough example has a copy**: `examples/walkthrough.yaml` and
+  `src/reelspec/examples/walkthrough.yaml` must match; keep it ≤ 70 lines and clean under
+  `check --info`.
 - **Reference example has copies to keep identical**: `examples/readme-demo.yaml`,
   `src/reelspec/examples/readme-demo.yaml` (served by `reelspec example`) and
   `examples/clean/readme-demo.yaml`. Tests fail if they differ.
@@ -43,6 +56,12 @@ Browser tests need Chromium for Playwright; ffmpeg on PATH for `render`.
 - **Fit checks measure in the page** (`reelspec.measure()`), never in Python.
 - **Finding codes are stable**: add new ones, never rename (spec section 5).
 - **New template**: register it in `templates.py` (schema fragment, docs line, example),
-  add `runtime/templates/<name>.js`, regenerate the schema, add it to SKILL.md.
+  add `runtime/templates/<name>.js`, regenerate the schema, add it to SKILL.md. Or make it
+  a canvas preset in `canvas_presets/` (like `steps`, `features`, `device`, `quote`).
+- **New element or action**: register it in Python (an `elements_*.py` / `actions_*.py`
+  group) and in JS (`runtime/elements/*.js` / `runtime/actions/*.js`); a test asserts both
+  registries list the same names. Add it to SKILL.md and llms.txt, regenerate the schema.
+- **New skin or theme**: an entry in `skins/*.yaml` / `themes/*.yaml` with a `doc` line;
+  names are unique across templates, elements, actions, skins and themes.
 - **New defect check**: add a board to `examples/defects/` that raises exactly that code.
 - Tests first; keep code lean and typed. No personal names in files (write "the owner").

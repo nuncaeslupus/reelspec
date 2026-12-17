@@ -17,6 +17,7 @@ from reelspec.model import BoardError, Finding
 from reelspec.templates import EASES, TEMPLATES, TRANSITIONS, Json, Template, build_schema
 
 EXAMPLE = "readme-demo.yaml"
+BOARDS = {"walkthrough": "walkthrough.yaml"}  # whole example boards, by name
 
 
 DEFS: Json = build_schema()["$defs"]
@@ -230,8 +231,9 @@ def _scenes(kind: str) -> None:
 
 
 def _example(name: str | None) -> str:
-    if name is None:
-        return files("reelspec").joinpath("examples", EXAMPLE).read_text(encoding="utf-8")
+    if name is None or name in BOARDS:
+        file = BOARDS[name] if name else EXAMPLE
+        return files("reelspec").joinpath("examples", file).read_text(encoding="utf-8")
     tpl = TEMPLATES[name]
     board: Any = {"version": 1, "title": f"{name} example", "scenes": [{name: tpl.example}]}
     return yaml.safe_dump(board, sort_keys=False)
@@ -357,7 +359,9 @@ def build_parser() -> argparse.ArgumentParser:
     describe.add_argument("--json", action="store_true", help="machine-readable output")
     sub.add_parser("schema", help="print the storyboard JSON Schema")
     example = sub.add_parser("example", help="print an example storyboard")
-    example.add_argument("name", nargs="?", help="a template name (default: the README demo)")
+    example.add_argument(
+        "name", nargs="?", help="a template name, or walkthrough (default: the README demo)"
+    )
     check = sub.add_parser("check", help="find problems: text, timing, layout, budgets")
     check.add_argument("board", type=Path, help="storyboard file (YAML or JSON)")
     check.add_argument("--preset", help="output preset (default: the board's, else readme-gif)")
@@ -399,7 +403,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     elif args.verb == "schema":
         print(json.dumps(build_schema(), indent=2))
     elif args.verb == "example":
-        if args.name is not None and args.name not in TEMPLATES:
+        if args.name is not None and args.name not in {*TEMPLATES, *BOARDS}:
             return _unknown(args.name)
         sys.stdout.write(_example(args.name))
     else:

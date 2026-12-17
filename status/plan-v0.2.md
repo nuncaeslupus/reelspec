@@ -159,6 +159,7 @@ camera scale, `W-CONTRAST`, `W-MOTION-FAST`) → timeline → `seek(t)` per fram
 | T11 | `camera_target_center_error_px <= 2` | 0.0002 (max over 4 camera moves: zoom-to an element id, a field pointer and a region, and a pan to an element; follow kept a moving cursor's tip within 0.0001 px of the frame centre) | `uv run pytest tests/test_camera.py -q` | [HERE] | local | 2026-12-17 |
 | T13 | `preset_templates_failing_check == 0` | 0 (0/4 preset templates fail: `steps`, `features`, `device` and `quote` examples each expand to a schema-valid canvas scene and `check` reports 0 findings; findings on generated elements point at the template field) | `uv run pytest tests/test_canvas_presets.py -q` | [HERE] | local | 2026-12-17 |
 | T12 | `motion_misclassified_boards == 0` | 0 (0/4 seeded motion boards miss their exact code and pointer: fast cursor and fast camera `W-MOTION-FAST`, cut-heavy `W-MOTION-CUTS`, same-property overlap `E-TIMELINE`; 0/5 `examples/clean/` boards, one of them a canvas cursor/camera board, yield a motion or timeline finding) | `uv run pytest tests/test_motion.py -q` | [HERE] | local | 2026-12-17 |
+| T14 | `walkthrough_check_findings == 0` | 0 (`check --info --json` on `examples/walkthrough.yaml` reports 0 findings; its GIF renders 18.07 s, 1080x608, 2,635,172 bytes < 5 MB; board 44 lines; SKILL.md and llms.txt name all 117 registered names) | `uv run pytest tests/test_docs.py tests/test_walkthrough.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
