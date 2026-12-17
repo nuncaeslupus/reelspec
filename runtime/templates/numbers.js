@@ -24,7 +24,8 @@
         r.style.cssText = 'display:flex;align-items:center;gap:16px;height:' + (s.barH || 46) + 'px';
         const lab = r.appendChild(node('div', '', null, ctx.ptr + '/items/' + i + '/label'));
         lab.style.cssText = 'width:230px;font-size:21px;line-height:1.1;text-align:right;color:' + (it.ref ? 'var(--dim)' : 'var(--ink)');
-        lab.innerHTML = it.label + (it.note ? '<div style="font-size:15px;color:var(--dim);margin-top:2px">' + it.note + '</div>' : '');
+        lab.textContent = it.label;
+        if (it.note) lab.appendChild(node('div', '', it.note)).style.cssText = 'font-size:15px;color:var(--dim);margin-top:2px';
         const track = r.appendChild(document.createElement('div')); track.style.cssText = 'flex:1;position:relative;height:100%';
         const col = it.ref ? 'repeating-linear-gradient(135deg,#59606f 0 8px,#454b59 8px 16px)'
           : i === 0 ? 'linear-gradient(90deg,var(--ac),var(--ac2))'

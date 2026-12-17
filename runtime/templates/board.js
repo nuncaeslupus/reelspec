@@ -14,13 +14,13 @@
       D.columns.forEach((c, i) => {
         const k = bd.appendChild(document.createElement('div'));
         k.style.cssText = 'position:absolute;top:0;height:' + bh + 'px;left:' + (i * (cw + 22)) + 'px;width:' + cw + 'px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line,rgba(255,255,255,.1))';
-        const hd = k.appendChild(node('div', '', esc(c), ctx.ptr + '/data/columns/' + i));
+        const hd = k.appendChild(node('div', '', c, ctx.ptr + '/data/columns/' + i));
         hd.style.cssText = 'text-align:center;font-size:24px;font-weight:700;padding-top:12px;color:' + (i === nc - 1 ? 'var(--ac2)' : 'var(--dim)');
       });
       const cards = D.cards.map((c, i) => {
         const d = bd.appendChild(document.createElement('div'));
         d.style.cssText = 'position:absolute;width:' + (cw - 28) + 'px;height:' + ch + 'px;border-radius:12px;padding:12px 16px;background:var(--panel);border:2px solid var(--line,rgba(255,255,255,.14));box-shadow:0 8px 24px var(--shadow,rgba(0,0,0,.4))';
-        d.appendChild(node('div', '', esc(c.title), ctx.ptr + '/data/cards/' + i + '/title')).style.cssText = 'font-size:24px;font-weight:600;line-height:1.2';
+        d.appendChild(node('div', '', c.title, ctx.ptr + '/data/cards/' + i + '/title')).style.cssText = 'font-size:24px;font-weight:600;line-height:1.2';
         const sub = d.appendChild(node('div', 'mono')); sub.style.cssText = 'font-size:18px;color:var(--dim);margin-top:8px';
         return { d, sub };
       });

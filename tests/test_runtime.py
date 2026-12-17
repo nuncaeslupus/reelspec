@@ -39,7 +39,13 @@ SCENES: list[dict[str, Any]] = [
     {"outro": {"text": "Try it", "sub": "today", "cmd": "uvx reelspec", "url": "example.org"}},
     {"chat": {"user": "Draw it", "agent": "Here it is.", "result": "a.svg", "caption": "Ask"}},
     {
-        "split": {"code": "code.py", "lang": "py", "file": "f.py", "cmd": "run", "result": "b.png"},
+        "split": {
+            "code": {"file": "code.py"},
+            "lang": "py",
+            "file": "f.py",
+            "cmd": "run",
+            "result": "b.png",
+        },
         "transition": "slide",
     },
     {"terminal": {"lines": [{"cmd": "pip install reelspec"}, {"out": "done"}]}},
@@ -184,3 +190,38 @@ def test_runtime_uses_no_wall_clock_or_unseeded_randomness() -> None:
     for js in runtime.rglob("*.js"):
         code = "\n".join(line.split("//")[0] for line in js.read_text().splitlines())
         assert not [b for b in banned if b in code], js.name
+
+
+INJECT = '<img id="pwn" src="data:,x">'
+
+
+def test_board_text_is_text_not_html(session: Session, tmp_path: Path) -> None:
+    (tmp_path / "t.txt").write_text(INJECT)
+    scenes: list[dict[str, Any]] = [
+        {"title": {"text": INJECT, "sub": INJECT}},
+        {"numbers": {"items": [{"label": INJECT, "value": 1, "note": INJECT}]}},
+        {"zoom": {"a": {"html": "a"}, "b": {"html": "b"}, "labelA": INJECT, "labelB": INJECT}},
+        {"compare": {"from": "t.txt", "to": {"html": "<i id='ok'>x</i>"}}},
+        {"chat": {"user": "u", "agent": INJECT, "agentName": INJECT}},
+        {"outro": {"text": INJECT, "cmd": INJECT}},
+    ]
+    timeline = session.load(_resolved(tmp_path, scenes))
+    for sc in timeline["scenes"]:
+        session.seek(sc["start"] + sc["dur"] - 0.05)
+        assert session.page.evaluate("document.querySelectorAll('#pwn').length") == 0
+    # the explicit {html} form is still HTML
+    assert session.page.evaluate("document.querySelectorAll('#ok').length") == 1
+    assert INJECT in session.page.evaluate("document.body.innerText")
+
+
+def test_page_cannot_load_file_urls(session: Session, tmp_path: Path) -> None:
+    Image.new("RGB", (40, 40), "#c33").save(tmp_path / "leak.png")
+    url = (tmp_path / "leak.png").as_uri()
+    html = f'<img id="leak" src="{url}">'
+    session.load(_resolved(tmp_path, [{"gallery": {"items": [{"html": html}]}}]))
+    width = session.page.evaluate(
+        """() => { const i = document.getElementById('leak');
+        return (i.complete ? Promise.resolve() : new Promise((r) => { i.onload = i.onerror = r; }))
+          .then(() => i.naturalWidth); }"""
+    )
+    assert width == 0

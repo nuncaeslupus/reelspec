@@ -2,7 +2,7 @@
 // before/after: a divider sweeps across (over `sweep` seconds) and turns "from" into "to" (promo.cjs "morph").
 'use strict';
 (() => {
-  const { svgFit, pr, node, heading, caption } = reelspec.util;
+  const { svgFit, pr, esc, node, heading, caption } = reelspec.util;
   const T0 = 1.4;
   const t1 = (s) => T0 + (s.sweep || 2.0);
   reelspec.define('compare', {
@@ -16,7 +16,7 @@
         const d = document.createElement('div'); d.style.cssText = 'width:100%;height:100%;overflow:hidden;background:#fff;color:#111';
         if (r.svg) {
           d.innerHTML = r.svg; svgFit(d.querySelector('svg'), 'width:100%;height:100%');
-        } else d.innerHTML = r.html || (r.text != null ? '<pre style="color:#111">' + r.text + '</pre>' : '');
+        } else d.innerHTML = r.html || (r.text != null ? '<pre style="color:#111">' + esc(r.text) + '</pre>' : '');
         return d;
       };
       const A = document.createElement('div'); A.appendChild(img(s.from || {}));

@@ -67,3 +67,45 @@ def test_schema_errors_stop_before_inlining(tmp_path: Path) -> None:
     res = resolve(_board({"title": {"txt": "x"}}), tmp_path)
     assert not res.ok
     assert {f.code for f in res.findings} == {"E-SCHEMA"}
+
+
+def test_refs_outside_the_storyboard_dir_are_e_asset(tmp_path: Path) -> None:
+    secret = tmp_path / "secret.txt"
+    secret.write_text("TOP SECRET")
+    base = tmp_path / "story"
+    base.mkdir()
+    (base / "link.txt").symlink_to(secret)
+    raw = _board(
+        {"terminal": {"lines": str(secret)}},
+        {"terminal": {"lines": "../secret.txt"}},
+        {"terminal": {"lines": "link.txt"}},
+        {"zoom": {"a": "../secret.txt", "b": {"html": "ok"}}},
+        {"board": {"data": "../secret.txt"}},
+        {"split": {"code": {"file": "../secret.txt"}, "result": {"html": "ok"}}},
+        theme={"fonts": {"code": "../f.woff2"}},
+    )
+    (tmp_path / "f.woff2").write_bytes(b"wOF2")
+    res = resolve(raw, base)
+    assert "TOP SECRET" not in repr(res.board)
+    assert sorted((f.code, f.pointer) for f in res.findings) == [
+        ("E-ASSET", "/scenes/0/terminal/lines"),
+        ("E-ASSET", "/scenes/1/terminal/lines"),
+        ("E-ASSET", "/scenes/2/terminal/lines"),
+        ("E-ASSET", "/scenes/3/zoom/a"),
+        ("E-ASSET", "/scenes/4/board/data"),
+        ("E-ASSET", "/scenes/5/split/code/file"),
+        ("E-ASSET", "/theme/fonts/code"),
+    ]
+    assert all("outside the storyboard directory" in f.message for f in res.findings)
+
+
+def test_code_string_is_literal_and_file_form_reads_file(tmp_path: Path) -> None:
+    (tmp_path / "code.py").write_text("x = 1\n")
+    raw = _board(
+        {"split": {"code": "code.py", "result": {"html": "a"}}},
+        {"stack": {"items": [{"code": {"file": "code.py"}}]}},
+    )
+    res = resolve(raw, tmp_path)
+    assert res.ok, res.findings
+    assert res.board["scenes"][0]["split"]["code"] == "code.py"
+    assert res.board["scenes"][1]["stack"]["items"][0]["code"] == "x = 1\n"

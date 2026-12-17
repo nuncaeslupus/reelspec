@@ -122,12 +122,22 @@ def _data_url(path: Path, mime: str | None = None) -> str:
     return f"data:{mime or 'application/octet-stream'};base64,{payload}"
 
 
-def _file(base: Path, ref: str) -> Path | None:
+def _file(base: Path, ref: str) -> tuple[Path | None, str]:
+    """`ref` as a file inside `base`, or None and why: absolute, escaping or missing.
+
+    The check runs on the fully resolved path, so `..` and symlinks that lead out of the
+    storyboard's directory are refused, not read.
+    """
     try:
-        p = base / ref
-        return p if p.is_file() else None
-    except (OSError, ValueError):  # a long literal or one with NUL is not a path
-        return None
+        root = base.resolve()
+        p = (base / ref).resolve()
+    except (OSError, ValueError, RuntimeError):  # NUL, symlink loop: not a usable path
+        return None, f"not a file path: {ref!r}"
+    if Path(ref).is_absolute() or not p.is_relative_to(root):
+        return None, f"outside the storyboard directory: {ref}"
+    if not p.is_file():
+        return None, f"file not found: {ref}"
+    return p, ""
 
 
 class _Inliner:
@@ -135,16 +145,19 @@ class _Inliner:
         self.base = base
         self.findings: list[Finding] = []
 
-    def missing(self, path: Ptr, ref: str) -> None:
-        self.findings.append(_finding("E-ASSET", path, f"file not found: {ref}"))
+    def file(self, ref: str, path: Ptr) -> Path | None:
+        """The confined file `ref` names; E-ASSET at `path` when there is none."""
+        p, why = _file(self.base, ref)
+        if p is None:
+            self.findings.append(_finding("E-ASSET", path, why))
+        return p
 
     def asset(self, value: Any, path: Ptr) -> Json | None:
         """A path (or {html}) -> {html} | {svg} | {text} | {src: data URL}."""
         if isinstance(value, dict):
             return value
-        p = _file(self.base, value)
+        p = self.file(value, path)
         if p is None:
-            self.missing(path, value)
             return None
         ext = p.suffix.lower()
         if ext in (".html", ".htm"):
@@ -155,18 +168,19 @@ class _Inliner:
             return {"text": p.read_text(encoding="utf-8")}
         return {"src": _data_url(p)}
 
-    def code(self, value: str) -> str:
-        """Code is a file path when one exists, else literal text; `$schema` lines are dropped."""
-        p = _file(self.base, value)
-        if p is None:
+    def code(self, value: Any, path: Ptr) -> str:
+        """A string is literal code; `{file: path}` reads that file, minus `$schema` lines."""
+        if isinstance(value, str):
             return value
+        p = self.file(value["file"], [*path, "file"])
+        if p is None:
+            return ""
         lines = p.read_text(encoding="utf-8").split("\n")
         return "\n".join(line for line in lines if not re.search(r'"\$schema"\s*:', line))
 
     def text_file(self, value: str, path: Ptr) -> str | None:
-        p = _file(self.base, value)
+        p = self.file(value, path)
         if p is None:
-            self.missing(path, value)
             return None
         return p.read_text(encoding="utf-8")
 
@@ -196,7 +210,7 @@ class _Inliner:
             for key in ("from", "to"):
                 s[key] = self.asset(s[key], [*path, key])
         if name == "split":
-            s["code"] = self.code(s["code"])
+            s["code"] = self.code(s["code"], [*path, "code"])
         if name == "terminal" and isinstance(s["lines"], str):
             s["lines"] = self.text_file(s["lines"], [*path, "lines"]) or ""
         if name == "board" and isinstance(s["data"], str):
@@ -215,7 +229,7 @@ class _Inliner:
                 if "result" in it:
                     it["result"] = self.asset(it["result"], [*ip, "result"])
                 if "code" in it:
-                    it["code"] = self.code(it["code"])
+                    it["code"] = self.code(it["code"], [*ip, "code"])
                 out.append(it)
             s["items"] = out
 
@@ -226,9 +240,8 @@ class _Inliner:
         for role, ref in fonts.items():
             if Path(ref).suffix.lower() not in FONT_TYPES:
                 continue  # a family name: system font
-            p = _file(self.base, ref)
+            p = self.file(ref, ["theme", "fonts", role])
             if p is None:
-                self.missing(["theme", "fonts", role], ref)
                 continue
             family = f"reelspec-{role}-{p.stem}"
             faces.append({"family": family, "src": _data_url(p, FONT_TYPES[p.suffix.lower()])})
@@ -237,7 +250,11 @@ class _Inliner:
 
 
 def inline_assets(board: Json, base: Path) -> tuple[Json, list[Finding]]:
-    """Inline every file a valid board names, relative to `base`; E-ASSET for missing ones."""
+    """Inline every file a valid board names, relative to `base`.
+
+    E-ASSET for a missing file and for any ref that resolves outside `base` (absolute paths,
+    `..`, symlinks): a storyboard reads only files in its own directory tree.
+    """
     out = copy.deepcopy(board)
     inl = _Inliner(base)
     for i, scene in enumerate(out["scenes"]):

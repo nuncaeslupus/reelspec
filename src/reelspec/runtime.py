@@ -5,7 +5,8 @@
         page.seek(1.5)
         jpeg = page.screenshot()
 
-The page makes no network requests: http(s) is refused, and fonts and assets arrive inlined.
+The page loads nothing but its own runtime files: every other request (http, file, ws) is
+aborted, so inlined HTML or SVG cannot reach the network or the disk. Assets arrive as data.
 """
 
 import os
@@ -14,7 +15,15 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any, Literal, Self
 
-from playwright.sync_api import Browser, Page, Playwright, Route, sync_playwright
+from playwright.sync_api import (
+    Browser,
+    BrowserContext,
+    Page,
+    Playwright,
+    Route,
+    WebSocketRoute,
+    sync_playwright,
+)
 from playwright.sync_api import Error as PlaywrightError
 
 from reelspec.model import Finding
@@ -74,8 +83,20 @@ def launch(pw: Playwright) -> Browser:
         return pw.chromium.launch(executable_path=exe)
 
 
-def _no_network(route: Route) -> None:
-    route.abort()
+RUNTIME_PREFIX = RUNTIME_DIR.resolve().as_uri() + "/"
+ALLOWED = ("data:", "about:", RUNTIME_PREFIX)
+
+
+def _guard(route: Route) -> None:
+    """Let through data:, about: and the runtime's own files; abort everything else."""
+    if route.request.url.startswith(ALLOWED):
+        route.continue_()
+    else:
+        route.abort("blockedbyclient")
+
+
+def _no_socket(ws: WebSocketRoute) -> None:
+    ws.close()
 
 
 class Session:
@@ -87,6 +108,7 @@ class Session:
         self.errors: list[str] = []
         self._pw: Playwright | None = None
         self._browser: Browser | None = None
+        self._context: BrowserContext | None = None
         self._page: Page | None = None
 
     def __enter__(self) -> Self:
@@ -111,14 +133,16 @@ class Session:
         self._pw = sync_playwright().start()
         self._browser = launch(self._pw)
         width, height = self.size
-        page = self._browser.new_page(viewport={"width": width, "height": height})
+        self._context = self._browser.new_context(viewport={"width": width, "height": height})
+        self._context.route("**/*", _guard)
+        self._context.route_web_socket(re.compile(r".*"), _no_socket)
+        page = self._context.new_page()
         page.set_default_timeout(TIMEOUT_MS)
         page.on("pageerror", lambda e: self.errors.append(str(e)))
-        page.route(re.compile(r"^https?://"), _no_network)
         if self.inline:
             page.set_content(page_html(), wait_until="load")
         else:
-            page.goto((RUNTIME_DIR / "index.html").as_uri(), wait_until="load")
+            page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
         self._page = page
         self._raise_page_errors()
 
@@ -127,7 +151,7 @@ class Session:
             self._browser.close()
         if self._pw is not None:
             self._pw.stop()
-        self._pw = self._browser = self._page = None
+        self._pw = self._browser = self._context = self._page = None
 
     def _raise_page_errors(self) -> None:
         if self.errors:

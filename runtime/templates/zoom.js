@@ -2,7 +2,7 @@
 // two renderings of one picture side by side, zooming into the same point.
 'use strict';
 (() => {
-  const { svgFit, clamp, pr, node, heading, caption } = reelspec.util;
+  const { svgFit, clamp, pr, esc, node, heading, caption } = reelspec.util;
   reelspec.define('zoom', {
     anim: () => 6.0,
     build(s, el, ctx) {
@@ -32,8 +32,8 @@
         A.inner.style.transform = Bp.inner.style.transform = 'scale(' + z + ')';
         A.l.style.opacity = Bp.l.style.opacity = pr(t, t0, t0 + 0.4);
         const zl = p > 0 ? ' <b style="color:var(--ac)">' + (z < 10 ? z.toFixed(1) : Math.round(z)) + 'x</b>' : '';
-        A.l.innerHTML = (s.labelA || '') + zl;
-        Bp.l.innerHTML = (s.labelB || '') + zl.replace('--ac)', '--ac2)');
+        A.l.innerHTML = esc(s.labelA || '') + zl;
+        Bp.l.innerHTML = esc(s.labelB || '') + zl.replace('--ac)', '--ac2)');
         if (cap) cap.style.opacity = pr(t, t1 + 0.2, t1 + 0.8);
       };
     },

@@ -74,10 +74,11 @@
   }
 
   // An element holding storyboard text; `pointer` names the field so measure() can report it.
-  function node(tag, cls, html, pointer) {
+  // Board text is always set as text: HTML reaches the page only through an {html} asset.
+  function node(tag, cls, text, pointer) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
-    if (html != null) e.innerHTML = html;
+    if (text != null) e.textContent = text;
     if (pointer) e.dataset.pointer = pointer;
     return e;
   }

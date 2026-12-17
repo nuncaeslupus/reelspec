@@ -20,6 +20,7 @@ NUM: Json = {"type": "number"}
 POS: Json = {"type": "number", "exclusiveMinimum": 0}
 BOOL: Json = {"type": "boolean"}
 ASSET: Json = {"$ref": "#/$defs/asset"}
+CODE: Json = {"$ref": "#/$defs/code"}
 XY: Json = {"type": "array", "items": NUM, "minItems": 2, "maxItems": 2}
 
 
@@ -86,7 +87,7 @@ _T = [
             ["code", "result"],
             title=STR,
             file=STR,
-            code=STR,
+            code=CODE,
             lang=STR,
             cmd=STR,
             result=ASSET,
@@ -141,7 +142,7 @@ _T = [
             items=items_of(
                 {
                     "oneOf": [
-                        obj(["code"], code=STR, lang=STR, file=STR),
+                        obj(["code"], code=CODE, lang=STR, file=STR),
                         obj(["result"], result=ASSET),
                     ]
                 },
@@ -343,6 +344,13 @@ def build_schema() -> Json:
             "asset": {
                 "description": "A path relative to the storyboard, or inline HTML.",
                 "anyOf": [STR, obj(["html"], html=STR)],
+            },
+            "code": {
+                "description": (
+                    "Literal code text, or {file: path} relative to the storyboard;"
+                    " a plain string is never read as a path."
+                ),
+                "anyOf": [STR, obj(["file"], file=STR)],
             },
             "scene": {
                 "type": "object",

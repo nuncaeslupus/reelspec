@@ -156,6 +156,26 @@
         }
       ]
     },
+    "code": {
+      "description": "Literal code text, or {file: path} relative to the storyboard; a plain string is never read as a path.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "file"
+          ]
+        }
+      ]
+    },
     "scene": {
       "type": "object",
       "description": "Exactly one template key, plus optional dur, transition, id.",
@@ -243,7 +263,7 @@
               "type": "string"
             },
             "code": {
-              "type": "string"
+              "$ref": "#/$defs/code"
             },
             "lang": {
               "type": "string"
@@ -392,7 +412,7 @@
                         "type": "object",
                         "properties": {
                           "code": {
-                            "type": "string"
+                            "$ref": "#/$defs/code"
                           },
                           "lang": {
                             "type": "string"
