@@ -11,16 +11,21 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from PIL import Image, ImageChops, ImageStat
 
+from reelspec.autostyle import pick, seeded, title_seed
 from reelspec.backgrounds import moving
 from reelspec.canvas import data_entry, registry_names
 from reelspec.checks.browser import browser_checks
+from reelspec.cli import main
 from reelspec.model import validate
 from reelspec.presets import preset
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
+from reelspec.sheet import GAP, LABEL_H, grid
 from reelspec.styles import MOTION_PROFILES, NEW_TRANSITIONS, SURFACES
+from reelspec.styles_sheet import styles_sheet
 from reelspec.templates import TRANSITIONS
 
 NEW_THEMES = ["neon", "paper", "brutalist", "retro-terminal", "glass", "playful", "corporate",
@@ -123,6 +128,56 @@ def test_theme_sets_board_defaults_board_wins(tmp: Path) -> None:
            "defaults": {"transition": "cut", "bg": "#000"}}  # fmt: skip
     own = resolve(raw, tmp).board["defaults"]
     assert own["transition"] == "cut" and own["bg"] == "#000"
+
+
+# --- T17: `style: auto` and the styles sheet ---------------------------------------------
+# These open their own browser, so they run before the module's `session` fixture opens one.
+
+
+def test_auto_style_distinct_over_20_seeds(tmp: Path) -> None:
+    templates = ["title", "terminal", "outro"]
+    picks = [pick(seed, templates) for seed in range(20)]
+    assert picks == [pick(seed, templates) for seed in range(20)], "each seed is stable"
+    distinct = len({(p.theme, p.bg) for p in picks})
+    print(f"auto_style_distinct_picks == {distinct} (20 seeds)")
+    assert distinct >= 8
+    raw = {"version": 1, "title": "Launch day", "style": "auto", "scenes": SHOW}
+    default = resolve(raw, tmp).board
+    assert default == resolve(raw, tmp).board, "the title's hash seeds it the same each time"
+    chosen = pick(title_seed("Launch day"), ["title", "terminal"])
+    assert default["defaults"]["transition"] == chosen.transition
+    assert default["defaults"]["bg"]["type"] == chosen.bg
+    assert default["scenes"][0]["title"]["layout"] == chosen.layouts["title"]
+    with seeded(7):
+        fixed = resolve(raw, tmp)
+    assert fixed.board["defaults"]["bg"]["type"] == pick(7, ["title", "terminal"]).bg
+    info = [f for f in fixed.findings if f.code == "I-STYLE"]
+    assert len(info) == 1 and info[0].severity == "info" and "seed 7" in info[0].message
+    own = {**raw, "theme": "paper", "defaults": {"transition": "cut"}}
+    kept = resolve(own, tmp).board
+    assert kept["defaults"]["transition"] == "cut"
+    assert kept["defaults"]["bg"]["type"] == chosen.bg
+
+
+def test_check_info_prints_auto_style(tmp: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    board = tmp / "auto.yaml"
+    board.write_text(yaml.safe_dump({"version": 1, "title": "t", "style": "auto",
+                                     "scenes": [SHOW[0]]}))  # fmt: skip
+    main(["check", str(board), "--info", "--seed", "3"])
+    assert f"theme {pick(3, ['title']).theme}" in capsys.readouterr().err
+
+
+def test_styles_sheet_has_every_theme(tmp: Path) -> None:
+    board = tmp / "sheet.yaml"
+    board.write_text(yaml.safe_dump({"version": 1, "title": "t", "scenes": SHOW}))
+    dest = tmp / "styles.png"
+    out = styles_sheet(board, dest)
+    themes = registry_names()["theme"]
+    assert out.outputs == {"png": dest}
+    assert len(out.frame_hashes) == len(themes) == len(set(out.frame_hashes))
+    cols, rows = grid(len(themes))
+    w, h = Image.open(dest).size
+    assert (w - GAP) % cols == 0 and h > rows * LABEL_H
 
 
 def test_theme_stills_pairwise_distinct(session: Session, tmp: Path) -> None:
