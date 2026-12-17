@@ -76,7 +76,7 @@ def pick_preset(board: Any, name: str | None) -> Preset:
 def run_checks(
     session: Session, resolved: Resolved, tl: timeline.Timeline, preset: Preset
 ) -> list[Finding]:
-    """The full `check`: resolve's findings, static checks (with the page's anims), the
+    """The full `check`: resolve's findings, static checks (with the page's anims and total), the
     timeline's W-READING-TIME, then the browser checks (and W-MOTION-FAST) on the loaded page."""
     board = resolved.board
     if board.get("preset", DEFAULT_PRESET) != preset.name:  # --preset overrides the board's
@@ -86,7 +86,7 @@ def run_checks(
     browser = browser_checks(measures, preset) + fast_checks(session.motion(), preset.size[0])
     return [
         *resolved.findings,
-        *static_checks(board, anims),
+        *static_checks(board, anims, tl.total),
         *tl.findings,
         *(to_source(board, f) for f in browser),
     ]

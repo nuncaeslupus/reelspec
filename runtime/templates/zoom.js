@@ -26,7 +26,8 @@
       };
       const A = mk(s.a || {}, s.labelA, 'labelA'), Bp = mk(s.b || {}, s.labelB, 'labelB');
       const cap = caption(s, el, ctx);
-      const t0 = 0.8, t1 = Math.max(t0 + 1, ctx.dur - 2.2);
+      // the zoom ends TAIL s before the scene does (a shorter tail when paced: reveal holds less)
+      const t0 = 0.8, t1 = Math.max(t0 + 1, ctx.dur - (ctx.pace === 'reveal' ? 1.2 : 2.2));
       return (t) => {
         const p = clamp((t - t0) / (t1 - t0)), e = p * p * (3 - 2 * p), z = Math.exp(Math.log(zmax) * e);
         A.inner.style.transform = Bp.inner.style.transform = 'scale(' + z + ')';

@@ -104,7 +104,7 @@ whole canvas in the GIF: UI kit text then fails `E-FONT-MIN`.
 
 ```yaml
 # preset: readme-gif  ->  design space 800x450
-- dur: 18
+- dur: 8
   canvas:
     elements:                    # {type, id?, at?: [x, y] or [x, y, w, h], in?: <id>, skin?, ...props}
       - { id: win, type: frame-window, skin: macos-light, at: [80, 20, 640, 400], title: Assistant }
@@ -147,15 +147,17 @@ Elements (`reelspec describe <name>` for props and accepted actions):
 | AI | `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |
 | Annotations | `arrow`, `callout`, `balloon`, `highlight`, `badge`, `footnote`, `cursor` |
 | Data | `counter`, `bar` |
+| Extras | `qr` (QR code of `text`), `extension-popup` (browser skin, holds elements `in` it), `sparkle`, `model-badge`, `sticker` |
 
 Actions:
 
 | Group | Actions |
 |-------|---------|
-| Enter/exit | `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out`, `blur-in`, `blur-out`, `typewriter`, `draw` |
+| Enter/exit | `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out`, `blur-in`, `blur-out`, `genie-in`, `genie-out` (`to`: where it minimises), `typewriter`, `draw` |
 | Emphasis | `pulse`, `wiggle`, `glow`, `spotlight` |
 | In place | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send` |
 | Data | `count`, `grow` |
+| Extras | `burst` (sparkle), `stick` (sticker) |
 | Cursor | `move`, `hover`, `click`, `tap`, `swipe`, `type`, `scroll` |
 | Camera (`target: camera`) | `zoom-to`, `pan`, `follow`, `shake` |
 
@@ -189,11 +191,13 @@ defaults. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inte
 | `E-SIZE-BUDGET` | Estimated file too big: fewer/shorter scenes, smaller images, another preset. |
 | `E-RUNTIME` | The page threw: check field values; the message holds the stack. |
 | `W-READING-TIME` | `dur` shorter than reading + animation time: omit `dur` or raise it. |
+| `W-STATIC-HOLD` | over 2.5 s with nothing moving or revealed (`defaults.pace: reveal`): omit `dur` or shorten it. |
 | `E-ELEMENT` | Unknown element `type`: pick one from `reelspec scenes --kind element`. |
 | `E-DUP-ID` | Two elements of a scene share an `id`: rename one. |
 | `E-ACTION` | Unknown action, or one the target's element does not accept: see `reelspec describe <element>`. |
 | `E-TIMELINE` | An entry ends after the scene's `dur`, or two entries drive one property at once: move one. |
 | `E-SKIN` | Unknown skin: pick one from `reelspec scenes --kind skin`. |
+| `E-QR-OVERFLOW` | A `qr` element's `text` is too long for any QR code: shorten it or lower `error`. |
 | `E-THEME` | Unknown theme name or `extends`, or a theme file that does not load. |
 | `E-FONT` | A `google:`/`system:` font not found (or not cached with `--offline`): fix the name or go online once. |
 | `W-FONT-UNEMBEDDED` | (`info`, shown with `--info`) a bare family: use `google:`, `system:` or a file. |

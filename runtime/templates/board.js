@@ -2,7 +2,7 @@
 // a task board; cards move between columns, one step at a time.
 'use strict';
 (() => {
-  const { pr, esc, node, heading, caption } = reelspec.util;
+  const { pr, esc, node, read, heading, caption } = reelspec.util;
   const T0 = 0.9;
   reelspec.define('board', {
     anim: (s) => T0 + (s.every || 1.2) * (s.data.steps.length - 1) + 1.3,
@@ -14,20 +14,22 @@
       D.columns.forEach((c, i) => {
         const k = bd.appendChild(document.createElement('div'));
         k.style.cssText = 'position:absolute;top:0;height:' + bh + 'px;left:' + (i * (cw + 22)) + 'px;width:' + cw + 'px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line,rgba(255,255,255,.1))';
-        const hd = k.appendChild(node('div', '', c, ctx.ptr + '/data/columns/' + i));
+        const hd = k.appendChild(read(node('div', '', c, ctx.ptr + '/data/columns/' + i)));
         hd.style.cssText = 'text-align:center;font-size:24px;font-weight:700;padding-top:12px;color:' + (i === nc - 1 ? 'var(--ac2)' : 'var(--dim)');
       });
       const cards = D.cards.map((c, i) => {
         const d = bd.appendChild(document.createElement('div'));
         d.style.cssText = 'position:absolute;width:' + (cw - 28) + 'px;height:' + ch + 'px;border-radius:12px;padding:12px 16px;background:var(--panel);border:2px solid var(--line,rgba(255,255,255,.14));box-shadow:0 8px 24px var(--shadow,rgba(0,0,0,.4))';
-        d.appendChild(node('div', '', c.title, ctx.ptr + '/data/cards/' + i + '/title')).style.cssText = 'font-size:24px;font-weight:600;line-height:1.2';
+        d.appendChild(read(node('div', '', c.title, ctx.ptr + '/data/cards/' + i + '/title'))).style.cssText = 'font-size:24px;font-weight:600;line-height:1.2';
         const sub = d.appendChild(node('div', 'mono')); sub.style.cssText = 'font-size:18px;color:var(--dim);margin-top:8px';
         return { d, sub };
       });
       const lab = el.appendChild(node('div', 'mono'));
       lab.style.cssText = 'margin-top:22px;height:44px;font-size:30px;font-weight:700;color:var(--ac2);text-align:center';
       const cap = caption(s, el, ctx);
-      const per = s.every || Math.max(0.5, (ctx.dur - T0 - 1.3) / Math.max(1, n - 1));
+      // a revealed caption keeps the steps at their own pace: it shows after them, so steps
+      // stretched to dur would move it with the dur its reading time sets
+      const per = s.every || (ctx.pace === 'reveal' && s.caption ? 1.2 : Math.max(0.5, (ctx.dur - T0 - 1.3) / Math.max(1, n - 1)));
       const col = (i, k) => D.columns.indexOf(D.cards[i].stages[Math.min(k, D.cards[i].stages.length - 1)]);
       const R = D.steps.map((_, k) => { const cnt = D.columns.map(() => 0), r = {}; D.cards.forEach((c, i) => { r[i] = cnt[Math.max(0, col(i, k))]++; }); return r; });
       const pos = (i, k) => ({ x: Math.max(0, col(i, k)) * (cw + 22) + 14, y: 52 + R[k][i] * (ch + gap) });
