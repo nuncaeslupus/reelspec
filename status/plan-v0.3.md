@@ -171,6 +171,7 @@ one browser session.
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
+| T14 | `backgrounds_failing_reverse_seek == 0` | 0 (14 types; 13 tests pass) | `uv run pytest tests/test_backgrounds.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 

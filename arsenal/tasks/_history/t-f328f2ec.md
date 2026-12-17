@@ -5,7 +5,7 @@ label: "v0.3 T14: Animated backgrounds"
 priority: 8
 deps: []
 tags: [v0.3]
-status: pending
+status: merged
 ---
 
 ## Description

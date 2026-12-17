@@ -182,6 +182,7 @@
     await settle(root);
     fitResults(root);
     for (const [sc] of builds) if (sc.upd.layout) sc.upd.layout(); // geometry read once, before any seek
+    await window.reelspec.bg.mount(board, builds.map(([sc]) => sc), end);
     state = { board, scenes, loop, total: end, t: 0 };
     seek(0);
     return { scenes: scenes.map((sc) => ({ id: sc.id, start: sc.start, dur: sc.dur, anim: sc.anim })), total: end };
@@ -234,6 +235,7 @@
     const root = document.getElementById('root');
     for (const sc of scenes) root.appendChild(sc.el);
     if (loop) root.appendChild(loop.el);
+    window.reelspec.bg.seek(t);
   }
 
   function lineCount(e) {
