@@ -359,7 +359,7 @@ scenes:
       size: [1080, 608]                # design space; default = preset size, letterboxed to fit
       bg: card                         # theme token, colour, or asset
       elements:
-        - { id: win, type: window, skin: macos-light, at: [90, 40, 900, 528], title: Assistant }
+        - { id: win, type: frame-window, skin: macos-light, at: [90, 40, 900, 528], title: Assistant }
         - { id: ask, type: composer, in: win, at: [40, 420, 820, 72], placeholder: Reply… }
         - { id: list, type: list, in: win, at: [40, 40, 820, 300], items: [Drive, Calendar] }
         - { id: ptr, type: cursor, kind: pointer, at: [980, 560] }
@@ -380,6 +380,8 @@ scenes:
   name. `id` (`^[A-Za-z][A-Za-z0-9_-]*$`, unique in the scene) is needed only to target
   it. `at` is `[x, y]` or `[x, y, w, h]` in design-space px, or strings with `%`; `in`
   places it inside another element's content box (frames, cards, modals).
+  Scene keys: a scene has exactly one of a template key or `canvas`, plus optional
+  `overlays`.
   Elements start in their **visible** state unless the timeline's first action on them is
   an enter action (then they start hidden).
 - **Timeline entry**: `{at, target, action, dur?, ease?, ...params}`. `at` is seconds from
@@ -398,12 +400,16 @@ One registry each, the same shape as v0.1's template registry, so the v0.5 plugi
 (R15) only opens them up. A Python entry holds `name`, `doc`, schema fragment, default
 size and the actions it accepts; a JS entry (`reelspec.element(name, {build})`,
 `reelspec.action(name, {dur, apply})`) draws it. Names are unique across templates,
-elements, actions, skins and themes, so `describe <name>` needs no kind.
+elements, actions, skins and themes, so `describe <name>` needs no kind; a unit test
+asserts it. Where an element would clash with a v0.1 template (`window`, `terminal`) or a
+v0.2 template (`device`), it takes a prefix: every frame element is `frame-<name>`. Each
+element or action exists in both registries; a test asserts the Python and JS registries
+list the same names.
 
 | Group | v0.2 elements |
 |-------|---------------|
 | Basics | `text`, `image`, `svg`, `html`, `shape`, `icon`, `logo`, `kbd` |
-| Frames | `window`, `browser`, `device`, `terminal` (drawn from skins) |
+| Frames | `frame-window`, `frame-browser`, `frame-device`, `frame-terminal` (drawn from skins) |
 | UI kit (R19) | `composer`, `bubble`, `button`, `card`, `list`, `modal` (dims a backdrop), `popup`, `consent`, `toast`, `checklist`, `connector-row`, `tooltip` |
 | AI | `prompt-box` (= `composer` with a send button), `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |
 | Annotations | `arrow` (straight, curved, hand), `callout`, `balloon`, `highlight` (box, circle, marker, spotlight), `badge`, `footnote`, `cursor` (pointer, hand, touch) |
@@ -429,7 +435,8 @@ clip and filters).
 `overlays:` is a scene-level key (beside `dur`, `transition`, `id`) on templates and
 canvases alike: a list of annotation elements plus an optional `timeline`, drawn above the
 scene in the same design space. Overlay targets resolve after the scene is built, through
-the page's element boxes (the same boxes `measure()` already reports).
+the page's element boxes (the same boxes `measure()` already reports). A `cursor` may be
+an overlay, so a cursor can point at a template scene's fields.
 
 #### Skins and themes
 
@@ -452,7 +459,8 @@ macos-light:
   `terminal-light`, `terminal-dark`. A frame's `skin` defaults to the board's
   `defaults.skin`, else `macos-light`.
 - `theme` is an inline object (v0.1 shape, still valid), a built-in name
-  (`default`, `calm`), or a path to a theme file; any of them may carry `extends`. Theme
+  (`default`, `calm`), or a path to a theme file; any of them may carry `extends`. An
+  unknown theme name, or a theme file that does not load, is `E-THEME`. Theme
   keys are v0.1's (colours, `radius`, `fonts`) plus `motion`. Colour and font keys follow
   drawspec's theme names so one brand file serves both (R6, R16).
 - `motion` (R19): `{ease, enter, exit, scale_in, cursor_speed}`; the `calm` theme sets
@@ -471,7 +479,7 @@ macos-light:
 | Local file | `fonts/Inter.woff2` | read, embedded (v0.1) |
 | Google Fonts | `google:Inter` or `google:Inter:400,700` | downloaded once (woff2) into `~/.cache/reelspec/fonts/`, embedded; `--offline` uses only the cache |
 | System | `system:Helvetica Neue` | located with `fc-match` (Linux) / the OS font dirs, file embedded |
-| Bare family | `Inter` | v0.1 behaviour: a CSS family name, not embedded; `check` warns `W-FONT-UNEMBEDDED` |
+| Bare family | `Inter` | v0.1 behaviour: a CSS family name, not embedded; `check` reports `W-FONT-UNEMBEDDED` at `info` severity |
 
 The page itself still makes no network request; every font is a data URL before `load`.
 
@@ -486,6 +494,23 @@ R3 templates this way — `steps`, `features`, `device`, `quote` — and they ap
 as canvas presets in v0.5, with the plugin API, gated on a still-by-still parity test.
 Re-implementing them now would put the whole v0.1 output at risk for no user-visible gain.
 
+#### Schema changes
+
+All additive, in the v1 schema (the full list; T1 adds the scene keys, T5 the theme and
+defaults keys):
+
+| Pointer | Change |
+|---------|--------|
+| `/scenes/*/canvas` | new: `{size?, bg?, elements, timeline?}`; elements and actions from the registries |
+| `/scenes/*/overlays` | new: `{elements, timeline?}` or a list of elements, on any scene |
+| `/theme` | inline object **or** a string (built-in name or file path) |
+| `/theme/extends` | new: built-in name or file path |
+| `/theme/motion` | new: `{ease, enter, exit, scale_in, cursor_speed}` |
+| `/theme/fonts/*` | string now also accepts the `google:` and `system:` prefixes (role `ui` added) |
+| `/defaults/skin` | new: skin name |
+| `/defaults/loop` | new: boolean, default `false` |
+| `/preset` | adds `blog-walkthrough` |
+
 #### CLI and runtime additions
 
 | Verb / call | Change |
@@ -496,6 +521,8 @@ Re-implementing them now would put the whole v0.1 output at risk for no user-vis
 | `render`, `still`, `sheet`, `check` | `--offline` (fonts from cache only) |
 | page `reelspec.load` | builds canvas scenes and overlays; returns each scene's `anim` as before |
 | page `reelspec.boxes(t) -> [{scene, target, box}]` | element boxes at time t, camera applied; used by overlay targeting and motion checks |
+| page `reelspec.registry() -> {elements, actions}` | names in the JS registries, for the Python/JS parity test |
+| `check --info` | also prints `info` findings (text and JSON); without it they are omitted, so v0.1 `check` output is unchanged |
 
 #### New finding codes
 
@@ -505,9 +532,10 @@ Re-implementing them now would put the whole v0.1 output at risk for no user-vis
 | `E-DUP-ID` | error | two elements of one scene share an `id` |
 | `E-ACTION` | error | action unknown, or not accepted by the target's element type |
 | `E-TIMELINE` | error | an entry ends after a fixed scene `dur`, or two entries drive the same property of one target at once |
-| `E-SKIN` | error | unknown skin or theme name, or a theme file that does not load |
+| `E-SKIN` | error | unknown skin name, or a skin file that does not load |
+| `E-THEME` | error | unknown theme name (built-in or `extends`), or a theme file that does not load |
 | `E-FONT` | error | a `google:`/`system:` font that cannot be found (or not in cache with `--offline`) |
-| `W-FONT-UNEMBEDDED` | warning | a bare family name, so output depends on the machine |
+| `W-FONT-UNEMBEDDED` | info | a bare family name, so output depends on the machine. `info` is a new severity: exit 0, omitted from `check` output (text and JSON) unless `--info`, so a v0.1 board's `check` output does not change |
 | `W-MOTION-FAST` | warning | cursor or camera faster than 1.5 frame widths per second, or a cursor move shorter than 0.25 s (R19) |
 | `W-MOTION-CUTS` | warning | more than 1 cut per second in any 3-second window |
 | `W-CONTRAST` | warning | text against its measured background below 4.5:1 (3:1 at ≥ 24 px) (R12) |
@@ -519,7 +547,11 @@ field pointer or region.
 
 - `version: 1` stays: every v0.2 field is additive (`canvas`, `overlays`, theme names,
   font prefixes, `defaults.skin`, `defaults.loop`). A v0.1 board renders byte-identical
-  frames in v0.2 on the same machine (gated).
+  frames in v0.2 on the same machine, and its `check` output is unchanged.
+- Gate: baseline frame hashes of every v0.1 example (`examples/readme-demo.yaml`,
+  `examples/clean/*`) are committed in `tests/baselines/v01_frame_hashes.json` before the
+  engine lands (T1); `v01_frame_hash_diffs == 0` is T2's gate and is re-run as a test in
+  T3, T11 and T14. A matching baseline of `check --json` output guards the findings.
 - No code is renamed; the schema `$id` stays `…/schema/v1/storyboard.json`.
 
 ## 6. Risks & Validation
@@ -537,9 +569,12 @@ field pointer or region.
 | ffmpeg or Chromium missing where reelspec runs | Med | Med | `check` needs only Chromium; render prints an install hint and exits 2; CI installs both | unit: missing-binary test |
 | Agents write invalid boards (token cost) | Med | Med | Short schema docs per template (`describe`), examples, findings with pointers; measured by the eval task | eval: 4 of 5 trials pass in ≤ 2 tries |
 | (v0.2) Canvas timelines break frame = f(t) (stateful actions such as `insert`, `stream`, `follow`) | Med | High | Every action is evaluated from the timeline at t, never from the previous frame; reverse-order seek test on every action. Rollback: revert the action's PR | unit: reverse-seek byte-identical frames per action |
-| (v0.2) v0.1 boards render differently after the engine lands | Med | High | Templates keep their v0.1 JS; frames of every v0.1 example hashed before and after (on one machine). Rollback: revert the offending PR | integration: `v01_frame_hash_diffs == 0` |
+| (v0.2) v0.1 boards render differently after the engine lands | Med | High | Templates keep their v0.1 JS; baseline frame hashes of every v0.1 example committed in T1 and compared in T2, T3, T11, T14 (on one machine); `W-FONT-UNEMBEDDED` is `info`, hidden by default. Rollback: revert the offending PR | integration: `v01_frame_hash_diffs == 0` |
 | (v0.2) Google Fonts download makes renders flaky or network-dependent | Med | Med | Download only in `resolve`, cached with the file hash; `--offline`; the page never fetches; tests use a local fixture server | unit: offline render with warm cache |
+| (v0.2) Google Fonts serves a different file later (new version, subsetting), so the same board renders differently | Med | Med | Pin each `google:` font by file hash (sha256) in a committed `reelspec.fonts.lock` beside the board; a hash mismatch is `E-FONT` unless `--update-fonts`; the cache is keyed by hash | unit: changed fixture file reports `E-FONT`; locked render byte-identical |
+| (v0.2) Continuous camera and blur make GIFs large and renders slow (every frame differs, dithering noise) | High | Med | `E-SIZE-BUDGET` estimate includes camera motion; blur and shake off the `blog-walkthrough` defaults; encoder settings tuned on the walkthrough; render time measured | perf: walkthrough GIF `<= 5 MB`, render `<= 120 s` on CI |
 | (v0.2) Skins look like copied OS or browser artwork (R6) | Low | High | Skins are data (sizes, colours, generic shapes); no logos or icon files from vendors; review each skin still in the sheet | manual: skin sheet review |
+| (v0.2) Element names clash with template names (`window`, `terminal`, `device`), so `describe` and scene keys are ambiguous | High | Med | Frame elements are `frame-<name>`; one name space across all registries | unit: names unique across all registries |
 | (v0.2) Element and action surface too big for agents (token cost) | Med | Med | `describe` per name, `scenes --kind`, the walkthrough example; v0.2 eval on canvas prompts | eval: 4 of 5 trials pass in ≤ 2 tries |
 | (v0.2) Camera zoom makes text checks wrong (text fits at scale 1 but is clipped or too small under zoom) | Med | Med | `measure()` reports camera scale; `E-FONT-MIN` uses the smallest on-screen scale of each node, overflow uses scale 1 | unit: zoomed defect board |
 | (v0.2) Motion thresholds (`W-MOTION-FAST`, `W-MOTION-CUTS`) flag good videos | Med | Low | Warnings only; thresholds in one constants block, tuned on the walkthrough and studied references | unit: clean corpus has 0 motion findings |
