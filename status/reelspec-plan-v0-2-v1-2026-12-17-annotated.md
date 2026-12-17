@@ -1,0 +1,206 @@
+# reelspec — Specification (annotated edition)
+
+> Generated 2026-12-17. This is the document with a **note slot** after every section that has text of its own. Read it in any Markdown app. To annotate, replace the `_(your notes…)_` placeholder under any section. When done, send the file back — notes are acted on.
+
+---
+
+# Plan V0.2
+
+## Preamble & scope
+
+**Date**: 2026-12-17
+**Specification**: `status/specification.md` (section 5, *v0.2 contracts*; section 6, rows marked v0.2)
+**Author**: project owner (decisions), Claude (draft)
+**Revision**: 1
+**Status**: draft
+**Revision log**:
+- r1 — first draft, from spec r4 (milestone v0.2: R2 overlays, R4, R5, R6, R19) and the v0.1 code on main
+
+<!-- -->
+
+> **✎ Notes** · `SPEC · intro`
+> _(your notes here — replace this line)_
+
+## Technical solution
+
+### Architecture overview
+
+v0.2 grows the v0.1 split rather than replacing it: Python owns schema, registries,
+resolution (themes, skins, fonts), timeline arithmetic and checks; the runtime page owns
+drawing a frame for t and measuring. The canvas is one more scene kind, built by a
+generic engine in the page; v0.1 templates keep their own JS (spec: *Templates and canvas
+presets*), and four new templates are canvas presets expanded in Python.
+
+```
+src/reelspec/
+  elements.py   registry: element name -> doc, schema fragment, default size, accepted actions
+  actions.py    registry: action name -> doc, params schema, default dur
+  canvas.py     "+s" timeline resolution, ids, overlay targets, canvas-preset expansion
+  themes/       default.yaml, calm.yaml          (data)
+  skins/        os.yaml, browsers.yaml, devices.yaml, terminals.yaml   (data)
+  fonts.py      local / google: / system: resolution, cache, --offline
+  checks/       static.py (+ E-DUP-ID, E-ACTION, E-TIMELINE, E-SKIN, E-FONT, W-MOTION-*),
+                browser.py (+ W-CONTRAST, camera-aware E-FONT-MIN)
+  presets/      steps.py, features.py, device.py, quote.py   (canvas presets)
+runtime/
+  canvas.js     element/action registries, timeline at t, easing, layout, camera, boxes(t)
+  elements/*.js actions/*.js
+```
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › Architecture overview`
+> _(your notes here — replace this line)_
+
+### Data flow
+
+board → `model.load` (schema incl. canvas, overlays; `E-SCHEMA`, `E-ELEMENT`) →
+`resolve` (vars, theme name/file + `extends`, skins, fonts → data URLs; `E-SKIN`,
+`E-FONT`, `E-ASSET`) → `canvas.expand` (canvas presets → canvas scenes; `"+s"` → absolute
+seconds; ids; `E-DUP-ID`, `E-ACTION`, `E-TIMELINE`, `E-TARGET`) → static checks
+(`W-MOTION-CUTS`, `W-FONT-UNEMBEDDED`) → page `load` (builds templates, canvases,
+overlays) → `measure()` + `boxes(t)` → browser checks (`E-OVERFLOW`, `E-FONT-MIN` with
+camera scale, `W-CONTRAST`, `W-MOTION-FAST`) → timeline → `seek(t)` per frame → encode.
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › Data flow`
+> _(your notes here — replace this line)_
+
+### State changes
+
+| Service | Database | Change | Description |
+|---------|----------|--------|-------------|
+| CLI | — | CREATE | output files only, as v0.1 |
+| fonts | `~/.cache/reelspec/fonts/` | CREATE | downloaded Google Fonts (woff2), keyed by family, weights and file hash; safe to delete |
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › State changes`
+> _(your notes here — replace this line)_
+
+### Technology choices
+
+| Choice | Justification |
+|--------|--------------|
+| No new Python runtime dependency for Google Fonts | `urllib` against the CSS2 API with a woff2 user agent; cached; `--offline` |
+| `fc-match` (fontconfig) for `system:` fonts on Linux, OS font dirs elsewhere | already present where Chromium runs; no font library needed |
+| Plain JS registries (no bundler) | same as v0.1's templates |
+| Fixed easing curves (cubic-bezier tables, closed-form spring) | keeps frame = f(t) (R18) |
+| Skins and themes as YAML data | R6 "easy to extend"; reviewable; no vendor artwork |
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › Technology choices`
+> _(your notes here — replace this line)_
+
+### Out of scope
+
+- Re-implementing the 13 v0.1 templates as canvas presets (v0.5, with the plugin API).
+- R20 animated explainers and the `diagram` scene (v0.5, drawspec); `sparkline`, `chart`.
+- Elements `qr`, `extension-popup`, `sparkle`, `model-badge`, `sticker`; action `genie` (v0.3).
+- Vars resolvers, batch, i18n, GitHub Action (v0.3); captures, `frame`, `box:` targets (v0.4); MCP, plugin API (v0.5); audio.
+- Any change to the v0.1 board format beyond additive fields (`version: 1` stays).
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › Out of scope`
+> _(your notes here — replace this line)_
+
+## Implementation tasks
+
+| T# | Description | Service | Size | Depends | Gate | Tests |
+|----|-------------|---------|------|---------|------|-------|
+| T1 | Canvas model: schema for `canvas` (elements, timeline) and scene-level `overlays`; element and action registries in Python with accepted actions; `"+s"` resolution; `scenes --kind`, `describe <any name>`; static `E-ELEMENT`, `E-DUP-ID`, `E-ACTION`, `E-TIMELINE`, `E-TARGET` for timeline targets; defect boards in `examples/defects/` | core | M | — | `canvas_static_defect_recall >= 1.0` | `test_canvas_defects_yield_exact_code_and_pointer` in `tests/test_canvas_model.py` — each canvas defect board yields exactly its code at its pointer; `test_relative_at_resolves_after_previous_end` — `"+0.2"` after an entry ending at 1.0 gives 1.2; `test_v01_boards_still_validate` — every v0.1 example and clean board validates unchanged |
+| T2 | Runtime canvas engine: `runtime/canvas.js` with element/action registries, timeline evaluated at t (no frame-to-frame state), easing curves, `at`/`in`/`%` layout, design-space letterbox, `boxes(t)`; scene `anim` = latest entry end | runtime | M | T1 | `nondeterministic_frames == 0` | `test_canvas_reverse_seek_identical_frames` in `tests/test_canvas_runtime.py` — a canvas board seeked forward then in reverse gives byte-identical frames; `test_v01_examples_frame_hashes_unchanged` — frame hashes of every v0.1 example equal those recorded from main; `test_canvas_anim_is_latest_entry_end` |
+| T3 | Basic elements `text`, `image`, `svg`, `html`, `shape`, `icon`, `logo`, `kbd`; enter/exit actions (`fade`, `slide`, `pop`, `scale`, `blur`, `typewriter`, `draw`) and emphasis (`pulse`, `wiggle`, `glow`, `spotlight`); enter-first elements start hidden | runtime | M | T2 | `element_action_pairs_failing_reverse_seek == 0` | `test_every_basic_element_action_pair_reverse_seeks` in `tests/test_elements_basic.py` — each accepted (element, action) pair renders identical frames forward and in reverse; `test_basic_elements_render_nonblank`; `test_enter_first_element_hidden_at_zero` |
+| T4 | Overlays on any scene: annotation elements `arrow` (straight, curved, hand), `callout`, `balloon`, `highlight` (box, circle, marker, spotlight), `badge`, `footnote`; targets by element id, region and template field pointer | runtime | M | T3 | `overlay_anchor_error_px <= 2` | `test_overlay_anchors_on_template_field` in `tests/test_overlays.py` — a highlight on `/title/text` matches the measured box within 2 px; `test_overlay_unknown_target_reports_e_target`; `test_footnote_inside_safe_area` |
+| T5 | Themes: `theme` as inline, built-in name (`default`, `calm`) or file, with `extends`; `motion` block applied as action defaults; drawspec-compatible colour and font keys; `E-SKIN` for unknown theme; `W-CONTRAST` in browser checks | core | M | T1 | `theme_defect_recall >= 1.0` | `test_theme_defects_yield_exact_code` in `tests/test_themes.py` — unknown theme, broken theme file and low-contrast boards yield `E-SKIN`, `E-SKIN`, `W-CONTRAST`; `test_theme_extends_merges_keys`; `test_motion_defaults_fill_missing_ease_and_dur` |
+| T6 | Fonts: `google:Family[:weights]` downloaded once into the cache, `system:Family` via `fc-match`/OS dirs, local files as v0.1, all embedded; `--offline`; `E-FONT`, `W-FONT-UNEMBEDDED` | core | M | T5 | `render_page_network_requests == 0` | `test_google_font_cached_and_embedded` in `tests/test_fonts.py` — a fixture font server is hit once across two renders and the page makes 0 requests; `test_offline_missing_font_reports_e_font`; `test_bare_family_warns_unembedded` |
+| T7 | Skins as data (`skins/*.yaml`: 6 OS × light/dark, 4 browsers, 5 devices, 2 terminals) and frame elements `window`, `browser`, `device`, `terminal`; `defaults.skin`; `E-SKIN` for unknown skins; generic controls only | runtime | M | T4, T6 | `skins_failing_render == 0` | `test_every_skin_renders_its_frame` in `tests/test_skins.py` — each of the 23 skins renders a non-blank frame whose content box is reported by `boxes`; `test_unknown_skin_reports_e_skin`; `test_skin_files_have_no_embedded_images` |
+| T8 | UI kit (R19): `composer`, `bubble`, `button`, `card`, `list`, `modal` (dimmed backdrop, small scale-in), `popup`, `consent`, `toast`, `checklist`, `connector-row`, `tooltip`; in-place actions `set`, `insert`, `remove`, `tick`, `show-tooltip` | runtime | M | T7 | `uikit_components_without_example == 0` | `test_every_uikit_component_has_example_and_renders` in `tests/test_uikit.py` — each component has a `describe` example that renders non-blank; `test_insert_slides_rows_and_reverse_seeks`; `test_modal_dims_backdrop` |
+| T9 | AI and data elements: `prompt-box`, `agent-message` with `stream`, `thinking`, `tool-call`, `diff`, `file-tree`, `counter` with `count` (rolls), `bar` with `grow`; composer `send` turns text into a bubble | runtime | M | T8 | `ai_data_pairs_failing_reverse_seek == 0` | `test_ai_and_data_pairs_reverse_seek` in `tests/test_elements_ai.py` — each accepted pair is identical forward and in reverse; `test_stream_shows_chars_by_cps` — at t the message shows `floor(cps × elapsed)` characters; `test_count_rolls_to_target_value` |
+| T10 | Cursor: `cursor` element (pointer, hand, touch) and actions `move`, `hover`, `click` (press state), `tap`, `swipe`, `type` (into target or last clicked field), `scroll` (panel content); eased deterministic paths | runtime | M | T8 | `cursor_click_offset_px <= 2` | `test_cursor_tip_on_target_at_click` in `tests/test_cursor.py` — at each click the cursor tip is within 2 px of the target's centre; `test_type_fills_last_clicked_field`; `test_scroll_moves_panel_content` |
+| T11 | Camera: `zoom-to`, `pan`, `follow`, `shake` (seeded) on `target: camera`; `boxes` and `measure()` report camera scale; `E-FONT-MIN` uses the smallest on-screen scale | runtime | M | T10 | `camera_target_center_error_px <= 2` | `test_zoom_to_centres_target` in `tests/test_camera.py` — after `zoom-to` the target's centre is within 2 px of the frame centre; `test_follow_tracks_cursor`; `test_zoomed_out_small_text_reports_font_min` |
+| T12 | Motion checks and loop: `W-MOTION-FAST` (cursor/camera > 1.5 widths/s, moves < 0.25 s), `W-MOTION-CUTS` (> 1 cut/s in a 3 s window); `defaults.loop` returns to the first state or holds on the final card | core | S | T11 | `motion_check_recall >= 1.0` | `test_motion_defects_yield_exact_code` in `tests/test_motion.py` — seeded fast-cursor, fast-camera and cut-heavy boards yield their codes; `test_clean_corpus_has_no_motion_findings`; `test_loop_last_frame_equals_first` |
+| T13 | Canvas presets: templates defined as Python expansions to canvas scenes; new templates `steps`, `features`, `device`, `quote`; listed by `scenes` and in the schema | core | M | T7, T9 | `preset_templates_failing_check == 0` | `test_preset_templates_expand_and_check_clean` in `tests/test_canvas_presets.py` — each of the 4 examples expands to a canvas scene and `check` finds nothing; `test_preset_template_pointer_maps_to_source_field` — a finding inside an expanded scene points at the template field, not the generated element |
+| T14 | Walkthrough example and docs: `blog-walkthrough` preset (1080×608), `examples/walkthrough.yaml` (composer typing, send, modal, consent, toast, cursor, camera in and out, loop, footnote, calm theme, Google font); `example walkthrough`; SKILL.md, AGENTS.md, llms.txt list every element, action, skin, theme and new code | docs | M | T12, T13 | `walkthrough_gif_bytes <= 5000000` | `test_walkthrough_renders_gif_within_budget` in `tests/test_walkthrough.py` — the example renders an 18 s ± 2 s GIF under 5 MB with 0 findings; `test_walkthrough_board_lines_at_most_70`; `test_docs_name_every_registered_name` in `tests/test_docs.py` |
+| T15 | Agent eval v0.2: `evals/v0.2/prompts.yaml` (5 canvas/walkthrough prompts), same runner and model id as v0.1, results in `evals/v0.2/results.json` | eval | M | T14 | `eval_trials_passed_within_2_tries >= 4` | `test_eval_v02_results_meet_threshold` in `tests/test_evals.py` — 5 trials recorded with prompt, model, board and tries; ≥ 4 pass within 2 tries; each board still passes `check` |
+
+**Status legend**: ☐ not started · ◐ in progress · ☑ merged
+
+**Merge order**: T1; then T2 and T5 (parallel); then T3 and T6; then T4; then T7 (frames after overlays and fonts, so overlays can target frame content and skins use embedded fonts); then T8; then T9 and T10; then T11 and T13; then T12; then T14; then T15
+
+**Branch pattern**: `claude/v0.2-T<N>-<slug>` from the default branch
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › Implementation tasks`
+> _(your notes here — replace this line)_
+
+### Dependency graph
+
+```drawspec
+{"version": 1, "kind": "flow", "title": "Task dependencies",
+ "nodes": [
+  {"id": "T1", "text": "T1\nCanvas model: schema for canvas (el…"},
+  {"id": "T2", "text": "T2\nRuntime canvas engine: runtime/canv…"},
+  {"id": "T3", "text": "T3\nBasic elements text, image, svg, ht…"},
+  {"id": "T4", "text": "T4\nOverlays on any scene: annotation e…"},
+  {"id": "T5", "text": "T5\nThemes: theme as inline, built-in n…"},
+  {"id": "T6", "text": "T6\nFonts: google:Family[:weights] down…"},
+  {"id": "T7", "text": "T7\nSkins as data (skins/.yaml: 6 OS ×…"},
+  {"id": "T8", "text": "T8\nUI kit (R19): composer, bubble, but…"},
+  {"id": "T9", "text": "T9\nAI and data elements: prompt-box, a…"},
+  {"id": "T10", "text": "T10\nCursor: cursor element (pointer, ha…"},
+  {"id": "T11", "text": "T11\nCamera: zoom-to, pan, follow, shake…"},
+  {"id": "T12", "text": "T12\nMotion checks and loop: W-MOTION-FA…"},
+  {"id": "T13", "text": "T13\nCanvas presets: templates defined a…"},
+  {"id": "T14", "text": "T14\nWalkthrough example and docs: blog-…"},
+  {"id": "T15", "text": "T15\nAgent eval v0.2: evals/v0.2/prompts…"}
+ ],
+ "edges": [
+  {"from": "T1", "to": "T2"},
+  {"from": "T2", "to": "T3"},
+  {"from": "T3", "to": "T4"},
+  {"from": "T1", "to": "T5"},
+  {"from": "T5", "to": "T6"},
+  {"from": "T4", "to": "T7"},
+  {"from": "T6", "to": "T7"},
+  {"from": "T7", "to": "T8"},
+  {"from": "T8", "to": "T9"},
+  {"from": "T8", "to": "T10"},
+  {"from": "T10", "to": "T11"},
+  {"from": "T11", "to": "T12"},
+  {"from": "T9", "to": "T13"},
+  {"from": "T12", "to": "T14"},
+  {"from": "T13", "to": "T14"},
+  {"from": "T14", "to": "T15"}
+ ]}
+```
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › Dependency graph`
+> _(your notes here — replace this line)_
+
+## Evidence log
+
+| T# | Gate | Measured | Command | SHA | Env | Date |
+|----|------|----------|---------|-----|-----|------|
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › Evidence log`
+> _(your notes here — replace this line)_
+
+## Sign-off
+
+- [ ] Plan approved by the owner
+- [ ] Ready for execution
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › Sign-off`
+> _(your notes here — replace this line)_
+
