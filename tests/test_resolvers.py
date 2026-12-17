@@ -189,3 +189,30 @@ def test_scenes_and_describe_list_resolvers(capsys: pytest.CaptureFixture[str]) 
     assert info["resolver"] == "json:" and info["network"] is False and info["argument"]
     assert main(["describe", "count"]) == 0
     assert "count:" in capsys.readouterr().out
+
+
+def test_env_only_reads_reelspec_vars(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "hunter2-value")
+    res = resolve(_board(x={"from": "env:GITHUB_TOKEN"}), BOARD_DIR)
+    assert [f.code for f in res.findings] == ["E-VAR-RESOLVE"]
+    assert "REELSPEC_" in res.findings[0].message
+    assert "hunter2" not in res.findings[0].message
+
+
+def test_unwritable_cache_still_resolves(tmp_path: Path, fake_net: list[str]) -> None:
+    (tmp_path / ".reelspec").write_text("not a directory")  # mkdir fails with OSError
+    assert _text(_board(n={"from": "fake:n abc"}), tmp_path) == "1"
+
+
+def test_fetch_errors_become_resolve_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fetch(arg: str, base: Path) -> Any:
+        raise OSError("connection refused")
+
+    monkeypatch.setitem(RESOLVERS, "bad:n", Resolver("bad:n", "t", "x", "e.org", fetch, True))
+    res = resolve(_board(n={"from": "bad:n abc"}), tmp_path)
+    assert [f.code for f in res.findings] == ["E-VAR-RESOLVE"]
+    assert "connection refused" in res.findings[0].message
+    fallback = _board(n={"from": "bad:n abc", "fallback": 3})
+    assert resolve(fallback, tmp_path).board["scenes"][0]["title"]["text"] == 3

@@ -8,9 +8,10 @@ resolver gives its cached value, however old, or fails so the var's fallback app
 """
 
 import json
+import os
 import time
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -89,7 +90,7 @@ class _Session:
     def __call__(self, spec: str) -> Any:
         res, arg = split(spec)
         if not res.network:
-            return res.fetch(arg, self.base)
+            return _fetch(res, arg, self.base)
         key = f"{res.name} {arg}"
         entry = self.cache().get(key)
         if isinstance(entry, dict) and "value" in entry:
@@ -99,11 +100,31 @@ class _Session:
                 return entry["value"]
         if self.offline:  # nothing cached for it
             raise ResolveError(f"offline and {key!r} is not in {CACHE}")
-        value = res.fetch(arg, self.base)
+        value = _fetch(res, arg, self.base)
         self.cache()[key] = {"value": value, "fetched": time.time()}
-        self.file.parent.mkdir(parents=True, exist_ok=True)
-        self.file.write_text(json.dumps(self.cache(), indent=2, sort_keys=True), encoding="utf-8")
+        self._save()
         return value
+
+    def _save(self) -> None:
+        """Write the cache atomically; an unwritable directory just goes uncached."""
+        tmp = self.file.with_name(self.file.name + ".tmp")
+        try:
+            self.file.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(json.dumps(self.cache(), indent=2, sort_keys=True), encoding="utf-8")
+            os.replace(tmp, self.file)
+        except OSError:
+            with suppress(OSError):
+                tmp.unlink(missing_ok=True)
+
+
+def _fetch(res: Resolver, arg: str, base: Path) -> Any:
+    """A resolver's value; any failure surfaces as ResolveError."""
+    try:
+        return res.fetch(arg, base)
+    except ResolveError:
+        raise
+    except Exception as exc:
+        raise ResolveError(f"{res.name} {arg}: {exc}") from exc
 
 
 @contextmanager

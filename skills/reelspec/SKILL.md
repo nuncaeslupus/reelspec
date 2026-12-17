@@ -46,7 +46,8 @@ Highest first: `--var`, `--vars FILE` (YAML/JSON), env `REELSPEC_VAR_<NAME>`, th
 `value`, then `from`, then `fallback`. `{{t.key}}` and `{{row.col}}` are reserved.
 `--vars` YAML values are parsed as YAML: quote versions (`v: "2.10"`), or 2.10 reads as 2.1.
 Resolvers for `from`: `count:` (`count:assets/*.png`, files matching a glob), `json:`
-(`json:reports/tests.json#/summary/passed`), `env:` (`env:NAME`). Paths are relative to the
+(`json:reports/tests.json#/summary/passed`), `env:` (`env:REELSPEC_NAME`; only `REELSPEC_*` variables, so tokens and other secrets
+never reach a frame). Paths are relative to the
 board and may not leave its directory. Network results are cached in `.reelspec/cache.json`
 beside the board for `defaults.var_ttl` seconds (default 3600).
 

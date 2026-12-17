@@ -1,5 +1,5 @@
 """Local resolvers: `count:` (files matching a glob), `json:` (a value in a JSON file),
-`env:` (an environment variable). File paths are relative to the board and never leave
+`env:` (a `REELSPEC_*` environment variable). File paths are relative to the board and never leave
 its directory."""
 
 import json
@@ -50,6 +50,9 @@ def json_value(arg: str, base: Path) -> Any:
 
 
 def env_value(name: str, base: Path) -> str:
+    """Only `REELSPEC_*` variables: a board must not render tokens or other secrets."""
+    if not name.startswith("REELSPEC_"):
+        raise ResolveError(f"env: reads only REELSPEC_* variables, not {name!r}")
     if name not in os.environ:
         raise ResolveError(f"environment variable {name!r} is not set")
     return os.environ[name]
@@ -73,4 +76,8 @@ register(
         json_value,
     )
 )
-register(Resolver("env:", "An environment variable.", "variable name", "environment", env_value))
+register(
+    Resolver(
+        "env:", "A REELSPEC_* environment variable.", "variable name", "environment", env_value
+    )
+)
