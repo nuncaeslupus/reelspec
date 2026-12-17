@@ -35,6 +35,7 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
 | `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}" [--format gif,mp4] [--locale X|all] [--json]` | one render per row (CSV, JSON, JSONL, YAML); columns are vars; with `--locale all` each row renders per locale, `{{locale}}` in `-o` naming each (else `.<locale>` is added); `--json` prints one line per row; exit 1 if any row failed |
+| `reelspec build <glob…> [--manifest .reelspec/manifest.json] [--format gif,mp4] [--json]` | renders only boards whose input hash (board, i18n, assets, resolved vars, preset, locale, version) changed; the GitHub Action (`docs/action.md`) runs it |
 
 Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--preset <name>`, `--json`,
 `--offline` (Google Fonts and network resolver results from the cache only), `--update-fonts` (download `google:` fonts

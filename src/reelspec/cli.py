@@ -1,6 +1,7 @@
 """Command-line entry point for reelspec."""
 
 import argparse
+import glob
 import json
 import sys
 from collections.abc import Sequence
@@ -432,6 +433,50 @@ def _batch(args: argparse.Namespace) -> int:
     return 0 if all(r.ok for r in results) else 1
 
 
+def _boards(patterns: Sequence[str]) -> list[Path]:
+    """`build`'s board globs (`**` included), expanded in order, each board once."""
+    found: dict[Path, None] = {}
+    for pattern in patterns:
+        matches = sorted(glob.glob(pattern, recursive=True)) or [pattern]
+        found |= dict.fromkeys(Path(m) for m in matches)
+    return list(found)
+
+
+def _build(args: argparse.Namespace) -> int:
+    """`build`: render boards whose input hash changed; exit 1 if any board failed."""
+    from reelspec import build, render  # Playwright loads only for the verbs that draw
+
+    def report(res: build.BoardResult) -> None:
+        if args.json:
+            print(json.dumps(res.to_dict()), flush=True)
+            return
+        print_findings(res.findings, False)
+        state = "failed" if not res.ok else "wrote" if res.rendered else "unchanged"
+        print(f"{res.board}: {state} {', '.join(res.outputs)}".rstrip(), file=sys.stderr)
+
+    boards = _boards(args.boards)
+    if missing := [str(b) for b in boards if not b.is_file()]:
+        print(f"reelspec: no board matches {', '.join(missing)}", file=sys.stderr)
+        return 2
+    formats = args.format.split(",") if args.format else None
+    try:
+        results = build.build(
+            boards,
+            args.manifest,
+            formats,
+            args.preset,
+            args.force,
+            _variables(args),
+            args.font_mode,
+            args.locale or "all",
+            report,
+        )
+    except (render.UsageError, encode.FfmpegMissing, OSError) as exc:
+        print(f"reelspec: {exc}", file=sys.stderr)
+        return 2
+    return 0 if all(r.ok for r in results) else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="reelspec",
@@ -477,6 +522,23 @@ def build_parser() -> argparse.ArgumentParser:
     batch.add_argument(
         "--format", "--formats", dest="format", help="comma list of gif, mp4 (default: preset's)"
     )
+    build = sub.add_parser("build", help="render only boards whose input hash changed")
+    build.add_argument("boards", nargs="+", metavar="GLOB", help="board files or globs (** ok)")
+    build.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path(".reelspec/manifest.json"),
+        help="board -> input hash -> outputs (default: .reelspec/manifest.json)",
+    )
+    _locale_arg(build, "all")
+    build.add_argument("--preset", help="output preset (default: each board's, else readme-gif)")
+    build.add_argument("--force", action="store_true", help="draw despite check errors")
+    build.add_argument(
+        "--format", "--formats", dest="format", help="comma list of gif, mp4 (default: preset's)"
+    )
+    _var_args(build)
+    build.add_argument("--json", action="store_true", help="one JSON line per board on stdout")
+    _font_args(build)
     return parser
 
 
@@ -489,6 +551,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _draw(args)
     if args.verb == "batch":
         return _batch(args)
+    if args.verb == "build":
+        return _build(args)
     if args.verb == "scenes":
         _scenes(args.kind)
     elif args.verb == "describe":

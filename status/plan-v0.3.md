@@ -189,3 +189,4 @@ one browser session.
 
 - [ ] Plan approved by the owner
 - [ ] Ready for execution
+| T8 | `unchanged_boards_rerendered == 0` | 0 (2 boards, second build renders none; an edited board or a missing output renders that board alone; 3 tests pass) | `uv run pytest tests/test_build.py -q` | [HERE] | local | 2026-12-17 |
