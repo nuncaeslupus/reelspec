@@ -1,0 +1,230 @@
+// Annotation elements: arrow, callout, balloon, highlight, badge, footnote, cursor.
+// Targeted ones return fit(anchors, ctx) -> [x, y, w, h]: the engine (canvas.js) passes the
+// boxes of their `targets` fields once the scene is laid out, so a frame still depends on t
+// alone. st.props.text (typewriter) and st.props.draw (0..1, draw) come from actions/basic.js.
+'use strict';
+(() => {
+  const R = window.reelspec;
+  const { paint } = R;
+  const { clamp } = R.util;
+  const FILL = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible';
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs) => {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+    return e;
+  };
+  const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+
+  // Draw progress d (undefined: drawn): strokes trace along their path, fills fade in.
+  function trace(root, d, shapes) {
+    const on = d != null;
+    root.style.visibility = on && d <= 0 ? 'hidden' : '';
+    for (const g of shapes) {
+      if (on) g.setAttribute('pathLength', '1'); else g.removeAttribute('pathLength');
+      g.style.strokeDasharray = on ? '1 1' : '';
+      g.style.strokeDashoffset = on ? String(1 - d) : '';
+    }
+  }
+
+  // Where the segment from box b's centre towards point p leaves b, `gap` px further on.
+  function edge(b, p, gap) {
+    const c = centre(b), dx = p.x - c.x, dy = p.y - c.y, len = Math.hypot(dx, dy);
+    if (!(b.w || b.h) || !len) return c;
+    const s = Math.min(dx ? b.w / 2 / Math.abs(dx) : Infinity, dy ? b.h / 2 / Math.abs(dy) : Infinity);
+    if (s >= 1) return c; // p is inside b
+    return { x: c.x + dx * s + (dx / len) * gap, y: c.y + dy * s + (dy / len) * gap };
+  }
+
+  R.element('arrow', {
+    targets: ['from', 'to'],
+    build(node, el) {
+      const w = el.width || 4, color = paint(el.color, 'var(--ac)');
+      const g = svgEl('svg'); g.style.cssText = FILL;
+      const shift = svgEl('g');
+      const style = { fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+      const line = svgEl('path', style), head = svgEl('path', style);
+      shift.append(line, head); g.appendChild(shift); node.appendChild(g);
+      return {
+        fit(a) {
+          const p = edge(a.from, centre(a.to), 8), q = edge(a.to, centre(a.from), 8);
+          const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+          const along = (f, n) => ({ x: p.x + dx * f + nx * len * n, y: p.y + dy * f + ny * len * n });
+          let pts, d;
+          if (el.kind === 'curved') {
+            const c = along(0.5, 0.25);
+            pts = [p, c, q]; d = 'M' + p.x + ' ' + p.y + 'Q' + c.x + ' ' + c.y + ' ' + q.x + ' ' + q.y;
+          } else if (el.kind === 'hand') {
+            const c1 = along(0.3, 0.08), c2 = along(0.7, -0.05);
+            pts = [p, c1, c2, q]; d = 'M' + p.x + ' ' + p.y + 'C' + [c1, c2, q].map((v) => v.x + ' ' + v.y).join(' ');
+          } else {
+            pts = [p, q]; d = 'M' + p.x + ' ' + p.y + 'L' + q.x + ' ' + q.y;
+          }
+          const c = pts[pts.length - 2], ux0 = q.x - c.x, uy0 = q.y - c.y, ul = Math.hypot(ux0, uy0) || 1;
+          const ux = ux0 / ul, uy = uy0 / ul, hl = 10 + 2 * w, wing = (sgn) => {
+            const a2 = Math.PI - 0.45 * sgn, cs = Math.cos(a2), sn = Math.sin(a2);
+            return { x: q.x + hl * (ux * cs - uy * sn), y: q.y + hl * (ux * sn + uy * cs) };
+          };
+          const l = wing(1), r = wing(-1);
+          const all = [...pts, l, r], m = w;
+          const x0 = Math.min(...all.map((v) => v.x)) - m, y0 = Math.min(...all.map((v) => v.y)) - m;
+          const x1 = Math.max(...all.map((v) => v.x)) + m, y1 = Math.max(...all.map((v) => v.y)) + m;
+          line.setAttribute('d', d);
+          head.setAttribute('d', 'M' + l.x + ' ' + l.y + 'L' + q.x + ' ' + q.y + 'L' + r.x + ' ' + r.y);
+          shift.setAttribute('transform', 'translate(' + -x0 + ',' + -y0 + ')');
+          return [x0, y0, x1 - x0, y1 - y0];
+        },
+        update(st) {
+          const d = st.props.draw;
+          trace(g, d, [line]);
+          trace(head, d == null ? d : clamp((d - 0.8) / 0.2), [head]);
+        },
+      };
+    },
+  });
+
+  // A text label beside its target (`side`), joined to it by `joint(svg, side, w, h, gap)`.
+  function label(name, css, gap, joint) {
+    R.element(name, {
+      targets: ['target'],
+      build(node, el) {
+        const box = document.createElement('div');
+        box.style.cssText = 'position:relative;white-space:pre;font-family:var(--font-ui);font-size:22px;line-height:1.25;' + css(el);
+        box.textContent = el.text;
+        const g = svgEl('svg'); g.style.cssText = FILL;
+        node.append(g, box);
+        return {
+          fit(a) {
+            const t = a.target;
+            if (!t) return null;
+            const w = box.offsetWidth, h = box.offsetHeight, side = el.side || 'top', c = centre(t);
+            const x = side === 'left' ? t.x - gap - w : side === 'right' ? t.x + t.w + gap : c.x - w / 2;
+            const y = side === 'top' ? t.y - gap - h : side === 'bottom' ? t.y + t.h + gap : c.y - h / 2;
+            joint(g, side, w, h, getComputedStyle(box).backgroundColor);
+            return [x, y, w, h];
+          },
+          update(st) { box.textContent = st.props.text; },
+        };
+      },
+    });
+  }
+  // The point on a w x h box's `side` edge, and the point `gap` beyond it.
+  function ends(side, w, h, gap) {
+    const v = { top: [w / 2, 0, 0, -1], bottom: [w / 2, h, 0, 1], left: [0, h / 2, -1, 0], right: [w, h / 2, 1, 0] }[side];
+    return [{ x: v[0], y: v[1] }, { x: v[0] + v[2] * gap, y: v[1] + v[3] * gap }, v];
+  }
+  // The joint faces the target: it sits on the label's edge opposite `side`.
+  const FACING = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+  const CALLOUT_GAP = 18, BALLOON_GAP = 14;
+
+  label('callout', (el) => 'padding:8px 14px;border-radius:10px;color:#fff;background:' + paint(el.color, 'var(--ac)'), CALLOUT_GAP, (g, side, w, h, bg) => {
+    const [p, q] = ends(FACING[side], w, h, CALLOUT_GAP);
+    g.appendChild(svgEl('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: bg, 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  });
+  label('balloon', (el) => 'padding:12px 18px;border-radius:18px;color:var(--ink);background:' + paint(el.color, 'var(--panel)'), BALLOON_GAP, (g, side, w, h, bg) => {
+    const [p, q, v] = ends(FACING[side], w, h, BALLOON_GAP - 2), sx = v[3] ? 10 : 0, sy = v[2] ? 10 : 0;
+    const pts = [[p.x - sx - v[2], p.y - sy - v[3]], [q.x, q.y], [p.x + sx - v[2], p.y + sy - v[3]]];
+    g.appendChild(svgEl('polygon', { points: pts.map((x) => x.join(',')).join(' '), fill: bg }));
+  });
+
+  R.element('highlight', {
+    size: [200, 80],
+    targets: ['target'],
+    build(node, el) {
+      const kind = el.kind || 'box', pad = el.pad != null ? el.pad : 6, color = paint(el.color, 'var(--ac)');
+      if (kind === 'spotlight') {
+        const d = document.createElement('div');
+        d.style.cssText = 'position:absolute;inset:-' + pad + 'px;border-radius:12px;box-shadow:0 0 0 4000px rgba(0,0,0,.55)';
+        node.appendChild(d);
+        return { update(st) { d.style.opacity = st.props.draw != null ? st.props.draw : 1; } };
+      }
+      const g = svgEl('svg');
+      // around the target: pad px (a circle also 8% / 20% wider / taller; a marker 3 px at most)
+      const [fx, fy, p] = kind === 'circle' ? [8, 20, pad] : [0, 0, kind === 'marker' ? Math.min(pad, 3) : pad];
+      g.style.cssText = 'position:absolute;overflow:visible;left:calc(-' + fx + '% - ' + p + 'px);top:calc(-' + fy + '% - ' + p + 'px);'
+        + 'width:calc(' + (100 + 2 * fx) + '% + ' + 2 * p + 'px);height:calc(' + (100 + 2 * fy) + '% + ' + 2 * p + 'px)';
+      const s = kind === 'circle'
+        ? svgEl('ellipse', { cx: '50%', cy: '50%', rx: '50%', ry: '50%' })
+        : svgEl('rect', { width: '100%', height: '100%', rx: kind === 'marker' ? 4 : 10 });
+      if (kind === 'marker') { s.style.fill = color; s.style.fillOpacity = '0.35'; } else {
+        s.style.fill = 'none'; s.style.stroke = color; s.style.strokeWidth = String(el.width || 4);
+      }
+      g.appendChild(s); node.appendChild(g);
+      return {
+        update(st) {
+          const d = st.props.draw;
+          if (kind === 'marker') g.style.clipPath = d != null ? 'inset(0 ' + (1 - d) * 100 + '% 0 0)' : '';
+          else trace(g, d, [s]);
+        },
+      };
+    },
+  });
+
+  R.element('badge', {
+    targets: ['target'],
+    build(node, el) {
+      const b = document.createElement('div');
+      b.style.cssText = 'white-space:pre;font-family:var(--font-ui);font-size:16px;font-weight:700;line-height:1.3;padding:3px 10px;border-radius:999px;color:#fff;background:' + paint(el.color, 'var(--ac2)');
+      b.textContent = el.text; node.appendChild(b);
+      return {
+        fit(a) {
+          const t = a.target;
+          if (!t) return null;
+          const corner = el.corner || 'top-right', w = b.offsetWidth, h = b.offsetHeight;
+          const x = corner.endsWith('left') ? t.x : t.x + t.w, y = corner.startsWith('top') ? t.y : t.y + t.h;
+          return [x - w / 2, y - h / 2, w, h];
+        },
+      };
+    },
+  });
+
+  const FOOT_MARGIN = 16;
+  R.element('footnote', {
+    fixed: true,
+    build(node, el) {
+      const x = document.createElement('div');
+      x.style.cssText = 'white-space:pre-wrap;font-family:var(--font-body);line-height:1.3;color:var(--dim);font-size:' + (el.size || 16) + 'px;text-align:' + (el.align || 'left');
+      x.textContent = el.text; node.appendChild(x);
+      return {
+        fit(a, c) {
+          if (el.at) return null;
+          const w = Math.max(0, c.safe.w - 2 * FOOT_MARGIN);
+          node.style.width = w + 'px';
+          const h = x.offsetHeight;
+          return [c.safe.x + FOOT_MARGIN, c.safe.y + c.safe.h - FOOT_MARGIN - h, w, h];
+        },
+        update(st) { x.textContent = st.props.text; },
+      };
+    },
+  });
+
+  // Cursor drawings (24-ish unit paths at 1:1 px); tip: the hot spot in the drawing.
+  const CURSORS = {
+    pointer: { size: [32, 32], tip: [3, 2], svg: '<path d="M3 2V24L8.6 18.8L12.5 28L16.3 26.4L12.4 17.3H20Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>' },
+    hand: {
+      size: [32, 32], tip: [11, 2.5],
+      svg: '<path d="M11 2.5a2 2 0 0 1 2 2V13h.6V10a2 2 0 0 1 4 0v4h.4v-2.6a2 2 0 0 1 4 0V20c0 5-3 9-8 9h-2c-3 0-5-2-6.6-4.6L3 19.6a2 2 0 0 1 3.3-2.3L9 20V4.5a2 2 0 0 1 2-2z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>',
+    },
+    touch: { size: [40, 40], tip: [20, 20], svg: '<circle cx="20" cy="20" r="14" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="20" r="4" fill="rgba(255,255,255,.85)"/>' },
+  };
+  R.element('cursor', {
+    size: [32, 32],
+    targets: ['target'],
+    build(node, el) {
+      const c = CURSORS[el.kind || 'pointer'];
+      const g = svgEl('svg', { width: c.size[0], height: c.size[1], viewBox: '0 0 ' + c.size.join(' ') });
+      g.style.cssText = 'position:absolute;left:0;top:0;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))';
+      g.innerHTML = c.svg; // fixed drawings above, never board text
+      const tip = document.createElement('i');
+      tip.dataset.tip = '';
+      tip.style.cssText = 'position:absolute;width:0;height:0;left:' + c.tip[0] + 'px;top:' + c.tip[1] + 'px';
+      node.append(g, tip);
+      return {
+        fit(a, ctx) {
+          const p = a.target ? centre(a.target) : { x: ctx.at[0], y: ctx.at[1] };
+          return [p.x - c.tip[0], p.y - c.tip[1], c.size[0], c.size[1]];
+        },
+      };
+    },
+  });
+})();

@@ -104,10 +104,15 @@ def _open(
     return resolved, pick_preset(resolved.board, preset_name), outcome
 
 
+def page_board(board: dict[str, Any], preset: Preset) -> dict[str, Any]:
+    """The board for the page's load(): with the preset's safe area (`_safe`, page px)."""
+    return {**board, "_safe": list(preset.safe_area)}
+
+
 def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -> bool:
     """Load the page and run the checks; False if the page threw (finding recorded)."""
     try:
-        tl = timeline.load(session, resolved.board)
+        tl = timeline.load(session, page_board(resolved.board, preset))
     except PageError as exc:
         out.findings.append(exc.finding)
         return False

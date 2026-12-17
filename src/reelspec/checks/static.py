@@ -73,9 +73,10 @@ def target_checks(board: Json) -> list[Finding]:
 
 
 def default_anim(scene: Json) -> float:
-    """Animation seconds without a page: a canvas's latest entry end, else the registry's."""
+    """Animation seconds without a page: the latest timeline entry end (canvas and overlays),
+    and for a template at least the registry's."""
     name = timeline.template_of(scene)
-    return canvas.anim(scene) if name == CANVAS else TEMPLATES[name].anim
+    return canvas.anim(scene) if name == CANVAS else max(TEMPLATES[name].anim, canvas.anim(scene))
 
 
 def budget_checks(board: Json, anims: list[float] | None = None) -> list[Finding]:

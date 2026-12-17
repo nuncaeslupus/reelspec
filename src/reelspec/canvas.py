@@ -3,7 +3,9 @@
 - `E-DUP-ID`: two elements of one scene (canvas and overlays together) share an `id`.
 - `E-TARGET`: a timeline `target` names nothing. A canvas timeline targets an element id
   or `camera`; an overlay timeline targets an element id, a template field pointer such as
-  `/title/text` (resolved in the scene) or a region `[x, y, w, h]`.
+  `/title/text` (resolved in the scene) or a region `[x, y, w, h]`. An element's target
+  fields (`Element.targets`) take the same, plus a point `[x, y]`. In a canvas scene a
+  pointer must lie in an element (`/canvas/elements/<i>...`); the page draws no other field.
 - `E-ACTION`: the action is not registered, or the target does not accept it (an
   element's accepted actions; camera actions only on `camera`).
 - `E-TIMELINE`: an entry ends after the scene's fixed `dur`.
@@ -95,6 +97,16 @@ def _resolves(doc: Any, pointer: str) -> bool:
     return True
 
 
+def _pointer_ok(scene: Json, pointer: str) -> bool:
+    """A field pointer the page can place: inside an element, or a template scene's field."""
+    if not _resolves(scene, pointer):
+        return False
+    under = [_pointer(parts) for parts, _ in elements_of(scene)]
+    if "canvas" not in scene:
+        under.append("/" + next(k for k in scene if k in TEMPLATES))
+    return any(pointer == u or pointer.startswith(u + "/") for u in under)
+
+
 def _target(scene: Json, overlay: bool, target: Any, types: dict[str, str]) -> str | None:
     """`camera`, `element:<type>`, `place` (pointer or region), or None if it names nothing."""
     if isinstance(target, list):
@@ -102,7 +114,7 @@ def _target(scene: Json, overlay: bool, target: Any, types: dict[str, str]) -> s
     if target == CAMERA and not overlay:
         return CAMERA
     if target.startswith("/"):
-        return "place" if overlay and _resolves(scene, target) else None
+        return "place" if overlay and _pointer_ok(scene, target) else None
     return f"element:{types[target]}" if target in types else None
 
 
@@ -129,6 +141,13 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
             err([*parts, "id"], "E-DUP-ID", f"duplicate element id {eid!r} in this scene")
         elif eid is not None:
             types[eid] = el["type"]
+    for parts, el in elements_of(scene):
+        entry = ELEMENTS.get(el["type"])
+        for key in entry.targets if entry else ():
+            target = el.get(key)
+            if target is not None and _target(scene, True, target, types) is None:
+                where = "an element id, a field pointer, a point or a region"
+                err([*parts, key], "E-TARGET", f"{key} {target!r} names nothing; use {where}")
     fixed = scene.get("dur")
     for parts, entries in timelines_of(scene):
         overlay = parts[0] == "overlays"
