@@ -9,10 +9,12 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 |------|-------|
 | `src/reelspec/cli.py`, `__main__.py` | the CLI verbs (`scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet`, `render`) |
 | `src/reelspec/templates.py` | template registry: schema fragment, docs line, example per template; builds the JSON Schema |
+| `src/reelspec/layouts.py`, `runtime/layouts.js`, `runtime/layouts.css` | template `layout:` variants (first is the default, v0.1 frame); the page sets `data-layout` and places the parts |
 | `src/reelspec/schema/storyboard.schema.json` | generated schema (never edit by hand) |
 | `src/reelspec/model.py`, `resolve.py`, `vars.py`, `timeline.py`, `estimate.py` | load + validate, typed vars/assets, durations, size estimate |
 | `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
 | `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`; OS, browser, device, terminal skins) |
+| `src/reelspec/backgrounds.py` | `bg` types (schema, `describe bg:<type>`, GIF cost per type); drawn by `runtime/backgrounds.js` as f(t, seed) |
 | `src/reelspec/canvas.py` | canvas scenes: `"+s"` times, targets, `E-DUP-ID`/`E-ACTION`/`E-TIMELINE`, canvas-preset expansion, one name space for every registry |
 | `src/reelspec/elements.py`, `actions.py` | element and action registries (name, doc, schema fragment, default size, accepted actions / default dur) |
 | `src/reelspec/elements_basic.py`, `elements_frames.py`, `elements_uikit.py`, `elements_ai.py`, `elements_annotations.py` | element groups: basics, frames, UI kit, AI and data, annotations |
@@ -21,7 +23,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/checks/` | `static.py` (Python-only checks), `motion.py` (`W-MOTION-*` from page boxes), `browser.py` (fit and contrast checks measured in the page) |
 | `src/reelspec/render.py`, `runtime.py`, `encode.py`, `sheet.py` | Playwright session, frame capture, ffmpeg, contact sheet |
 | `src/reelspec/presets.py`, `presets.yaml` | output presets; each has `source` and `verified` |
-| `runtime/` | the page: `index.html`, `reelspec.js`, `templates/<name>.js`, `base.css`; `canvas.js` (canvas engine: timeline at t, easing, layout, camera, `boxes(t)`, `registry()`) |
+| `runtime/` | the page: `index.html`, `reelspec.js`, `templates/<name>.js`, `base.css`; `canvas.js` (canvas engine: timeline at t, easing, layout, camera, `boxes(t)`, `registry()`); `backgrounds.js` (animated `bg` layers) |
 | `runtime/elements/*.js` | `runtime/elements/basic.js`, `runtime/elements/frames.js`, `runtime/elements/uikit.js`, `runtime/elements/ai.js`, `runtime/elements/annotations.js`: element builders, one file per Python group |
 | `runtime/actions/*.js` | `runtime/actions/basic.js`, `runtime/actions/inplace.js`, `runtime/actions/ai.js`, `runtime/actions/cursor.js`, `runtime/actions/camera.js`: action appliers |
 | `examples/clean/`, `examples/defects/`, `examples/invalid/` | boards that must pass, must raise one finding, must fail to load |

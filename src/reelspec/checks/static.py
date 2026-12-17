@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from reelspec import canvas, timeline
+from reelspec.backgrounds import motion_cost
 from reelspec.checks.motion import cut_checks
 from reelspec.estimate import estimate_gif_bytes
 from reelspec.model import Finding
@@ -90,13 +91,15 @@ def budget_checks(board: Json, anims: list[float] | None = None) -> list[Finding
         return [_err(pointer, "E-SCHEMA", f"unknown preset {name!r}; presets: {known}")]
     if anims is None:
         anims = [default_anim(s) for s in board["scenes"]]
-    total = timeline.compute(board, anims).total
+    times = timeline.compute(board, anims)
+    total = times.total
     out: list[Finding] = []
     if p.max_seconds is not None and total > p.max_seconds:
         msg = f"{total:.1f} s is longer than {p.max_seconds} s, the {name} limit"
         out.append(_err("/scenes", "E-LENGTH", msg))
     if "gif" in p.outputs:
-        size = estimate_gif_bytes(p, total)
+        bg_cost = motion_cost(board, [s.dur for s in times.scenes])
+        size = estimate_gif_bytes(p, total, bg_cost)
         if size > p.budget_bytes:
             msg = f"estimated GIF {size / 1e6:.1f} MB is over the {name} budget of"
             out.append(_err(pointer, "E-SIZE-BUDGET", f"{msg} {p.budget_bytes / 1e6:g} MB"))

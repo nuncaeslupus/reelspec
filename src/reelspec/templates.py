@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from reelspec.backgrounds import bg_schema
+
 Json = dict[str, Any]
 # A canvas preset: template fields -> (canvas, sources); sources[j] maps the j-th element's
 # fields ("" for the element itself) to the template field pointer it draws.
@@ -434,7 +436,7 @@ def _canvas_defs() -> Json:
         "canvas": obj(
             ["elements"],
             size={"type": "array", "items": POS, "minItems": 2, "maxItems": 2},
-            bg=STR,
+            bg={"$ref": "#/$defs/bg"},
             elements=elements,
             timeline=timeline,
         ),
@@ -449,6 +451,7 @@ def build_schema() -> Json:
     scene_props |= {
         CANVAS: {"$ref": "#/$defs/canvas"},
         "overlays": {"$ref": "#/$defs/overlays"},
+        "bg": {"$ref": "#/$defs/bg"},
         "dur": POS,
         "transition": {"enum": TRANSITIONS},
         "id": {"type": "string", "pattern": ID_PATTERN},
@@ -515,11 +518,13 @@ def build_schema() -> Json:
                 pace_wpm=POS,
                 skin={**STR, "description": "Skin of frames that name none."},
                 loop={**BOOL, "default": False},
+                bg={"$ref": "#/$defs/bg"},
             ),
             "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}},
         },
         "$defs": {
             "theme": theme,
+            "bg": bg_schema(),
             "asset": {
                 "description": "A path relative to the storyboard, or inline HTML.",
                 "anyOf": [STR, obj(["html"], html=STR)],
@@ -553,3 +558,4 @@ if __name__ == "__main__":  # run as a script: write the schema of the package's
     SCHEMA_FILE.write_text(json.dumps(registry.build_schema(), indent=2) + "\n")
 else:  # last, so either import order works: the presets need Template and register here
     import reelspec.canvas_presets  # noqa: F401
+    import reelspec.layouts  # noqa: F401

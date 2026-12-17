@@ -1,0 +1,24 @@
+/* Layout variants (runtime/layouts.js sets data-layout). A template's default layout has no rule. */
+.scene[data-layout=title-left], .scene[data-layout=outro-left] { align-items: flex-start; padding: 48px 140px }
+.scene[data-layout=title-left] > *, .scene[data-layout=outro-left] > * { text-align: left }
+.scene[data-layout=title-left] > h1, .scene[data-layout=outro-left] > h1 { border-left: 8px solid var(--ac); padding-left: 28px; margin-left: -36px }
+.scene[data-layout=title-big] > h1 { font-size: 104px; letter-spacing: -3px; line-height: 1.02 }
+.scene[data-layout=title-big] > .sub { font-size: 32px; color: var(--ac2) }
+.scene[data-layout=title-split] { flex-direction: row; gap: 48px }
+.scene[data-layout=title-split] > h1 { flex: 0 1 50%; text-align: right; padding-right: 48px; border-right: 5px solid var(--ac) }
+.scene[data-layout=title-split] > .sub { flex: 0 1 40%; margin-top: 0; text-align: left }
+.lay-card { display: flex; flex-direction: column; align-items: center; padding: 56px 84px; border-radius: 28px; border-top: 6px solid var(--ac) }
+.scene[data-layout=chat-wide] .chat { width: 1120px }
+.scene[data-layout=chat-wide] .bub { font-size: 30px; max-width: 72% }
+.scene[data-layout=split-right] > div:not([class]) { flex-direction: row-reverse !important }
+.scene[data-layout=terminal-full] > .panel { width: 100% !important; height: auto !important; flex: 1 }
+.scene[data-layout=stack-right] > .card { left: 56% }
+.scene[data-layout=stack-right] > h2 { text-align: left; padding-left: 56px }
+.scene[data-layout=gallery-left] > h2, .scene[data-layout=layers-left] > h2, .scene[data-layout=zoom-left] > h2,
+.scene[data-layout=numbers-left] > h2, .scene[data-layout=board-left] > h2 { align-self: stretch; text-align: left; border-left: 6px solid var(--ac); padding-left: 18px }
+.scene[data-layout=gallery-left] > .cap, .scene[data-layout=layers-left] > .cap, .scene[data-layout=zoom-left] > .cap,
+.scene[data-layout=numbers-left] > .cap, .scene[data-layout=board-left] > .cap { text-align: left; padding: 0 56px }
+.scene[data-layout=layers-left] > div:not([class]) { align-self: flex-start }
+.scene[data-layout=zoom-left] > div:not([class]), .scene[data-layout=numbers-left] > div:not([class]) { justify-content: flex-start !important; align-self: stretch }
+.scene[data-layout=window-tilted] > div:not([class]) { transform: perspective(1600px) rotateY(-14deg) rotateX(4deg) }
+.scene[data-layout=compare-tilted] > .compare { transform: perspective(1600px) rotateY(12deg) rotateX(3deg) scale(.9) }
