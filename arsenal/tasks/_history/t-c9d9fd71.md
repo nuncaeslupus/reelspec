@@ -5,7 +5,7 @@ label: "v0.3 T9: Elements `qr`"
 priority: 5
 deps: []
 tags: [v0.3]
-status: pending
+status: merged
 ---
 
 ## Description

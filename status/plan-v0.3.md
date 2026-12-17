@@ -171,6 +171,7 @@ one browser session.
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
+| T9 | `element_action_pairs_failing_reverse_seek == 0` | 0 of 74 pairs | `uv run pytest tests/test_elements_extra.py -q` | [HERE] | local | 2026-12-17 |
 | T1 | `max_static_hold_s <= 2.0` | 1.80 s (vars-blog; others 1.13–1.60; reveal totals ≤ hold +5.4 %) | `uv run pytest tests/test_pacing.py -q` | [HERE] | local | 2026-12-17 |
 | T2 | `var_defect_recall >= 1.0` | 1.0 (11/11 boards in `examples/defects/vars/`) | `uv run pytest tests/test_vars.py -q` | [HERE] | local | 2026-12-17 |
 | T14 | `backgrounds_failing_reverse_seek == 0` | 0 (14 types; 13 tests pass) | `uv run pytest tests/test_backgrounds.py -q` | [HERE] | local | 2026-12-17 |
