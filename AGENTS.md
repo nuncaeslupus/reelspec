@@ -11,7 +11,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/templates.py` | template registry: schema fragment, docs line, example per template; builds the JSON Schema |
 | `src/reelspec/layouts.py`, `runtime/layouts.js`, `runtime/layouts.css` | template `layout:` variants (first is the default, v0.1 frame); the page sets `data-layout` and places the parts |
 | `src/reelspec/schema/storyboard.schema.json` | generated schema (never edit by hand) |
-| `src/reelspec/model.py`, `resolve.py`, `vars.py`, `timeline.py`, `estimate.py` | load + validate, typed vars/assets, durations, size estimate |
+| `src/reelspec/model.py`, `resolve.py`, `vars.py`, `i18n.py`, `timeline.py`, `estimate.py` | load + validate, typed vars, locales (`i18n/<locale>.yaml`, `{{t.key}}`, reading units)/assets, durations, size estimate |
 | `src/reelspec/pacing.py` | reading pace (`defaults.pace` `reveal`/`hold`, `reveal`, `hold`, scene `pace`), capped holds, `W-STATIC-HOLD` |
 | `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
 | `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`; OS, browser, device, terminal skins) |

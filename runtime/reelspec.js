@@ -283,7 +283,7 @@
   // untransformed; restores the current frame afterwards. A block reports its client box and
   // scroll size; an inline element reports the part of its rect its clipping ancestors leave
   // visible as the box, and its whole rect as what it needs. `text` is the glyphs' extent.
-  // v0.1 lays out the default (first) locale only.
+  // `locale` is the one Python filled the board for (`_locale`), else the first.
   // A computed colour as [r, g, b, a]: rgb()/rgba() read directly; any other form Chromium
   // computes (color(srgb ...) from color-mix, oklch(...) from relative colours) painted on a
   // 1 px canvas and read back as sRGB.
@@ -317,7 +317,7 @@
 
   function measure() {
     const { board, scenes } = state;
-    const locale = (board && board.locales && board.locales[0]) || 'en';
+    const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
     const out = [];
     for (const sc of scenes) {
       const st = sc.el.style, saved = [st.visibility, st.opacity, st.transform, st.clipPath];

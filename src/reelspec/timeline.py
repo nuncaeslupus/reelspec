@@ -11,11 +11,11 @@ starts are these starts.
 
 import copy
 import math
-import re
 from dataclasses import dataclass, field
 from typing import Any
 
 from reelspec import pacing
+from reelspec.i18n import board_locale, reading_units
 from reelspec.model import Finding
 from reelspec.runtime import Session
 from reelspec.templates import scene_kind, text_values
@@ -24,7 +24,6 @@ PACE_WPM = pacing.WPM["hold"]
 TRANSITION = 0.5
 PASSES = 3  # page loads with revealed durations, at most
 SCENE_KEYS = ("dur", "transition", "id")
-WORD = re.compile(r"\S+")
 
 
 @dataclass(frozen=True)
@@ -54,8 +53,9 @@ def template_of(scene: dict[str, Any]) -> str:
     return scene_kind(scene)
 
 
-def scene_words(name: str, fields: Any) -> int:
-    return sum(len(WORD.findall(text)) for _, text in text_values(name, fields))
+def scene_words(name: str, fields: Any, locale: str = "en") -> float:
+    """Reading units of the scene's text: words, or CJK characters / 2 (see `i18n`)."""
+    return sum(reading_units(text, locale) for _, text in text_values(name, fields))
 
 
 def compute(
@@ -65,6 +65,7 @@ def compute(
     and, from a loaded page, each scene's reveal; without `reveals` every scene is timed as
     `pace: hold` (static checks, which have no page)."""
     defaults = board.get("defaults", {})
+    locale = board_locale(board)
     scenes: list[SceneTime] = []
     findings: list[Finding] = []
     quiet: list[tuple[float, float]] = []
@@ -83,9 +84,9 @@ def compute(
             name = template_of(scene)
             src = scene.get("_from")  # a canvas preset: read its template's fields
             words = (
-                scene_words(src["template"], src["fields"])
+                scene_words(src["template"], src["fields"], locale)
                 if src
-                else scene_words(name, scene[name])
+                else scene_words(name, scene[name], locale)
             )
             reading, motion = words / wpm * 60, anim
             need, what = reading + anim, f"reading time {reading:.1f} s"
