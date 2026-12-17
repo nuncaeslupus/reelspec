@@ -1,0 +1,19 @@
+{
+  "skill": "showcase",
+  "canary": "showcase-loaded-2026-12-16-3f8a91d2-6be4c07a5d13",
+  "negative_control": "the showcase skill turns on secret scanning and branch rulesets for the repository",
+  "load_prompts": [
+    "Make my public repo look well built: badges, Scorecard, llms.txt, a code of conduct",
+    "Add OpenSSF Scorecard and a DeepWiki badge to this repo",
+    "Does my README have a why-this-not-that section and a demo GIF?",
+    "Add context7.json and CITATION.cff so AI tools and researchers can find my project",
+    "/showcase audit --repo-path .",
+    "Add a demo GIF to my README that regenerates on every release"
+  ],
+  "no_load_prompts": [
+    "Turn on secret scanning and push protection for my repo",
+    "Publish this package to PyPI",
+    "Review this pull request for bugs",
+    "Add topics and a better description to my repo"
+  ]
+}
