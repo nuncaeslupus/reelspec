@@ -285,8 +285,15 @@ def _variables(args: argparse.Namespace) -> dict[str, Any]:
     return {**args.vars, **dict(args.var)}
 
 
+def _locale_arg(p: argparse.ArgumentParser, default: str) -> None:
+    p.add_argument(
+        "--locale", metavar="X|all", help=f"a `locales` entry, or all (default: {default})"
+    )
+
+
 def _board_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("board", type=Path, help="storyboard file (YAML or JSON)")
+    _locale_arg(p, "the first")
     p.add_argument("--preset", help="output preset (default: the board's, else readme-gif)")
     p.add_argument("--force", action="store_true", help="draw despite check errors")
     _var_args(p)
@@ -331,7 +338,9 @@ def _check(args: argparse.Namespace) -> int:
     from reelspec import render  # Playwright loads only for the verbs that need a page
 
     try:
-        out = render.check(args.board, args.preset, _variables(args), args.font_mode)
+        out = render.check(
+            args.board, args.preset, _variables(args), args.font_mode, args.locale or "all"
+        )
     except render.UsageError as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
@@ -348,17 +357,21 @@ def _check(args: argparse.Namespace) -> int:
 def _draw(args: argparse.Namespace) -> int:
     from reelspec import render  # Playwright loads only for the verbs that draw
 
-    variables, fm = _variables(args), args.font_mode
+    variables, fm, loc = _variables(args), args.font_mode, args.locale
     try:
         if args.verb == "still":
-            out = render.still(args.board, args.t, args.o, args.preset, args.force, variables, fm)
+            out = render.still(
+                args.board, args.t, args.o, args.preset, args.force, variables, fm, loc
+            )
         elif args.verb == "sheet":
             from reelspec import sheet
 
-            out = sheet.sheet(args.board, args.o, args.preset, args.force, variables, fm)
+            out = sheet.sheet(args.board, args.o, args.preset, args.force, variables, fm, loc)
         else:
             formats = args.format.split(",") if args.format else None
-            out = render.render(args.board, args.o, formats, args.preset, args.force, variables, fm)
+            out = render.render(
+                args.board, args.o, formats, args.preset, args.force, variables, fm, loc
+            )
     except (render.UsageError, encode.FfmpegMissing) as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
@@ -377,6 +390,46 @@ def _draw(args: argparse.Namespace) -> int:
     for path in out.outputs.values():
         print(f"wrote {path}", file=sys.stderr)
     return 0
+
+
+def _batch(args: argparse.Namespace) -> int:
+    """`batch`: one output per row; exit 1 if names clash or any row failed."""
+    from reelspec import batch, render  # Playwright loads only for the verbs that draw
+
+    def report(res: batch.RowResult) -> None:
+        if args.json:
+            print(json.dumps(res.to_dict()), flush=True)
+            return
+        print_findings(res.findings, False)
+        done = ", ".join(str(p) for p in res.outputs.values()) or "failed"
+        print(f"row {res.row} {res.out}: {done}", file=sys.stderr)
+
+    formats = args.format.split(",") if args.format else None
+    try:
+        rows = batch.load_rows(args.rows)
+        results = batch.batch(
+            args.board,
+            rows,
+            args.o,
+            formats,
+            args.preset,
+            args.force,
+            args.vars,
+            dict(args.var),
+            args.font_mode,
+            report,
+            args.locale,
+        )
+    except batch.BatchError as exc:
+        if not exc.findings:
+            print(f"reelspec: {exc}", file=sys.stderr)
+            return 2
+        print_findings(exc.findings, args.json)
+        return 1
+    except (render.UsageError, encode.FfmpegMissing, OSError) as exc:
+        print(f"reelspec: {exc}", file=sys.stderr)
+        return 2
+    return 0 if all(r.ok for r in results) else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -400,6 +453,7 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("board", type=Path, help="storyboard file (YAML or JSON)")
     check.add_argument("--preset", help="output preset (default: the board's, else readme-gif)")
     _var_args(check)
+    _locale_arg(check, "all")
     check.add_argument("--json", action="store_true", help="findings as JSON on stdout")
     check.add_argument("--info", action="store_true", help="also show info findings")
     _font_args(check)
@@ -414,6 +468,15 @@ def build_parser() -> argparse.ArgumentParser:
     _board_args(render)
     render.add_argument("-o", type=Path, metavar="BASE", help="output base (default: board name)")
     render.add_argument("--format", help="comma list of gif, mp4 (default: the preset's)")
+    batch = sub.add_parser("batch", help="one render per row of a CSV/JSON/JSONL/YAML file")
+    _board_args(batch)
+    batch.add_argument("--rows", type=Path, required=True, help="rows file; columns become vars")
+    batch.add_argument(
+        "-o", required=True, metavar="BASE", help='output base per row, e.g. "out/{{row.slug}}"'
+    )
+    batch.add_argument(
+        "--format", "--formats", dest="format", help="comma list of gif, mp4 (default: preset's)"
+    )
     return parser
 
 
@@ -424,6 +487,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _check(args)
     if args.verb in ("still", "sheet", "render"):
         return _draw(args)
+    if args.verb == "batch":
+        return _batch(args)
     if args.verb == "scenes":
         _scenes(args.kind)
     elif args.verb == "describe":

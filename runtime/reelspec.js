@@ -6,6 +6,7 @@
 //   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, color, bg, scale?}] per marked text node
 //                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
+//   reelspec.reads()      -> [{end, words, lines}] each scene's reading-paced reveal (reveal.js)
 //
 // Templates register with reelspec.define(name, {anim(s), build(s, el, ctx)}); build returns
 // update(t) for the scene's local time. No wall clock, no requestAnimationFrame, no
@@ -25,7 +26,8 @@
 
   const clamp = (x) => Math.max(0, Math.min(1, x));
   const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
-  const pr = (t, a, b) => ease((t - a) / (b - a));
+  let motion = null; // the theme's motion profile (styles.js); null keeps the v0.1 curve
+  const pr = (t, a, b) => (motion ? motion.pr(t, a, b) : ease((t - a) / (b - a)));
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   const rnd = (i) => { const x = Math.sin(i * 9301 + 49297) * 233280; return x - Math.floor(x); };
 
@@ -89,8 +91,10 @@
     if (pointer) e.dataset.pointer = pointer;
     return e;
   }
-  const heading = (s, el, ctx) => (s.title ? el.appendChild(node('h2', '', s.title, ctx.ptr + '/title')) : null);
-  const caption = (s, el, ctx) => (s.caption ? el.appendChild(node('div', 'cap', s.caption, ctx.ptr + '/caption')) : null);
+  // A block of text a viewer reads: revealed as it is read under pace: reveal (reveal.js).
+  const read = (e) => { e.dataset.read = ''; return e; };
+  const heading = (s, el, ctx) => (s.title ? el.appendChild(read(node('h2', '', s.title, ctx.ptr + '/title'))) : null);
+  const caption = (s, el, ctx) => (s.caption ? el.appendChild(read(node('div', 'cap', s.caption, ctx.ptr + '/caption'))) : null);
 
   const templates = {};
   let state = { board: null, scenes: [], total: 0, t: 0 };
@@ -98,6 +102,7 @@
   function applyTheme(board) {
     const theme = board.theme || {};
     const root = document.documentElement.style;
+    motion = window.reelspec.styles ? window.reelspec.styles.apply(theme) : null;
     for (const [k, v] of Object.entries(THEME_VARS)) if (theme[k]) root.setProperty(v, theme[k]);
     if (theme.radius != null) root.setProperty('--radius', theme.radius + 'px');
     const fonts = theme.fonts || {};
@@ -175,13 +180,14 @@
     await settle(root); // fonts first, so builders that read layout see final metrics
     const builds = [...scenes.map((sc, i) => [sc, i]), ...(loop ? [[loop, 0]] : [])];
     for (const [sc, i] of builds) {
-      const ctx = { W, H, dur: sc.dur, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe: board._safe, design: board._design };
+      const ctx = { W, H, dur: sc.dur, pace: window.reelspec.reveal.pace(board, sc.scene), wpm: (board.defaults || {}).pace_wpm || 220, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe: board._safe, design: board._design };
       const upd = templates[sc.name].build(sc.s, sc.el, ctx);
       sc.upd = sc.scene.overlays && sc.name !== 'canvas' ? window.reelspec.overlay(upd, sc.el, ctx) : upd;
     }
     await settle(root);
     fitResults(root);
     for (const [sc] of builds) if (sc.upd.layout) sc.upd.layout(); // geometry read once, before any seek
+    for (const [sc] of builds) sc.plan = window.reelspec.reveal.plan(sc, board); // reading pace
     await window.reelspec.bg.mount(board, builds.map(([sc]) => sc), end);
     state = { board, scenes, loop, total: end, t: 0 };
     seek(0);
@@ -189,14 +195,17 @@
   }
 
   // How a scene looks while a transition of `kind` is at eased progress e (0..1).
-  function transitionStyle(kind, e, incoming, W) {
+  function transitionStyle(kind, e, incoming, W, H) {
     const p = incoming ? e : 1 - e; // visibility share of this scene
     switch (kind) {
       case 'fade': return { opacity: p, transform: '', clip: '' };
       case 'slide': return { opacity: 1, transform: 'translateX(' + (incoming ? (1 - e) * W : -e * W) + 'px)', clip: '' };
       case 'zoom': return { opacity: p, transform: 'scale(' + (incoming ? 0.92 + 0.08 * e : 1 + 0.08 * e) + ')', clip: '' };
       case 'wipe': return { opacity: 1, transform: '', clip: incoming ? 'inset(0 ' + (1 - e) * 100 + '% 0 0)' : 'inset(0 0 0 ' + e * 100 + '%)' };
-      default: return { opacity: 1, transform: '', clip: '' };
+      default: {
+        const more = window.reelspec.styles && window.reelspec.styles.transitions[kind];
+        return more ? more(e, incoming, W, H) : { opacity: 1, transform: '', clip: '' };
+      }
     }
   }
 
@@ -204,16 +213,17 @@
     const { scenes, loop, total } = state;
     t = Math.max(0, Math.min(total, t));
     state.t = t;
-    const W = window.innerWidth;
+    const W = window.innerWidth, H = window.innerHeight;
+    window.reelspec.reveal.clear();
     scenes.forEach((sc, i) => {
       const lt = t - sc.start, last = i === scenes.length - 1;
       const on = lt >= 0 && (lt < sc.dur || (last && lt <= sc.dur));
       sc.el.style.visibility = on ? 'visible' : 'hidden';
       if (!on) { sc.el.style.opacity = 0; return; }
       let style = { opacity: 1, transform: '', clip: '' };
-      if (sc.tr > 0 && lt < sc.tr) style = transitionStyle(sc.kind, ease(lt / sc.tr), true, W);
+      if (sc.tr > 0 && lt < sc.tr) style = transitionStyle(sc.kind, ease(lt / sc.tr), true, W, H);
       const next = scenes[i + 1];
-      if (next && next.tr > 0 && t >= next.start) style = transitionStyle(next.kind, ease((t - next.start) / next.tr), false, W);
+      if (next && next.tr > 0 && t >= next.start) style = transitionStyle(next.kind, ease((t - next.start) / next.tr), false, W, H);
       if (last && loop && t >= loop.start) {
         const e = loop.tr > 0 ? ease((t - loop.start) / loop.tr) : 1;
         if (e >= 1) { sc.el.style.visibility = 'hidden'; sc.el.style.opacity = 0; return; }
@@ -222,15 +232,17 @@
       sc.el.style.opacity = style.opacity;
       sc.el.style.transform = style.transform;
       sc.el.style.clipPath = style.clip;
+      sc.el.style.filter = style.filter || '';
       sc.el.style.zIndex = i;
       sc.upd(Math.min(lt, sc.dur));
+      window.reelspec.reveal.apply(sc.plan, Math.min(lt, sc.dur));
     });
     // Re-attach the scenes so Chromium rebuilds their layout and paint layers: its compositing
     // heuristics remember earlier transforms, which would make a frame depend on the frames before.
     if (loop) {
       const on = t >= loop.start, e = loop.tr > 0 ? ease((t - loop.start) / loop.tr) : 1;
       Object.assign(loop.el.style, { visibility: on ? 'visible' : 'hidden', opacity: on ? e : 0, zIndex: scenes.length });
-      if (on) loop.upd(0);
+      if (on) { loop.upd(0); window.reelspec.reveal.apply(loop.plan, 0); }
     }
     const root = document.getElementById('root');
     for (const sc of scenes) root.appendChild(sc.el);
@@ -277,7 +289,7 @@
   // untransformed; restores the current frame afterwards. A block reports its client box and
   // scroll size; an inline element reports the part of its rect its clipping ancestors leave
   // visible as the box, and its whole rect as what it needs. `text` is the glyphs' extent.
-  // v0.1 lays out the default (first) locale only.
+  // `locale` is the one Python filled the board for (`_locale`), else the first.
   // A computed colour as [r, g, b, a]: rgb()/rgba() read directly; any other form Chromium
   // computes (color(srgb ...) from color-mix, oklch(...) from relative colours) painted on a
   // 1 px canvas and read back as sRGB.
@@ -311,7 +323,7 @@
 
   function measure() {
     const { board, scenes } = state;
-    const locale = (board && board.locales && board.locales[0]) || 'en';
+    const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
     const out = [];
     for (const sc of scenes) {
       const st = sc.el.style, saved = [st.visibility, st.opacity, st.transform, st.clipPath];
@@ -344,6 +356,6 @@
   window.reelspec = {
     anims, load, seek, measure, define, templates,
     scenes: () => state.scenes, now: () => state.t,
-    util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, heading, caption, textRect },
+    util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, read, heading, caption, textRect },
   };
 })();

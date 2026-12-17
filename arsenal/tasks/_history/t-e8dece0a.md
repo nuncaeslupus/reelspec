@@ -5,7 +5,7 @@ label: "v0.3 T15: Themes and motion"
 priority: 8
 deps: [t-f328f2ec]
 tags: [v0.3]
-status: pending
+status: merged
 ---
 
 ## Description

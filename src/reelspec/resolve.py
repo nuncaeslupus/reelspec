@@ -14,14 +14,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import resolvers
+from reelspec import i18n, resolvers
 from reelspec.actions import stream_durs
 from reelspec.backgrounds import slots
 from reelspec.canvas import expand_board, to_source
 from reelspec.elements import elements_of
+from reelspec.elements_extra import qr_matrices
 from reelspec.elements_frames import resolve_skins
 from reelspec.fonts import FontMode, embed
 from reelspec.model import Finding, _validator, parse, validate
+from reelspec.styles import apply_style
 from reelspec.templates import scene_kind
 from reelspec.theme import apply_motion, resolve_theme
 from reelspec.vars import finding as _finding
@@ -235,29 +237,46 @@ def resolve(
     base: Path,
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
+    locale: str | None = None,
 ) -> Resolved:
-    """Typed vars (`variables`: the CLI's `--var`/`--vars`, see `vars`), then schema, then
-    canvas presets expanded (findings on their elements point at the template's fields), then
-    the theme (names, files, `extends`, motion defaults), then frame skins, then assets and
-    fonts."""
+    """The `locale`'s strings (default: the board's first; see `i18n`), then typed vars
+    (`variables`: the CLI's `--var`/`--vars`, see `vars`), then schema, then canvas presets
+    expanded (findings on their elements point at the template's fields), then the theme
+    (names, files, `extends`, motion defaults), then frame skins, then assets and fonts.
+    With a `locales` header the board gets `_locale` and every finding its `locale`."""
+    loc = locale or i18n.valid(raw)[0]
+    localised = i18n.declared(raw) is not None
+
+    def stamp(found: list[Finding]) -> list[Finding]:
+        return i18n.stamp(found, loc) if localised else found
+
+    raw, i18n_findings = i18n.apply(raw, base, loc, variables or {})
     with resolvers.session(base, font_mode == "offline", resolvers.ttl_of(raw)):
         data, var_findings, whole = resolve_vars(raw, variables)
+    var_findings = i18n_findings + var_findings
     data = _coerce_numbers(data, whole)
     schema_findings = validate(data)
     if schema_findings:
-        return Resolved(data, var_findings + schema_findings)
+        return Resolved(data, stamp(var_findings + schema_findings))
     data = expand_board(data)
     data, theme_findings = resolve_theme(data, base, _file)
+    apply_style(data)
     apply_motion(data)
     stream_durs(data)
+    qr_findings = qr_matrices(data)
     skin_findings = resolve_skins(data)
     board, asset_findings = inline_assets(data, base, font_mode)
-    found = var_findings + theme_findings + skin_findings + asset_findings
-    return Resolved(board, [to_source(board, f) for f in found])
+    if localised:
+        board["_locale"] = loc
+    found = var_findings + theme_findings + qr_findings + skin_findings + asset_findings
+    return Resolved(board, stamp([to_source(board, f) for f in found]))
 
 
 def load_board(
-    path: Path, variables: dict[str, Any] | None = None, font_mode: FontMode = "online"
+    path: Path,
+    variables: dict[str, Any] | None = None,
+    font_mode: FontMode = "online",
+    locale: str | None = None,
 ) -> Resolved:
     """Read a storyboard file and resolve it relative to its own directory."""
-    return resolve(parse(path), path.parent, variables, font_mode)
+    return resolve(parse(path), path.parent, variables, font_mode, locale)

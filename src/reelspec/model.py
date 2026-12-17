@@ -16,7 +16,7 @@ from reelspec.templates import CANVAS, SCHEMA_FILE, TEMPLATES, build_schema
 
 SCHEMA_PATH = SCHEMA_FILE
 VERSION = 1
-SCENE_KEYS = ("overlays", "dur", "transition", "id")  # beside the template key, not in it
+SCENE_KEYS = ("overlays", "dur", "transition", "id", "pace")  # beside the template key, not in it
 
 Severity = Literal["error", "warning", "info"]
 

@@ -37,6 +37,7 @@ V02_CODES = [
     "W-MOTION-FAST",
     "W-MOTION-CUTS",
     "W-CONTRAST",
+    "E-QR-OVERFLOW",
 ]
 CANVAS_PRESETS = ["steps", "features", "device", "quote"]
 

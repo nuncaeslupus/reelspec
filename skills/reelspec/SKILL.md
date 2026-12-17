@@ -34,6 +34,7 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
+| `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}" [--format gif,mp4] [--locale X|all] [--json]` | one render per row (CSV, JSON, JSONL, YAML); columns are vars; with `--locale all` each row renders per locale, `{{locale}}` in `-o` naming each (else `.<locale>` is added); `--json` prints one line per row; exit 1 if any row failed |
 
 Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--preset <name>`, `--json`,
 `--offline` (Google Fonts and network resolver results from the cache only), `--update-fonts` (download `google:` fonts
@@ -66,7 +67,7 @@ scenes:
 ```
 
 Scene = `{<template>: {...}, dur?, transition?, id?}`. Omit `dur`: it is computed from
-reading time plus animation time. `transition`: `cut|fade|slide|zoom|wipe`. Asset paths are
+reading time plus animation time. `transition`: `cut|fade|slide|zoom|wipe|push|iris|blinds|flip|zoom-blur|pixelate`. Asset paths are
 relative to the board file.
 
 ## Templates (`reelspec scenes`)
@@ -109,7 +110,7 @@ whole canvas in the GIF: UI kit text then fails `E-FONT-MIN`.
 
 ```yaml
 # preset: readme-gif  ->  design space 800x450
-- dur: 18
+- dur: 8
   canvas:
     elements:                    # {type, id?, at?: [x, y] or [x, y, w, h], in?: <id>, skin?, ...props}
       - { id: win, type: frame-window, skin: macos-light, at: [80, 20, 640, 400], title: Assistant }
@@ -152,15 +153,17 @@ Elements (`reelspec describe <name>` for props and accepted actions):
 | AI | `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |
 | Annotations | `arrow`, `callout`, `balloon`, `highlight`, `badge`, `footnote`, `cursor` |
 | Data | `counter`, `bar` |
+| Extras | `qr` (QR code of `text`), `extension-popup` (browser skin, holds elements `in` it), `sparkle`, `model-badge`, `sticker` |
 
 Actions:
 
 | Group | Actions |
 |-------|---------|
-| Enter/exit | `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out`, `blur-in`, `blur-out`, `typewriter`, `draw` |
+| Enter/exit | `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out`, `blur-in`, `blur-out`, `genie-in`, `genie-out` (`to`: where it minimises), `typewriter`, `draw` |
 | Emphasis | `pulse`, `wiggle`, `glow`, `spotlight` |
 | In place | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send` |
 | Data | `count`, `grow` |
+| Extras | `burst` (sparkle), `stick` (sticker) |
 | Cursor | `move`, `hover`, `click`, `tap`, `swipe`, `type`, `scroll` |
 | Camera (`target: camera`) | `zoom-to`, `pan`, `follow`, `shake` |
 
@@ -170,9 +173,13 @@ Skins (`skin:` on a frame): OS windows `macos-light`, `macos-dark`, `windows-lig
 `edge`; devices `iphone`, `android-phone`, `ipad`, `android-tablet`, `laptop`; terminals
 `terminal-light`, `terminal-dark`.
 
-Themes: `theme:` is an inline object, a built-in name (`default`, `calm`) or a theme file;
-any may carry `extends`. `motion: {ease, enter, exit, scale_in, cursor_speed}` sets action
-defaults. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inter:400,600`
+Themes: `theme:` is an inline object, a built-in name (`default`, `calm`, `neon`, `paper`,
+`brutalist`, `retro-terminal`, `glass`, `playful`, `corporate`, `mono`, `sunset`,
+`blueprint`) or a theme file; any may carry `extends`. `motion: {profile, ease, enter, exit,
+scale_in, cursor_speed}` sets action defaults; `profile` (`soft|snappy|bouncy|typewriter|minimal`)
+sets every template's entrance easing and speed. A theme's `transition`, `background` (a
+`bg` object, still by default) and `surface` (`soft|flat|hard|glass|glow|outline|pop`: how
+panels are drawn) fill `defaults.transition` and `defaults.bg` unless the board sets them. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inter:400,600`
 (downloaded once, pinned in `reelspec.fonts.lock` beside the board: commit it),
 `system:Helvetica Neue`, or a bare family (not embedded: `W-FONT-UNEMBEDDED`).
 
@@ -192,13 +199,17 @@ defaults. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inte
 | `E-SAFE-AREA` | Text under platform UI: move or shorten it (vertical presets keep big margins). |
 | `E-LENGTH` | Board longer than the preset allows: drop scenes or shorten `dur`. |
 | `E-SIZE-BUDGET` | Estimated file too big: fewer/shorter scenes, smaller images, another preset. |
+| `E-BATCH-NAME` | `batch -o` must use a row column (`{{row.col}}`) that every row has, with no `/` or `..` in its value. |
+| `E-BATCH-DUP` | Two batch rows give the same output name: make the `-o` columns unique. |
 | `E-RUNTIME` | The page threw: check field values; the message holds the stack. |
 | `W-READING-TIME` | `dur` shorter than reading + animation time: omit `dur` or raise it. |
+| `W-STATIC-HOLD` | over 2.5 s with nothing moving or revealed (`defaults.pace: reveal`): omit `dur` or shorten it. |
 | `E-ELEMENT` | Unknown element `type`: pick one from `reelspec scenes --kind element`. |
 | `E-DUP-ID` | Two elements of a scene share an `id`: rename one. |
 | `E-ACTION` | Unknown action, or one the target's element does not accept: see `reelspec describe <element>`. |
 | `E-TIMELINE` | An entry ends after the scene's `dur`, or two entries drive one property at once: move one. |
 | `E-SKIN` | Unknown skin: pick one from `reelspec scenes --kind skin`. |
+| `E-QR-OVERFLOW` | A `qr` element's `text` is too long for any QR code: shorten it or lower `error`. |
 | `E-THEME` | Unknown theme name or `extends`, or a theme file that does not load. |
 | `E-FONT` | A `google:`/`system:` font not found (or not cached with `--offline`): fix the name or go online once. |
 | `W-FONT-UNEMBEDDED` | (`info`, shown with `--info`) a bare family: use `google:`, `system:` or a file. |

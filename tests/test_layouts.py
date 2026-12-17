@@ -46,7 +46,12 @@ def _board(base: Path, name: str, layout: str | None) -> Path:
     fields = TEMPLATES[name].example | {k: v for k, v in EXTRA.items() if k in props}
     if layout is not None:
         fields["layout"] = layout
-    board = {"version": 1, "title": name, "scenes": [{name: fields, "dur": 10}]}
+    board = {
+        "version": 1,
+        "title": name,
+        "defaults": {"pace": "hold"},
+        "scenes": [{name: fields, "dur": 10}],
+    }
     path = base / f"{name}-{layout or 'none'}.yaml"
     path.write_text(json.dumps(board))
     return path

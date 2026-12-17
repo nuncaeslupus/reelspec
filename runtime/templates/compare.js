@@ -2,7 +2,7 @@
 // before/after: a divider sweeps across (over `sweep` seconds) and turns "from" into "to" (promo.cjs "morph").
 'use strict';
 (() => {
-  const { svgFit, pr, esc, node, heading, caption } = reelspec.util;
+  const { svgFit, pr, esc, node, read, heading, caption } = reelspec.util;
   const T0 = 1.4;
   const t1 = (s) => T0 + (s.sweep || 2.0);
   reelspec.define('compare', {
@@ -22,8 +22,8 @@
       const A = document.createElement('div'); A.appendChild(img(s.from || {}));
       const Bt = document.createElement('div'); Bt.appendChild(img(s.to || {}));
       const dv = node('div', 'div');
-      const cl = node('div', 'chip l', null, s.fromLabel ? ctx.ptr + '/fromLabel' : null); cl.textContent = s.fromLabel || '';
-      const cr = node('div', 'chip r', null, s.toLabel ? ctx.ptr + '/toLabel' : null); cr.textContent = s.toLabel || '';
+      const cl = read(node('div', 'chip l', null, s.fromLabel ? ctx.ptr + '/fromLabel' : null)); cl.textContent = s.fromLabel || '';
+      const cr = read(node('div', 'chip r', null, s.toLabel ? ctx.ptr + '/toLabel' : null)); cr.textContent = s.toLabel || '';
       box.append(A, Bt, dv, cl, cr);
       const cap = caption(s, el, ctx), end = t1(s);
       return (t) => {

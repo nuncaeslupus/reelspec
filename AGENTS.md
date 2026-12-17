@@ -11,22 +11,24 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/templates.py` | template registry: schema fragment, docs line, example per template; builds the JSON Schema |
 | `src/reelspec/layouts.py`, `runtime/layouts.js`, `runtime/layouts.css` | template `layout:` variants (first is the default, v0.1 frame); the page sets `data-layout` and places the parts |
 | `src/reelspec/schema/storyboard.schema.json` | generated schema (never edit by hand) |
-| `src/reelspec/model.py`, `resolve.py`, `vars.py`, `timeline.py`, `estimate.py` | load + validate, typed vars/assets, durations, size estimate |
+| `src/reelspec/model.py`, `resolve.py`, `vars.py`, `i18n.py`, `timeline.py`, `estimate.py` | load + validate, typed vars, locales (`i18n/<locale>.yaml`, `{{t.key}}`, reading units)/assets, durations, size estimate |
+| `src/reelspec/pacing.py` | reading pace (`defaults.pace` `reveal`/`hold`, `reveal`, `hold`, scene `pace`), capped holds, `W-STATIC-HOLD` |
 | `src/reelspec/resolvers/` | `from:` resolver registry and `.reelspec/cache.json` (`__init__.py`); `count:`, `json:`, `env:` in `local.py` (paths kept inside the board's directory) |
 | `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
-| `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`; OS, browser, device, terminal skins) |
+| `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`, the v0.3 looks in `styles.yaml`; OS, browser, device, terminal skins) |
+| `src/reelspec/styles.py`, `runtime/styles.js`, `runtime/styles.css` | motion profiles, theme `surface`, the v0.3 transitions; a theme's `transition`/`background` fill the board defaults |
 | `src/reelspec/backgrounds.py` | `bg` types (schema, `describe bg:<type>`, GIF cost per type); drawn by `runtime/backgrounds.js` as f(t, seed) |
 | `src/reelspec/canvas.py` | canvas scenes: `"+s"` times, targets, `E-DUP-ID`/`E-ACTION`/`E-TIMELINE`, canvas-preset expansion, one name space for every registry |
 | `src/reelspec/elements.py`, `actions.py` | element and action registries (name, doc, schema fragment, default size, accepted actions / default dur) |
-| `src/reelspec/elements_basic.py`, `elements_frames.py`, `elements_uikit.py`, `elements_ai.py`, `elements_annotations.py` | element groups: basics, frames, UI kit, AI and data, annotations |
-| `src/reelspec/actions_basic.py`, `actions_inplace.py`, `actions_ai.py`, `actions_cursor.py`, `actions_camera.py` | action groups: enter/exit and emphasis, in place, AI and data, cursor, camera |
+| `src/reelspec/elements_basic.py`, `elements_frames.py`, `elements_uikit.py`, `elements_ai.py`, `elements_annotations.py`, `elements_extra.py` | element groups: basics, frames, UI kit, AI and data, annotations, extras (`qr` matrices from segno at resolve) |
+| `src/reelspec/actions_basic.py`, `actions_inplace.py`, `actions_ai.py`, `actions_cursor.py`, `actions_camera.py`, `actions_extra.py`, `actions_genie.py` | action groups: enter/exit and emphasis, in place, AI and data, cursor, camera, extras, genie |
 | `src/reelspec/canvas_presets/` | templates expanded to canvas scenes: `steps` (`steps.py`), `features` (`features.py`), `device` (`device.py`), `quote` (`quote.py`); shared helpers in `build.py` |
 | `src/reelspec/checks/` | `static.py` (Python-only checks), `motion.py` (`W-MOTION-*` from page boxes), `browser.py` (fit and contrast checks measured in the page) |
-| `src/reelspec/render.py`, `runtime.py`, `encode.py`, `sheet.py` | Playwright session, frame capture, ffmpeg, contact sheet |
+| `src/reelspec/render.py`, `runtime.py`, `encode.py`, `sheet.py`, `batch.py` | Playwright session, frame capture, ffmpeg, contact sheet, one render per row |
 | `src/reelspec/presets.py`, `presets.yaml` | output presets; each has `source` and `verified` |
-| `runtime/` | the page: `index.html`, `reelspec.js`, `templates/<name>.js`, `base.css`; `canvas.js` (canvas engine: timeline at t, easing, layout, camera, `boxes(t)`, `registry()`); `backgrounds.js` (animated `bg` layers) |
-| `runtime/elements/*.js` | `runtime/elements/basic.js`, `runtime/elements/frames.js`, `runtime/elements/uikit.js`, `runtime/elements/ai.js`, `runtime/elements/annotations.js`: element builders, one file per Python group |
-| `runtime/actions/*.js` | `runtime/actions/basic.js`, `runtime/actions/inplace.js`, `runtime/actions/ai.js`, `runtime/actions/cursor.js`, `runtime/actions/camera.js`: action appliers |
+| `runtime/` | the page: `index.html`, `reelspec.js`, `templates/<name>.js`, `base.css`; `reveal.js` (reveal of `[data-read]` text at t, `reads()`); `canvas.js` (canvas engine: timeline at t, easing, layout, camera, `boxes(t)`, `registry()`); `backgrounds.js` (animated `bg` layers) |
+| `runtime/elements/*.js` | `runtime/elements/basic.js`, `runtime/elements/frames.js`, `runtime/elements/uikit.js`, `runtime/elements/ai.js`, `runtime/elements/annotations.js`, `runtime/elements/extra.js`: element builders, one file per Python group |
+| `runtime/actions/*.js` | `runtime/actions/basic.js`, `runtime/actions/inplace.js`, `runtime/actions/ai.js`, `runtime/actions/cursor.js`, `runtime/actions/camera.js`, `runtime/actions/extra.js`, `runtime/actions/genie.js`: action appliers (genie also draws its strips) |
 | `examples/clean/`, `examples/defects/`, `examples/invalid/` | boards that must pass, must raise one finding, must fail to load |
 | `examples/walkthrough.yaml`, `examples/reelspec.fonts.lock` | the v0.2 walkthrough (`reelspec example walkthrough`) and its pinned Google Fonts |
 | `skills/reelspec/SKILL.md`, `llms.txt` | agent-facing docs; must name every CLI verb and every registered name |

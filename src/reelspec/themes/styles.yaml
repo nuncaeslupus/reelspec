@@ -1,0 +1,203 @@
+# v0.3 style themes: each a full look (palette, pinned google: fonts, background, surface,
+# motion profile, default transition). Backgrounds are stills (motion: none) so GIFs stay
+# small; set defaults.bg with motion: auto to make one move.
+neon:
+  doc: Synthwave night, hot pink and cyan glow, wide techno headings, snappy zoom-blur cuts.
+  bg: "#25063f"
+  panel: "#330b58"
+  ink: "#fbf3ff"
+  dim: "#cdb8f0"
+  accent: "#ff2bd6"
+  accent2: "#22f0ff"
+  userBubble: "#8a1cc9"
+  line: "#4a2380"
+  shadow: "rgba(255, 43, 214, .25)"
+  k: "#ff8af2"
+  s: "#7ff8ff"
+  n: "#ffd36b"
+  radius: 12
+  surface: glow
+  transition: zoom-blur
+  background: { type: bokeh, colors: [bg, accent, accent2, "#7b2cff"], seed: 7, motion: none }
+  fonts: { heading: "google:Orbitron:600,800", body: "google:Space Grotesk:400,600", ui: "google:Space Grotesk:400,600", code: "google:JetBrains Mono:400" }
+  motion: { profile: snappy }
+paper:
+  doc: Warm printed paper, editorial serif headings, ink colours, soft page flips.
+  bg: "#e2cfa6"
+  panel: "#fbf7ee"
+  ink: "#2a2118"
+  dim: "#5f5140"
+  accent: "#b8360b"
+  accent2: "#25507f"
+  userBubble: "#33476b"
+  line: "#cfc0a0"
+  shadow: "rgba(70, 50, 20, .16)"
+  k: "#9c2f12"
+  s: "#2f6b3a"
+  n: "#7d5200"
+  radius: 4
+  surface: flat
+  transition: flip
+  background: { type: dots, colors: [bg, "#b9a67e"], seed: 3, motion: none }
+  fonts: { heading: "google:Fraunces:600,800", body: "google:Newsreader:400,600", ui: "google:Newsreader:400,600", code: "google:IBM Plex Mono:400" }
+  motion: { profile: soft }
+brutalist:
+  doc: Signal yellow, black outlines and block shadows, heavy grotesque caps, pushes.
+  bg: "#ffe600"
+  panel: "#ffffff"
+  ink: "#000000"
+  dim: "#1f1f1f"
+  accent: "#ff4d00"
+  accent2: "#0038ff"
+  userBubble: "#0038ff"
+  line: "#000000"
+  shadow: "#000000"
+  k: "#c0002a"
+  s: "#00663a"
+  n: "#0030b0"
+  radius: 0
+  surface: hard
+  transition: push
+  background: { type: solid, colors: [bg] }
+  fonts: { heading: "google:Archivo Black", body: "google:Space Mono:400,700", ui: "google:Space Mono:400,700", code: "google:Space Mono:400,700" }
+  motion: { profile: snappy }
+retro-terminal:
+  doc: Green phosphor CRT, pixel headings, scanlines, typed text and pixelate cuts.
+  bg: "#072c15"
+  panel: "#03170a"
+  ink: "#8dffa8"
+  dim: "#5fe083"
+  accent: "#39ff6a"
+  accent2: "#ffb000"
+  userBubble: "#0f5a2a"
+  line: "#1f6a3a"
+  shadow: "rgba(57, 255, 106, .2)"
+  k: "#c2ff6b"
+  s: "#ffd166"
+  n: "#ffb000"
+  radius: 2
+  surface: glow
+  transition: pixelate
+  background: { type: stripes, colors: [bg, "#0f4a24"], seed: 1, motion: none }
+  fonts: { heading: "google:VT323", body: "google:IBM Plex Mono:400,600", ui: "google:IBM Plex Mono:400,600", code: "google:IBM Plex Mono:400,600" }
+  motion: { profile: typewriter }
+glass:
+  doc: Frosted glass panels over a vivid violet-teal mesh, clean geometric sans.
+  bg: "#1d1150"
+  panel: "#2c2370"
+  ink: "#ffffff"
+  dim: "#dcd6ff"
+  accent: "#a594ff"
+  accent2: "#3ee6d0"
+  userBubble: "#5a3fe0"
+  line: "rgba(255, 255, 255, .22)"
+  shadow: "rgba(10, 0, 40, .35)"
+  k: "#c3b8ff"
+  s: "#8ff5e4"
+  n: "#ffc57a"
+  radius: 20
+  surface: glass
+  transition: fade
+  background: { type: mesh, colors: [bg, "#7a3cff", "#00a6c7", "#ff4fa0"], seed: 5, motion: none }
+  fonts: { heading: "google:Plus Jakarta Sans:700,800", body: "google:Plus Jakarta Sans:400,600", ui: "google:Plus Jakarta Sans:400,600", code: "google:JetBrains Mono:400" }
+  motion: { profile: soft }
+playful:
+  doc: Bubblegum pastels, round friendly type, chunky cards, bouncy entrances, iris wipes.
+  bg: "#ffb3d3"
+  panel: "#ffffff"
+  ink: "#2b1650"
+  dim: "#5c3f82"
+  accent: "#ff3d7f"
+  accent2: "#6a4cff"
+  userBubble: "#6a4cff"
+  line: "#f2a9c9"
+  shadow: "rgba(120, 40, 90, .18)"
+  k: "#d01f64"
+  s: "#16804f"
+  n: "#6a2fe0"
+  radius: 24
+  surface: pop
+  transition: iris
+  background: { type: blobs, colors: [bg, "#ff9e7a", "#b49cff", "#7fe8c8"], seed: 4, motion: none }
+  fonts: { heading: "google:Fredoka:600,700", body: "google:Nunito:400,700", ui: "google:Nunito:400,700", code: "google:JetBrains Mono:400" }
+  motion: { profile: bouncy }
+corporate:
+  doc: Crisp light blue-grey, IBM Plex type, flat cards, short fades and slides.
+  bg: "#cbdaf2"
+  panel: "#ffffff"
+  ink: "#0f1f3d"
+  dim: "#475673"
+  accent: "#0b5cff"
+  accent2: "#00857f"
+  userBubble: "#0b5cff"
+  line: "#c3d0e3"
+  shadow: "rgba(15, 31, 61, .14)"
+  k: "#0b4fd6"
+  s: "#0a7552"
+  n: "#a14a08"
+  radius: 8
+  surface: soft
+  transition: slide
+  background: { type: gradient, colors: [bg, "#7da5ee", "#f2f7ff"], seed: 2, motion: none }
+  fonts: { heading: "google:IBM Plex Sans:600,700", body: "google:IBM Plex Sans:400,600", ui: "google:IBM Plex Sans:400,600", code: "google:IBM Plex Mono:400" }
+  motion: { profile: minimal }
+mono:
+  doc: Stark black and white, tight grotesque, hairline rules on a faint grid, blinds cuts.
+  bg: "#000000"
+  panel: "#111111"
+  ink: "#ffffff"
+  dim: "#a8a8a8"
+  accent: "#ffffff"
+  accent2: "#bdbdbd"
+  userBubble: "#2e2e2e"
+  line: "#ffffff"
+  shadow: "rgba(0, 0, 0, 0)"
+  k: "#ffffff"
+  s: "#c8c8c8"
+  n: "#ffffff"
+  radius: 0
+  surface: flat
+  transition: blinds
+  background: { type: grid, colors: [bg, "#6a6a6a"], seed: 0, motion: none }
+  fonts: { heading: "google:Inter Tight:800", body: "google:Inter:400,600", ui: "google:Inter:400,600", code: "google:JetBrains Mono:400" }
+  motion: { profile: minimal }
+sunset:
+  doc: Golden-hour orange to pink waves, elegant display serif, warm bouncy motion.
+  bg: "#ff9466"
+  panel: "#fff3ea"
+  ink: "#2d0f2b"
+  dim: "#4e1a38"
+  accent: "#c2185b"
+  accent2: "#5e1785"
+  userBubble: "#7f1650"
+  line: "#ffc3a3"
+  shadow: "rgba(110, 30, 40, .25)"
+  k: "#b0154f"
+  s: "#2f6a3a"
+  n: "#8a3a00"
+  radius: 18
+  surface: soft
+  transition: zoom
+  background: { type: waves, colors: [bg, "#ff5f8f", "#ffc46b", "#b13a7a"], seed: 6, motion: none }
+  fonts: { heading: "google:DM Serif Display", body: "google:DM Sans:400,700", ui: "google:DM Sans:400,700", code: "google:JetBrains Mono:400" }
+  motion: { profile: bouncy }
+blueprint:
+  doc: Cobalt drafting sheet with a white grid, condensed technical type, outlined parts.
+  bg: "#123f8c"
+  panel: "#0e3577"
+  ink: "#eef5ff"
+  dim: "#b4ccf2"
+  accent: "#ffffff"
+  accent2: "#86d8ff"
+  userBubble: "#2a6bd1"
+  line: "#7aa3e6"
+  shadow: "rgba(0, 10, 40, .3)"
+  k: "#ffffff"
+  s: "#bfe9ff"
+  n: "#ffd98a"
+  radius: 2
+  surface: outline
+  transition: wipe
+  background: { type: grid, colors: [bg, "#ffffff"], seed: 0, motion: none }
+  fonts: { heading: "google:Barlow Condensed:600,700", body: "google:Barlow:400,600", ui: "google:Barlow:400,600", code: "google:Share Tech Mono" }
+  motion: { profile: typewriter }
