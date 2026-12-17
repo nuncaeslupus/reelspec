@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from reelspec.model import Finding, _pointer, _validator, parse, validate
+from reelspec.templates import scene_kind
 
 Json = dict[str, Any]
 Ptr = list[str | int]
@@ -258,7 +259,7 @@ def inline_assets(board: Json, base: Path) -> tuple[Json, list[Finding]]:
     out = copy.deepcopy(board)
     inl = _Inliner(base)
     for i, scene in enumerate(out["scenes"]):
-        name = next(k for k in scene if k not in ("dur", "transition", "id"))
+        name = scene_kind(scene)
         inl.scene(name, scene[name], ["scenes", i, name])
     inl.fonts(out)
     return out, inl.findings

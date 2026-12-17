@@ -4,6 +4,7 @@ title: "v0.2 T1: Canvas model"
 label: "v0.2 T1: Canvas model"
 priority: 5
 tags: [v0.2]
+status: merged
 ---
 
 ## Description

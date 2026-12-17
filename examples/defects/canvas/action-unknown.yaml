@@ -1,0 +1,9 @@
+# expect: E-ACTION /scenes/0/canvas/timeline/0/action
+version: 1
+title: An action that is not registered
+scenes:
+  - canvas:
+      elements:
+        - { id: hello, type: text, text: Hello }
+      timeline:
+        - { at: 0, target: hello, action: no-such-action, speed: 2 }

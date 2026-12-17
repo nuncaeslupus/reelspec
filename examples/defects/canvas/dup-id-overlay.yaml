@@ -1,0 +1,9 @@
+# expect: E-DUP-ID /scenes/0/overlays/0/id
+version: 1
+title: An overlay element reuses a canvas element id
+scenes:
+  - canvas:
+      elements:
+        - { id: note, type: text, text: Body }
+    overlays:
+      - { id: note, type: text, text: Footnote }

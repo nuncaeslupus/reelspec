@@ -178,7 +178,7 @@
     },
     "scene": {
       "type": "object",
-      "description": "Exactly one template key, plus optional dur, transition, id.",
+      "description": "Exactly one template key or canvas, plus optional overlays, dur, transition, id.",
       "properties": {
         "title": {
           "type": "object",
@@ -888,6 +888,12 @@
             "data"
           ]
         },
+        "canvas": {
+          "$ref": "#/$defs/canvas"
+        },
+        "overlays": {
+          "$ref": "#/$defs/overlays"
+        },
         "dur": {
           "type": "number",
           "exclusiveMinimum": 0
@@ -972,6 +978,198 @@
           "required": [
             "board"
           ]
+        },
+        {
+          "required": [
+            "canvas"
+          ]
+        }
+      ]
+    },
+    "element": {
+      "type": "object",
+      "description": "A registered element: type, optional id, at, in, skin, its fields.",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "at": {
+          "description": "[x, y] or [x, y, w, h] in design-space px, or strings with %.",
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?%$"
+                  }
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?%$"
+                  }
+                ]
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          ]
+        },
+        "in": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "skin": {
+          "type": "string"
+        }
+      },
+      "allOf": [],
+      "unevaluatedProperties": false
+    },
+    "entry": {
+      "type": "object",
+      "description": "Timeline entry: at (seconds or '+s'), target, action, its params.",
+      "required": [
+        "at",
+        "target",
+        "action"
+      ],
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^\\+\\d+(\\.\\d+)?$"
+            }
+          ]
+        },
+        "target": {
+          "description": "Element id, camera, a field pointer or a region.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          ]
+        },
+        "action": {
+          "type": "string"
+        },
+        "dur": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ease": {
+          "enum": [
+            "linear",
+            "in",
+            "out",
+            "in-out",
+            "soft",
+            "spring"
+          ]
+        }
+      },
+      "allOf": [],
+      "unevaluatedProperties": false
+    },
+    "canvas": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "bg": {
+          "type": "string"
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "minItems": 1
+        },
+        "timeline": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "elements"
+      ]
+    },
+    "overlays": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "elements": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/element"
+              },
+              "minItems": 1
+            },
+            "timeline": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/entry"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "elements"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "minItems": 1
         }
       ]
     }

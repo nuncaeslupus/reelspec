@@ -10,9 +10,11 @@ from typing import Any
 
 import yaml
 
-from reelspec import __version__, encode
+from reelspec import __version__, canvas, encode
+from reelspec.actions import ACTIONS
+from reelspec.elements import ELEMENTS
 from reelspec.model import BoardError, Finding
-from reelspec.templates import TEMPLATES, TRANSITIONS, Json, Template, build_schema
+from reelspec.templates import EASES, TEMPLATES, TRANSITIONS, Json, Template, build_schema
 
 EXAMPLE = "readme-demo.yaml"
 
@@ -127,6 +129,97 @@ def _describe(tpl: Template) -> Json:
     return {"template": tpl.name, "doc": tpl.doc, "anim_seconds": tpl.anim, "fields": fields}
 
 
+def _fields_of(schema: Json) -> list[Json]:
+    required = set(schema.get("required", []))
+    fields: list[Json] = []
+    for name, frag in schema.get("properties", {}).items():
+        fields += _field(name, frag, name in required, frozenset())
+    return _merge(fields)
+
+
+def _describe_element(name: str) -> Json:
+    el = ELEMENTS[name]
+    common = DEFS["element"]["properties"]
+    fields = [
+        {"name": "type", "type": json.dumps(name), "required": True, "default": None},
+        *(f for k in ("id", "at", "in", "skin") for f in _field(k, common[k], False, frozenset())),
+        *_fields_of(el.schema),
+    ]
+    size = list(el.size) if el.size else None
+    return {
+        "element": name,
+        "doc": el.doc,
+        "size": size,
+        "actions": list(el.actions),
+        "fields": fields,
+    }
+
+
+def _describe_action(name: str) -> Json:
+    act = ACTIONS[name]
+    fields = [
+        {"name": "at", "type": "number | '+s'", "required": True, "default": None},
+        {
+            "name": "target",
+            "type": "camera" if act.camera else "id | /pointer | region",
+            "required": True,
+            "default": None,
+        },
+        {"name": "action", "type": json.dumps(name), "required": True, "default": None},
+        {"name": "dur", "type": "number", "required": False, "default": act.dur},
+        {"name": "ease", "type": "|".join(EASES), "required": False, "default": None},
+        *_fields_of(act.params),
+    ]
+    return {"action": name, "doc": act.doc, "camera": act.camera, "fields": fields}
+
+
+def _describe_any(name: str) -> Json | None:
+    """`describe` for any registered name; None if no registry has it."""
+    kind = canvas.kind_of(name)
+    if kind == "template":
+        return _describe(TEMPLATES[name])
+    if kind == "element":
+        return _describe_element(name)
+    if kind == "action":
+        return _describe_action(name)
+    if kind is not None:  # skins and themes are data: show the entry
+        return {kind: name, "data": canvas.data_entry(kind, name)}
+    return None
+
+
+def _print_described(info: Json) -> None:
+    if "template" in info:
+        print(f"{info['template']}: {info['doc']} (animation {info['anim_seconds']}s)")
+    elif "element" in info:
+        print(f"{info['element']}: {info['doc']} (actions: {', '.join(info['actions']) or '-'})")
+    elif "action" in info:
+        on = "camera" if info["camera"] else "elements"
+        print(f"{info['action']}: {info['doc']} (on {on})")
+    else:
+        print(yaml.safe_dump(info, sort_keys=False), end="")
+        return
+    for f in info["fields"]:
+        need = "required" if f["required"] else f"default: {f['default'] or '-'}"
+        print(f"  {f['name']}: {f['type']}  ({need})")
+
+
+def _scenes(kind: str) -> None:
+    if kind == "template":
+        docs = {t.name: t.doc for t in TEMPLATES.values()}
+    elif kind == "element":
+        docs = {e.name: e.doc for e in ELEMENTS.values()}
+    elif kind == "action":
+        docs = {a.name: a.doc for a in ACTIONS.values()}
+    else:
+        docs = {
+            n: str(canvas.data_entry(kind, n).get("doc", kind))
+            for n in canvas.registry_names()[kind]
+        }
+    width = max(map(len, docs), default=0)
+    for name, doc in docs.items():
+        print(f"{name:<{width}}  {doc}")
+
+
 def _example(name: str | None) -> str:
     if name is None:
         return files("reelspec").joinpath("examples", EXAMPLE).read_text(encoding="utf-8")
@@ -136,7 +229,7 @@ def _example(name: str | None) -> str:
 
 
 def _unknown(name: str) -> int:
-    print(f"reelspec: unknown template {name!r}; see `reelspec scenes`", file=sys.stderr)
+    print(f"reelspec: unknown name {name!r}; see `reelspec scenes --kind ...`", file=sys.stderr)
     return 2
 
 
@@ -225,9 +318,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"reelspec {__version__}")
     sub = parser.add_subparsers(dest="verb")
-    sub.add_parser("scenes", help="list templates with one docs line each")
-    describe = sub.add_parser("describe", help="fields of a template, with types and defaults")
-    describe.add_argument("template")
+    scenes = sub.add_parser("scenes", help="list registered names with one docs line each")
+    scenes.add_argument("--kind", choices=canvas.KINDS, default="template")
+    describe = sub.add_parser("describe", help="fields of any registered name, with defaults")
+    describe.add_argument("template", metavar="name")
     describe.add_argument("--json", action="store_true", help="machine-readable output")
     sub.add_parser("schema", help="print the storyboard JSON Schema")
     example = sub.add_parser("example", help="print an example storyboard")
@@ -259,20 +353,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.verb in ("still", "sheet", "render"):
         return _draw(args)
     if args.verb == "scenes":
-        width = max(map(len, TEMPLATES))
-        for tpl in TEMPLATES.values():
-            print(f"{tpl.name:<{width}}  {tpl.doc}")
+        _scenes(args.kind)
     elif args.verb == "describe":
-        if args.template not in TEMPLATES:
+        info = _describe_any(args.template)
+        if info is None:
             return _unknown(args.template)
-        info = _describe(TEMPLATES[args.template])
         if args.json:
             print(json.dumps(info, indent=2))
         else:
-            print(f"{info['template']}: {info['doc']} (animation {info['anim_seconds']}s)")
-            for f in info["fields"]:
-                need = "required" if f["required"] else f"default: {f['default'] or '-'}"
-                print(f"  {f['name']}: {f['type']}  ({need})")
+            _print_described(info)
     elif args.verb == "schema":
         print(json.dumps(build_schema(), indent=2))
     elif args.verb == "example":

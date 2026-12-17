@@ -1,0 +1,9 @@
+# expect: E-TARGET /scenes/0/canvas/timeline/0/target
+version: 1
+title: A timeline entry targets an id no element has
+scenes:
+  - canvas:
+      elements:
+        - { id: hello, type: text, text: Hello }
+      timeline:
+        - { at: 0, target: helo, action: fade-in }

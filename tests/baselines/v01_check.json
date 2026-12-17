@@ -1,0 +1,22 @@
+{
+ "examples/readme-demo.yaml": {
+  "ok": true,
+  "findings": []
+ },
+ "examples/clean/board-zoom.yaml": {
+  "ok": true,
+  "findings": []
+ },
+ "examples/clean/readme-demo.yaml": {
+  "ok": true,
+  "findings": []
+ },
+ "examples/clean/terminal-intro.yaml": {
+  "ok": true,
+  "findings": []
+ },
+ "examples/clean/vars-blog.yaml": {
+  "ok": true,
+  "findings": []
+ }
+}

@@ -1,0 +1,11 @@
+# expect: E-TIMELINE /scenes/0/canvas/timeline/1
+version: 1
+title: The second entry ends after the fixed dur
+scenes:
+  - dur: 1
+    canvas:
+      elements:
+        - { id: hello, type: text, text: Hello }
+      timeline:
+        - { at: 0, target: hello, action: fade-in, dur: 0.4 }
+        - { at: +0.2, target: hello, action: pulse, dur: 0.6 }

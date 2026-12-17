@@ -1,0 +1,159 @@
+"""Canvas scenes: one name space, "+s" timeline times, and the static canvas checks.
+
+- `E-DUP-ID`: two elements of one scene (canvas and overlays together) share an `id`.
+- `E-TARGET`: a timeline `target` names nothing. A canvas timeline targets an element id
+  or `camera`; an overlay timeline targets an element id, a template field pointer such as
+  `/title/text` (resolved in the scene) or a region `[x, y, w, h]`.
+- `E-ACTION`: the action is not registered, or the target does not accept it (an
+  element's accepted actions; camera actions only on `camera`).
+- `E-TIMELINE`: an entry ends after the scene's fixed `dur`.
+
+`E-ELEMENT` (unknown element type) comes from `model.validate`, beside the schema.
+"""
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from reelspec.actions import ACTIONS
+from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
+from reelspec.model import Finding, _pointer
+from reelspec.templates import TEMPLATES
+
+CANVAS_CODES = {"E-ELEMENT", "E-DUP-ID", "E-ACTION", "E-TIMELINE", "E-TARGET"}
+CAMERA = "camera"
+EPS = 1e-9
+DATA = Path(__file__).parent
+KINDS = ("template", "element", "action", "skin", "theme")
+
+Json = dict[str, Any]
+
+
+def _data_files(kind: str) -> list[dict[str, Json]]:
+    """The YAML data files of a kind (`skins/*.yaml`, `themes/*.yaml`), one dict each."""
+    paths = sorted((DATA / f"{kind}s").glob("*.yaml"))
+    return [yaml.safe_load(p.read_text(encoding="utf-8")) or {} for p in paths]
+
+
+def data_entry(kind: str, name: str) -> Json:
+    """One skin or theme entry by name."""
+    return next(f[name] for f in _data_files(kind) if name in f)
+
+
+def registry_names() -> dict[str, list[str]]:
+    """Every registered name by kind; one name space, so `describe` needs no kind."""
+    return {
+        "template": list(TEMPLATES),
+        "element": list(ELEMENTS),
+        "action": list(ACTIONS),
+        "skin": [n for f in _data_files("skin") for n in f],
+        "theme": [n for f in _data_files("theme") for n in f],
+    }
+
+
+def kind_of(name: str) -> str | None:
+    return next((k for k, names in registry_names().items() if name in names), None)
+
+
+def entry_dur(entry: Json) -> float:
+    """The entry's `dur`, else its action's default (0 for an unknown action)."""
+    if "dur" in entry:
+        return float(entry["dur"])
+    action = ACTIONS.get(entry["action"])
+    return action.dur if action else 0.0
+
+
+def resolve_at(entries: list[Json]) -> list[tuple[float, float]]:
+    """(start, end) seconds of each entry; `"+s"` starts s after the previous entry ends."""
+    out: list[tuple[float, float]] = []
+    prev = 0.0
+    for entry in entries:
+        at = entry["at"]
+        start = prev + float(at[1:]) if isinstance(at, str) else float(at)
+        prev = start + entry_dur(entry)
+        out.append((start, prev))
+    return out
+
+
+def anim(scene: Json) -> float:
+    """A scene's animation seconds from its timelines: the latest entry end."""
+    ends = [end for _, entries in timelines_of(scene) for _, end in resolve_at(entries)]
+    return max(ends, default=0.0)
+
+
+def _resolves(doc: Any, pointer: str) -> bool:
+    """True if the JSON pointer names a value inside `doc`."""
+    for raw in pointer.split("/")[1:]:
+        key = raw.replace("~1", "/").replace("~0", "~")
+        if isinstance(doc, dict) and key in doc:
+            doc = doc[key]
+        elif isinstance(doc, list) and key.isdigit() and int(key) < len(doc):
+            doc = doc[int(key)]
+        else:
+            return False
+    return True
+
+
+def _target(scene: Json, overlay: bool, target: Any, types: dict[str, str]) -> str | None:
+    """`camera`, `element:<type>`, `place` (pointer or region), or None if it names nothing."""
+    if isinstance(target, list):
+        return "place" if overlay else None
+    if target == CAMERA and not overlay:
+        return CAMERA
+    if target.startswith("/"):
+        return "place" if overlay and _resolves(scene, target) else None
+    return f"element:{types[target]}" if target in types else None
+
+
+def _accepts(kind: str, action: str) -> bool:
+    entry = ACTIONS[action]
+    if kind == CAMERA:
+        return entry.camera
+    if kind.startswith("element:"):
+        element = ELEMENTS.get(kind.removeprefix("element:"))
+        return element is not None and action in element.actions
+    return not entry.camera
+
+
+def _scene_checks(i: int, scene: Json) -> list[Finding]:
+    out: list[Finding] = []
+
+    def err(parts: Parts, code: str, message: str) -> None:
+        out.append(Finding(_pointer(["scenes", i, *parts]), code, "error", message, scene=i))
+
+    types: dict[str, str] = {}
+    for parts, el in elements_of(scene):
+        eid = el.get("id")
+        if eid in types:
+            err([*parts, "id"], "E-DUP-ID", f"duplicate element id {eid!r} in this scene")
+        elif eid is not None:
+            types[eid] = el["type"]
+    fixed = scene.get("dur")
+    for parts, entries in timelines_of(scene):
+        overlay = parts[0] == "overlays"
+        for j, (entry, (_, end)) in enumerate(zip(entries, resolve_at(entries), strict=True)):
+            at: Parts = [*parts, j]
+            target, action = entry["target"], entry["action"]
+            kind = _target(scene, overlay, target, types)
+            if kind is None:
+                where = (
+                    "an element id, a field pointer or a region"
+                    if overlay
+                    else "an element id or camera"
+                )
+                err([*at, "target"], "E-TARGET", f"target {target!r} names nothing; use {where}")
+            if action not in ACTIONS:
+                known = ", ".join(ACTIONS) or "none registered"
+                err([*at, "action"], "E-ACTION", f"unknown action {action!r}; actions: {known}")
+            elif kind is not None and not _accepts(kind, action):
+                err([*at, "action"], "E-ACTION", f"{target!r} does not accept {action!r}")
+            if fixed is not None and end > fixed + EPS:
+                msg = f"entry ends at {end:g} s, after the scene's dur {fixed:g} s"
+                err(at, "E-TIMELINE", msg)
+    return out
+
+
+def canvas_checks(board: Json) -> list[Finding]:
+    """E-DUP-ID, E-TARGET, E-ACTION and E-TIMELINE for a schema-valid board."""
+    return [f for i, s in enumerate(board["scenes"]) for f in _scene_checks(i, s)]

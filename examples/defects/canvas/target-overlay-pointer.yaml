@@ -1,0 +1,10 @@
+# expect: E-TARGET /scenes/0/overlays/timeline/0/target
+version: 1
+title: An overlay entry points at a template field the scene lacks
+scenes:
+  - title: { text: reelspec }
+    overlays:
+      elements:
+        - { id: tag, type: text, text: New }
+      timeline:
+        - { at: 0, target: /title/sub, action: pulse }
