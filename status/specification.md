@@ -4,13 +4,13 @@
 **Ticket / PR**: #1
 **Author**: project owner (decisions), Claude (draft)
 **Revision**: 5
-**Status**: in review (revision 5; revision 4 approved 2026-12-17)
+**Status**: approved (2026-12-17, revision 5) — without annotations (the owner: "Ok, let's go!", with the style-variety addition)
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
 - r3 — R19 product-walkthrough style proposed, from the owner's Anthropic GIF reference; approved with user-chosen fonts added
 - r4 — 15 Anthropic article GIFs/videos studied (11 articles, Dec 2026): R19 extended (in-place state changes, loop, disclaimer, sizes); R20 animated-explainer style added; approved with Option B
-- r5 — v0.3 contracts (section 5) and risks added by `design`; reading-paced text from the owner's feedback (2026-12-17)
+- r5 — v0.3 contracts (with style variety: backgrounds, themes, motion profiles, transitions, layouts, `style: auto`, from the owner's go-ahead message) (section 5) and risks added by `design`; reading-paced text from the owner's feedback (2026-12-17)
 
 ---
 
@@ -686,6 +686,34 @@ scenes:
 | `sticker` | element | tilted label with outline and drop shadow; `stick` action (scale + settle) |
 | `genie` | action | minimises an element into a point or element: 24 horizontal strips, each with its own transform, f(t) |
 
+#### Style variety (owner, 2026-12-17)
+
+Videos from different users should not look alike. One board can pick a full look, and
+each part of the look can be swapped on its own:
+
+- **Backgrounds**: `bg` (board `defaults.bg`, scene, or canvas) takes a colour or token
+  as before, or `{type, colors?, speed?, seed?, motion?}`. There are at least 12 types:
+  `solid`, `gradient`, `mesh`, `aurora`, `grid`, `dots`, `noise`, `blobs`, `waves`,
+  `stripes`, `particles`, `bokeh`, `spotlight`, `image`. Each is f(t, seed).
+  `motion: none` makes one static and GIF-cheap.
+- **Themes**: at least 12 built-in themes with distinct palette, fonts, background, motion
+  profile and default transition. That's `default` and `calm`, plus `neon`, `paper`,
+  `brutalist`, `retro-terminal`, `glass`, `playful`, `corporate`, `mono`, `sunset`,
+  `blueprint`. Themes stay data files, extended with `extends`.
+- **Motion profiles**: `theme.motion.profile` is one of `soft`, `snappy`, `bouncy`,
+  `typewriter` or `minimal`. It sets the entrance animation, easing and stagger for
+  every template and reveal.
+- **Transitions**: v0.2's five, plus `push`, `iris`, `blinds`, `flip`, `zoom-blur` and
+  `pixelate`.
+- **Layouts**: every v0.1 template gets at least two `layout:` variants (for example
+  `title`: `center`, `left`, `split`, `big`; `outro`: `center`, `card`). The default is
+  unchanged.
+- **`style: auto`**: with `--seed N` (default: a hash of the board title), it picks
+  theme, background, transition and layouts. The choice is deterministic and printed by
+  `check --info`. `reelspec styles -o sheet.png` renders one board in every theme.
+- Gate: the pairwise mean pixel distance between the 12 theme stills of one board is at
+  least 0.08 (on a 0–1 scale, at 160×90), so no two built-in themes look alike.
+
 #### Backwards compatibility
 
 - `version: 1` stays. The new fields are additive. `pace` changes the default timing of
@@ -721,3 +749,4 @@ scenes:
 | (v0.3) Reveal pacing makes videos longer or feel slow | Med | Med | Reveal at 220 wpm with a short capped hold; `W-STATIC-HOLD`; `pace: hold` per board | gate: `max_static_hold_s <= 2.0` and total length within +10 % on clean examples |
 | (v0.3) Locale text overflows only in production languages | Med | Med | `check` runs every locale; `fit: shrink` to the minimum size; findings carry `locale` | gate: locale fit corpus, 0 misclassified |
 | (v0.3) The Action rewrites outputs every run (noise commits) or commits with too much power | Med | Med | Input hash manifest; `[skip ci]`; write permission only in `commit`/`release` modes; SHA-pinned actions | gate: `unchanged_boards_rerendered == 0` |
+| (v0.3) All generated videos look alike | High | Med | 14 backgrounds, 12 themes, motion profiles, 11 transitions, layout variants, `style: auto` with a seed | gate: `min_theme_pair_distance >= 0.08` |

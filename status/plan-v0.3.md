@@ -3,10 +3,11 @@
 **Date**: 2026-12-17
 **Specification**: `status/specification.md` (section 5, *v0.3 contracts*; section 6, rows marked v0.3)
 **Author**: project owner (decisions), Claude (draft)
-**Revision**: 1
-**Status**: draft
+**Revision**: 2
+**Status**: approved (2026-12-17, revision 2) — without annotations (the owner: "Ok, let's go!", asking to add style variety)
 **Revision log**:
 - r1 — first draft, from the spec roadmap (v0.3: R8, R9, R10, R14), v0.2's deferred elements, and the owner's pacing feedback (2026-12-17)
+- r2 — style variety added (T14–T17) at the owner's request with the approval; T12 and T13 extended
 
 ---
 
@@ -81,33 +82,74 @@ one browser session.
 | T9 | Elements `qr` (segno), `extension-popup`, `sparkle` (`burst`), `model-badge`, `sticker` (`stick`) | runtime, core | M | — | `element_action_pairs_failing_reverse_seek == 0` | `test_extra_elements_reverse_seek` in `tests/test_elements_extra.py`; `test_qr_matrix_matches_segno` |
 | T10 | Action `genie` (24 strips, per-strip transform, to a point or element) | runtime | S | — | `genie_reverse_seek_diffs == 0` | `test_genie_reverse_seek` in `tests/test_genie.py`; `test_genie_ends_at_target_box` |
 | T11 | Fix: `{html}` fields (`compare`, `window`, `chat` result) keep the author's inline styles (padding was lost in the compare scene) | runtime | S | — | `html_field_style_losses == 0` | `test_html_field_keeps_inline_padding` in `tests/test_templates_html.py` |
-| T12 | Docs, skill and examples: SKILL.md and llms.txt name every new name and verb; examples `live-stars.yaml` (gh:stars), `batch/` (CSV), `i18n/` (en, es, ja, ar); README GIF rebuilt with reveal pacing | docs | M | T1, T4, T5, T7, T8, T9, T10, T11 | `docs_names_missing == 0` | `test_docs_name_every_registered_name` in `tests/test_docs.py`; `test_v03_examples_check_clean` |
-| T13 | Agent eval v0.3: 5 prompts (live stars badge, batch from CSV, 3-locale launch, reveal-paced walkthrough, extension popup), model claude-sonnet-5-5, ≤ 2 tries | evals | M | T12 | `eval_trials_passed_within_2_tries >= 4` | `test_eval_v03_results_meet_threshold` in `tests/test_evals.py` |
+| T12 | Docs, skill and examples: SKILL.md and llms.txt name every new name and verb; examples `live-stars.yaml` (gh:stars), `batch/` (CSV), `i18n/` (en, es, ja, ar), `styles/` (at least 8 boards in different themes, backgrounds and layouts); README GIF rebuilt with reveal pacing | docs | M | T1, T4, T5, T7, T8, T9, T10, T11, T17 | `docs_names_missing == 0` | `test_docs_name_every_registered_name` in `tests/test_docs.py`; `test_v03_examples_check_clean` |
+| T13 | Agent eval v0.3: 5 prompts (live stars badge, batch from CSV, 3-locale launch, a launch video "in a style unlike the defaults", extension popup), model claude-sonnet-5-5, ≤ 2 tries | evals | M | T12 | `eval_trials_passed_within_2_tries >= 4` | `test_eval_v03_results_meet_threshold` in `tests/test_evals.py` |
+| T14 | Animated backgrounds: `bg` object `{type, colors, speed, seed, motion}` at board, scene and canvas level; at least 12 types (`solid`, `gradient`, `mesh`, `aurora`, `grid`, `dots`, `noise`, `blobs`, `waves`, `stripes`, `particles`, `bokeh`, `spotlight`, `image`), each f(t, seed); `describe bg:<type>`; size estimate counts background motion | runtime, core | L | — | `backgrounds_failing_reverse_seek == 0` | `test_backgrounds_reverse_seek` in `tests/test_backgrounds.py`, which checks that every type renders the same frame seeking forward and backward and is not blank; `test_static_background_frames_equal`, which checks that frames are equal with `motion: none`; `test_seed_changes_background` |
+| T15 | Themes and motion: 10 new themes (`neon`, `paper`, `brutalist`, `retro-terminal`, `glass`, `playful`, `corporate`, `mono`, `sunset`, `blueprint`), each with palette, fonts (pinned `google:`), bg and default transition; motion profiles `soft`, `snappy`, `bouncy`, `typewriter`, `minimal` applied to template entrances and reveal; new transitions `push`, `iris`, `blinds`, `flip`, `zoom-blur`, `pixelate` | runtime, core | L | T14 | `min_theme_pair_distance >= 0.08` | `test_theme_stills_pairwise_distinct` in `tests/test_styles.py`, which checks the mean pixel distance at 160×90 between every pair of the 12 theme stills of one board; `test_every_theme_passes_contrast`; `test_new_transitions_reverse_seek` |
+| T16 | Template layout variants: `layout:` with at least 2 variants for every v0.1 template (default unchanged; v0.1 hashes kept) | runtime | M | — | `template_layouts_failing_check == 0` | `test_every_layout_variant_checks_clean` in `tests/test_layouts.py`; `test_default_layout_keeps_v01_frames` |
+| T17 | `style: auto` with `--seed` (default: hash of the title): deterministic pick of theme, background, transition and layouts, printed by `check --info`; `reelspec styles board.yaml -o sheet.png` renders the board in every theme | core, cli | S | T15, T16 | `auto_style_distinct_picks >= 8` | `test_auto_style_distinct_over_20_seeds` in `tests/test_styles.py`, which checks that 20 seeds give at least 8 distinct (theme, background) picks and that each seed is stable; `test_styles_sheet_has_every_theme` |
 
 ### Dependency graph
 
 ```drawspec
-{"version": 1, "kind": "flow", "title": "Task dependencies",
+{"version": 1, "kind": "flow", "title": "Task dependencies — phases",
+ "nodes": [
+  {"id": "P1", "text": "Phase 1\nT1, T2, T9, T10, T11, T14, T16, T3,…"},
+  {"id": "P2", "text": "Phase 2\nT4, T7, T8, T17, T12, T13"}
+ ],
+ "edges": [
+  {"from": "P1", "to": "P2"}
+ ]}
+```
+
+**Phase 1** — T1, T2, T9, T10, T11, T14, T16, T3, T5, T6, T15
+
+```drawspec
+{"version": 1, "kind": "flow", "title": "Task dependencies — phase 1",
  "nodes": [
   {"id": "T1", "text": "T1\nPacing"},
   {"id": "T2", "text": "T2\nVars"},
-  {"id": "T3", "text": "T3\nLocal resolvers"},
-  {"id": "T4", "text": "T4\nNet resolvers"},
-  {"id": "T5", "text": "T5\nBatch"},
-  {"id": "T6", "text": "T6\ni18n model"},
-  {"id": "T7", "text": "T7\ni18n browser"},
-  {"id": "T8", "text": "T8\nBuild + Action"},
   {"id": "T9", "text": "T9\nElements"},
   {"id": "T10", "text": "T10\nGenie"},
   {"id": "T11", "text": "T11\nHTML fix"},
+  {"id": "T14", "text": "T14\nBackgrounds"},
+  {"id": "T16", "text": "T16\nLayouts"},
+  {"id": "T3", "text": "T3\nLocal resolvers"},
+  {"id": "T5", "text": "T5\nBatch"},
+  {"id": "T6", "text": "T6\ni18n model"},
+  {"id": "T15", "text": "T15\nThemes + motion"}
+ ],
+ "edges": [
+  {"from": "T2", "to": "T3"},
+  {"from": "T2", "to": "T5"},
+  {"from": "T2", "to": "T6"},
+  {"from": "T14", "to": "T15"}
+ ]}
+```
+
+**Phase 2** — T4, T7, T8, T17, T12, T13 (with T1, T3, T5, T6, T9, T10, T11, T15, T16 from earlier phases)
+
+```drawspec
+{"version": 1, "kind": "flow", "title": "Task dependencies — phase 2",
+ "nodes": [
+  {"id": "T1", "text": "T1\nPacing"},
+  {"id": "T3", "text": "T3\nLocal resolvers"},
+  {"id": "T5", "text": "T5\nBatch"},
+  {"id": "T6", "text": "T6\ni18n model"},
+  {"id": "T9", "text": "T9\nElements"},
+  {"id": "T10", "text": "T10\nGenie"},
+  {"id": "T11", "text": "T11\nHTML fix"},
+  {"id": "T15", "text": "T15\nThemes + motion"},
+  {"id": "T16", "text": "T16\nLayouts"},
+  {"id": "T4", "text": "T4\nNet resolvers"},
+  {"id": "T7", "text": "T7\ni18n browser"},
+  {"id": "T8", "text": "T8\nBuild + Action"},
+  {"id": "T17", "text": "T17\nStyle auto"},
   {"id": "T12", "text": "T12\nDocs"},
   {"id": "T13", "text": "T13\nEval"}
  ],
  "edges": [
-  {"from": "T2", "to": "T3"},
   {"from": "T3", "to": "T4"},
-  {"from": "T2", "to": "T5"},
-  {"from": "T2", "to": "T6"},
   {"from": "T1", "to": "T7"},
   {"from": "T6", "to": "T7"},
   {"from": "T3", "to": "T8"},
@@ -118,7 +160,10 @@ one browser session.
   {"from": "T9", "to": "T12"},
   {"from": "T10", "to": "T12"},
   {"from": "T11", "to": "T12"},
-  {"from": "T12", "to": "T13"}
+  {"from": "T17", "to": "T12"},
+  {"from": "T12", "to": "T13"},
+  {"from": "T15", "to": "T17"},
+  {"from": "T16", "to": "T17"}
  ]}
 ```
 
