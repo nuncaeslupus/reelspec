@@ -1,0 +1,7 @@
+# expect: E-VAR /scenes/0/title/sub
+version: 1
+title: A typed var declared with no value, source or fallback
+vars:
+  stars: { type: number, format: compact }
+scenes:
+  - title: { text: Tabby, sub: "{{stars}} stars" }

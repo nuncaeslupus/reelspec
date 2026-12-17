@@ -47,11 +47,49 @@
     },
     "vars": {
       "type": "object",
+      "description": "Variables for {{name}}; t and row are reserved for i18n and batch.",
+      "propertyNames": {
+        "pattern": "^(?!(t|row)\\.)[A-Za-z_][\\w.-]*$"
+      },
       "additionalProperties": {
-        "type": [
-          "string",
-          "number",
-          "boolean"
+        "anyOf": [
+          {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "value": {
+                "description": "The value; wins over from."
+              },
+              "from": {
+                "type": "string",
+                "description": "A resolver: 'count:assets/*.png'."
+              },
+              "type": {
+                "enum": [
+                  "text",
+                  "number",
+                  "image",
+                  "colour",
+                  "list"
+                ],
+                "default": "text"
+              },
+              "format": {
+                "type": "string",
+                "description": "compact, grouped, percent or fixed:N."
+              },
+              "fallback": {
+                "description": "Used when nothing else gives a value."
+              }
+            },
+            "additionalProperties": false
+          }
         ]
       }
     },
@@ -78,6 +116,27 @@
         "loop": {
           "type": "boolean",
           "default": false
+        },
+        "pace": {
+          "enum": [
+            "reveal",
+            "hold"
+          ],
+          "default": "reveal",
+          "description": "reveal: text shows as read."
+        },
+        "reveal": {
+          "enum": [
+            "words",
+            "lines",
+            "type"
+          ],
+          "default": "words"
+        },
+        "hold": {
+          "type": "number",
+          "minimum": 0,
+          "default": 1.0
         },
         "bg": {
           "$ref": "#/$defs/bg"
@@ -1342,6 +1401,14 @@
         "id": {
           "type": "string",
           "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "pace": {
+          "enum": [
+            "reveal",
+            "hold"
+          ],
+          "default": "reveal",
+          "description": "reveal: text shows as read."
         }
       },
       "additionalProperties": false,
@@ -1486,7 +1553,12 @@
             "diff",
             "file-tree",
             "counter",
-            "bar"
+            "bar",
+            "qr",
+            "extension-popup",
+            "sparkle",
+            "model-badge",
+            "sticker"
           ]
         },
         "id": {
@@ -2860,6 +2932,162 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "qr"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "error": {
+                "enum": [
+                  "L",
+                  "M",
+                  "Q",
+                  "H"
+                ]
+              },
+              "color": {
+                "type": "string"
+              },
+              "bg": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "extension-popup"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "notch": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "sparkle"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "target": {
+                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 4
+                  }
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 16
+              },
+              "color": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "model-badge"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "sticker"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "tilt": {
+                "type": "number"
+              },
+              "color": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
         }
       ],
       "unevaluatedProperties": false
@@ -3719,6 +3947,41 @@
               "seed": {
                 "type": "integer",
                 "minimum": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "burst"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {}
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "stick"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "from": {
+                "type": "number",
+                "exclusiveMinimum": 0
               }
             }
           }

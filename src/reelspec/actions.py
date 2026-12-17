@@ -36,6 +36,7 @@ from reelspec.actions_ai import stream_durs as stream_durs  # noqa: E402  (for r
 from reelspec.actions_basic import BASIC_ACTIONS  # noqa: E402
 from reelspec.actions_camera import CAMERA_ACTIONS  # noqa: E402
 from reelspec.actions_cursor import CURSOR_ACTIONS  # noqa: E402
+from reelspec.actions_extra import EXTRA_ACTIONS  # noqa: E402
 from reelspec.actions_genie import GENIE_ACTIONS  # noqa: E402
 from reelspec.actions_inplace import INPLACE_ACTIONS  # noqa: E402
 
@@ -43,4 +44,5 @@ ACTIONS.update(
     (a.name, a)
     for a in [*BASIC_ACTIONS, *INPLACE_ACTIONS, *AI_ACTIONS, *CURSOR_ACTIONS, *CAMERA_ACTIONS]
 )
+ACTIONS.update((a.name, a) for a in EXTRA_ACTIONS)
 ACTIONS.update((a.name, a) for a in GENIE_ACTIONS)

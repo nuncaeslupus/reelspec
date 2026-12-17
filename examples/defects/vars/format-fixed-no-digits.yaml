@@ -1,0 +1,7 @@
+# expect: E-VAR-TYPE /vars/ratio/format
+version: 1
+title: A fixed format without its number of digits
+vars:
+  ratio: { value: 3.14159, type: number, format: "fixed:x" }
+scenes:
+  - title: { text: "pi is {{ratio}}" }
