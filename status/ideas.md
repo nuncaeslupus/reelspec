@@ -62,5 +62,5 @@ Source: exploration and design drafts in the project thread (2026-12-16).
 | D-5  | YAML in examples; JSON accepted; schema comparable to drawspec's JSON specs | agreed | 2026-12-16 | S-1 |
 | D-6  | Scene names as in the design draft; no compatibility with promo.cjs scene names | agreed | 2026-12-16 | S-1 |
 | D-7  | claude-arsenal keeps its promo.cjs; it will later recommend reelspec | agreed | 2026-12-16 | S-4 |
-| D-8  | Implementation stack (see spec §3) | open | 2026-12-16 | S-1 |
+| D-8  | Python core + JS runtime page, like drawspec | agreed | 2026-12-17 | S-1 |
 | D-9  | Repo follows claude-arsenal from the start | agreed | 2026-12-16 | all |

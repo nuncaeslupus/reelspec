@@ -3,10 +3,11 @@
 **Date**: 2026-12-16
 **Ticket / PR**: #1
 **Author**: Ivan (decisions), Claude (draft)
-**Revision**: 1
-**Status**: draft
+**Revision**: 2
+**Status**: approved (2026-12-17, revision 2) — without annotations
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
+- r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by Ivan in the project thread
 
 ---
 
@@ -99,23 +100,109 @@ the options differ in the language of everything around it.
 with a pip MCP server and an arsenal Python toolchain; matching it gives the same
 conventions, shared theme code and in-process diagrams. The browser work is JS either way.
 
-**Format summary** (details go to `design`):
+**Agreed requirements** (everything decided in the project thread; `design` turns them into contracts and tasks):
 
-- Header: `$schema`, `version`, `preset`, `theme`, `locales`, `vars`, `defaults` (transition, pace).
-- Scenes: `title`, `outro`, `window`, `device`, `terminal`, `split`, `chat`, `steps`, `features`, `gallery`, `stack`, `layers`, `compare`, `zoom`, `numbers`, `board`, `quote`, `diagram`, `canvas`.
-- Elements: basics, frames/skins, AI elements, annotations, data (I-5, I-6).
-- Actions: enter/exit, camera, interaction, emphasis, data (I-7).
-- Overlays on any scene; targets by element id, region, or a capture's box name.
-- Verbs (CLI = skill = MCP): `scenes`, `describe`, `schema`, `check`, `still`, `sheet`, `render`, `batch`, `capture`, `frame`, `init`.
+*R1. Use cases.* Repo demos (README GIF/MP4, release clips) and app promotion (web apps, browser extensions, desktop and mobile apps, store previews, social posts). Short videos, typically 5–60 s. Not a general video editor (D-1).
+
+*R2. Storyboard.* A header plus a list of scenes, in YAML (examples) or JSON (accepted), one schema. It is comparable to drawspec: `$schema`, `version`, `title`, `description` (alt text), and validation errors as `{pointer, code, message}` (D-5).
+- Header: `preset`, `theme`, `locales`, `vars`, `defaults` (transition, reading pace, fonts).
+- A scene is a **template** (cheap, high level) or a **canvas** (elements plus a timeline). Templates are canvas presets on one engine.
+- `dur` is optional: by default it is computed from reading time per locale plus animation time.
+- Transitions between scenes: `cut`, `fade`, `slide`, `zoom`, `wipe`.
+- Overlays on any scene: `arrows`, `callouts`, `balloons`, `highlights`, `badges`, `cursor`. Targets are an element id, a region `[x, y, w, h]`, or a named box from a capture.
+
+*R3. Scene templates* (D-6): `title`, `outro` (logo, command, URL, QR), `window`, `device`, `terminal`, `split`, `chat`, `steps`, `features`, `gallery`, `stack`, `layers`, `compare` (before/after wipe, A vs B), `zoom`, `numbers` (counters, bars), `board`, `quote`, `diagram` (drawspec), `canvas`. `evidence` from promo.cjs becomes an example plugin.
+
+*R4. Elements.*
+- Basics: `text`, `image`, `svg`, `html`, `shape`, `icon`, `logo`, `qr`, `kbd`.
+- Frames: `window`, `browser`, `device`, `terminal`, `extension-popup`.
+- AI elements: `prompt-box`, `agent-message` (streaming), `thinking`, `tool-call`, `diff`, `file-tree`, `sparkle`, `model-badge`.
+- Annotations: `arrow` (straight, curved, hand-drawn), `callout`, comic `balloon`, `highlight` (box, circle, marker, spotlight), `badge`, `sticker`, `cursor` (pointer, hand, touch).
+- Data: `counter`, `bar`, `sparkline`, `chart`.
+
+*R5. Actions.*
+- Enter/exit: `fade`, `slide`, `pop`, `scale`, `genie` (in and out), `blur`, `typewriter`, `draw`.
+- Camera: `zoom-to`, `pan`, `follow`, `shake`.
+- Interaction: cursor `move`, `click`, `tap`, `swipe`, `type`, `scroll`, `hover`.
+- Emphasis: `pulse`, `wiggle`, `glow`, `spotlight`.
+- Data: `count`, `grow`.
+
+*R6. Skins and themes.*
+- OS modes: macOS, Windows, GNOME, KDE, iOS, Android, each light and dark.
+- Browsers: Chrome, Firefox, Safari, Edge.
+- Devices: iPhone, Android phone, iPad, Android tablet, laptop.
+- Terminals.
+- Brand theme (colours, fonts, radius), shared with drawspec's theme format.
+- Skins use generic controls, never copied artwork.
+
+*R7. Presets (formats).* One data file, easy to extend. Each preset sets size, fps, length limit, size budget, safe areas and GIF width.
+- Repo: README GIF and MP4, GitHub social card.
+- Video sites: YouTube, Shorts, Reels, TikTok.
+- Social: X, LinkedIn, Instagram feed (1:1, 4:5), Product Hunt.
+- Stores: Chrome Web Store (screenshots and promo tiles), Firefox AMO, App Store previews, Google Play (feature graphic, promo).
+- Any preset can output stills only.
+- Exact sizes are verified against platform docs in `design`.
+
+*R8. Variables and data.*
+- Types: text, number (with formatting), image, colour, list.
+- Sources: `--var`, vars file, environment.
+- Resolvers (plugins): `gh:stars`, `gh:views` (token), `gh:release`, `gh:contributors`, `npm:version`, `npm:downloads`, `pypi:version`, `json:file#path` (test counts, coverage), `count:glob`.
+
+*R9. Batch.* One output per row of CSV, JSON, JSONL or YAML, with a templated output name.
+
+*R10. Localization.*
+- Strings live in `i18n/<locale>.yaml` and are referenced as `{{t.key}}`.
+- Each locale is measured in the real browser: fit, auto-shrink to a minimum size, line count and reading time.
+- Supports RTL, CJK and emoji fonts.
+
+*R11. Captures* (make real images easy to get):
+- `capture web`: Playwright steps, producing screenshots plus element boxes.
+- `capture android`: adb.
+- `capture ios`: Simulator.
+- `capture desktop`: the OS tool.
+- `frame`: trims a raw screenshot's native window and re-skins it.
+- `html` mock UI as a last resort.
+- Box files (`<image>.boxes.json`) name regions for targeting.
+
+*R12. Checks* (`check`, coded findings): overflow per locale, minimum font size at output width, reading time, length limits, safe areas, contrast, missing assets, unresolved variables, unknown targets, and estimated file size against the budget.
+
+*R13. Agent interface.*
+- Verbs are the same in the CLI, the skill and MCP: `scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet` (contact sheet), `render`, `batch`, `capture`, `frame`, `init` (drafts a storyboard from a repo).
+- MCP tool names mirror drawspec's: `list_scenes`, `get_example`, `get_schema`, `validate_storyboard`, `render_still`, `render_sheet`, `render_video`.
+- The skill comes first, then MCP (D-4).
+- `AGENTS.md` and `llms.txt` as in drawspec.
+
+*R14. GitHub Action.*
+- Rebuilds demos with live variables.
+- Commits the GIF, attaches it to a release or uploads it as an artifact.
+- Skips storyboards that haven't changed.
+
+*R15. Plugins.*
+- One registry for scenes, elements, actions, skins, presets, resolvers and checks. Built-ins use it too.
+- Each plugin brings its schema fragment and a docs line, so `scenes`, `describe` and `check` pick it up.
+
+*R16. drawspec.*
+- A `diagram` scene renders drawspec in-process, with node-by-node reveal.
+- drawspec also produces assets (icons, arrows, charts, backgrounds) and shares the theme.
+
+*R17. Out of scope for now.*
+- Audio (music, voiceover, captions) (D-3).
+- Generative clips.
+- Changes to claude-arsenal: it keeps promo.cjs and will later recommend reelspec (D-7).
+
+*R18. Determinism and performance.*
+- Frame = f(t).
+- Frames are JPEG while stepping.
+- Encoding happens once.
+- The same input gives the same frames.
 
 **Milestones**: v0.1 format + schema + runtime port + presets + check + still + sheet + skill;
 v0.2 canvas, elements, actions, skins, cursor, camera; v0.3 vars + resolvers, batch, i18n, GitHub Action;
 v0.4 captures and `frame`; v0.5 MCP, plugin API, drawspec scene. Audio later.
 
-**Immediate next action**: approve this spec (reader), then run `design` to produce contracts, risks and the v0.1 task plan.
+**Immediate next action**: run `design` to produce contracts, risks and the v0.1 task plan.
 
 **Open questions**:
-- [ ] D-8: Option B (Python, like drawspec) or Option C (TypeScript)?
 - [ ] Exact store and social sizes to be verified against current platform docs during design.
 
 **Decisions log**:
@@ -129,7 +216,7 @@ v0.4 captures and `frame`; v0.5 MCP, plugin API, drawspec scene. Audio later.
 | D-5 | YAML in examples; JSON accepted; comparable to drawspec JSON | agreed | 2026-12-16 |
 | D-6 | Scene names from the design draft | agreed | 2026-12-16 |
 | D-7 | claude-arsenal untouched until reelspec ships | agreed | 2026-12-16 |
-| D-8 | Implementation stack | open | 2026-12-16 |
+| D-8 | Python core + JS runtime page (Option B) | agreed | 2026-12-17 |
 | D-9 | Repo follows claude-arsenal | agreed | 2026-12-16 |
 
 ---
