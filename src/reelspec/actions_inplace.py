@@ -1,9 +1,11 @@
 """In-place actions (drawn by `runtime/actions/inplace.js`): UI that changes instead of
 cutting (R19 r4).
 
-`set` replaces props at its start; `insert` and `remove` slide list rows open or shut over
-dur; `tick` checks a checklist row (or switches a connector row) with a drawn check;
-`show-tooltip` brings a tooltip in.
+`set` replaces props at its start: the target's fields given beside `action`
+(`text: Saved`), or under `props` (also for a field named like an entry key, such as
+`at`); `insert` and `remove` slide list rows open or shut over dur; `tick` checks a
+checklist row (or switches a connector row) with a drawn check; `show-tooltip` brings a
+tooltip in.
 """
 
 from reelspec.actions import Action
@@ -11,15 +13,28 @@ from reelspec.templates import BOOL, STR, Json, obj
 
 INDEX: Json = {"type": "integer", "minimum": 0}
 ROW: Json = {"anyOf": [STR, {"type": "object"}]}
+ENTRY_KEYS = ("at", "target", "action", "dur", "ease", "props")  # not a `set` field
+
+
+def set_props(entry: Json) -> Json:
+    """What a `set` entry sets: its fields beside `action`, then `props` over them."""
+    props: Json = entry.get("props", {})
+    return {k: v for k, v in entry.items() if k not in ENTRY_KEYS} | props
+
 
 INPLACE_ACTIONS: list[Action] = [
     Action(
         "set",
-        "In place: from its start, the target's `props` replace its fields (any prop).",
-        obj(["props"], props={"type": "object", "minProperties": 1}),
+        "In place: from its start, the target's fields given here replace its own:"
+        " `text: Saved` beside `action`, or `props: {text: Saved}`.",
+        {  # open: the target's own fields, checked against its schema by the canvas checks
+            "type": "object",
+            "properties": {"props": {"type": "object", "minProperties": 1}},
+            "additionalProperties": True,
+        },
         0.0,
         ease="linear",
-        example={"at": 1, "target": "save", "action": "set", "props": {"text": "Saved"}},
+        example={"at": 1, "target": "save", "action": "set", "text": "Saved"},
         drives=("props",),
     ),
     Action(

@@ -14,6 +14,8 @@
   const SHADOW = '0 18px 44px rgba(0,0,0,.3)';
   const ROW = 48; // fixed row height, so rows slide by exact px
   const OK = '#22a06b', BAD = '#e5484d';
+  // A signal colour as text: mixed toward the ink, so it reads on light and dark surfaces alike.
+  const inked = (c) => 'color-mix(in srgb, ' + c + ' 60%, var(--ink))';
   const CHECK = 'M5 12l5 5L20 7';
 
   const div = (css, parent) => {
@@ -52,7 +54,7 @@
   const sent = (p) => (p._sent ? tag('position:absolute;right:0;bottom:calc(100% + 12px);display:flex;flex-direction:column;align-items:flex-end',
     p._sent.map(({ text, k }) => tag('display:grid;grid-template-rows:' + k + 'fr;justify-items:end',
       tag('min-height:0;overflow:hidden', '<div data-sent style="margin-top:10px;max-width:520px;padding:12px 18px;border-radius:20px;border-bottom-right-radius:6px;'
-        + 'background:var(--me);color:#fff;font-size:20px;line-height:1.35;white-space:pre-wrap;opacity:' + k + ';transform:translateY(' + 40 * (1 - k) + 'px)">' + esc(text) + '</div>'))).join('')) : '');
+        + 'background:var(--me);color:' + R.onPaint('var(--me)') + ';font-size:20px;line-height:1.35;white-space:pre-wrap;opacity:' + k + ';transform:translateY(' + 40 * (1 - k) + 'px)">' + esc(text) + '</div>'))).join('')) : '');
   // The input: `after` (a send button) at its right end.
   const composer = (p, after) => sent(p) + tag(
     'height:100%;display:flex;align-items:center;padding:0 20px;font-size:20px;' + PANEL + ';border-radius:16px',
@@ -63,15 +65,15 @@
 
   whole('bubble', null, (p) => {
     const user = (p.from || 'user') === 'user';
-    const look = user ? 'background:var(--me);color:#fff;border-bottom-right-radius:6px'
+    const look = user ? 'background:var(--me);color:' + R.onPaint('var(--me)') + ';border-bottom-right-radius:6px'
       : PANEL + ';border-radius:20px;border-bottom-left-radius:6px';
     return tag('height:100%;display:flex;align-items:flex-start;justify-content:' + (user ? 'flex-end' : 'flex-start'),
       tag('max-width:520px;padding:12px 18px;border-radius:20px;font-size:20px;line-height:1.35;white-space:pre-wrap;' + look, esc(p.text)));
   });
 
   const BUTTONS = {
-    primary: 'background:var(--ac);color:#fff;border:1.5px solid var(--ac)',
-    secondary: 'background:transparent;color:var(--ac);border:1.5px solid var(--ac)',
+    primary: 'background:var(--ac);color:' + R.onPaint('var(--ac)') + ';border:1.5px solid var(--ac)',
+    secondary: 'background:transparent;color:var(--ink);border:1.5px solid var(--ac)',
     ghost: 'background:transparent;color:var(--ink);border:1.5px solid transparent',
   };
   const button = (text, kind) => tag('display:inline-flex;align-items:center;justify-content:center;padding:9px 20px;border-radius:10px;'
@@ -157,7 +159,7 @@
   whole('connector-row', [440, 64], (p) => {
     const t = p._t != null ? p._t : p.on ? 1 : 0;
     const mark = tag('width:40px;height:40px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;'
-      + 'font-size:20px;font-weight:700;color:#fff;background:var(--ac)', esc(p.mark || (p.name || '?').charAt(0).toUpperCase()));
+      + 'font-size:20px;font-weight:700;color:' + R.onPaint('var(--ac)') + ';background:var(--ac)', esc(p.mark || (p.name || '?').charAt(0).toUpperCase()));
     const words = tag('flex:1;min-width:0', tag('font-size:17px;font-weight:600;white-space:pre', esc(p.name))
       + (p.text ? tag('font-size:14px;color:var(--dim);white-space:pre;overflow:hidden;text-overflow:ellipsis', esc(p.text)) : ''));
     const knob = '<span style="position:absolute;top:3px;left:' + (3 + 18 * t) + 'px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)"></span>';
@@ -192,5 +194,5 @@
     };
   }, { targets: ['target'] });
 
-  R.uikit = { div, tag, kit, whole, composer, check, PANEL, LINE, SHADOW, VIEW, OK, BAD };
+  R.uikit = { div, tag, kit, whole, composer, check, PANEL, LINE, SHADOW, VIEW, OK, BAD, inked };
 })();

@@ -10,6 +10,8 @@ from typing import Any
 
 import yaml
 
+DEFAULT_PRESET = "readme-gif"
+
 
 @dataclass(frozen=True)
 class Preset:
@@ -55,3 +57,17 @@ def load_presets() -> dict[str, Preset]:
 def preset(name: str) -> Preset:
     """One preset by name; raises KeyError for an unknown name."""
     return load_presets()[name]
+
+
+def output_width(p: Preset) -> int:
+    """The narrowest width the preset's outputs are shown at (the GIF's, for GIF presets)."""
+    width = p.size[0]
+    return min(width, p.gif_width) if "gif" in p.outputs else width
+
+
+def design_size(p: Preset) -> tuple[int, int]:
+    """A canvas scene's default design space: the narrowest output's own px, so a design px
+    shows as one px there (readme-gif: 800x450, letterboxed up to the 1280x720 frame)."""
+    w, h = p.size
+    ow = output_width(p)
+    return (w, h) if ow == w else (ow, round(h * ow / w))

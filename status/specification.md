@@ -356,7 +356,7 @@ defaults: { loop: true }
 scenes:
   - dur: 18
     canvas:
-      size: [1080, 608]                # design space; default = preset size, letterboxed to fit
+      size: [1080, 608]                # design space; default = the narrowest output (readme-gif: 800x450), letterboxed to fit
       bg: card                         # theme token, colour, or asset
       elements:
         - { id: win, type: frame-window, skin: macos-light, at: [90, 40, 900, 528], title: Assistant }

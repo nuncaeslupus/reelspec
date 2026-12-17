@@ -175,7 +175,7 @@
     await settle(root); // fonts first, so builders that read layout see final metrics
     const builds = [...scenes.map((sc, i) => [sc, i]), ...(loop ? [[loop, 0]] : [])];
     for (const [sc, i] of builds) {
-      const ctx = { W, H, dur: sc.dur, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe: board._safe };
+      const ctx = { W, H, dur: sc.dur, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe: board._safe, design: board._design };
       const upd = templates[sc.name].build(sc.s, sc.el, ctx);
       sc.upd = sc.scene.overlays && sc.name !== 'canvas' ? window.reelspec.overlay(upd, sc.el, ctx) : upd;
     }
@@ -250,8 +250,10 @@
     for (let a = e.parentElement; a; a = a.parentElement) {
       const cs = getComputedStyle(a);
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
-      const r = a.getBoundingClientRect(), l = r.left + a.clientLeft, t = r.top + a.clientTop;
-      c = { l: Math.max(c.l, l), t: Math.max(c.t, t), r: Math.min(c.r, l + a.clientWidth), b: Math.min(c.b, t + a.clientHeight) };
+      // client sizes are layout px: scale them to page px like the rect (a letterboxed canvas)
+      const r = a.getBoundingClientRect(), sx = a.offsetWidth ? r.width / a.offsetWidth : 1, sy = a.offsetHeight ? r.height / a.offsetHeight : 1;
+      const l = r.left + a.clientLeft * sx, t = r.top + a.clientTop * sy;
+      c = { l: Math.max(c.l, l), t: Math.max(c.t, t), r: Math.min(c.r, l + a.clientWidth * sx), b: Math.min(c.b, t + a.clientHeight * sy) };
     }
     return c;
   }
@@ -274,10 +276,20 @@
   // scroll size; an inline element reports the part of its rect its clipping ancestors leave
   // visible as the box, and its whole rect as what it needs. `text` is the glyphs' extent.
   // v0.1 lays out the default (first) locale only.
-  // A computed colour as [r, g, b, a]; null for forms other than rgb()/rgba().
+  // A computed colour as [r, g, b, a]: rgb()/rgba() read directly; any other form Chromium
+  // computes (color(srgb ...) from color-mix, oklch(...) from relative colours) painted on a
+  // 1 px canvas and read back as sRGB.
+  let probe = null;
   function rgba(css) {
     const m = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(css);
-    return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null;
+    if (m) return [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]];
+    probe = probe || document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = 'transparent';
+    probe.fillStyle = css;
+    probe.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
   }
 
   // The opaque colour behind e's text: its own and its ancestors' background colours,

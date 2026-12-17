@@ -3037,9 +3037,7 @@
                 "minProperties": 1
               }
             },
-            "required": [
-              "props"
-            ]
+            "additionalProperties": true
           }
         },
         {

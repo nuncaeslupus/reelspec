@@ -3,6 +3,7 @@ version: 1
 title: The cursor crosses the frame in half a second
 scenes:
   - canvas:
+      size: [1280, 720]
       elements:
         - { id: save, type: text, text: Save, at: [1040, 600], size: 32 }
         - { id: ptr, type: cursor, at: [80, 80] }

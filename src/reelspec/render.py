@@ -22,7 +22,7 @@ from reelspec.checks.motion import fast_checks
 from reelspec.checks.static import static_checks
 from reelspec.fonts import FontMode
 from reelspec.model import Finding
-from reelspec.presets import Preset, load_presets
+from reelspec.presets import DEFAULT_PRESET, Preset, design_size, load_presets
 from reelspec.resolve import Resolved, load_board
 from reelspec.runtime import PageError, Session
 
@@ -37,7 +37,6 @@ __all__ = [
     "still",
 ]
 
-DEFAULT_PRESET = "readme-gif"
 JPEG_QUALITY = 90
 # Findings that leave no board to draw: --force cannot get past them.
 FATAL = frozenset({"E-SCHEMA", "E-VERSION", "E-ELEMENT"})
@@ -108,8 +107,9 @@ def _open(
 
 
 def page_board(board: dict[str, Any], preset: Preset) -> dict[str, Any]:
-    """The board for the page's load(): with the preset's safe area (`_safe`, page px)."""
-    return {**board, "_safe": list(preset.safe_area)}
+    """The board for the page's load(): with the preset's safe area (`_safe`, page px) and
+    the default design size of its canvas scenes (`_design`)."""
+    return {**board, "_safe": list(preset.safe_area), "_design": list(design_size(preset))}
 
 
 def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -> bool:

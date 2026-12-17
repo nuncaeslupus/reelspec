@@ -374,10 +374,13 @@ def text_values(name: str, fields: Any) -> list[tuple[str, str]]:
 
 
 def _when(key: str, name: str, frag: Json) -> Json:
-    """If `key` is `name`, the fields of `frag` apply (closed by unevaluatedProperties)."""
+    """If `key` is `name`, the fields of `frag` apply (closed by unevaluatedProperties,
+    unless `frag` is open: `additionalProperties: true`, such as `set`'s)."""
     then: Json = {"properties": frag.get("properties", {})}
     if frag.get("required"):
         then["required"] = frag["required"]
+    if frag.get("additionalProperties") is True:
+        then["additionalProperties"] = True
     return {"if": {"properties": {key: {"const": name}}, "required": [key]}, "then": then}
 
 

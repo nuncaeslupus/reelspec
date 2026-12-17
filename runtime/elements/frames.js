@@ -2,7 +2,8 @@
 // skin entry Python resolved onto the element as el._skin (src/reelspec/skins/*.yaml).
 // Generic shapes only: circles, glyph strokes, rounded boxes; no images. Each returns its
 // content box as `content`, so elements placed `in` a frame sit inside it, with the theme's
-// --ink set to the skin's ink there, so text stays readable on the skin's content colour. Frames are
+// surface tokens (--bg, --panel, --ink, --dim, --line) set from the skin's content and ink
+// colours there (`surface`), so UI kit text contrasts with its own panel. Frames are
 // static: the engine's transforms on the node are their only per-frame change.
 'use strict';
 (() => {
@@ -79,8 +80,12 @@
     else { bar.appendChild(label); if (ctl) { if (center) ctl.style.marginLeft = 'auto'; bar.appendChild(ctl); } }
     return bar;
   }
+  // A light or dark surface's tokens: panels on it are its own colour, dim text and lines
+  // mixed from its ink (70% stays above 4.5:1 on the skins' content colours).
+  const surface = (bg, ink, line) => 'background:' + bg + ';color:' + ink + ';--bg:' + bg + ';--panel:' + bg + ';--ink:' + ink
+    + ';--dim:color-mix(in srgb, ' + ink + ' 70%, ' + bg + ');--line:' + (line || 'color-mix(in srgb, ' + ink + ' 22%, ' + bg + ')');
   const content = (win, skin, top) => div('position:absolute;left:0;right:0;bottom:0;top:' + top + 'px;overflow:hidden;'
-    + 'background:' + skin.colors.content + ';color:' + skin.colors.ink + ';--ink:' + skin.colors.ink, win);
+    + surface(skin.colors.content, skin.colors.ink, skin.colors.line), win);
 
   R.element('frame-window', {
     size: [640, 400],
@@ -149,7 +154,7 @@
         div('position:absolute;left:0;right:0;bottom:0;height:' + base + 'px;background:' + s.color + ';'
           + 'border-radius:2px 2px ' + base + 'px ' + base + 'px;filter:brightness(1.35)', node);
       }
-      const screen = div('position:absolute;inset:' + b + 'px;overflow:hidden;border-radius:' + s.screen_radius + 'px;background:' + s.screen + ';color:#111;--ink:#111;' + font(s), lid);
+      const screen = div('position:absolute;inset:' + b + 'px;overflow:hidden;border-radius:' + s.screen_radius + 'px;' + surface(s.screen, '#111') + ';' + font(s), lid);
       const cam = 'position:absolute;left:50%;transform:translateX(-50%);background:#000;';
       if (s.camera === 'island') div(cam + 'top:' + (b + 8) + 'px;width:30%;height:22px;border-radius:11px;z-index:2', lid);
       if (s.camera === 'punch') div(cam + 'top:' + (b + 8) + 'px;width:12px;height:12px;border-radius:50%;z-index:2', lid);

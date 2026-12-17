@@ -160,6 +160,7 @@ camera scale, `W-CONTRAST`, `W-MOTION-FAST`) → timeline → `seek(t)` per fram
 | T13 | `preset_templates_failing_check == 0` | 0 (0/4 preset templates fail: `steps`, `features`, `device` and `quote` examples each expand to a schema-valid canvas scene and `check` reports 0 findings; findings on generated elements point at the template field) | `uv run pytest tests/test_canvas_presets.py -q` | [HERE] | local | 2026-12-17 |
 | T12 | `motion_misclassified_boards == 0` | 0 (0/4 seeded motion boards miss their exact code and pointer: fast cursor and fast camera `W-MOTION-FAST`, cut-heavy `W-MOTION-CUTS`, same-property overlap `E-TIMELINE`; 0/5 `examples/clean/` boards, one of them a canvas cursor/camera board, yield a motion or timeline finding) | `uv run pytest tests/test_motion.py -q` | [HERE] | local | 2026-12-17 |
 | T14 | `walkthrough_check_findings == 0` | 0 (`check --info --json` on `examples/walkthrough.yaml` reports 0 findings; its GIF renders 18.07 s, 1080x608, 2,635,172 bytes < 5 MB; board 44 lines; SKILL.md and llms.txt name all 117 registered names) | `uv run pytest tests/test_docs.py tests/test_walkthrough.py -q` | [HERE] | local | 2026-12-17 |
+| T15 | `eval_trials_passed_within_2_tries >= 4` | 4 (trials 1, 2, 4, 5 pass within 2 tries; trial 3 fails on its own layout, E-OVERFLOW in a short tool-call box; run 1 before the fixes in this PR passed 2/5, recorded in results.json) | `uv run pytest tests/test_evals.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 

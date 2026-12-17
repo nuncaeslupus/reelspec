@@ -1,0 +1,22 @@
+version: 1
+title: Ferret, an AI agent that fixes bugs
+description: A prompt, a streamed answer, a successful tool call and a two-line diff.
+preset: x
+scenes:
+  - title: { text: Ferret, sub: "An AI agent that fixes your code" }
+  - dur: 14
+    canvas:
+      elements:
+        - { id: win, type: frame-window, skin: macos-light, at: [60, 10, 680, 430], title: Ferret }
+        - { id: ask, type: prompt-box, in: win, at: [20, 360, 640, 56], placeholder: Ask Ferret… }
+        - { id: msg, type: agent-message, in: win, at: [20, 60, 640, 70], name: Ferret, mark: F, text: "Found it: the retry count is off by one." }
+        - { id: tool, type: tool-call, in: win, at: [20, 140, 640, 70], name: fix_bug, args: "file: retry.py", status: running }
+        - { id: df, type: diff, in: win, at: [20, 220, 640, 120], file: retry.py, lines: ["-    for i in range(retries):", "+    for i in range(retries + 1):"] }
+      timeline:
+        - { at: 0.3, target: ask, action: set, text: "Why does my retry loop stop early?" }
+        - { at: +1.0, target: ask, action: send }
+        - { at: +0.5, target: msg, action: stream, cps: 30 }
+        - { at: +2.0, target: tool, action: fade-in }
+        - { at: +1.5, target: tool, action: set, status: done, result: patched 1 file }
+        - { at: +0.5, target: df, action: fade-in }
+  - outro: { text: Meet Ferret, url: ferret.dev }

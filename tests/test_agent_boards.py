@@ -1,0 +1,181 @@
+"""What fresh agents wrote in the v0.2 eval (evals/v0.2, task T15) and tripped on.
+
+- A canvas on a GIF preset is designed in the GIF's own px (readme-gif: 800x450), so UI
+  kit text at its natural sizes stays above the 12 px floor in the downscaled GIF.
+- Text inside a frame, and on accent fills (callout, badge, primary button), contrasts with
+  its own container: frames set the surface tokens their elements read (`--panel`, `--dim`,
+  ...), and text on an accent picks black or white from that accent.
+- A `set` entry takes the target's fields beside `action` (`text: Saved`) as well as under
+  `props`.
+- `overlays` written inside `canvas:` gets a finding that says where they go.
+"""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from reelspec import render
+from reelspec.checks.static import static_checks
+from reelspec.model import validate
+from reelspec.presets import design_size, preset
+from reelspec.resolve import resolve
+
+
+def _write(tmp_path: Path, board: dict[str, Any]) -> Path:
+    p = tmp_path / "board.json"
+    p.write_text(json.dumps(board))
+    return p
+
+
+def _canvas_board(elements: list[Any], tl: list[Any] | None = None, **canvas: Any) -> Any:
+    scene = {"dur": 3, "canvas": {"elements": elements, "timeline": tl or [], **canvas}}
+    return {"version": 1, "title": "t", "preset": "readme-gif", "scenes": [scene]}
+
+
+def test_canvas_design_size_is_the_narrowest_output() -> None:
+    assert design_size(preset("readme-gif")) == (800, 450)  # GIF 800 wide
+    assert design_size(preset("x")) == (800, 450)
+    assert design_size(preset("instagram-square")) == (1080, 1080)  # no GIF output
+    assert design_size(preset("blog-walkthrough")) == (1080, 608)
+
+
+UI: list[dict[str, Any]] = [
+    {"id": "win", "type": "frame-browser", "skin": "chrome", "at": [40, 20, 720, 410],
+     "url": "lintly.dev/report", "title": "Lintly"},
+    {"id": "card", "type": "card", "in": "win", "at": [20, 16, 330, 300], "title": "Issues found",
+     "text": "Three issues"},
+    {"id": "issues", "type": "list", "in": "card", "at": [16, 70, 296, 200],
+     "items": ["Unused variable", "Missing semicolon"]},
+    {"id": "todo", "type": "checklist", "in": "win", "at": [370, 30, 320, 140],
+     "items": [{"text": "Review first issue", "done": False}]},
+    {"id": "go", "type": "button", "in": "win", "at": [370, 200], "text": "Apply fix"},
+    {"id": "note", "type": "callout", "text": "Fix this first", "target": "issues",
+     "side": "right"},
+    {"id": "tag", "type": "badge", "text": "new", "target": "go"},
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("skin", ["chrome", "safari"])
+def test_ui_kit_in_a_light_frame_on_readme_gif_is_legible(tmp_path: Path, skin: str) -> None:
+    elements = [{**UI[0], "skin": skin}, *UI[1:]]
+    out = render.check(_write(tmp_path, _canvas_board(elements)))
+    found = [(f.pointer, f.code, f.message) for f in out.findings]
+    assert not [f for f in found if f[1] in ("E-FONT-MIN", "W-CONTRAST")], found
+
+
+def test_ui_kit_in_a_dark_frame_and_a_device_contrasts(tmp_path: Path) -> None:
+    elements = [
+        {"id": "win", "type": "frame-window", "skin": "macos-dark", "at": [20, 20, 420, 400]},
+        {"id": "c", "type": "card", "in": "win", "at": [16, 16, 380, 200], "title": "Dark card",
+         "text": "Body text"},
+        {"id": "ph", "type": "frame-device", "skin": "iphone", "at": [520, 10, 210, 430]},
+        {"id": "m", "type": "modal", "in": "ph", "title": "Stay on track", "text": "Allow?",
+         "buttons": ["Later", "Allow"]},
+    ]  # fmt: skip
+    out = render.check(_write(tmp_path, _canvas_board(elements)))
+    found = [(f.pointer, f.code, f.message) for f in out.findings]
+    assert not [f for f in found if f[1] == "W-CONTRAST"], found
+
+
+def test_explicit_canvas_size_still_wins(tmp_path: Path) -> None:
+    text = {"type": "text", "text": "Tiny", "size": 12, "at": [100, 100]}
+    out = render.check(_write(tmp_path, _canvas_board([text], size=[1280, 720])))
+    assert [f.code for f in out.findings] == ["E-FONT-MIN"]  # 12 px at 1280 shows at 7.5
+
+
+def test_font_min_names_the_design_size(tmp_path: Path) -> None:
+    text = {"type": "text", "text": "Tiny", "size": 9, "at": [100, 100]}
+    out = render.check(_write(tmp_path, _canvas_board([text])))
+    (f,) = out.findings
+    assert f.code == "E-FONT-MIN" and "800x450" in f.message
+
+
+SET_ELEMENTS = [
+    {"id": "ask", "type": "prompt-box", "at": [20, 20, 700, 70]},
+    {"id": "tool", "type": "tool-call", "at": [20, 120, 700, 100], "name": "edit_file",
+     "status": "running"},
+]  # fmt: skip
+
+
+def _static(board: Any) -> list[tuple[str, str]]:
+    resolved = resolve(board, Path("."))
+    found = resolved.findings or static_checks(resolved.board)
+    return [(f.pointer, f.code) for f in found]
+
+
+def test_set_takes_fields_beside_action() -> None:
+    tl = [
+        {"at": 0.3, "target": "ask", "action": "set", "text": "Why?"},
+        {"at": 1, "target": "tool", "action": "set", "status": "done", "result": "patched"},
+        {"at": 1.5, "target": "tool", "action": "set", "props": {"args": "a.py"}, "dur": 0},
+    ]
+    assert _static(_canvas_board(SET_ELEMENTS, tl)) == []
+
+
+def test_set_shorthand_is_checked_against_the_target() -> None:
+    tl = [{"at": 0.3, "target": "ask", "action": "set", "colour": "red"}]
+    assert _static(_canvas_board(SET_ELEMENTS, tl)) == [("/scenes/0/canvas/timeline/0", "E-ACTION")]
+    tl = [{"at": 0.3, "target": "ask", "action": "set", "props": {"text": 3}}]
+    assert _static(_canvas_board(SET_ELEMENTS, tl)) == [
+        ("/scenes/0/canvas/timeline/0/props", "E-ACTION")
+    ]
+    tl = [{"at": 0.3, "target": "ask", "action": "set"}]  # nothing to set
+    assert _static(_canvas_board(SET_ELEMENTS, tl)) == [("/scenes/0/canvas/timeline/0", "E-ACTION")]
+
+
+def test_set_shorthand_changes_the_frame(tmp_path: Path) -> None:
+    short = [{"at": 0.3, "target": "ask", "action": "set", "text": "Why does it drop?"}]
+    long = [{"at": 0.3, "target": "ask", "action": "set", "props": {"text": "Why does it drop?"}}]
+    shots = []
+    for tl in (short, long, []):
+        p = _write(tmp_path, _canvas_board(SET_ELEMENTS[:1], tl))
+        out = render.still(p, 1.0, tmp_path / "s.png")
+        assert out.outputs, out.findings
+        shots.append(out.outputs["png"].read_bytes())
+    assert shots[0] == shots[1] != shots[2]
+
+
+def test_overlays_inside_canvas_says_where_they_go() -> None:
+    board = _canvas_board(
+        [{"type": "text", "text": "Hi", "at": [10, 10]}],
+        overlays=[{"type": "footnote", "text": "Simulated"}],
+    )
+    (f,) = validate(board)
+    assert f.pointer == "/scenes/0/canvas/overlays" and f.code == "E-SCHEMA"
+    assert "/scenes/0/overlays" in f.message
+
+
+def test_skill_canvas_example_checks_clean(tmp_path: Path) -> None:
+    skill = (Path(__file__).parents[1] / "skills" / "reelspec" / "SKILL.md").read_text()
+    block = skill.split("# preset: readme-gif  ->  design space 800x450\n", 1)[1]
+    scenes = "".join("  " + line + "\n" for line in block.split("```", 1)[0].splitlines())
+    board = tmp_path / "board.yaml"
+    board.write_text(f"version: 1\ntitle: t\npreset: readme-gif\nscenes:\n{scenes}")
+    assert render.check(board).findings == []
+
+
+def test_inline_text_in_a_letterboxed_canvas_is_not_clipped_early(tmp_path: Path) -> None:
+    # the canvas is scaled 1.6x onto the 1280 px frame: a clipping ancestor's client size
+    # is layout px and must be scaled like its page rect
+    msg = {"id": "m", "type": "agent-message", "at": [20, 20, 600, 120], "name": "Ferret",
+           "text": "The bug is a wrong default in parse(). I'll patch it."}  # fmt: skip
+    out = render.check(_write(tmp_path, _canvas_board([msg])))
+    assert out.findings == []
+
+
+@pytest.mark.parametrize("skin", ["macos-light", "macos-dark"])
+def test_signal_colours_read_on_light_and_dark_frames(tmp_path: Path, skin: str) -> None:
+    elements = [
+        {"id": "win", "type": "frame-window", "skin": skin, "at": [20, 10, 760, 430]},
+        {"id": "t", "type": "tool-call", "in": "win", "at": [16, 16, 720, 110], "name": "edit",
+         "args": "a.py", "status": "done", "result": "patched"},
+        {"id": "r", "type": "tool-call", "in": "win", "at": [16, 136, 340, 60], "name": "run"},
+        {"id": "d", "type": "diff", "in": "win", "at": [16, 210, 720, 170], "file": "a.py",
+         "lines": [" def f(s):", "-    return 0", "+    return 1"]},
+        {"id": "b", "type": "button", "in": "win", "at": [380, 140], "text": "Undo",
+         "kind": "secondary"},
+    ]  # fmt: skip
+    out = render.check(_write(tmp_path, _canvas_board(elements)))
+    assert [(f.pointer, f.message) for f in out.findings] == []

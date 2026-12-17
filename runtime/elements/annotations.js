@@ -6,7 +6,7 @@
 'use strict';
 (() => {
   const R = window.reelspec;
-  const { paint } = R;
+  const { paint, onPaint } = R;
   const { clamp } = R.util;
   const FILL = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible';
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -118,7 +118,7 @@
   const FACING = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
   const CALLOUT_GAP = 18, BALLOON_GAP = 14;
 
-  label('callout', (el) => 'padding:8px 14px;border-radius:10px;color:#fff;background:' + paint(el.color, 'var(--ac)'), CALLOUT_GAP, (g, side, w, h, bg) => {
+  label('callout', (el) => 'padding:8px 14px;border-radius:10px;color:' + onPaint(paint(el.color, 'var(--ac)')) + ';background:' + paint(el.color, 'var(--ac)'), CALLOUT_GAP, (g, side, w, h, bg) => {
     const [p, q] = ends(FACING[side], w, h, CALLOUT_GAP);
     g.appendChild(svgEl('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: bg, 'stroke-width': 3, 'stroke-linecap': 'round' }));
   });
@@ -165,7 +165,7 @@
     targets: ['target'],
     build(node, el) {
       const b = document.createElement('div');
-      b.style.cssText = 'white-space:pre;font-family:var(--font-ui);font-size:16px;font-weight:700;line-height:1.3;padding:3px 10px;border-radius:999px;color:#fff;background:' + paint(el.color, 'var(--ac2)');
+      b.style.cssText = 'white-space:pre;font-family:var(--font-ui);font-size:16px;font-weight:700;line-height:1.3;padding:3px 10px;border-radius:999px;color:' + onPaint(paint(el.color, 'var(--ac2)')) + ';background:' + paint(el.color, 'var(--ac2)');
       b.textContent = el.text; node.appendChild(b);
       return {
         fit(a) {

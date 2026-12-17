@@ -3,6 +3,7 @@ title: Ask, send and look closer
 preset: readme-gif
 scenes:
   - canvas:
+      size: [1280, 720]  # designed at the frame's size; text sized to stay legible in the 800 px GIF
       elements:
         - { id: head, type: text, text: Ask in plain words, at: [240, 140], size: 48, weight: 700 }
         - { id: ask, type: composer, placeholder: Ask anything, at: [240, 520, 800, 72] }
