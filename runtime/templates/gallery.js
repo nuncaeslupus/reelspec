@@ -2,7 +2,7 @@
 // a grid of results popping in; with zoomIn each opens large with its name, then flies to its cell.
 'use strict';
 (() => {
-  const { pr, res, node, heading, caption } = reelspec.util;
+  const { pr, res, node, read, heading, caption } = reelspec.util;
   const per = (s) => s.every || (s.zoomIn ? 0.85 : 0.12);
   reelspec.define('gallery', {
     anim: (s) => 1 + s.items.length * per(s),
@@ -18,7 +18,7 @@
         const w = g.appendChild(document.createElement('div'));
         w.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:8px;position:relative';
         w.appendChild(res(it.result, cw, ch));
-        if (it.label) { const l = w.appendChild(node('div', 'mono', null, ctx.ptr + '/items/' + i + '/label')); l.style.cssText = 'font-size:18px;color:var(--dim)'; l.textContent = it.label; }
+        if (it.label) { const l = w.appendChild(read(node('div', 'mono', null, ctx.ptr + '/items/' + i + '/label'))); l.style.cssText = 'font-size:18px;color:var(--dim)'; l.textContent = it.label; }
         return w;
       });
       const cap = caption(s, el, ctx), p = per(s);

@@ -1,0 +1,6 @@
+# expect: E-I18N-KEY /scenes/0/title/sub ja
+version: 1
+title: A dotted key one locale holds as a plain string
+locales: [en, es, ja]
+scenes:
+  - title: { text: "{{t.headline}}", sub: "{{t.cta.label}}" }

@@ -2,6 +2,7 @@
 version: 1
 title: Longer than the preset allows
 preset: readme-mp4
+defaults: { pace: hold }  # long stills on purpose: no W-STATIC-HOLD
 scenes:
   - { dur: 40, title: { text: tidyup, sub: "A messy folder, sorted" } }
   - { dur: 25, outro: { text: Try it, cmd: pipx install tidyup } }

@@ -5,7 +5,7 @@ preset: blog-walkthrough
 theme: { extends: calm, fonts: { heading: "google:Source Serif 4:600", ui: "google:Inter:400,600" } }
 defaults: { loop: true }
 scenes:
-  - dur: 18
+  - dur: 16
     canvas:
       bg: bg
       elements:

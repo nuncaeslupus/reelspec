@@ -4,8 +4,11 @@
 //   reelspec.element(name, {size?: [w, h], build(node, el, ctx) -> {content?, update?(st)}?})
 //   reelspec.action(name, {dur, enter?, targets?: [params], apply(st, p, entry, ctx)})
 //                          ctx: {W, H, box(id), point(entry, param) -> a target param's
-//                          centre, state(ref) -> the state of the element an id or
+//                          centre {x, y, box}, state(ref) -> the state of the element an id or
 //                          pointer names, this frame}
+//   reelspec.warp(name, draw(node, box, st) -> layer): an element whose state has
+//                          warp {name, ...} this frame is drawn as the layer instead; box:
+//                          its design-space box this frame (where the layer's origin is 0, 0)
 //   reelspec.registry() -> {elements: [names], actions: [names]}
 //   reelspec.boxes(t)   -> [{scene, target, box, scale, tip?, content?}] element boxes at t in
 //                          page px, camera applied, on canvas and overlay scenes; scale: the
@@ -21,7 +24,7 @@
 // home(box) -> [x, y]: its rest point (default the box centre; a cursor's tip).
 //
 // Each seek resets every element's state ({tx, ty, scale, rotate, opacity, blur, clip,
-// glow: null | {px, color}, spot: 0..1 dims the rest of the canvas, scroll: px its content
+// glow: null | {px, color}, spot: 0..1 dims the rest of the canvas, warp: null | {name, ...}, scroll: px its content
 // box (the elements `in` it) is scrolled, home: [x, y] its rest point in design space,
 // props}; props is a deep copy of the element, so in-place edits never outlive the seek)
 // and the camera's ({x, y, scale}: the design point at the frame centre), then
@@ -31,7 +34,7 @@
 (() => {
   const R = window.reelspec;
   const { clamp } = R.util;
-  const elements = {}, actions = {};
+  const elements = {}, actions = {}, warps = {};
   const CAMERA = 'camera';
   const CURSOR_MOVES = ['move', 'swipe'], CAMERA_MOVES = ['zoom-to', 'pan', 'follow']; // checked by motion()
   const DEFAULT_EASE = 'out';
@@ -180,6 +183,9 @@
       }
       if (x.e.target === CAMERA ? tpl : !byId[x.key]) throw new Error('timeline target names no element: ' + JSON.stringify(x.e.target));
     }
+    // a warped element and its warp layer get compositor layers of their own from the start,
+    // so warping never re-rasters (partially, so seek-order dependent) what lies around them
+    for (const x of tl) if (actionOf(x.e.action).warp) byId[x.key].node.style.willChange = 'transform, opacity';
     const firsts = new Set();
     for (const x of tl) if (!firsts.has(x.key)) { firsts.add(x.key); if (actionOf(x.e.action).enter) x.first = true; }
 
@@ -256,7 +262,7 @@
       }
     }
     const points = new Map(); // timeline entry -> {param: centre of its target}
-    const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, box: b });
     let cur = []; // this frame's states, by item
     const named = (ref) => (it) => (ref.startsWith('/') ? it.ptr && (ref === it.ptr || ref.startsWith(it.ptr + '/')) : it.key === ref);
     const actx = {
@@ -271,7 +277,7 @@
     // entry reads its target's final state this frame).
     // `stop`: a camera entry; the camera stops before it (its state at that entry's start).
     function frame(t, stop) {
-      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, scroll: 0, home: it.home, props: structuredClone(it.el) }));
+      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, scroll: 0, warp: null, home: it.home, props: structuredClone(it.el) }));
       const states = new Map(items.map((it, j) => [it.key, st[j]]));
       const prev = cur;
       cur = st;
@@ -303,6 +309,22 @@
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';
         if (it.update) it.update(s1);
+      });
+      // A warp (genie) draws its element as copies in a layer on top of its root layer
+      // (world or fixed: not clipped by a parent), which it hides; once every element is
+      // drawn, so a parent's copies show its children now. Its box: the rest box moved as
+      // the node is this frame (its own and its parents' tx/ty, less their scroll).
+      for (const it of items) { it.warped?.remove(); it.warped = null; }
+      items.forEach((it, j) => {
+        if (!st[j].warp) return;
+        let x = it.box.x + st[j].tx, y = it.box.y + st[j].ty, root = it;
+        for (; root.up; root = root.up) {
+          const p = st[root.up.j];
+          x += p.tx; y += p.ty - Math.max(0, Math.min(root.up.maxScroll, p.scroll));
+        }
+        it.warped = warps[st[j].warp.name](it.node, { ...it.box, x, y }, st[j]);
+        root.node.parentNode.appendChild(it.warped);
+        it.node.style.opacity = 0;
       });
       world.style.transform = 'translate(' + dw / 2 + 'px,' + dh / 2 + 'px) scale(' + cam.scale + ') translate(' + -cam.x + 'px,' + -cam.y + 'px)';
     }
@@ -390,6 +412,7 @@
   Object.assign(R, {
     element: (name, def) => { elements[name] = def; },
     action: (name, def) => { actions[name] = def; },
+    warp: (name, draw) => { warps[name] = draw; },
     registry: () => ({ elements: Object.keys(elements), actions: Object.keys(actions) }),
     boxes,
     motion,

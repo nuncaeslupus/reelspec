@@ -1,0 +1,6 @@
+# expect: E-I18N-KEY /scenes/0/title/sub es
+version: 1
+title: A key the es file lacks
+locales: [en, es]
+scenes:
+  - title: { text: "{{t.headline}}", sub: "{{t.sub}}" }

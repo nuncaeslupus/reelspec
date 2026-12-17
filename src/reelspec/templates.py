@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from reelspec import pacing
 from reelspec.backgrounds import bg_schema
 from reelspec.styles import MOTION_PROFILES, NEW_TRANSITIONS, SURFACES
 
@@ -456,6 +457,7 @@ def build_schema() -> Json:
         "dur": POS,
         "transition": {"enum": TRANSITIONS},
         "id": {"type": "string", "pattern": ID_PATTERN},
+        **pacing.SCENE_SCHEMA,
     }
     colors = ["bg", "panel", "ink", "dim", "accent", "accent2", "userBubble", "line", "shadow"]
     colors += ["k", "s", "n"]  # code colours: keyword, string, number
@@ -523,6 +525,7 @@ def build_schema() -> Json:
                 pace_wpm=POS,
                 skin={**STR, "description": "Skin of frames that name none."},
                 loop={**BOOL, "default": False},
+                **pacing.DEFAULTS_SCHEMA,
                 bg={"$ref": "#/$defs/bg"},
             ),
             "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}},

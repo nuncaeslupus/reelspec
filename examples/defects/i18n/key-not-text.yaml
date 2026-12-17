@@ -1,0 +1,6 @@
+# expect: E-I18N-KEY /scenes/0/title/text en
+version: 1
+title: A key that names a group, not a string
+locales: [en]
+scenes:
+  - title: { text: "{{t.cta}}" }

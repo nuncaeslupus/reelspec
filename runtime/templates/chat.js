@@ -2,7 +2,7 @@
 // the user's message types in, the agent "types", then answers with the result.
 'use strict';
 (() => {
-  const { clamp, pr, res, node, caption } = reelspec.util;
+  const { clamp, pr, res, node, read, caption } = reelspec.util;
   const typed = (s) => 0.3 + s.user.length / (s.cps || 38);
   reelspec.define('chat', {
     anim: (s) => typed(s) + (s.caption ? 2.8 : s.result ? 2.2 : 1.6),
@@ -13,7 +13,7 @@
       for (let i = 0; i < 3; i++) ty.appendChild(node('span'));
       const ai = c.appendChild(node('div', 'bub ai'));
       ai.appendChild(node('div', 'who', s.agentName || 'Agent'));
-      ai.appendChild(node('div', '', s.agent || '', ctx.ptr + '/agent'));
+      ai.appendChild(read(node('div', '', s.agent || '', ctx.ptr + '/agent')));
       let r = null;
       if (s.result) { r = res(s.result, s.resultW || 560, s.resultH || 300); r.style.marginTop = '14px'; ai.appendChild(r); }
       const cap = caption(s, el, ctx);

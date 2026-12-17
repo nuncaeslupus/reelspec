@@ -277,8 +277,15 @@ def _variables(args: argparse.Namespace) -> dict[str, Any]:
     return {**args.vars, **dict(args.var)}
 
 
+def _locale_arg(p: argparse.ArgumentParser, default: str) -> None:
+    p.add_argument(
+        "--locale", metavar="X|all", help=f"a `locales` entry, or all (default: {default})"
+    )
+
+
 def _board_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("board", type=Path, help="storyboard file (YAML or JSON)")
+    _locale_arg(p, "the first")
     p.add_argument("--preset", help="output preset (default: the board's, else readme-gif)")
     p.add_argument("--force", action="store_true", help="draw despite check errors")
     _var_args(p)
@@ -323,7 +330,9 @@ def _check(args: argparse.Namespace) -> int:
     from reelspec import render  # Playwright loads only for the verbs that need a page
 
     try:
-        out = render.check(args.board, args.preset, _variables(args), args.font_mode)
+        out = render.check(
+            args.board, args.preset, _variables(args), args.font_mode, args.locale or "all"
+        )
     except render.UsageError as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
@@ -340,17 +349,21 @@ def _check(args: argparse.Namespace) -> int:
 def _draw(args: argparse.Namespace) -> int:
     from reelspec import render  # Playwright loads only for the verbs that draw
 
-    variables, fm = _variables(args), args.font_mode
+    variables, fm, loc = _variables(args), args.font_mode, args.locale
     try:
         if args.verb == "still":
-            out = render.still(args.board, args.t, args.o, args.preset, args.force, variables, fm)
+            out = render.still(
+                args.board, args.t, args.o, args.preset, args.force, variables, fm, loc
+            )
         elif args.verb == "sheet":
             from reelspec import sheet
 
-            out = sheet.sheet(args.board, args.o, args.preset, args.force, variables, fm)
+            out = sheet.sheet(args.board, args.o, args.preset, args.force, variables, fm, loc)
         else:
             formats = args.format.split(",") if args.format else None
-            out = render.render(args.board, args.o, formats, args.preset, args.force, variables, fm)
+            out = render.render(
+                args.board, args.o, formats, args.preset, args.force, variables, fm, loc
+            )
     except (render.UsageError, encode.FfmpegMissing) as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
@@ -392,6 +405,7 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("board", type=Path, help="storyboard file (YAML or JSON)")
     check.add_argument("--preset", help="output preset (default: the board's, else readme-gif)")
     _var_args(check)
+    _locale_arg(check, "all")
     check.add_argument("--json", action="store_true", help="findings as JSON on stdout")
     check.add_argument("--info", action="store_true", help="also show info findings")
     _font_args(check)
