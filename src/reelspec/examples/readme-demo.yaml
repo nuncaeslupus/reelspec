@@ -16,8 +16,8 @@ scenes:
         - { cmd: "tidyup ~/Downloads --dry-run" }
         - { out: "412 files -> 9 folders, 38 duplicates" }
   - chat:
-      user: Clean up my downloads but keep anything from this week.
-      agent: Done. Older files are sorted by type and duplicates moved to the bin.
+      user: Tidy my downloads, but keep this week's files.
+      agent: Done. Sorted by type; duplicates are in the bin.
   - numbers:
       title: Space freed
       unit: GB

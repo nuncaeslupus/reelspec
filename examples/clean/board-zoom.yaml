@@ -1,0 +1,17 @@
+version: 1
+title: A board and a zoom, all targets known
+preset: readme-gif
+scenes:
+  - board:
+      title: Release week
+      data:
+        columns: [todo, doing, done]
+        steps: [Monday, Wednesday, Friday]
+        cards:
+          - { id: T1, title: Parse boards, stages: [todo, doing, done] }
+          - { id: T2, title: Render GIFs, stages: [todo, todo, doing] }
+  - zoom:
+      title: Vector stays sharp
+      a: { html: "<p>vector</p>" }
+      b: { html: "<p>raster</p>" }
+      focus: [0.3, 0.7]

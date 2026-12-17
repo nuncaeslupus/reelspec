@@ -1,0 +1,11 @@
+# expect: E-TARGET /scenes/0/board/data/cards/0/stages/1
+version: 1
+title: A card moving to a column the board lacks
+scenes:
+  - board:
+      data:
+        columns: [todo, doing, done]
+        steps: [start, day 1, day 2]
+        cards:
+          - { id: T1, title: Parse boards, stages: [todo, review, done] }
+          - { id: T2, title: Render GIFs, stages: [todo, todo, doing] }

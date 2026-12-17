@@ -1,0 +1,8 @@
+# expect: E-TARGET /scenes/0/zoom/focus
+version: 1
+title: A zoom focus outside the picture
+scenes:
+  - zoom:
+      a: { html: "<p>vector</p>" }
+      b: { html: "<p>raster</p>" }
+      focus: [1.4, 0.5]

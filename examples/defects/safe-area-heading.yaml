@@ -1,0 +1,9 @@
+# expect: E-SAFE-AREA /scenes/0/window/title
+version: 1
+title: A heading under the Reels top bar
+preset: instagram-reels
+scenes:
+  - window:
+      title: Before and after
+      items:
+        - { result: { html: "<p>before</p>" }, caption: "Downloads, before" }

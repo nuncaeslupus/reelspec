@@ -1,0 +1,7 @@
+# expect: E-VAR /scenes/0/title/sub
+version: 1
+title: A subtitle naming a variable nobody sets
+vars: { name: tidyup }
+scenes:
+  - title: { text: "{{name}}", sub: "{{stars}} stars on GitHub" }
+  - outro: { text: Try it, cmd: "pipx install {{name}}" }

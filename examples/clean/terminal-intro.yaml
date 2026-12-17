@@ -1,0 +1,10 @@
+version: 1
+title: Install and first run
+preset: readme-gif
+scenes:
+  - { id: intro, title: { text: tidyup, sub: Sorted in one command } }
+  - terminal:
+      lines:
+        - { cmd: "pipx install tidyup" }
+        - { out: "installed tidyup 1.4.0" }
+  - outro: { text: Try it, cmd: pipx install tidyup, url: github.com/owner/tidyup }

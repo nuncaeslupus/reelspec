@@ -1,0 +1,9 @@
+# expect: E-OVERFLOW /scenes/0/title/text
+version: 1
+title: A title far too long for its box
+scenes:
+  - title:
+      text: >-
+        tidyup sorts every messy downloads folder on every machine you own into tidy
+        folders by type and date, finds duplicates, frees space, and explains each move
+        it makes in plain words before it touches a single file on your disk
