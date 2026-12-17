@@ -354,6 +354,16 @@
             },
             "sub": {
               "type": "string"
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left",
+                "split",
+                "big"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -375,6 +385,15 @@
             },
             "url": {
               "type": "string"
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "card",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -411,6 +430,14 @@
             "cps": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "wide"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -465,6 +492,14 @@
             },
             "caption": {
               "type": "string"
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "left",
+                "right"
+              ],
+              "description": "Layout variant; 'left' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -540,6 +575,14 @@
                   "minItems": 1
                 }
               ]
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "full"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -609,6 +652,14 @@
                   "minItems": 1
                 }
               ]
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "right"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -683,6 +734,14 @@
                   "minItems": 1
                 }
               ]
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -743,6 +802,14 @@
                   "minItems": 1
                 }
               ]
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -782,6 +849,14 @@
                 ]
               },
               "minItems": 1
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "tilted"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -825,6 +900,14 @@
             },
             "caption": {
               "type": "string"
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -865,6 +948,14 @@
             "sweep": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "tilted"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -959,6 +1050,14 @@
                 ]
               },
               "minItems": 1
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
@@ -1047,6 +1146,14 @@
                   ]
                 }
               ]
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "center",
+                "left"
+              ],
+              "description": "Layout variant; 'center' (the default) when left out."
             }
           },
           "additionalProperties": false,
