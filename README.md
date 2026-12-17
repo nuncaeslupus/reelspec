@@ -28,10 +28,35 @@ in CI, so a project's demo video is rebuilt from its own real output on every re
 node promo.cjs demo/storyboard.json --out demo/demo --gif-width 800 --var kinds=50
 ```
 
+## Usage
+
+```bash
+uv tool install git+https://github.com/nuncaeslupus/reelspec   # or: pipx install git+...
+```
+
+It drives Chromium through Playwright (`playwright install chromium` in the tool's
+environment if none is found) and needs `ffmpeg` on PATH for `render`.
+
+Verbs: `scenes`, `describe <template>`, `schema`, `example [template]`,
+`check <board> [--json]`, `still <board> --t <s> -o f.png`, `sheet <board> -o f.png`,
+`render <board> [-o base] [--format gif,mp4]`. Common flags: `--var k=v`, `--preset`.
+
+```bash
+reelspec example > demo.yaml          # a full board to start from
+reelspec scenes                       # templates; `reelspec describe terminal` for fields
+reelspec check demo.yaml --json       # findings with pointer and code; exit 1 on errors
+reelspec sheet demo.yaml -o sheet.png # one tile per scene, to look at
+reelspec render demo.yaml -o demo     # demo.gif and demo.mp4
+reelspec render demo.yaml --var version=1.4.0 --preset readme-mp4
+```
+
+Agents: start from [`skills/reelspec/SKILL.md`](skills/reelspec/SKILL.md) and
+[`llms.txt`](llms.txt); contributors from [`AGENTS.md`](AGENTS.md).
+
 ## Scene types
 
-`title`, `chat`, `split`, `terminal`, `stack`, `gallery` (optionally zooming in),
-`layers`, `screens`, `zoom`, `morph`, `bars`, `evidence`, `board`, `outro`.
+`title`, `outro`, `chat`, `split`, `terminal`, `stack`, `gallery` (optionally zooming in),
+`layers`, `window`, `zoom`, `compare`, `numbers`, `board` (`reelspec scenes` lists them).
 
 ## Origin
 

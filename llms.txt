@@ -1,0 +1,27 @@
+# reelspec
+
+> Promo videos (GIF/MP4) from a YAML or JSON storyboard of scenes, written by an agent: `reelspec check` finds text that overflows, scenes too short to read, files over budget; `reelspec render` draws deterministic frames in headless Chromium and encodes with ffmpeg.
+
+Verbs: `reelspec scenes`, `reelspec describe <template>`, `reelspec schema`, `reelspec example [template]`, `reelspec check <board> --json`, `reelspec still <board> --t <s> -o f.png`, `reelspec sheet <board> -o f.png`, `reelspec render <board> -o base`.
+
+## Docs
+
+- [Skill](skills/reelspec/SKILL.md): the write → check → sheet → render loop, verbs, templates, finding codes with fixes, presets
+- [AGENTS.md](AGENTS.md): repository layout, commands, tests and rules for contributors
+- [README](README.md): overview and install
+
+## Reference
+
+- [Storyboard JSON Schema](src/reelspec/schema/storyboard.schema.json): also printed by `reelspec schema`
+- [Presets](src/reelspec/presets.yaml): output sizes, lengths, budgets and safe areas, each with its source
+- [Specification](status/specification.md): contracts in section 5 (storyboard, findings, CLI)
+
+## Examples
+
+- [README demo board](examples/readme-demo.yaml): also printed by `reelspec example`
+- [Clean boards](examples/clean/): boards that pass `check`
+- [Defect boards](examples/defects/): one finding code each
+
+## Optional
+
+- [Invalid boards](examples/invalid/): boards that fail to load with `E-SCHEMA` or `E-VERSION`
