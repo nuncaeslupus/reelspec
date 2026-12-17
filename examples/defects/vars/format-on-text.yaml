@@ -1,0 +1,7 @@
+# expect: E-VAR-TYPE /vars/name/format
+version: 1
+title: A number format on a text var
+vars:
+  name: { value: tabby, format: grouped }
+scenes:
+  - title: { text: "{{name}}" }

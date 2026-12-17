@@ -1,0 +1,7 @@
+# expect: E-VAR-TYPE /vars/logo
+version: 1
+title: An image var that is not an image path
+vars:
+  logo: { value: notes.txt, type: image }
+scenes:
+  - title: { text: "{{logo}}" }

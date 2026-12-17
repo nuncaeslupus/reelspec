@@ -1,0 +1,5 @@
+# expect: E-VAR /scenes/0/title/text
+version: 1
+title: A batch column named outside a batch
+scenes:
+  - title: { text: "Hello {{row.name}}" }

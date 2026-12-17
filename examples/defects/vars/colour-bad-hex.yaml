@@ -1,0 +1,7 @@
+# expect: E-VAR-TYPE /vars/brand
+version: 1
+title: A colour var that is neither a hex colour nor a theme token
+vars:
+  brand: { value: "#12345", type: colour }
+scenes:
+  - title: { text: "Brand {{brand}}" }

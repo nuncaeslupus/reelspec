@@ -50,6 +50,10 @@ TARGET: Json = {
 }
 
 
+VAR_TYPES = ("text", "number", "image", "colour", "list")
+VAR_NAME = r"^(?!(t|row)\.)[A-Za-z_][\w.-]*$"  # {{t.key}} and {{row.col}} are reserved
+
+
 def obj(required: list[str], **props: Json) -> Json:
     """A closed object schema: unknown fields are errors, so typos surface."""
     out: Json = {"type": "object", "properties": props, "additionalProperties": False}
@@ -492,7 +496,21 @@ def build_schema() -> Json:
             "locales": {"type": "array", "items": STR, "minItems": 1, "uniqueItems": True},
             "vars": {
                 "type": "object",
-                "additionalProperties": {"type": ["string", "number", "boolean"]},
+                "description": "Variables for {{name}}; t and row are reserved for i18n and batch.",
+                "propertyNames": {"pattern": VAR_NAME},
+                "additionalProperties": {
+                    "anyOf": [
+                        {"type": ["string", "number", "boolean"]},
+                        obj(
+                            [],
+                            value={"description": "The value; wins over from."},
+                            **{"from": {**STR, "description": "A resolver: 'count:assets/*.png'."}},
+                            type={"enum": list(VAR_TYPES), "default": "text"},
+                            format={**STR, "description": "compact, grouped, percent or fixed:N."},
+                            fallback={"description": "Used when nothing else gives a value."},
+                        ),
+                    ]
+                },
             },
             "defaults": obj(
                 [],
