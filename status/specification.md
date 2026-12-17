@@ -3,12 +3,13 @@
 **Date**: 2026-12-16
 **Ticket / PR**: #1
 **Author**: Ivan (decisions), Claude (draft)
-**Revision**: 3
-**Status**: approved (2026-12-17, revision 3) — without annotations
+**Revision**: 4
+**Status**: draft (r4 awaiting Ivan's review; r3 approved 2026-12-17)
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by Ivan in the project thread
 - r3 — R19 product-walkthrough style proposed, from the Anthropic GIF reference Ivan shared; approved by Ivan with user-chosen fonts added
+- r4 — 15 Anthropic article GIFs/videos studied (11 articles, Dec 2026): R19 extended (in-place state changes, loop, disclaimer, sizes); R20 animated-explainer style added
 
 ---
 
@@ -204,6 +205,18 @@ conventions, shared theme code and in-process diagrams. The browser work is JS e
 - Fonts are part of the user style: any font family (local file, Google Fonts name or system font) for headings, body, UI and code, set in the theme and embedded in the render so output never depends on the machine.
 - A calm motion theme preset: soft easing, small scale-in for modals, short fades, whitespace, warm neutral background, serif closing title.
 - `check` flags motion too fast to follow (cursor speed, cuts per second).
+- (r4) UI changes in place instead of cutting: rows insert or slide, checkboxes tick, counters roll, panels scroll, answer text streams in, a hover shows a tooltip.
+- (r4) Loop-friendly by default: the last frame returns to the first state, or holds on a title card.
+- (r4) Optional small footnote caption, for example "Simulated, with sample data".
+- (r4) The UI sits on a framed card or phone/widget shell over a flat warm background; blog sizes 1200×675, 1360-wide and near-square presets.
+
+*R20. Animated-explainer style* (r4, draft; about half of the studied references are animated diagrams, not product UI).
+- A diagram stays on screen and steps through states instead of cutting: the active node is highlighted (fill, border, soft pulse) while the rest is muted.
+- A token or dot travels along a connector to show flow; event labels pop up as pills above a track.
+- Data grows in place: bars rise, lines draw, an area fills, a threshold line moves, a maze or grid fills progressively.
+- A caption line under the figure changes with each step, in sync with the state.
+- Side-by-side or stacked before/after panels with the same timeline, for comparisons.
+- Built on R16 (drawspec): each step is a list of style or data changes on named drawspec elements, so it needs no new drawing model.
 
 **Milestones**: v0.1 format + schema + runtime port + presets + check + still + sheet + skill;
 v0.2 canvas, elements, actions, skins, cursor, camera; v0.3 vars + resolvers, batch, i18n, GitHub Action;
@@ -227,6 +240,7 @@ v0.4 captures and `frame`; v0.5 MCP, plugin API, drawspec scene. Audio later.
 | D-7 | claude-arsenal untouched until reelspec ships | agreed | 2026-12-16 |
 | D-8 | Python core + JS runtime page (Option B) | agreed | 2026-12-17 |
 | D-9 | Repo follows claude-arsenal | agreed | 2026-12-16 |
+| D-10 | R19 extended and R20 animated-explainer style added, from 15 studied references | proposed | 2026-12-17 |
 
 ---
 
