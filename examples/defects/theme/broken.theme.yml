@@ -1,0 +1,2 @@
+# A theme file that is not valid YAML (an unclosed flow mapping).
+accent: { "#d97757"

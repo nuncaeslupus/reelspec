@@ -15,17 +15,25 @@ else `en`), and every finding carries it in `locale`; per-locale checks come in 
   readable in a downscaled GIF; WCAG and the platforms set no pixel floor for video.
 - `E-SAFE-AREA`: the text's extent (the union of its line boxes, `text`; the box when absent)
   intersects the preset's safe-area margins (top, right, bottom, left).
+- `W-CONTRAST` (warning): the text colour against its measured background (the page's
+  composited background colours behind it) is below `CONTRAST_MIN` (WCAG 2 AA), or
+  `CONTRAST_LARGE` from `LARGE_PX` up. Skipped where the background is not measurable
+  (a gradient or picture behind the text) or the text is transparent (gradient fill).
 """
 
 from typing import Any
 
-from reelspec.model import Finding
+from reelspec.model import Finding, Severity
 from reelspec.presets import Preset
 
 DEFAULT_LOCALE = "en"
 FONT_MIN_PX = 12.0
 OVERFLOW_SLACK = 0.5  # of the font size
 FRAME_SLACK = 1.0  # px, for subpixel layout
+
+CONTRAST_MIN = 4.5
+CONTRAST_LARGE = 3.0
+LARGE_PX = 24.0
 
 SIDES = ("top", "right", "bottom", "left")
 
@@ -71,8 +79,31 @@ def _safe_area(box: dict[str, float], preset: Preset) -> list[str]:
     return [side for side, hit in zip(SIDES, hits, strict=True) if hit]
 
 
+def _luminance(rgb: list[float]) -> float:
+    """WCAG 2 relative luminance of an sRGB colour (0..255 channels)."""
+    lin = [c / 12.92 if c <= 10.31475 else ((c / 255 + 0.055) / 1.055) ** 2.4 * 255 for c in rgb]
+    return (0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]) / 255
+
+
+def _contrast(m: dict[str, Any]) -> str | None:
+    color, bg = m.get("color"), m.get("bg")
+    if not color or not bg or color[3] <= 0:
+        return None
+    a = color[3]
+    ink = [c * a + b * (1 - a) for c, b in zip(color[:3], bg, strict=True)]
+    hi, lo = sorted((_luminance(ink), _luminance(bg)), reverse=True)
+    ratio = (hi + 0.05) / (lo + 0.05)
+    need = CONTRAST_LARGE if m["fontPx"] >= LARGE_PX else CONTRAST_MIN
+    if ratio >= need:
+        return None
+    return (
+        f"text contrast {ratio:.2f}:1 against its background at {m['fontPx']:g}px; needs {need:g}:1"
+    )
+
+
 def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Finding]:
-    """E-OVERFLOW, E-FONT-MIN and E-SAFE-AREA for each measured text node, in page order."""
+    """E-OVERFLOW, E-FONT-MIN, E-SAFE-AREA and W-CONTRAST per measured text node, in page
+    order."""
     out: list[Finding] = []
     seen: set[tuple[str, str]] = set()
     scale = output_width(preset) / preset.size[0]
@@ -92,9 +123,12 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
             margins = ",".join(map(str, preset.safe_area))
             msg = f"text enters the {preset.name} safe-area margin ({', '.join(sides)})"
             found.append(("E-SAFE-AREA", f"{msg}; margins top,right,bottom,left = {margins} px"))
+        if (msg := _contrast(m)) is not None:
+            found.append(("W-CONTRAST", msg))
         locale = m.get("locale") or DEFAULT_LOCALE
         for code, msg in found:
             if (ptr, code) not in seen:
                 seen.add((ptr, code))
-                out.append(Finding(ptr, code, "error", msg, locale=locale, scene=_scene(ptr)))
+                sev: Severity = "warning" if code.startswith("W-") else "error"
+                out.append(Finding(ptr, code, sev, msg, locale=locale, scene=_scene(ptr)))
     return out

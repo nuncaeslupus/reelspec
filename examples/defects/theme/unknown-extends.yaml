@@ -1,0 +1,6 @@
+# expect: E-THEME /theme/extends
+version: 1
+title: A theme that extends an unknown name
+theme: { extends: dusk, accent: "#d97757" }
+scenes:
+  - title: { text: Hello }

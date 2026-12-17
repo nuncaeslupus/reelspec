@@ -1,0 +1,18 @@
+# A calm product walkthrough (R19): warm neutral background, serif heading, soft motion.
+calm:
+  doc: Warm neutral background, serif heading, soft fades.
+  bg: "#f5f1ea"
+  panel: "#fffdf9"
+  ink: "#2b2622"
+  dim: "#5f574f"
+  accent: "#b5562f"
+  accent2: "#3f6f5a"
+  userBubble: "#6b4f36"
+  line: "#ddd5c8"
+  shadow: "rgba(60, 45, 30, .12)"
+  k: "#8a4b2a"
+  s: "#3f6f5a"
+  n: "#9a5b13"
+  radius: 12
+  fonts: { heading: DejaVu Serif }
+  motion: { ease: soft, enter: fade-in 0.3, exit: fade-out 0.3, scale_in: 0.96, cursor_speed: 900 }

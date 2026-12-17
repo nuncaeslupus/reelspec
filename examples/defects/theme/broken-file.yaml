@@ -1,0 +1,6 @@
+# expect: E-THEME /theme
+version: 1
+title: A theme file that does not load
+theme: broken.theme.yml
+scenes:
+  - title: { text: Hello }
