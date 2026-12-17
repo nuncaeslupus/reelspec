@@ -25,7 +25,8 @@
 
   const clamp = (x) => Math.max(0, Math.min(1, x));
   const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
-  const pr = (t, a, b) => ease((t - a) / (b - a));
+  let motion = null; // the theme's motion profile (styles.js); null keeps the v0.1 curve
+  const pr = (t, a, b) => (motion ? motion.pr(t, a, b) : ease((t - a) / (b - a)));
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   const rnd = (i) => { const x = Math.sin(i * 9301 + 49297) * 233280; return x - Math.floor(x); };
 
@@ -98,6 +99,7 @@
   function applyTheme(board) {
     const theme = board.theme || {};
     const root = document.documentElement.style;
+    motion = window.reelspec.styles ? window.reelspec.styles.apply(theme) : null;
     for (const [k, v] of Object.entries(THEME_VARS)) if (theme[k]) root.setProperty(v, theme[k]);
     if (theme.radius != null) root.setProperty('--radius', theme.radius + 'px');
     const fonts = theme.fonts || {};
@@ -189,14 +191,17 @@
   }
 
   // How a scene looks while a transition of `kind` is at eased progress e (0..1).
-  function transitionStyle(kind, e, incoming, W) {
+  function transitionStyle(kind, e, incoming, W, H) {
     const p = incoming ? e : 1 - e; // visibility share of this scene
     switch (kind) {
       case 'fade': return { opacity: p, transform: '', clip: '' };
       case 'slide': return { opacity: 1, transform: 'translateX(' + (incoming ? (1 - e) * W : -e * W) + 'px)', clip: '' };
       case 'zoom': return { opacity: p, transform: 'scale(' + (incoming ? 0.92 + 0.08 * e : 1 + 0.08 * e) + ')', clip: '' };
       case 'wipe': return { opacity: 1, transform: '', clip: incoming ? 'inset(0 ' + (1 - e) * 100 + '% 0 0)' : 'inset(0 0 0 ' + e * 100 + '%)' };
-      default: return { opacity: 1, transform: '', clip: '' };
+      default: {
+        const more = window.reelspec.styles && window.reelspec.styles.transitions[kind];
+        return more ? more(e, incoming, W, H) : { opacity: 1, transform: '', clip: '' };
+      }
     }
   }
 
@@ -204,16 +209,16 @@
     const { scenes, loop, total } = state;
     t = Math.max(0, Math.min(total, t));
     state.t = t;
-    const W = window.innerWidth;
+    const W = window.innerWidth, H = window.innerHeight;
     scenes.forEach((sc, i) => {
       const lt = t - sc.start, last = i === scenes.length - 1;
       const on = lt >= 0 && (lt < sc.dur || (last && lt <= sc.dur));
       sc.el.style.visibility = on ? 'visible' : 'hidden';
       if (!on) { sc.el.style.opacity = 0; return; }
       let style = { opacity: 1, transform: '', clip: '' };
-      if (sc.tr > 0 && lt < sc.tr) style = transitionStyle(sc.kind, ease(lt / sc.tr), true, W);
+      if (sc.tr > 0 && lt < sc.tr) style = transitionStyle(sc.kind, ease(lt / sc.tr), true, W, H);
       const next = scenes[i + 1];
-      if (next && next.tr > 0 && t >= next.start) style = transitionStyle(next.kind, ease((t - next.start) / next.tr), false, W);
+      if (next && next.tr > 0 && t >= next.start) style = transitionStyle(next.kind, ease((t - next.start) / next.tr), false, W, H);
       if (last && loop && t >= loop.start) {
         const e = loop.tr > 0 ? ease((t - loop.start) / loop.tr) : 1;
         if (e >= 1) { sc.el.style.visibility = 'hidden'; sc.el.style.opacity = 0; return; }
@@ -222,6 +227,7 @@
       sc.el.style.opacity = style.opacity;
       sc.el.style.transform = style.transform;
       sc.el.style.clipPath = style.clip;
+      sc.el.style.filter = style.filter || '';
       sc.el.style.zIndex = i;
       sc.upd(Math.min(lt, sc.dur));
     });

@@ -61,7 +61,7 @@ scenes:
 ```
 
 Scene = `{<template>: {...}, dur?, transition?, id?}`. Omit `dur`: it is computed from
-reading time plus animation time. `transition`: `cut|fade|slide|zoom|wipe`. Asset paths are
+reading time plus animation time. `transition`: `cut|fade|slide|zoom|wipe|push|iris|blinds|flip|zoom-blur|pixelate`. Asset paths are
 relative to the board file.
 
 ## Templates (`reelspec scenes`)
@@ -165,9 +165,13 @@ Skins (`skin:` on a frame): OS windows `macos-light`, `macos-dark`, `windows-lig
 `edge`; devices `iphone`, `android-phone`, `ipad`, `android-tablet`, `laptop`; terminals
 `terminal-light`, `terminal-dark`.
 
-Themes: `theme:` is an inline object, a built-in name (`default`, `calm`) or a theme file;
-any may carry `extends`. `motion: {ease, enter, exit, scale_in, cursor_speed}` sets action
-defaults. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inter:400,600`
+Themes: `theme:` is an inline object, a built-in name (`default`, `calm`, `neon`, `paper`,
+`brutalist`, `retro-terminal`, `glass`, `playful`, `corporate`, `mono`, `sunset`,
+`blueprint`) or a theme file; any may carry `extends`. `motion: {profile, ease, enter, exit,
+scale_in, cursor_speed}` sets action defaults; `profile` (`soft|snappy|bouncy|typewriter|minimal`)
+sets every template's entrance easing and speed. A theme's `transition`, `background` (a
+`bg` object, still by default) and `surface` (`soft|flat|hard|glass|glow|outline|pop`: how
+panels are drawn) fill `defaults.transition` and `defaults.bg` unless the board sets them. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inter:400,600`
 (downloaded once, pinned in `reelspec.fonts.lock` beside the board: commit it),
 `system:Helvetica Neue`, or a bare family (not embedded: `W-FONT-UNEMBEDDED`).
 

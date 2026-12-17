@@ -102,7 +102,13 @@
             "fade",
             "slide",
             "zoom",
-            "wipe"
+            "wipe",
+            "push",
+            "iris",
+            "blinds",
+            "flip",
+            "zoom-blur",
+            "pixelate"
           ]
         },
         "pace_wpm": {
@@ -143,6 +149,38 @@
           "type": "number",
           "minimum": 0
         },
+        "background": {
+          "$ref": "#/$defs/bg",
+          "description": "defaults.bg unless the board sets one."
+        },
+        "transition": {
+          "enum": [
+            "cut",
+            "fade",
+            "slide",
+            "zoom",
+            "wipe",
+            "push",
+            "iris",
+            "blinds",
+            "flip",
+            "zoom-blur",
+            "pixelate"
+          ],
+          "description": "defaults.transition unless set."
+        },
+        "surface": {
+          "enum": [
+            "soft",
+            "flat",
+            "hard",
+            "glass",
+            "glow",
+            "outline",
+            "pop"
+          ],
+          "description": "How panels and cards are drawn."
+        },
         "fonts": {
           "type": "object",
           "properties": {
@@ -173,6 +211,16 @@
         "motion": {
           "type": "object",
           "properties": {
+            "profile": {
+              "enum": [
+                "soft",
+                "snappy",
+                "bouncy",
+                "typewriter",
+                "minimal"
+              ],
+              "description": "Entrance easing and speed."
+            },
             "ease": {
               "enum": [
                 "linear",
@@ -1374,7 +1422,13 @@
             "fade",
             "slide",
             "zoom",
-            "wipe"
+            "wipe",
+            "push",
+            "iris",
+            "blinds",
+            "flip",
+            "zoom-blur",
+            "pixelate"
           ]
         },
         "id": {

@@ -1,6 +1,6 @@
 # expect: E-THEME /theme
 version: 1
 title: A theme name that no built-in has
-theme: sunset
+theme: vaporwave
 scenes:
   - title: { text: Hello }
