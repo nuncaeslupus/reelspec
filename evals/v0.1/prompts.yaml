@@ -1,0 +1,16 @@
+# Fixed trial prompts for the v0.1 agent eval (plan T12). Each trial: a fresh agent
+# given only skills/reelspec/SKILL.md writes a storyboard; success = `reelspec check`
+# exits 0 within 2 tries.
+model: claude-sonnet-5-5
+max_tries: 2
+trials:
+  - id: 1
+    prompt: "Make a README GIF for a CLI tool called 'sizer' that shrinks images: a title, a terminal session showing `sizer photos/ --max 1200`, and an outro with the install command `pipx install sizer`."
+  - id: 2
+    prompt: "Make a 15-second X (Twitter) clip announcing version 2.0 of a note-taking web app called 'Quill': title, three numbers (2x faster sync, 40 new themes, 0 ads), and an outro with the URL quill.example.com."
+  - id: 3
+    prompt: "Make a README demo for a chat assistant library 'askit': a chat scene where the user asks for a summary of a log file and the agent answers, then a split scene with a short Python snippet and its result, then an outro."
+  - id: 4
+    prompt: "Make a LinkedIn video for a project board tool 'Tasko' showing a task board where two cards move from Todo to Done over three steps, then an outro."
+  - id: 5
+    prompt: "Make a YouTube Shorts vertical clip for a browser extension 'TabNap' that suspends idle tabs: a title, a numbers scene (memory saved 70 percent), and an outro with the store name."

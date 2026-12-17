@@ -1,0 +1,12 @@
+version: 1
+title: TabNap in 15 seconds
+description: TabNap suspends idle tabs and saves 70 percent of memory.
+preset: youtube-shorts
+scenes:
+  - title: { text: TabNap, sub: "Idle tabs take a nap" }
+  - numbers:
+      unit: "%"
+      max: 100
+      items:
+        - { label: Memory saved, value: 70 }
+  - outro: { text: Get TabNap, sub: Chrome Web Store }

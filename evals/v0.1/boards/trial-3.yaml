@@ -1,0 +1,21 @@
+version: 1
+title: askit in 20 seconds
+description: A chat assistant library summarizes a log file, then a Python snippet shows the call and its result.
+preset: readme-gif
+defaults: { transition: fade }
+scenes:
+  - title: { text: askit, sub: "A tiny chat assistant library for Python" }
+  - chat:
+      user: "Summarize app.log for me"
+      agent: "3 errors in 1,204 lines. Two timeouts on db-2 and one failed login. All since 09:14."
+      agentName: askit
+  - split:
+      file: demo.py
+      lang: python
+      code: |
+        from askit import Agent
+
+        agent = Agent()
+        print(agent.ask("Summarize app.log"))
+      result: trial-3-result.png
+  - outro: { text: Try askit, cmd: pip install askit, url: github.com/owner/askit }
