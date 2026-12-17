@@ -71,6 +71,13 @@ relative to the board file.
 | `compare` | before/after, a divider sweeps across | `from`, `to` |
 | `numbers` | horizontal bars growing in turn | `items` |
 | `board` | task board, cards move between columns | `data` |
+| `steps` | numbered steps appearing one after another | `items` |
+| `features` | a grid of feature cards, each with an optional icon | `items` |
+| `device` | a screenshot in a phone, tablet or laptop shell, with text | `screen` |
+| `quote` | a large quotation, then its author and role | `text` |
+
+`steps`, `features`, `device` and `quote` are canvas presets: they expand to a canvas
+scene before rendering, and findings still point at their own fields.
 
 ## Findings
 

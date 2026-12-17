@@ -108,7 +108,8 @@ def static_checks(board: Json, anims: list[float] | None = None) -> list[Finding
     Pass the page's `anims(board)` when a page is loaded; without them the registry's
     default animation seconds stand in.
     """
-    return target_checks(board) + canvas.canvas_checks(board) + budget_checks(board, anims)
+    found = target_checks(board) + canvas.canvas_checks(board) + budget_checks(board, anims)
+    return [canvas.to_source(board, f) for f in found]
 
 
 def check_file(path: Path, variables: dict[str, Any] | None = None) -> list[Finding]:

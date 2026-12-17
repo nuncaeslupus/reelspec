@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from reelspec import encode, timeline
+from reelspec.canvas import to_source
 from reelspec.checks.browser import browser_checks
 from reelspec.checks.static import static_checks
 from reelspec.fonts import FontMode
@@ -84,7 +85,7 @@ def run_checks(
         *resolved.findings,
         *static_checks(board, anims),
         *tl.findings,
-        *browser_checks(measures, preset),
+        *(to_source(board, f) for f in browser_checks(measures, preset)),
     ]
 
 

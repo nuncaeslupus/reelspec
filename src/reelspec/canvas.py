@@ -16,6 +16,7 @@
 `E-ELEMENT` (unknown element type) comes from `model.validate`, beside the schema.
 """
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -236,3 +237,99 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
 def canvas_checks(board: Json) -> list[Finding]:
     """E-DUP-ID, E-TARGET, E-ACTION and E-TIMELINE for a schema-valid board."""
     return [f for i, s in enumerate(board["scenes"]) for f in _scene_checks(i, s)]
+
+
+# Canvas presets (spec §5 "Templates and canvas presets"): a preset scene becomes a canvas
+# scene before anything else sees it; `_from` keeps the template, its fields and each
+# generated element's sources, for reading time and for pointing findings back.
+FROM = "_from"
+
+
+def _target_keys() -> set[str]:
+    keys = {"target"} | {k for e in ELEMENTS.values() for k in e.targets}
+    return keys | {k for a in ACTIONS.values() for k in a.targets}
+
+
+def _generated(pointer: str, name: str, sources: list[dict[str, str]]) -> str:
+    """A template field pointer (`/<name>/...`) as the generated element drawing it: an
+    element field drawing exactly that field, else the first element drawing a field under
+    it; unchanged when none does (so `E-TARGET` reports it)."""
+    rel = pointer.removeprefix("/" + name)
+    if rel == pointer or (rel and not rel.startswith("/")):
+        return pointer
+    exact = sorted(
+        (field == "", j, field)
+        for j, src in enumerate(sources)
+        for field, sp in src.items()
+        if sp == rel
+    )
+    if exact:  # a field drawing it, before an element drawn from it
+        _, j, field = exact[0]
+        return f"/canvas/elements/{j}" + (f"/{field}" if field else "")
+    under = (
+        j for j, src in enumerate(sources) if any(sp.startswith(rel + "/") for sp in src.values())
+    )
+    hit = next(under, None)
+    return pointer if hit is None else f"/canvas/elements/{hit}"
+
+
+def _moved(overlays: Any, name: str, sources: list[dict[str, str]], keys: set[str]) -> Any:
+    """The overlays with target fields naming the template's fields moved to its elements."""
+
+    def move(node: Json) -> Json:
+        return {
+            k: _generated(v, name, sources) if k in keys and isinstance(v, str) else v
+            for k, v in node.items()
+        }
+
+    if isinstance(overlays, list):
+        return [move(e) for e in overlays]
+    timeline = (
+        {"timeline": [move(e) for e in overlays["timeline"]]} if "timeline" in overlays else {}
+    )
+    return {**overlays, "elements": [move(e) for e in overlays["elements"]], **timeline}
+
+
+def expand_board(board: Json) -> Json:
+    """A copy of a schema-valid board with each canvas-preset scene expanded to a canvas;
+    overlay targets naming the template's fields are moved onto the generated elements."""
+    scenes: list[Json] = []
+    keys = _target_keys()
+    for scene in board["scenes"]:
+        name = next(k for k in scene if k in TEMPLATES or k == "canvas")
+        expand = TEMPLATES[name].expand if name in TEMPLATES else None
+        if expand is None:
+            scenes.append(scene)
+            continue
+        canvas, sources = expand(scene[name])
+        out = {k: v for k, v in scene.items() if k != name}
+        out |= {
+            "canvas": canvas,
+            FROM: {"template": name, "fields": scene[name], "sources": sources},
+        }
+        if "overlays" in scene:
+            out["overlays"] = _moved(scene["overlays"], name, sources, keys)
+        scenes.append(out)
+    return {**board, "scenes": scenes}
+
+
+def to_source(board: Json, finding: Finding) -> Finding:
+    """The finding pointed at the template field behind a generated element (the scene's
+    `dur` for `E-TIMELINE`); findings elsewhere are returned unchanged."""
+    parts = finding.pointer.split("/")
+    if len(parts) < 4 or parts[1] != "scenes" or parts[3] != "canvas" or not parts[2].isdigit():
+        return finding
+    i = int(parts[2])
+    src = board["scenes"][i].get(FROM) if i < len(board["scenes"]) else None
+    if src is None:
+        return finding
+    base = f"/scenes/{i}/{src['template']}"
+    if finding.code == "E-TIMELINE":
+        pointer = f"/scenes/{i}/dur"
+    elif len(parts) > 5 and parts[4] == "elements" and parts[5].isdigit():
+        m = src["sources"][int(parts[5])]
+        field = parts[6] if len(parts) > 6 else ""
+        pointer = base + (m[field] + "".join("/" + p for p in parts[7:]) if field in m else m[""])
+    else:
+        pointer = base
+    return replace(finding, pointer=pointer)

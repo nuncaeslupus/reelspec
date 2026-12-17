@@ -73,11 +73,12 @@
   }
 
   R.element('text', {
-    build(node, el) {
-      const x = document.createElement('div');
+    build(node, el, ctx) {
+      const x = document.createElement('div'), boxed = el.at && el.at.length === 4;
       x.style.cssText = 'font-family:var(--font-' + (el.font || 'body') + ');font-size:' + (el.size || 32) + 'px;'
         + 'font-weight:' + (el.weight || 400) + ';line-height:1.25;text-align:' + (el.align || 'left') + ';'
-        + 'white-space:' + (el.at && el.at.length === 4 ? 'pre-wrap' : 'pre');
+        + 'white-space:' + (boxed ? 'pre-wrap;height:100%' : 'pre');
+      if (ctx.ptr) x.dataset.pointer = ctx.ptr + '/text'; // measured by check (overflow, size, contrast)
       x.style.color = paint(el.color, 'var(--ink)');
       x.textContent = el.text; // real layout box before the first seek; update() overrides
       node.appendChild(x);
