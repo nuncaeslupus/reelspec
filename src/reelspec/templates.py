@@ -300,6 +300,44 @@ _T = [
 
 TEMPLATES: dict[str, Template] = {t.name: t for t in _T}
 
+# Fields a viewer reads, as JSON-pointer paths below the template key; `*` is each list item.
+# Code is left out: its typing time is part of the template's animation.
+TEXT_FIELDS: dict[str, tuple[str, ...]] = {
+    "title": ("text", "sub"),
+    "outro": ("text", "sub", "cmd", "url"),
+    "chat": ("user", "agent", "caption"),
+    "split": ("title", "caption"),
+    "terminal": ("title", "lines", "lines/*/cmd", "lines/*/out"),
+    "stack": ("title",),
+    "gallery": ("title", "caption", "items/*/label", "items/*/caption"),
+    "layers": ("title", "caption", "items/*/label", "items/*/note"),
+    "window": ("title", "items/*/caption"),
+    "zoom": ("title", "labelA", "labelB", "caption"),
+    "compare": ("title", "fromLabel", "toLabel", "caption"),
+    "numbers": ("title", "caption", "axisNote", "items/*/label", "items/*/note", "big/label"),
+    "board": ("title", "caption", "data/columns/*", "data/steps/*", "data/cards/*/title"),
+}
+
+
+def text_values(name: str, fields: Any) -> list[tuple[str, str]]:
+    """(pointer below the template key, string) for each text field present in a scene."""
+    out: list[tuple[str, str]] = []
+
+    def walk(node: Any, parts: list[str], at: str) -> None:
+        if not parts:
+            if isinstance(node, str):
+                out.append((at, node))
+        elif parts[0] == "*":
+            if isinstance(node, list):
+                for i, item in enumerate(node):
+                    walk(item, parts[1:], f"{at}/{i}")
+        elif isinstance(node, dict) and parts[0] in node:
+            walk(node[parts[0]], parts[1:], f"{at}/{parts[0]}")
+
+    for path in TEXT_FIELDS.get(name, ()):
+        walk(fields, path.split("/"), "")
+    return out
+
 
 def build_schema() -> Json:
     """Assemble the storyboard schema (draft 2020-12) from the header and the registry."""

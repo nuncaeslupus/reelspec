@@ -304,7 +304,7 @@ Common flags: `--var k=v` (repeatable), `--preset`, `--json`.
 
 | Caller | Callee | Protocol | Contract | Failure handling |
 |--------|--------|----------|----------|-----------------|
-| `reelspec.render` (Python) | `runtime/index.html` in Chromium | Playwright `page.evaluate` | `reelspec.load(board) -> {scenes:[{id, start, dur}], total}`; `reelspec.seek(t) -> void` (synchronous, frame = f(t)); `reelspec.load` also returns each scene's `anim` seconds; `reelspec.measure() -> [{pointer, locale, box, needed, lines, fontPx}]` per text node | JS exception → `E-RUNTIME` finding with the stack; timeout 30 s per call |
+| `reelspec.render` (Python) | `runtime/index.html` in Chromium | Playwright `page.evaluate` | `reelspec.load(board) -> {scenes:[{id, start, dur}], total}`; `reelspec.seek(t) -> void` (synchronous, frame = f(t)); `reelspec.load` also returns each scene's `anim` seconds, and `reelspec.anims(board) -> [seconds]` gives them without building; `reelspec.measure() -> [{pointer, locale, box, needed, lines, fontPx}]` per text node | JS exception → `E-RUNTIME` finding with the stack; timeout 30 s per call |
 | `reelspec.render` | `ffmpeg` on PATH | subprocess | JPEG frames dir → MP4 (H.264, yuv420p) and GIF (palettegen + paletteuse) at the preset's fps and GIF width | missing binary → exit 2 with install hint; non-zero ffmpeg exit → stderr tail |
 | `reelspec.resolve` | board files | filesystem | fonts and images are embedded as data URLs before `load`, so the page makes no network requests | missing file → `E-ASSET` |
 

@@ -166,6 +166,11 @@ class Session:
         self._raise_page_errors()
         return result
 
+    def anims(self, board: dict[str, Any]) -> list[float]:
+        """Each scene's animation seconds, from the templates' own timing."""
+        result: list[float] = self._call("b => reelspec.anims(b)", board)
+        return result
+
     def load(self, board: dict[str, Any]) -> dict[str, Any]:
         """Build every scene; returns {scenes: [{id, start, dur, anim}], total}."""
         result: dict[str, Any] = self._call("b => reelspec.load(b)", board)

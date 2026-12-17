@@ -145,6 +145,7 @@ from the total length) → for each frame `seek(t)` + JPEG screenshot → `encod
 | T3 | `presets_missing_source == 0` | 0 (22 presets, all with `source` + `verified`; pytest 3 passed) | `uv run pytest tests/test_presets.py -q` | [HERE] | local | 2026-12-17 |
 | T4 | `nondeterministic_frames == 0` | 0 (52 frames: 13 templates × 4 times, re-seeked in reverse order, byte-identical JPEG; 5 repeat runs; all 13 templates nonblank; pytest 8 passed) | `uv run pytest tests/test_runtime.py -q` | [HERE] | local | 2026-12-17 |
 | T10 | `reference_storyboard_lines <= 40` | 32 (5 scenes, preset readme-gif, `model.validate` finds nothing; 9 passed) | `uv run pytest tests/test_examples.py -q` | [HERE] | local | 2026-12-17 |
+| T5 | `timeline_test_failures == 0` | 0 (8 passed: 30-word title at 180 wpm gets 10.0 s reading + anim; W-READING-TIME at `/scenes/i/dur`; page durs/starts/total equal Python's exactly) | `uv run pytest tests/test_timeline.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
