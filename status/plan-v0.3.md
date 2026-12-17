@@ -171,6 +171,7 @@ one browser session.
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
+| T16 | `template_layouts_failing_check == 0` | 0 (29 variants of 13 templates check clean; 57 passed) | `uv run pytest tests/test_layouts.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
