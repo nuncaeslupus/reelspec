@@ -142,14 +142,35 @@ def _bad_props(element: str, props: Json) -> str | None:
     return None if error is None else error.message
 
 
-def _clicked(entries: list[Json], j: int) -> bool:
-    """True if a click or tap on entry j's target starts before entry j."""
-    times = resolve_at(entries)
-    target, start = entries[j]["target"], times[j][0]
-    return any(
-        e["target"] == target and e["action"] in ("click", "tap") and s < start
-        for e, (s, _) in zip(entries, times, strict=True)
-    )
+TYPED = ("composer",)  # what a cursor's `type` fills (runtime/actions/cursor.js TYPED)
+
+
+def _clicked_field(scene: Json, entries: list[Json], j: int, types: dict[str, str]) -> bool:
+    """True if the last click or tap of entry j's cursor before it lands on a TYPED element.
+
+    The cursor is at its own `target`, then at each move's `to`, and at nothing after a
+    swipe; an id or a pointer into an element names that element, anything else none."""
+    times, cursor = resolve_at(entries), entries[j]["target"]
+    els = elements_of(scene)
+    at: Any = next((e.get("target") for _, e in els if e.get("id") == cursor), None)
+    clicked: Any = None
+    for k in sorted(range(len(entries)), key=lambda k: times[k][0]):
+        e = entries[k]
+        if e["target"] != cursor or times[k][0] >= times[j][0]:
+            continue
+        if e["action"] == "move":
+            at = e.get("to")
+        elif e["action"] == "swipe":
+            at = None
+        elif e["action"] in ("click", "tap"):
+            clicked = at
+    if not isinstance(clicked, str):
+        return False
+    if not clicked.startswith("/"):
+        return types.get(clicked) in TYPED
+    hits = (e for p, e in els if clicked == _pointer(p) or clicked.startswith(_pointer(p) + "/"))
+    el: Json = next(hits, {})
+    return el.get("type") in TYPED
 
 
 def _scene_checks(i: int, scene: Json) -> list[Finding]:
@@ -195,8 +216,13 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                 bad = _bad_props(kind.removeprefix("element:"), entry["props"])
                 if bad:
                     err([*at, "props"], "E-ACTION", f"set props do not fit {target!r}: {bad}")
-            elif kind == "element:cursor" and action == "type" and not _clicked(entries, j):
-                err([*at, "action"], "E-ACTION", f"{target!r} types before any click or tap")
+            elif (
+                kind == "element:cursor"
+                and action == "type"
+                and not _clicked_field(scene, entries, j, types)
+            ):
+                where = "a field (" + ", ".join(TYPED) + ")"
+                err([*at, "action"], "E-ACTION", f"{target!r} types before a click on {where}")
             for key in ACTIONS[action].targets if action in ACTIONS else ():
                 where = "an element id, a field pointer, a point or a region"
                 if key in entry and _target(scene, True, entry[key], types) is None:

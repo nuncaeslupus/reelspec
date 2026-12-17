@@ -219,7 +219,7 @@
       const tip = document.createElement('i');
       tip.dataset.tip = '';
       tip.style.cssText = 'position:absolute;width:0;height:0;left:' + c.tip[0] + 'px;top:' + c.tip[1] + 'px';
-      // a click's ripple (props._ripple 0..1, actions/cursor.js) around the tip
+      // a click's ripple (props._ripple 0..1 sized by props._ring, actions/cursor.js) around the tip
       const ring = document.createElement('i');
       ring.style.cssText = 'position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.25);visibility:hidden';
       node.append(ring, g, tip);
@@ -234,7 +234,7 @@
           const r = st.props._ripple;
           ring.style.visibility = r > 0 && r < 1 ? '' : 'hidden';
           if (!(r > 0 && r < 1)) return;
-          const d = 8 + 40 * r;
+          const d = 8 + 40 * r * (st.props._ring || 1);
           ring.style.cssText += ';left:' + (c.tip[0] - d / 2) + 'px;top:' + (c.tip[1] - d / 2) + 'px;width:' + d + 'px;height:' + d + 'px;opacity:' + (1 - r);
         },
       };

@@ -10,6 +10,7 @@
   const at = (st) => (st.props._at !== undefined ? st.props._at : st.props.target);
   const PRESS = 0.15; // the cursor shrinks this much (about its tip) at the deepest press
   const DIP = 0.04; // what it presses dips this much
+  const TYPED = new Set(['composer']); // what a cursor's `type` fills (canvas.py TYPED)
 
   R.action('move', {
     dur: 0.8, ease: 'in-out', targets: ['to'],
@@ -24,11 +25,12 @@
     dur: 0.6, ease: 'linear',
     apply(st, p, e, ctx) { const u = ctx.state(at(st)); if (u) u.scale *= 1 + DIP * clamp(Math.min(p, 1 - p) / 0.25); },
   });
-  function press(st, p, ctx, ripple) {
+  function press(st, p, ctx, ring) {
     const k = Math.sin(Math.PI * p), u = ctx.state(at(st));
     st.scale *= 1 - PRESS * k;
     if (u) u.scale *= 1 - DIP * k;
-    st.props._ripple = ripple * p;
+    st.props._ripple = p; // 0..1 over the press, hidden once it ends
+    st.props._ring = ring; // the ring's size: a click's is smaller than a tap's
     st.props._clicked = at(st);
   }
   R.action('click', { dur: 0.12, ease: 'linear', apply: (st, p, e, ctx) => press(st, p, ctx, 0.6) });
@@ -45,7 +47,7 @@
     dur: 1, ease: 'linear',
     apply(st, p, e, ctx) {
       const field = isCursor(st) ? ctx.state(st.props._clicked) : st;
-      if (!field) throw new Error('type: the cursor has clicked no element');
+      if (!field || (isCursor(st) && !TYPED.has(field.props.type))) return; // check flags E-ACTION
       const c = Array.from(e.text);
       field.props.text = (field.props.text || '') + c.slice(0, Math.floor(c.length * p + 1e-9)).join('');
     },

@@ -223,3 +223,103 @@ def test_python_and_js_registries_list_same_names(session: Session) -> None:
     assert set(CURSOR_ACTIONS) <= set(names["actions"])
     assert sorted(names["elements"]) == sorted(ELEMENTS)
     assert sorted(names["actions"]) == sorted(ACTIONS)
+
+
+def _ring_visible(session: Session, eid: str) -> bool:
+    shown: bool = session.page.evaluate(
+        "(id) => [...document.querySelectorAll('[data-el=\"' + id + '\"]')]"
+        ".find(n => n.closest('.scene').style.visibility === 'visible')"
+        ".querySelector('i:not([data-tip])').style.visibility !== 'hidden'",
+        eid,
+    )
+    return shown
+
+
+def test_click_ripple_ends_with_the_click(session: Session) -> None:
+    cursor = {"id": "ptr", "type": "cursor", "at": [300, 300]}
+    tl = [
+        {"at": 0.2, "target": "ptr", "action": "click"},
+        {"at": 0.6, "target": "ptr", "action": "tap"},
+    ]
+    timeline.load(session, _board([_canvas([cursor], tl, 1.5)]))
+    seen = {}
+    for t in (0.1, 0.2 + ACTIONS["click"].dur / 2, 0.45, 0.6 + ACTIONS["tap"].dur / 2, 1.2):
+        session.seek(t)
+        seen[t] = _ring_visible(session, "ptr")
+    assert list(seen.values()) == [False, True, False, True, False]
+
+
+def _type_findings(elements: list[Any], before: list[Any]) -> list[str]:
+    tl = [*before, {"at": 3, "target": "ptr", "action": "type", "text": "x"}]
+    cursor = {"id": "ptr", "type": "cursor", "at": [10, 10]}
+    board = _board([_canvas([*elements, cursor], tl, 5)])
+    return [f.pointer for f in static_checks(board) if f.code == "E-ACTION"]
+
+
+FIELD = [{"id": "c", "type": "composer", "at": [100, 100, 500, 64]}]
+OK = [{"id": "b", "type": "button", "text": "OK", "at": [100, 300, 160, 56]}]
+
+
+@pytest.mark.parametrize(
+    ("elements", "before", "bad"),
+    [
+        (FIELD, [{"at": 0, "target": "ptr", "action": "move", "to": "c"}], False),
+        (FIELD, [{"at": 0, "target": "ptr", "action": "move", "to": "/canvas/elements/0"}], False),
+        (FIELD, [{"at": 0, "target": "ptr", "action": "move", "to": [300, 300]}], True),
+        (FIELD, [{"at": 0, "target": "ptr", "action": "move", "to": [100, 100, 50, 50]}], True),
+        (OK, [{"at": 0, "target": "ptr", "action": "move", "to": "b"}], True),
+        (
+            FIELD,
+            [
+                {"at": 0, "target": "ptr", "action": "move", "to": "c"},
+                {"at": 0.9, "target": "ptr", "action": "swipe", "by": [10, 0]},
+            ],
+            True,
+        ),
+        (
+            [*FIELD, *OK],
+            [
+                {"at": 0, "target": "ptr", "action": "move", "to": "c"},
+                {"at": 1, "target": "ptr", "action": "click"},
+                {"at": 1.5, "target": "ptr", "action": "move", "to": "b"},
+            ],
+            True,
+        ),
+    ],
+)
+def test_cursor_types_only_into_a_clicked_field(
+    elements: list[Any], before: list[Any], bad: bool
+) -> None:
+    before = [*before, {"at": 2, "target": "ptr", "action": "click"}]
+    found = _type_findings(elements, before)
+    assert found == (["/scenes/0/canvas/timeline/" + str(len(before)) + "/action"] if bad else [])
+
+
+def test_cursor_type_after_template_field_click_is_an_error() -> None:
+    title = {"title": {"text": "reelspec", "sub": "Promo"}, "transition": "cut", "dur": 3}
+    title["overlays"] = {
+        "elements": [{"id": "hand", "type": "cursor", "at": [40, 40]}],
+        "timeline": [
+            {"at": 0.2, "target": "hand", "action": "move", "to": "/title/sub"},
+            {"at": "+0", "target": "hand", "action": "click"},
+            {"at": "+0.1", "target": "hand", "action": "type", "text": "x"},
+        ],
+    }
+    found = [(f.code, f.pointer) for f in static_checks(_board([title]))]
+    assert ("E-ACTION", "/scenes/0/overlays/timeline/2/action") in found
+
+
+def test_runtime_cursor_type_without_field_is_a_no_op(session: Session) -> None:
+    elements = [*OK, {"id": "ptr", "type": "cursor", "at": [10, 10]}]
+    tl = [
+        {"at": 0, "target": "ptr", "action": "move", "to": "b", "dur": 0.3},
+        {"at": "+0", "target": "ptr", "action": "click"},
+        {"at": "+0.1", "target": "ptr", "action": "type", "text": "zz", "dur": 0.3},
+        {"at": "+0", "target": "ptr", "action": "move", "to": [600, 400], "dur": 0.3},
+        {"at": "+0", "target": "ptr", "action": "click"},
+        {"at": "+0.1", "target": "ptr", "action": "type", "text": "zz", "dur": 0.3},
+    ]
+    scene = _canvas(elements, tl, 3)
+    timeline.load(session, {"version": 1, "title": "raw", "scenes": [scene]})
+    session.seek(2.5)
+    assert _text_of(session, "b") == "OK"
