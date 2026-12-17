@@ -1,0 +1,5 @@
+# expect: E-SCHEMA /scenes/0/title/text
+version: 1
+title: Title scene without text
+scenes:
+  - title: { sub: only a subtitle }

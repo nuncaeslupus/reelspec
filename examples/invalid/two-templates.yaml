@@ -1,0 +1,6 @@
+# expect: E-SCHEMA /scenes/0
+version: 1
+title: Two templates in one scene
+scenes:
+  - title: { text: Hello }
+    outro: { text: Bye }

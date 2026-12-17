@@ -1,0 +1,6 @@
+# expect: E-SCHEMA /scenes/0/dur
+version: 1
+title: Negative duration
+scenes:
+  - title: { text: Hello }
+    dur: -1

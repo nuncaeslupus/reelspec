@@ -1,0 +1,6 @@
+# expect: E-SCHEMA /defaults/pace_wpm
+version: 1
+title: Reading pace of zero
+defaults: { pace_wpm: 0 }
+scenes:
+  - title: { text: Hello }

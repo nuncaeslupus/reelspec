@@ -1,0 +1,5 @@
+# expect: E-SCHEMA /scenes/0/zoom/focus
+version: 1
+title: Zoom focus with three numbers
+scenes:
+  - zoom: { a: a.svg, b: b.png, focus: [0.5, 0.5, 2] }

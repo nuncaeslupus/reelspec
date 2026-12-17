@@ -1,0 +1,959 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reelspec.dev/schema/v1/storyboard.json",
+  "title": "reelspec storyboard",
+  "type": "object",
+  "required": [
+    "version",
+    "title",
+    "scenes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "Alt text for the rendered video."
+    },
+    "preset": {
+      "type": "string"
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "radius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fonts": {
+          "type": "object",
+          "properties": {
+            "heading": {
+              "type": "string"
+            },
+            "body": {
+              "type": "string"
+            },
+            "ui": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "bg": {
+          "type": "string"
+        },
+        "panel": {
+          "type": "string"
+        },
+        "ink": {
+          "type": "string"
+        },
+        "dim": {
+          "type": "string"
+        },
+        "accent": {
+          "type": "string"
+        },
+        "accent2": {
+          "type": "string"
+        },
+        "userBubble": {
+          "type": "string"
+        },
+        "line": {
+          "type": "string"
+        },
+        "shadow": {
+          "type": "string"
+        },
+        "k": {
+          "type": "string"
+        },
+        "s": {
+          "type": "string"
+        },
+        "n": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "locales": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "vars": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "properties": {
+        "transition": {
+          "enum": [
+            "cut",
+            "fade",
+            "slide",
+            "zoom",
+            "wipe"
+          ]
+        },
+        "pace_wpm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/scene"
+      }
+    }
+  },
+  "$defs": {
+    "asset": {
+      "description": "A path relative to the storyboard, or inline HTML.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "html": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "html"
+          ]
+        }
+      ]
+    },
+    "scene": {
+      "type": "object",
+      "description": "Exactly one template key, plus optional dur, transition, id.",
+      "properties": {
+        "title": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "sub": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ]
+        },
+        "outro": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "sub": {
+              "type": "string"
+            },
+            "cmd": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ]
+        },
+        "chat": {
+          "type": "object",
+          "properties": {
+            "user": {
+              "type": "string"
+            },
+            "agent": {
+              "type": "string"
+            },
+            "agentName": {
+              "type": "string"
+            },
+            "result": {
+              "$ref": "#/$defs/asset"
+            },
+            "resultW": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "resultH": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "caption": {
+              "type": "string"
+            },
+            "cps": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "user",
+            "agent"
+          ]
+        },
+        "split": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "file": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            },
+            "lang": {
+              "type": "string"
+            },
+            "cmd": {
+              "type": "string"
+            },
+            "result": {
+              "$ref": "#/$defs/asset"
+            },
+            "resultW": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "resultH": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "codeW": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "fontSize": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "typeDur": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "wrap": {
+              "type": "boolean"
+            },
+            "caption": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "result"
+          ]
+        },
+        "terminal": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "file": {
+              "type": "string"
+            },
+            "w": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "h": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "fontSize": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "cps": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "lines": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "cmd": {
+                            "type": "string"
+                          },
+                          "pause": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "cmd"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "out": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "out"
+                        ]
+                      }
+                    ]
+                  },
+                  "minItems": 1
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "lines"
+          ]
+        },
+        "stack": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "every": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "cardW": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "cardH": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "lang": {
+                            "type": "string"
+                          },
+                          "file": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "code"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "result": {
+                            "$ref": "#/$defs/asset"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "result"
+                        ]
+                      }
+                    ]
+                  },
+                  "minItems": 1
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "items"
+          ]
+        },
+        "gallery": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "cols": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "ratio": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "zoomIn": {
+              "type": "boolean"
+            },
+            "every": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "caption": {
+              "type": "string"
+            },
+            "bigW": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "bigH": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/asset"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "result": {
+                            "$ref": "#/$defs/asset"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "caption": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "result"
+                        ]
+                      }
+                    ]
+                  },
+                  "minItems": 1
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "items"
+          ]
+        },
+        "layers": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "cardW": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "step": {
+              "type": "number"
+            },
+            "every": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "caption": {
+              "type": "string"
+            },
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "result": {
+                        "$ref": "#/$defs/asset"
+                      },
+                      "h": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "label",
+                      "result"
+                    ]
+                  },
+                  "minItems": 1
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "items"
+          ]
+        },
+        "window": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "w": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "h": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "result": {
+                    "$ref": "#/$defs/asset"
+                  },
+                  "caption": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "result"
+                ]
+              },
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "items"
+          ]
+        },
+        "zoom": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "a": {
+              "$ref": "#/$defs/asset"
+            },
+            "b": {
+              "$ref": "#/$defs/asset"
+            },
+            "labelA": {
+              "type": "string"
+            },
+            "labelB": {
+              "type": "string"
+            },
+            "aspect": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "focus": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "max": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "caption": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "a",
+            "b"
+          ]
+        },
+        "compare": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "from": {
+              "$ref": "#/$defs/asset"
+            },
+            "to": {
+              "$ref": "#/$defs/asset"
+            },
+            "fromLabel": {
+              "type": "string"
+            },
+            "toLabel": {
+              "type": "string"
+            },
+            "caption": {
+              "type": "string"
+            },
+            "w": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "h": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "sweep": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ]
+        },
+        "numbers": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "decimals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "comma": {
+              "type": "boolean"
+            },
+            "every": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "caption": {
+              "type": "string"
+            },
+            "axisNote": {
+              "type": "string"
+            },
+            "barH": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "gap": {
+              "type": "number"
+            },
+            "big": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "number"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "label",
+                "to"
+              ]
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "ref": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "label",
+                  "value"
+                ]
+              },
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "items"
+          ]
+        },
+        "board": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "every": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "caption": {
+              "type": "string"
+            },
+            "data": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 1
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 1
+                    },
+                    "cards": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "stages": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "minItems": 1
+                          },
+                          "blocked": {
+                            "type": "array",
+                            "items": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "title",
+                          "stages"
+                        ]
+                      },
+                      "minItems": 1
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "columns",
+                    "steps",
+                    "cards"
+                  ]
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "data"
+          ]
+        },
+        "dur": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "transition": {
+          "enum": [
+            "cut",
+            "fade",
+            "slide",
+            "zoom",
+            "wipe"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "title"
+          ]
+        },
+        {
+          "required": [
+            "outro"
+          ]
+        },
+        {
+          "required": [
+            "chat"
+          ]
+        },
+        {
+          "required": [
+            "split"
+          ]
+        },
+        {
+          "required": [
+            "terminal"
+          ]
+        },
+        {
+          "required": [
+            "stack"
+          ]
+        },
+        {
+          "required": [
+            "gallery"
+          ]
+        },
+        {
+          "required": [
+            "layers"
+          ]
+        },
+        {
+          "required": [
+            "window"
+          ]
+        },
+        {
+          "required": [
+            "zoom"
+          ]
+        },
+        {
+          "required": [
+            "compare"
+          ]
+        },
+        {
+          "required": [
+            "numbers"
+          ]
+        },
+        {
+          "required": [
+            "board"
+          ]
+        }
+      ]
+    }
+  }
+}

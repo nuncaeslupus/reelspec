@@ -1,0 +1,4 @@
+# expect: E-SCHEMA /version
+title: No version
+scenes:
+  - title: { text: Hello }

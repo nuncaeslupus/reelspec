@@ -1,0 +1,6 @@
+# expect: E-SCHEMA /theme/fonts/headline
+version: 1
+title: Font role typo
+theme: { fonts: { headline: Inter } }
+scenes:
+  - title: { text: Hello }

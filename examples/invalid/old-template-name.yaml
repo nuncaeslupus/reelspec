@@ -1,0 +1,5 @@
+# expect: E-SCHEMA /scenes/0/screens
+version: 1
+title: promo.cjs name instead of window
+scenes:
+  - screens: { items: [{ result: shot.png }] }
