@@ -12,6 +12,7 @@ import yaml
 
 from reelspec import __version__, backgrounds, canvas, encode
 from reelspec.actions import ACTIONS
+from reelspec.autostyle import seeded
 from reelspec.elements import ELEMENTS
 from reelspec.model import BoardError, Finding
 from reelspec.templates import EASES, TEMPLATES, TRANSITIONS, Json, Template, build_schema
@@ -291,6 +292,11 @@ def _board_args(p: argparse.ArgumentParser) -> None:
     _var_args(p)
     p.add_argument("--json", action="store_true", help="findings as JSON on stdout")
     _font_args(p)
+    _seed_arg(p)
+
+
+def _seed_arg(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--seed", type=int, help="seed of `style: auto` (default: a title hash)")
 
 
 def _font_args(p: argparse.ArgumentParser) -> None:
@@ -359,6 +365,10 @@ def _draw(args: argparse.Namespace) -> int:
             from reelspec import sheet
 
             out = sheet.sheet(args.board, args.o, args.preset, args.force, variables, fm, loc)
+        elif args.verb == "styles":
+            from reelspec.styles_sheet import styles_sheet
+
+            out = styles_sheet(args.board, args.o, args.preset, args.force, variables, fm, loc)
         else:
             formats = args.format.split(",") if args.format else None
             out = render.render(
@@ -409,6 +419,7 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--json", action="store_true", help="findings as JSON on stdout")
     check.add_argument("--info", action="store_true", help="also show info findings")
     _font_args(check)
+    _seed_arg(check)
     still = sub.add_parser("still", help="PNG of the frame at time t")
     _board_args(still)
     still.add_argument("--t", type=float, required=True, help="time in seconds")
@@ -416,6 +427,9 @@ def build_parser() -> argparse.ArgumentParser:
     sheet = sub.add_parser("sheet", help="contact-sheet PNG, one tile per scene")
     _board_args(sheet)
     sheet.add_argument("-o", type=Path, required=True, metavar="FILE.png")
+    styles = sub.add_parser("styles", help="PNG of the board in every built-in theme")
+    _board_args(styles)
+    styles.add_argument("-o", type=Path, required=True, metavar="FILE.png")
     render = sub.add_parser("render", help="render to <base>.gif / <base>.mp4")
     _board_args(render)
     render.add_argument("-o", type=Path, metavar="BASE", help="output base (default: board name)")
@@ -427,9 +441,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.verb == "check":
-        return _check(args)
-    if args.verb in ("still", "sheet", "render"):
-        return _draw(args)
+        with seeded(args.seed):
+            return _check(args)
+    if args.verb in ("still", "sheet", "styles", "render"):
+        with seeded(args.seed):
+            return _draw(args)
     if args.verb == "scenes":
         _scenes(args.kind)
     elif args.verb == "describe":
