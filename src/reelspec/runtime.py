@@ -1,0 +1,161 @@
+"""Drive the runtime page (`runtime/index.html`) in Chromium through Playwright's sync API.
+
+    with Session((1280, 720)) as page:
+        timeline = page.load(board)      # a resolved board (see reelspec.resolve)
+        page.seek(1.5)
+        jpeg = page.screenshot()
+
+The page makes no network requests: http(s) is refused, and fonts and assets arrive inlined.
+"""
+
+import os
+import re
+from pathlib import Path
+from types import TracebackType
+from typing import Any, Literal, Self
+
+from playwright.sync_api import Browser, Page, Playwright, Route, sync_playwright
+from playwright.sync_api import Error as PlaywrightError
+
+from reelspec.model import Finding
+
+TIMEOUT_MS = 30_000
+_PACKAGED = Path(__file__).parent / "runtime"
+RUNTIME_DIR = _PACKAGED if _PACKAGED.is_dir() else Path(__file__).resolve().parents[2] / "runtime"
+BROWSER_DIRS = (
+    "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell",
+    "chromium-*/chrome-linux*/chrome",
+)
+
+
+class PageError(Exception):
+    """The runtime page threw; `finding` is the E-RUNTIME finding with the page's message."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.finding = Finding("", "E-RUNTIME", "error", message)
+
+
+def page_html() -> str:
+    """index.html with its stylesheet and scripts inlined, for `set_content`."""
+    html = (RUNTIME_DIR / "index.html").read_text(encoding="utf-8")
+    html = re.sub(
+        r'<link rel="stylesheet" href="([^"]+)">',
+        lambda m: f"<style>\n{(RUNTIME_DIR / m.group(1)).read_text(encoding='utf-8')}</style>",
+        html,
+    )
+    return re.sub(
+        r'<script src="([^"]+)"></script>',
+        lambda m: f"<script>\n{(RUNTIME_DIR / m.group(1)).read_text(encoding='utf-8')}</script>",
+        html,
+    )
+
+
+def _installed_chromium() -> str | None:
+    """The newest Chromium already on disk, for when Playwright expects another build."""
+    if exe := os.environ.get("REELSPEC_CHROMIUM"):
+        return exe
+    root = Path(os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or Path.home() / ".cache/ms-playwright")
+    for pattern in BROWSER_DIRS:
+        for base in (root, Path("/opt/pw-browsers")):
+            found = sorted(base.glob(pattern)) if base.is_dir() else []
+            if found:
+                return str(found[-1])
+    return None
+
+
+def launch(pw: Playwright) -> Browser:
+    try:
+        return pw.chromium.launch()
+    except PlaywrightError as exc:
+        exe = _installed_chromium()
+        if exe is None or "Executable doesn't exist" not in str(exc):
+            raise
+        return pw.chromium.launch(executable_path=exe)
+
+
+def _no_network(route: Route) -> None:
+    route.abort()
+
+
+class Session:
+    """One browser page holding the runtime; `inline=True` uses set_content instead of file://."""
+
+    def __init__(self, size: tuple[int, int] = (1280, 720), *, inline: bool = False) -> None:
+        self.size = size
+        self.inline = inline
+        self.errors: list[str] = []
+        self._pw: Playwright | None = None
+        self._browser: Browser | None = None
+        self._page: Page | None = None
+
+    def __enter__(self) -> Self:
+        self.open()
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        self.close()
+
+    @property
+    def page(self) -> Page:
+        if self._page is None:
+            raise RuntimeError("Session is not open")
+        return self._page
+
+    def open(self) -> None:
+        self._pw = sync_playwright().start()
+        self._browser = launch(self._pw)
+        width, height = self.size
+        page = self._browser.new_page(viewport={"width": width, "height": height})
+        page.set_default_timeout(TIMEOUT_MS)
+        page.on("pageerror", lambda e: self.errors.append(str(e)))
+        page.route(re.compile(r"^https?://"), _no_network)
+        if self.inline:
+            page.set_content(page_html(), wait_until="load")
+        else:
+            page.goto((RUNTIME_DIR / "index.html").as_uri(), wait_until="load")
+        self._page = page
+        self._raise_page_errors()
+
+    def close(self) -> None:
+        if self._browser is not None:
+            self._browser.close()
+        if self._pw is not None:
+            self._pw.stop()
+        self._pw = self._browser = self._page = None
+
+    def _raise_page_errors(self) -> None:
+        if self.errors:
+            message, self.errors = "; ".join(self.errors), []
+            raise PageError(message)
+
+    def _call(self, script: str, arg: Any = None) -> Any:
+        try:
+            result = self.page.evaluate(script, arg)
+        except PlaywrightError as exc:
+            raise PageError(str(exc)) from exc
+        self._raise_page_errors()
+        return result
+
+    def load(self, board: dict[str, Any]) -> dict[str, Any]:
+        """Build every scene; returns {scenes: [{id, start, dur, anim}], total}."""
+        result: dict[str, Any] = self._call("b => reelspec.load(b)", board)
+        self._call("() => document.fonts.ready.then(() => true)")
+        return result
+
+    def seek(self, t: float) -> None:
+        self._call("t => reelspec.seek(t)", t)
+
+    def measure(self) -> list[dict[str, Any]]:
+        result: list[dict[str, Any]] = self._call("() => reelspec.measure()")
+        return result
+
+    def screenshot(self, fmt: Literal["jpeg", "png"] = "jpeg", quality: int = 92) -> bytes:
+        if fmt == "png":
+            return self.page.screenshot(type="png")
+        return self.page.screenshot(type="jpeg", quality=quality)

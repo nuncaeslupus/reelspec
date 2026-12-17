@@ -115,15 +115,20 @@ def validate(board: Any) -> list[Finding]:
     return sorted(findings, key=lambda f: (f.pointer, f.message))
 
 
-def load(path: Path) -> dict[str, Any]:
-    """Read and validate a storyboard; raise BoardError with findings if it is invalid."""
+def parse(path: Path) -> Any:
+    """Read a storyboard file (JSON by suffix, else YAML) without validating it."""
     text = path.read_text(encoding="utf-8")
     try:
-        board = json.loads(text) if path.suffix == ".json" else yaml.safe_load(text)
+        return json.loads(text) if path.suffix == ".json" else yaml.safe_load(text)
     except (json.JSONDecodeError, yaml.YAMLError) as exc:
         raise BoardError(
             [Finding("", "E-SCHEMA", "error", f"cannot parse {path.name}: {exc}")]
         ) from exc
+
+
+def load(path: Path) -> dict[str, Any]:
+    """Read and validate a storyboard; raise BoardError with findings if it is invalid."""
+    board = parse(path)
     findings = validate(board)
     if findings:
         raise BoardError(findings)
