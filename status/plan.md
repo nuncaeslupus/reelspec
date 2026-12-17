@@ -150,6 +150,7 @@ from the total length) → for each frame `seek(t)` + JPEG screenshot → `encod
 | T6 | `reference_gif_bytes <= 5000000` | 1349113 (reference board, 451 frames at 15 fps, 800x450 GIF; two renders give identical per-frame hashes; estimate within 30 %; 13 passed) | `uv run pytest tests/test_render.py -q` | [HERE] | local | 2026-12-17 |
 | T7 | `sheet_png_bytes <= 300000` | 116708 (reference board, 5 tiles at mid times, 4-column grid, 480 px tiles, 256-colour PNG 1960x612; sheet in 1.6 s; 5 passed) | `uv run pytest tests/test_sheet.py -q` | [HERE] | local | 2026-12-17 |
 | T9 | `check_false_positives == 0` | 0 (`check` finds nothing on 4 clean boards; recall 1.0: 13/13 defect boards, static and browser, yield exactly their code and pointer, terminal lines clipped by their panel included; E-SAFE-AREA on the text extent; one finding per pointer and code; E-FONT-MIN floor 12 px at output width; 25 passed) | `uv run pytest tests/test_checks_browser.py -q` | [HERE] | local | 2026-12-17 |
+| T11 | `skill_verbs_missing == 0` | 0 (8 argparse verbs, each as `reelspec <verb>` in SKILL.md and llms.txt; SKILL.md also names all 13 templates, 12 finding codes, 22 presets; llms.txt local links all exist; 3 passed) | `uv run pytest tests/test_docs.py -q` | [HERE] | local | 2026-12-17 |
 
 ---
 
