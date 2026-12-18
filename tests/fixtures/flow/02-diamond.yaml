@@ -1,0 +1,4 @@
+# Split and join.
+dir: lr
+nodes: [{id: start}, {id: left}, {id: right}, {id: end}]
+edges: [[start, left], [start, right], [left, end], [right, end]]

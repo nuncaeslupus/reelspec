@@ -1,0 +1,4 @@
+# Edges that skip layers and must route around the nodes between.
+dir: lr
+nodes: [{id: a}, {id: b}, {id: c}, {id: d}, {id: e}]
+edges: [[a, b], [b, c], [c, d], [d, e], [a, e], [a, d], [b, e]]

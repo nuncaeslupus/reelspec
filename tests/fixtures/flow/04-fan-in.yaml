@@ -1,0 +1,4 @@
+# Five sources merging into one, top to bottom.
+dir: tb
+nodes: [{id: s1}, {id: s2}, {id: s3}, {id: s4}, {id: s5}, {id: sink}]
+edges: [[s1, sink], [s2, sink], [s3, sink], [s4, sink], [s5, sink]]

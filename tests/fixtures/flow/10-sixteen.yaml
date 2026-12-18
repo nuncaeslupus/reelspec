@@ -1,0 +1,23 @@
+# Sixteen nodes with crossings to untangle and a few long edges.
+dir: lr
+nodes: [{id: n1}, {id: n2}, {id: n3}, {id: n4}, {id: n5}, {id: n6}, {id: n7}, {id: n8},
+        {id: n9}, {id: n10}, {id: n11}, {id: n12}, {id: n13}, {id: n14}, {id: n15}, {id: n16}]
+edges:
+  - [n1, n4]
+  - [n1, n5]
+  - [n2, n6]
+  - [n3, n4]
+  - [n3, n7]
+  - [n4, n9]
+  - [n5, n8]
+  - [n6, n10]
+  - [n7, n8]
+  - [n8, n11]
+  - [n9, n12]
+  - [n10, n13]
+  - [n11, n14]
+  - [n12, n15]
+  - [n13, n16]
+  - [n14, n16]
+  - [n2, n15]
+  - [n1, n16]
