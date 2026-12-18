@@ -29,6 +29,7 @@ from jsonschema import Draft202012Validator
 
 from reelspec.actions import ACTIONS
 from reelspec.actions_inplace import set_props
+from reelspec.actions_motion import TO
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.model import Finding, _pointer
 from reelspec.presets import DEFAULT_PRESET, design_size, load_presets
@@ -148,10 +149,15 @@ def _accepts(kind: str, action: str) -> bool:
 
 
 def _bad_props(element: str, props: Json) -> str | None:
-    """Why `set` props do not fit the element's own fields (its schema, nothing required)."""
+    """Why `set` props do not fit the element's own fields (its schema, nothing required),
+    or, for a key that is no field of the element, `animate`'s `to`."""
     schema = {k: v for k, v in ELEMENTS[element].schema.items() if k != "required"}
-    error = next(iter(Draft202012Validator(schema).iter_errors(props)), None)
-    return None if error is None else error.message
+    own = schema.get("properties", {})
+    motion = {k: v for k, v in props.items() if k not in own and k in TO["properties"]}
+    fields = {k: v for k, v in props.items() if k not in motion}
+    errors = [*Draft202012Validator(schema).iter_errors(fields)]
+    errors += Draft202012Validator(TO).iter_errors(motion)
+    return errors[0].message if errors else None
 
 
 TYPED = ("composer",)  # what a cursor's `type` fills (runtime/actions/cursor.js TYPED)

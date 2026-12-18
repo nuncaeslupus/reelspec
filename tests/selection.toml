@@ -20,15 +20,21 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "runtime/layouts.*" = ["tests/test_layouts.py", "tests/test_v01_compat.py"]
 "runtime/scale.js" = ["tests/test_scale.py", "tests/test_v01_compat.py"]
 "runtime/styles.*" = ["tests/test_styles.py", "tests/test_skins.py", "tests/test_v01_compat.py"]
-"runtime/actions/ai.js" = ["tests/test_elements_ai.py"]
+"runtime/actions/ai.js" = ["tests/test_elements_ai.py", "tests/test_shapes_v05.py"]
 "runtime/actions/camera.js" = ["tests/test_camera.py", "tests/test_v01_compat.py"]
 "runtime/actions/cursor.js" = ["tests/test_cursor.py", "tests/test_v01_compat.py"]
 "runtime/actions/genie.js" = ["tests/test_genie.py"]
-"runtime/actions/motion.js" = ["tests/test_motion_v05.py"]
+"runtime/actions/motion.js" = ["tests/test_motion_v05.py", "tests/test_shapes_v05.py"]
 "runtime/tween.js" = ["tests/test_motion_v05.py", "tests/test_canvas_runtime.py", "tests/test_v01_compat.py"]
 "src/reelspec/actions_motion.py" = ["tests/test_motion_v05.py", "tests/test_motion.py", "tests/test_docs.py"]
 "runtime/elements/ai.js" = ["tests/test_elements_ai.py"]
-"runtime/elements/basic.js" = ["tests/test_elements_basic.py", "tests/test_v01_compat.py"]
+"runtime/elements/basic.js" = [
+  "tests/test_elements_basic.py",
+  "tests/test_shapes_v05.py",
+  "tests/test_v01_compat.py",
+]
+"runtime/actions/inplace.js" = ["tests/test_uikit.py", "tests/test_shapes_v05.py"]
+"tests/fixtures/shapes/*" = ["tests/test_shapes_v05.py"]
 "runtime/elements/brand.js" = ["tests/test_brand.py"]
 "runtime/elements/extra.js" = ["tests/test_elements_extra.py"]
 "runtime/elements/uikit.js" = ["tests/test_uikit.py", "tests/test_checks_v05.py"]
