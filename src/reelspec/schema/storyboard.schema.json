@@ -3625,7 +3625,7 @@
           ]
         },
         "target": {
-          "description": "Element id, camera, field pointer, region or box:<img>#<name>.",
+          "description": "Element id, camera, field pointer, region or box:<img>#<name>; `along` takes a list of ids.",
           "anyOf": [
             {
               "type": "string"
@@ -3637,6 +3637,13 @@
               },
               "minItems": 4,
               "maxItems": 4
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
             }
           ]
         },
@@ -4717,6 +4724,90 @@
             },
             "required": [
               "to"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "along"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "description": "A connector id, <svg id>#<path id>, [[x, y], ...] or {circle: [cx, cy, r]}.",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "minItems": 2
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "circle": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "from": {
+                        "type": "number"
+                      },
+                      "to": {
+                        "type": "number"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "circle"
+                    ]
+                  }
+                ]
+              },
+              "stagger": {
+                "type": "number",
+                "minimum": 0
+              },
+              "repeat": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "const": "loop"
+                  }
+                ]
+              },
+              "trail": {
+                "type": "number",
+                "minimum": 0
+              },
+              "rotate": {
+                "const": "auto"
+              }
+            },
+            "required": [
+              "path"
             ]
           }
         }

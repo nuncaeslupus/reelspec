@@ -82,6 +82,29 @@
     return out.join(' ');
   }
 
+  // A connector's path this frame from its props (from, to, route, corner) and the states its
+  // targets hold now: {d (design px), a, b (its ends), ta, tb (the directions it leaves a
+  // and enters b)}. along (actions/motion.js) moves elements on it.
+  R.connectorPath = (p, ctx) => {
+    const known = (id) => { try { ctx.box(id); return true; } catch { return false; } };
+    const from = parse(p.from, known), to = parse(p.to, known);
+    const fb = boxAt(ctx, from.id), tb = boxAt(ctx, to.id);
+    const fc = at(fb, 'center'), tc = at(tb, 'center');
+    const fp = from.port || nearest(fb, to.port ? at(tb, to.port) : tc);
+    const tp = to.port || nearest(tb, from.port ? at(fb, from.port) : fc);
+    const a = at(fb, fp), b = at(tb, tp);
+    const na = normal(fp, a, b), nb = normal(tp, b, a);
+    if (p.route === 'curve') {
+      const k = Math.max(40, Math.hypot(b.x - a.x, b.y - a.y) / 2);
+      const c1 = { x: a.x + na[0] * k, y: a.y + na[1] * k }, c2 = { x: b.x + nb[0] * k, y: b.y + nb[1] * k };
+      const d = 'M' + a.x + ' ' + a.y + 'C' + [c1, c2, b].map((v) => v.x + ' ' + v.y).join(' ');
+      return { d, a, b, ta: [a.x - c1.x, a.y - c1.y], tb: [b.x - c2.x, b.y - c2.y] };
+    }
+    const pts = p.route === 'elbow' ? elbow(a, na, b, nb) : [a, b], n = pts.length;
+    const d = rounded(pts, p.corner || 0);
+    return { d, a, b, ta: [pts[0].x - pts[1].x, pts[0].y - pts[1].y], tb: [b.x - pts[n - 2].x, b.y - pts[n - 2].y] };
+  };
+
   R.element('connector', {
     build(node, el) {
       const g = svgEl('svg', { width: '100%', height: '100%' });
@@ -102,25 +125,7 @@
       return {
         fit: (anchors, c) => [0, 0, c.W, c.H],
         update(st, t, ctx) {
-          const p = st.props, known = (id) => { try { ctx.box(id); return true; } catch { return false; } };
-          const from = parse(p.from, known), to = parse(p.to, known);
-          const fb = boxAt(ctx, from.id), tb = boxAt(ctx, to.id);
-          const fc = at(fb, 'center'), tc = at(tb, 'center');
-          const fp = from.port || nearest(fb, to.port ? at(tb, to.port) : tc);
-          const tp = to.port || nearest(tb, from.port ? at(fb, from.port) : fc);
-          const a = at(fb, fp), b = at(tb, tp);
-          const na = normal(fp, a, b), nb = normal(tp, b, a);
-          let d, ta, tb2; // path, and the directions the path leaves a and enters b
-          if (p.route === 'curve') {
-            const k = Math.max(40, Math.hypot(b.x - a.x, b.y - a.y) / 2);
-            const c1 = { x: a.x + na[0] * k, y: a.y + na[1] * k }, c2 = { x: b.x + nb[0] * k, y: b.y + nb[1] * k };
-            d = 'M' + a.x + ' ' + a.y + 'C' + [c1, c2, b].map((v) => v.x + ' ' + v.y).join(' ');
-            ta = [a.x - c1.x, a.y - c1.y]; tb2 = [b.x - c2.x, b.y - c2.y];
-          } else {
-            const pts = p.route === 'elbow' ? elbow(a, na, b, nb) : [a, b], n = pts.length;
-            d = rounded(pts, p.corner || 0);
-            ta = [pts[0].x - pts[1].x, pts[0].y - pts[1].y]; tb2 = [b.x - pts[n - 2].x, b.y - pts[n - 2].y];
-          }
+          const p = st.props, { d, a, b, ta, tb: tb2 } = R.connectorPath(p, ctx);
           const colour = paint(p.stroke, 'var(--ink)'), width = p['stroke-width'] != null ? p['stroke-width'] : 2;
           line.setAttribute('d', d);
           line.style.stroke = colour;

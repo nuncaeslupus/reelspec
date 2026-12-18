@@ -3,7 +3,11 @@
 //
 //   reelspec.element(name, {size?: [w, h], build(node, el, ctx) -> {content?, update?(st, t, actx)}?})
 //                          (update gets the action ctx below: state(id) reads another element this frame)
-//   reelspec.action(name, {dur, enter?, exit?, targets?: [params], apply(st, p, entry, ctx)})
+//   reelspec.action(name, {dur, enter?, exit?, targets?: [params], apply(st, p, entry, ctx, s)})
+//                          (s: seconds since the entry started; span?(entry, dur) -> its
+//                          seconds; late: applied after every other element entry, so it
+//                          reads other elements' final states; many: a list target is one
+//                          entry per id, each `stagger` s after the one before)
 //                          ctx: {W, H, box(id), point(entry, param) -> a target param's
 //                          centre {x, y, box}, state(ref) -> the state of the element an id or
 //                          pointer names, this frame}
@@ -48,9 +52,17 @@
     if (!actions[name]) throw new Error('unknown action ' + JSON.stringify(name));
     return actions[name];
   };
-  // dur, else len(text) / cps for a typing rate, else the action's default.
-  const entryDur = (e) => (e.dur != null ? e.dur : e.cps && typeof e.text === 'string' ? Array.from(e.text).length / e.cps
+  // dur, else len(text) / cps for a typing rate, else the action's default; an action's span
+  // turns that into the entry's seconds.
+  const baseDur = (e) => (e.dur != null ? e.dur : e.cps && typeof e.text === 'string' ? Array.from(e.text).length / e.cps
     : actions[e.action] ? actions[e.action].dur : 0);
+  const entryDur = (e) => (actions[e.action] && actions[e.action].span ? actions[e.action].span(e, baseDur(e)) : baseDur(e));
+  // A `many` entry on a list of ids: one entry per id, each `stagger` s later, spanning its own share.
+  const spread = (x) => {
+    if (!Array.isArray(x.e.target) || !(actions[x.e.action] || {}).many || typeof x.e.target[0] !== 'string') return [x];
+    const lag = x.e.stagger || 0, one = x.end - x.start - lag * (x.e.target.length - 1);
+    return x.e.target.map((id, n) => ({ ...x, e: { ...x.e, target: id }, start: x.start + n * lag, end: x.start + n * lag + one }));
+  };
 
   // [{e, start, end}] with "+s" resolved after the previous entry's end.
   function times(timeline) {
@@ -158,7 +170,7 @@
     }
     const tl = [...times(s.timeline).map((x, j) => ({ ...x, ptr: '/canvas/timeline/' + j })),
       ...times(ov.timeline).map((x, j) => ({ ...x, over: true, ptr: '/overlays/timeline/' + j }))]
-      .map((x, i) => ({ ...x, i, key: keyOf(x.e.target) })).sort((a, b) => a.start - b.start || a.i - b.i);
+      .flatMap(spread).map((x, i) => ({ ...x, i, key: keyOf(x.e.target) })).sort((a, b) => a.start - b.start || a.i - b.i);
     for (const x of tl) {
       actionOf(x.e.action);
       if (x.over && !byId[x.key] && (Array.isArray(x.e.target) || /^(\/|box:)/.test(x.e.target))) {
@@ -268,15 +280,17 @@
       const prev = cur;
       cur = st;
       const cam = { x: dw / 2, y: dh / 2, scale: 1 };
-      for (const onCam of [false, true]) {
+      for (const pass of ['element', 'late', 'camera']) {
+        const onCam = pass === 'camera';
         for (const x of tl) {
           if (onCam && x === stop) break;
           if ((x.e.target === CAMERA) !== onCam || (t < x.start && !x.first)) continue;
           const a = actionOf(x.e.action), s = onCam ? cam : states.get(x.key);
+          if (!onCam && !a.late !== (pass === 'element')) continue;
           // an entry after an exit starts from the state before that exit
           if (a.exit && !s.gone) s.gone = { tx: s.tx, ty: s.ty, scale: s.scale, opacity: s.opacity, blur: s.blur };
           else if (a.enter && s.gone) { Object.assign(s, s.gone); s.gone = null; }
-          a.apply(s, progress(x, t), x.e, actx);
+          a.apply(s, progress(x, t), x.e, actx, t - x.start);
         }
       }
       if (stop) cur = prev;

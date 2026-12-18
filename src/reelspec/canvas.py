@@ -9,6 +9,8 @@
   pointer must lie in an element (`/canvas/elements/<i>...`); the page draws no other field.
   An action's target params (`Action.targets`, a `move`'s `to`) take the same as those.
   A connector's `from` and `to` take an element id, optionally with a port (`id.right`).
+  An `along` entry may target a list of element ids; its string `path` names a connector
+  or `<svg id>#<path id>`.
 - `E-ACTION`: the action is not registered, or the target does not accept it (an
   element's accepted actions; camera actions only on `camera`), or a `set` entry's fields
   (beside `action` or under `props`) do not fit the target element's own (unknown key or
@@ -30,7 +32,7 @@ from jsonschema import Draft202012Validator
 
 from reelspec.actions import ACTIONS
 from reelspec.actions_inplace import set_props
-from reelspec.actions_motion import TO
+from reelspec.actions_motion import TO, along_span
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.elements_connect import endpoint_error
 from reelspec.model import Finding, _pointer
@@ -79,11 +81,13 @@ def entry_dur(entry: Json) -> float:
     """The entry's `dur`, else len(text) / cps for a typing rate, else its action's
     default (0 for an unknown action)."""
     if "dur" in entry:
-        return float(entry["dur"])
-    if "cps" in entry and isinstance(entry.get("text"), str):
-        return len(entry["text"]) / float(entry["cps"])
-    action = ACTIONS.get(entry["action"])
-    return action.dur if action else 0.0
+        dur = float(entry["dur"])
+    elif "cps" in entry and isinstance(entry.get("text"), str):
+        dur = len(entry["text"]) / float(entry["cps"])
+    else:
+        action = ACTIONS.get(entry["action"])
+        dur = action.dur if action else 0.0
+    return along_span(entry, dur) if entry["action"] == "along" else dur
 
 
 def resolve_at(entries: list[Json]) -> list[tuple[float, float]]:
@@ -128,7 +132,15 @@ def _pointer_ok(scene: Json, pointer: str) -> bool:
 
 
 def _target(scene: Json, overlay: bool, target: Any, types: dict[str, str]) -> str | None:
-    """`camera`, `element:<type>`, `place` (pointer or region), or None if it names nothing."""
+    """`camera`, `element:<type>`, `place` (pointer or region), or None if it names nothing.
+    A list of ids (an `along`'s targets) is the kind of its first, if all name elements."""
+    if isinstance(target, list) and target and all(isinstance(t, str) for t in target):
+        kinds = {_target(scene, overlay, t, types) for t in target}
+        return (
+            f"element:{types[target[0]]}"
+            if all(k and k.startswith("element:") for k in kinds)
+            else None
+        )
     if isinstance(target, list):
         return "place" if overlay else None
     if target == CAMERA and not overlay:
@@ -138,6 +150,12 @@ def _target(scene: Json, overlay: bool, target: Any, types: dict[str, str]) -> s
     if target.startswith("box:"):  # resolved into the scene's `_boxes` (see `boxes`)
         return "place" if overlay and target in scene.get("_boxes", {}) else None
     return f"element:{types[target]}" if target in types else None
+
+
+def _path_ok(path: str, types: dict[str, str]) -> bool:
+    """An `along` path string names a connector, or a path inside an svg element."""
+    eid, sep, pid = path.partition("#")
+    return types.get(eid) == ("svg" if sep else "connector") and (not sep or bool(pid))
 
 
 def _accepts(kind: str, action: str) -> bool:
@@ -254,6 +272,10 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
             ):
                 where = "a field (" + ", ".join(TYPED) + ")"
                 err([*at, "action"], "E-ACTION", f"{target!r} types before a click on {where}")
+            path = entry.get("path") if action == "along" else None
+            if isinstance(path, str) and not _path_ok(path, types):
+                where = "a connector id or <svg id>#<path id>"
+                err([*at, "path"], "E-TARGET", f"path {path!r} names nothing; use {where}")
             for key in ACTIONS[action].targets if action in ACTIONS else ():
                 where = "an element id, a field pointer, a point or a region"
                 if key in entry and _target(scene, True, entry[key], types) is None:

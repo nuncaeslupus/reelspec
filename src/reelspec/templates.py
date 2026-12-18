@@ -448,8 +448,11 @@ def _canvas_defs() -> Json:
                     "anyOf": [{"type": "number", "minimum": 0}, {**STR, "pattern": RELATIVE_AT}]
                 },
                 "target": {
-                    "description": "Element id, camera, field pointer, region or box:<img>#<name>.",
-                    "anyOf": [STR, region],
+                    "description": (
+                        "Element id, camera, field pointer, region or box:<img>#<name>;"
+                        " `along` takes a list of ids."
+                    ),
+                    "anyOf": [STR, region, {"type": "array", "items": STR, "minItems": 1}],
                 },
                 "action": STR,
                 "dur": {"type": "number", "minimum": 0},
