@@ -1954,7 +1954,9 @@
             "waveform",
             "ripple",
             "chart",
-            "chart-ref"
+            "chart-ref",
+            "person",
+            "hand"
           ]
         },
         "id": {
@@ -2237,7 +2239,51 @@
                   "alert",
                   "link",
                   "clock",
-                  "send"
+                  "send",
+                  "bell",
+                  "book-open",
+                  "bot",
+                  "brain",
+                  "calendar",
+                  "camera",
+                  "chart-column",
+                  "chart-line",
+                  "chart-pie",
+                  "cloud",
+                  "code",
+                  "cpu",
+                  "credit-card",
+                  "database",
+                  "download",
+                  "globe",
+                  "hard-drive",
+                  "house",
+                  "key",
+                  "laptop",
+                  "map-pin",
+                  "map",
+                  "message-circle",
+                  "message-square",
+                  "mic",
+                  "monitor",
+                  "package",
+                  "pencil",
+                  "phone",
+                  "refresh-cw",
+                  "server",
+                  "settings",
+                  "shield",
+                  "shopping-cart",
+                  "smartphone",
+                  "sparkles",
+                  "tag",
+                  "terminal",
+                  "trash-2",
+                  "upload",
+                  "users",
+                  "video",
+                  "wifi",
+                  "zap"
                 ]
               },
               "color": {
@@ -4279,6 +4325,87 @@
               "y"
             ]
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "person"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "pose": {
+                "enum": [
+                  "stand",
+                  "phone-call",
+                  "laptop",
+                  "point",
+                  "wave"
+                ]
+              },
+              "talking": {
+                "type": "boolean"
+              },
+              "palette": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "maxItems": 3
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "hand"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "style": {
+                "enum": [
+                  "illustrated"
+                ]
+              },
+              "target": {
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 4
+                  }
+                ]
+              },
+              "palette": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "maxItems": 3
+              }
+            }
+          }
         }
       ],
       "unevaluatedProperties": false
@@ -5595,6 +5722,34 @@
             },
             "required": [
               "to"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "pose"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "pose": {
+                "enum": [
+                  "stand",
+                  "phone-call",
+                  "laptop",
+                  "point",
+                  "wave"
+                ]
+              }
+            },
+            "required": [
+              "pose"
             ]
           }
         }

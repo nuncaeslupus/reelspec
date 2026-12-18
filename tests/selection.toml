@@ -30,8 +30,8 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "runtime/actions/motion.js" = ["tests/test_motion_v05.py", "tests/test_shapes_v05.py", "tests/test_along.py", "tests/test_groups_masks.py", "tests/test_voice_morph.py"]
 "runtime/tween.js" = ["tests/test_motion_v05.py", "tests/test_canvas_runtime.py", "tests/test_v01_compat.py"]
 "src/reelspec/actions_motion.py" = ["tests/test_motion_v05.py", "tests/test_motion.py", "tests/test_docs.py", "tests/test_along.py", "tests/test_groups_masks.py", "tests/test_voice_morph.py"]
-"src/reelspec/elements_people.py" = ["tests/test_voice_morph.py", "tests/test_docs.py"]
-"runtime/elements/people.js" = ["tests/test_voice_morph.py"]
+"src/reelspec/elements_people.py" = ["tests/test_voice_morph.py", "tests/test_people_icons.py", "tests/test_docs.py"]
+"runtime/elements/people.js" = ["tests/test_voice_morph.py", "tests/test_people_icons.py"]
 "runtime/elements/ai.js" = ["tests/test_elements_ai.py"]
 "runtime/elements/basic.js" = [
   "tests/test_elements_basic.py",
@@ -66,3 +66,5 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 ".github/workflows/*" = ["tests/test_ci.py"]
 "scripts/*" = ["tests/test_ci.py"]
 "tests/selection.toml" = ["tests/test_ci.py"]
+"src/reelspec/assets/*" = ["tests/test_people_icons.py"]
+"LICENSES/*" = ["tests/test_people_icons.py"]
