@@ -18,6 +18,7 @@ from reelspec import brand, i18n, resolvers
 from reelspec.actions import stream_durs
 from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import slots
+from reelspec.boxes import resolve_boxes
 from reelspec.canvas import expand_board, to_source
 from reelspec.elements import elements_of
 from reelspec.elements_extra import qr_matrices
@@ -244,7 +245,8 @@ def resolve(
     (`variables`: the CLI's `--var`/`--vars`, see `vars`), then schema, then `style: auto`'s
     picks (see `autostyle`), then canvas presets expanded (findings on their elements point at
     the template's fields), then the theme
-    (names, files, `extends`, motion defaults), then frame skins, then assets and fonts.
+    (names, files, `extends`, motion defaults), then frame skins,
+    then `box:` targets (see `boxes`), then assets and fonts.
     With a `locales` header the board gets `_locale` and every finding its `locale`."""
     loc = locale or i18n.valid(raw)[0]
     localised = i18n.declared(raw) is not None
@@ -271,6 +273,7 @@ def resolve(
     stream_durs(data)
     qr_findings = qr_matrices(data)
     skin_findings = resolve_skins(data)
+    resolve_boxes(data, base, _file)
     board, asset_findings = inline_assets(data, base, font_mode)
     if localised:
         board["_locale"] = loc

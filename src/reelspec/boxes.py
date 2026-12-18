@@ -1,0 +1,74 @@
+"""`box:<image-path>#<name>` targets (spec §5, v0.4 contracts): a named box from a capture's
+box file (`<image>.boxes.json`, `{"size": [w, h], "boxes": {name: [x, y, w, h]}}`), placed
+where that image is drawn in the same scene: an image element (a `device` screen is one) or
+a `window` item.
+
+`resolve_boxes` runs after canvas presets expand and before assets inline. It gives each
+scene that uses box targets `_boxes`: {target: {size, box, at}}, `at` being the pointer (in
+the scene) of the asset that draws the image; the page (`runtime/boxes.js`) scales the box to
+that image's drawn rect. A box target missing from `_boxes` (no such name, no box file, no
+image, or the image is not drawn in the scene) is `E-TARGET` (see `canvas`).
+"""
+
+import json
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+from reelspec.canvas import _target_keys
+from reelspec.elements import elements_of
+from reelspec.model import _pointer
+
+Json = dict[str, Any]
+FileFn = Callable[[Path, str], tuple[Path | None, str]]
+PREFIX = "box:"
+KEY = "_boxes"
+NOT_RASTER = (".svg", ".html", ".htm", ".txt")
+
+
+def _targets(node: Any, keys: set[str]) -> Iterator[str]:
+    """Every box target string under a target key, anywhere in a scene."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k in keys and isinstance(v, str) and v.startswith(PREFIX):
+                yield v
+            else:
+                yield from _targets(v, keys)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _targets(v, keys)
+
+
+def _drawn_at(scene: Json, image: str) -> str | None:
+    """The pointer of the first asset in the scene that draws `image`."""
+    for parts, el in elements_of(scene):
+        if el.get("type") == "image" and el.get("src") == image:
+            return _pointer([*parts, "src"])
+    items = scene.get("window", {}).get("items", [])
+    hit = next((i for i, it in enumerate(items) if it.get("result") == image), None)
+    return None if hit is None else f"/window/items/{hit}/result"
+
+
+def _box(scene: Json, target: str, base: Path, file: FileFn) -> Json | None:
+    image, sep, name = target.removeprefix(PREFIX).partition("#")
+    if not sep or Path(image).suffix.lower() in NOT_RASTER:
+        return None
+    at = _drawn_at(scene, image)
+    path, _ = file(base, str(Path(image).with_suffix(".boxes.json")))
+    if at is None or path is None:
+        return None
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        size, box = doc["size"], doc["boxes"][name]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return {"size": size, "box": box, "at": at}
+
+
+def resolve_boxes(board: Json, base: Path, file: FileFn) -> None:
+    """Give each scene with box targets its `_boxes` (in place); unresolved ones are left out."""
+    keys = _target_keys()
+    for scene in board["scenes"]:
+        found = {t: _box(scene, t, base, file) for t in set(_targets(scene, keys))}
+        if resolved := {t: b for t, b in found.items() if b is not None}:
+            scene[KEY] = resolved

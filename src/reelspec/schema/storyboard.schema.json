@@ -2249,7 +2249,7 @@
           "then": {
             "properties": {
               "from": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -2265,7 +2265,7 @@
                 ]
               },
               "to": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -2318,7 +2318,7 @@
                 "type": "string"
               },
               "target": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -2367,7 +2367,7 @@
                 "type": "string"
               },
               "target": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -2413,7 +2413,7 @@
           "then": {
             "properties": {
               "target": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -2467,7 +2467,7 @@
                 "type": "string"
               },
               "target": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -2553,7 +2553,7 @@
                 ]
               },
               "target": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -3013,7 +3013,7 @@
                 "type": "string"
               },
               "target": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -3362,7 +3362,7 @@
           "then": {
             "properties": {
               "target": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -3485,7 +3485,7 @@
           ]
         },
         "target": {
-          "description": "Element id, camera, a field pointer or a region.",
+          "description": "Element id, camera, field pointer, region or box:<img>#<name>.",
           "anyOf": [
             {
               "type": "string"
@@ -4039,7 +4039,7 @@
           "then": {
             "properties": {
               "to": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -4194,7 +4194,7 @@
           "then": {
             "properties": {
               "to": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -4233,7 +4233,7 @@
           "then": {
             "properties": {
               "to": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -4273,7 +4273,7 @@
           "then": {
             "properties": {
               "to": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -4371,7 +4371,7 @@
           "then": {
             "properties": {
               "to": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
@@ -4406,7 +4406,7 @@
           "then": {
             "properties": {
               "to": {
-                "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+                "description": "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or box:<image>#<name> (a capture's box, scaled to where that image is drawn).",
                 "anyOf": [
                   {
                     "type": "string"
