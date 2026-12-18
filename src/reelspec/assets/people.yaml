@@ -1,7 +1,7 @@
 # People and the illustrated hand as data (R28, X2-a), drawn by runtime/elements/people.js.
-# Own drawing, MIT like the rest of reelspec. Coordinates are in `view` units; a part's
-# `fill` names a colour role, given by `palette: [skin, hair, shirt]` or the defaults below
-# (theme tokens or CSS colours).
+# Own drawing, MIT like the rest of reelspec, except the hand (Lucide, ISC: see there).
+# Coordinates are in `view` units; a part's `fill` names a colour role, given by
+# `palette: [skin, hair, shirt]` or the defaults below (theme tokens or CSS colours).
 roles: [skin, hair, shirt]
 defaults: { skin: "#f2c29b", hair: "#3b2a20", shirt: accent, legs: dim, face: "#2b1d1a" }
 
@@ -36,13 +36,20 @@ poses:
   point: { left: [14, -8], right: [92, -4], swing: 0, phone: 0, laptop: 0 }
   wave: { left: [14, -8], right: [150, 25], swing: 18, phone: 0, laptop: 0 }
 
-# The illustrated pointing hand (`hand`), its fingertip at `tip`; cuff in the shirt colour.
+# The illustrated pointing hand (`hand`), its index fingertip at `tip`: Lucide's `pointer`
+# icon (lucide-static 1.94.0, ISC, LICENSES/lucide.txt), its strokes kept as the darker
+# outline over a closed skin-filled silhouette of the same shape, 2x scale; cuff in the
+# shirt colour.
 hand:
-  view: [48, 64]
-  tip: [19, 3]
+  view: [48, 52]
+  tip: [16, 4]
   parts:
-    - [rect, { fill: shirt, x: 9, y: 50, width: 30, height: 14, rx: 3 }]
-    - [rect, { fill: skin, x: 13, y: 0, width: 12, height: 34, rx: 6 }]
-    - [path, { fill: skin, d: "M9 30a6 6 0 0 1 6-6h18a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8H17a8 8 0 0 1-8-8z" }]
-    - [ellipse, { fill: skin, cx: 9, cy: 36, rx: 5, ry: 8 }]
-    - [path, { fill: none, stroke: face, stroke-opacity: 0.35, stroke-width: 1.5, stroke-linecap: round, d: "M25 30v6M32 30v6" }]
+    - [rect, { fill: shirt, x: 7.5, y: 17.5, width: 12, height: 7, rx: 1.5, transform: "scale(2) rotate(-14 13.5 21)" }]
+    - [path, { fill: skin, transform: "scale(2)",
+               d: "M6 14V4a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15z" }]
+    # Lucide `pointer`'s own paths, unchanged: stroked in skin, then darkened by a translucent
+    # dark brown over it, so the outline is a darker shade of whatever skin the palette gives
+    - [path, { fill: none, stroke: skin, stroke-width: 1.5, stroke-linecap: round, stroke-linejoin: round, transform: "scale(2)",
+               d: &pointer "M22 14a8 8 0 0 1-8 8M18 11v-1a2 2 0 0 0-2-2 2 2 0 0 0-2 2M14 10V9a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1M10 9.5V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v10M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" }]
+    - [path, { fill: none, stroke: "#2b1208", stroke-opacity: 0.55, stroke-width: 1.5, stroke-linecap: round, stroke-linejoin: round, transform: "scale(2)",
+               d: *pointer }]

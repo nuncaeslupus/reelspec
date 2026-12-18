@@ -1,11 +1,12 @@
 """People, the illustrated hand, vendored icons (R28, X2-a) and voice elements (R32),
 drawn by `runtime/elements/people.js`.
 
-`person` and `hand` are drawn from parts in `assets/people.yaml`; the `pose` action tweens a
-person's arms to another pose. `icon` gains the Lucide (ISC) icons in `assets/icons/`, each
-listed with its sha256 in `manifest.json` (licence: `LICENSES/lucide.txt`). The page gets
-both as data: `python -m reelspec.elements_people` writes them into people.js's `DATA` line
-(a test checks it matches).
+`person` and `hand` are drawn from parts in `assets/people.yaml` (the hand is Lucide's
+`pointer`, ISC, filled); the `pose` action tweens a person's arms to another pose. `icon`
+gains the Lucide (ISC) icons in `assets/icons/`, each listed with its sha256 in
+`manifest.json` (licence: `LICENSES/lucide.txt`). The page gets both as data:
+`python -m reelspec.elements_people` writes them into people.js's `DATA` line (a test
+checks it matches).
 
 Voice (R32): `waveform` draws `bars` bars whose heights are a seeded function of t, scaled
 by `level` (0 draws flat bars at the floor height; `animate` tweens it); `ripple` draws

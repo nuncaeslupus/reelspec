@@ -7,11 +7,13 @@ sha256, and the manifest's licence file is committed.
 """
 
 import hashlib
+import io
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image
 
 from reelspec import timeline
 from reelspec.actions import ACTIONS
@@ -162,3 +164,34 @@ def test_people_reverse_seek_identical_frames(session: Session) -> None:
     diffs = sum(forward[t] != backward[t] for t in times)
     print(f"reverse_seek_diffs = {diffs}")
     assert diffs == 0
+
+
+def test_hand_fingertip_on_target_centre_and_deterministic(session: Session) -> None:
+    """The Lucide `pointer` hand: its index fingertip, alone at the top, sits on the target's
+    centre, and two loads of the same board draw the same bytes."""
+    button = {"id": "ok", "type": "button", "text": "Continue", "at": [600, 300, 160, 56]}
+    els = [button, {"id": "h", "type": "hand", "style": "illustrated", "target": "ok"}]
+    shots = []
+    for _ in range(2):
+        timeline.load(session, _board(els))
+        session.seek(1.0)
+        shots.append(session.screenshot("png"))
+    assert shots[0] == shots[1]
+    tip = {r["target"]: r for r in session.boxes(1.0)}["h"]["tip"]
+    assert abs(tip["x"] - 680) <= 1 and abs(tip["y"] - 328) <= 1
+    img = Image.open(io.BytesIO(shots[0])).convert("RGB")
+    x, y = round(tip["x"]), round(tip["y"])
+
+    def rgb(px: tuple[int, int]) -> tuple[int, ...]:
+        v = img.getpixel(px)
+        assert isinstance(v, tuple)
+        return v
+
+    bg = rgb((x - 40, y + 4))  # the button, beside the fingertip
+
+    def drawn(px: tuple[int, int]) -> bool:  # not the button (the shadow tints it slightly)
+        return max(abs(a - b) for a, b in zip(rgb(px), bg, strict=True)) > 24
+
+    assert drawn((x, y + 4))  # the finger is under the tip
+    assert not drawn((x - 10, y + 4)) and not drawn((x + 10, y + 4))  # one finger up there
+    assert drawn((x + 16, y + 14))  # the curled fingers start lower down
