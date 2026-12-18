@@ -7,6 +7,10 @@
 // frame: along is `late`); trail and rotate: auto are functions of the same t.
 // wipe-in / wipe-out (R29): st.clip at share k shown, from a side or radial. marquee (R30):
 // a group's content offset (props._shift) = (speed x seconds since) mod |by|, signed as by.
+// morph (R33): while 0 < p < 1 the element is drawn as a 'morph' warp: a box tweened from
+// its own box to `to`'s, radius and fill mixed from their painted values, holding copies of
+// both elements that crossfade; `to` stays hidden until the end (canvas.js `hides`), and
+// the element is hidden from then on. animate's `level` tweens props.level (a waveform's).
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -28,6 +32,7 @@
       }
       const size = to.size || (to.at && to.at.length === 4 ? to.at.slice(2) : null);
       if (size) st.size = mix(st.size, size, p);
+      if (to.level != null) st.props.level = lerp(st.props.level != null ? st.props.level : 0.6, to.level, p);
       if (e.origin) st.origin = e.origin;
     }),
   });
@@ -141,6 +146,46 @@
   R.action('wipe-in', { dur: 0.6, enter: true, apply: (st, p, e) => wipe(st, p, e.from || 'left') });
   // out: the hidden part grows from side `from`, so what shows is anchored at the other side
   R.action('wipe-out', { dur: 0.6, exit: true, apply: (st, p, e) => wipe(st, 1 - p, OPPOSITE[e.from || 'left']) });
+
+  R.action('morph', {
+    dur: 0.5, ease: 'in-out', targets: ['to'], hides: 'to', warp: true, late: true,
+    apply(st, p, e, ctx) {
+      const to = ctx.state(e.to);
+      st.opacity = p >= 1 ? 0 : st.opacity;
+      st.warp = p > 0 && p < 1 ? { name: 'morph', p, to: e.to, box: ctx.point(e, 'to').box, tx: to.tx, ty: to.ty } : null;
+    },
+  });
+  // The painted surface of an element: the first node (itself first) with a fill or a
+  // background, as {fill, radius} in px.
+  function surfaceOf(node) {
+    for (const n of [node, ...node.querySelectorAll('*')]) {
+      const cs = getComputedStyle(n);
+      if (n instanceof SVGGeometryElement && cs.fill !== 'none') return { fill: cs.fill, radius: Number(n.getAttribute('rx')) || 0 };
+      if (!(n instanceof SVGElement) && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') return { fill: cs.backgroundColor, radius: parseFloat(cs.borderTopLeftRadius) || 0 };
+    }
+    return { fill: 'transparent', radius: 0 };
+  }
+  const copy = (node, o) => {
+    const c = node.cloneNode(true);
+    for (const n of [c, ...c.querySelectorAll('[data-el],[data-pointer],[data-tip]')]) {
+      for (const a of ['data-el', 'data-pointer', 'data-tip']) n.removeAttribute(a);
+    }
+    Object.assign(c.style, { left: '0px', top: '0px', transform: '', clipPath: '', opacity: String(o) });
+    return c;
+  };
+  // S: the element's box this frame; the target box: its rest box moved by its state.
+  R.warp('morph', (node, S, st) => {
+    const { p, box: B } = st.warp, other = document.querySelector('[data-el="' + CSS.escape(st.warp.to) + '"]');
+    const T = { x: B.x + st.warp.tx, y: B.y + st.warp.ty, w: B.w, h: B.h };
+    const a = surfaceOf(node), b = surfaceOf(other);
+    const layer = document.createElement('div');
+    layer.dataset.warp = 'morph';
+    layer.style.cssText = 'position:absolute;overflow:hidden;pointer-events:none;left:' + lerp(S.x, T.x, p) + 'px;top:' + lerp(S.y, T.y, p) + 'px;width:'
+      + lerp(S.w, T.w, p) + 'px;height:' + lerp(S.h, T.h, p) + 'px;border-radius:' + lerp(a.radius, b.radius, p) + 'px;'
+      + 'background:color-mix(in oklab, ' + a.fill + ' ' + (1 - p) * 100 + '%, ' + b.fill + ')';
+    layer.append(copy(node, (1 - p) * Number(node.style.opacity || 1)), copy(other, p));
+    return layer;
+  });
 
   R.action('marquee', {
     dur: 0, ease: 'linear',

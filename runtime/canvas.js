@@ -7,7 +7,8 @@
 //                          (s: seconds since the entry started; span?(entry, dur) -> its
 //                          seconds; late: applied after every other element entry, so it
 //                          reads other elements' final states; many: a list target is one
-//                          entry per id, each `stagger` s after the one before)
+//                          entry per id, each `stagger` s after the one before; hides:
+//                          a param naming an element kept hidden until the entry ends)
 //                          ctx: {W, H, box(id), point(entry, param) -> a target param's
 //                          centre {x, y, box}, state(ref) -> the state of the element an id or
 //                          pointer names, this frame}
@@ -302,6 +303,8 @@
           a.apply(s, progress(x, t), x.e, actx, t - x.start);
         }
       }
+      // an action's `hides` param names an element kept hidden until that entry ends (morph's `to`)
+      for (const x of tl) { const h = actionOf(x.e.action).hides; if (h && t < x.end && states.has(x.e[h])) states.get(x.e[h]).opacity = 0; }
       if (stop) cur = prev;
       return { st, cam };
     }

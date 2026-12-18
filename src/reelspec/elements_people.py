@@ -1,11 +1,16 @@
-"""People, the illustrated hand and vendored icons (R28, X2-a), drawn by
-`runtime/elements/people.js`.
+"""People, the illustrated hand, vendored icons (R28, X2-a) and voice elements (R32),
+drawn by `runtime/elements/people.js`.
 
 `person` and `hand` are drawn from parts in `assets/people.yaml`; the `pose` action tweens a
 person's arms to another pose. `icon` gains the Lucide (ISC) icons in `assets/icons/`, each
 listed with its sha256 in `manifest.json` (licence: `LICENSES/lucide.txt`). The page gets
 both as data: `python -m reelspec.elements_people` writes them into people.js's `DATA` line
 (a test checks it matches).
+
+Voice (R32): `waveform` draws `bars` bars whose heights are a seeded function of t, scaled
+by `level` (0 draws flat bars at the floor height; `animate` tweens it); `ripple` draws
+`rings` rings that grow from the centre and fade, one cycle every `period` s, evenly out of
+phase. Both are pure functions of t.
 """
 
 import dataclasses
@@ -89,6 +94,42 @@ POSE_ACTION = Action(
     example={"at": 1, "target": "ana", "action": "pose", "pose": "wave"},
     drives=("pose",),
 )
+
+
+LEVEL = {"type": "number", "minimum": 0, "maximum": 1}
+
+# --- voice (v0.5 T14): waveform, ripple ---
+
+VOICE_ELEMENTS: list[Element] = [
+    Element(
+        "waveform",
+        "Voice bars: `bars` (default 24) whose heights move with t, scaled by `level` (0..1,"
+        " default 0.6; 0 draws flat bars; `animate` `to: {level}` tweens it); `color`.",
+        obj(
+            [],
+            bars={"type": "integer", "minimum": 1, "maximum": 128},
+            level=LEVEL,
+            color=STR,
+        ),
+        (*COMMON, "set"),
+        (240, 64),
+        {"type": "waveform", "bars": 24, "level": 0.6},
+    ),
+    Element(
+        "ripple",
+        "Rings that grow from the centre and fade: `rings` (default 3), one cycle every"
+        " `period` s (default 1.5), evenly out of phase; `color`.",
+        obj(
+            [],
+            rings={"type": "integer", "minimum": 1, "maximum": 12},
+            period={"type": "number", "exclusiveMinimum": 0},
+            color=STR,
+        ),
+        COMMON,
+        (160, 160),
+        {"type": "ripple", "rings": 3, "period": 1.5},
+    ),
+]
 
 
 def write_runtime(js: Path) -> None:
