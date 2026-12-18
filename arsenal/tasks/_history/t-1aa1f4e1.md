@@ -6,6 +6,7 @@ priority: 5
 deps: [t-aa7374ba]
 tags: [v0.5]
 touches: [elements_people.py, actions_motion.py, elements_frames.py, runtime/elements/people.js, runtime/actions/motion.js, schema/storyboard.schema.json]
+status: merged
 ---
 
 ## Description
