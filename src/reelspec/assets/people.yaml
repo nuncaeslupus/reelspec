@@ -1,7 +1,7 @@
 # People and the illustrated hand as data (R28, X2-a), drawn by runtime/elements/people.js.
-# Own drawing, MIT like the rest of reelspec. Coordinates are in `view` units; a part's
-# `fill` names a colour role, given by `palette: [skin, hair, shirt]` or the defaults below
-# (theme tokens or CSS colours).
+# Own drawing, MIT like the rest of reelspec.
+# Coordinates are in `view` units; a part's `fill` names a colour role, given by
+# `palette: [skin, hair, shirt]` or the defaults below (theme tokens or CSS colours).
 roles: [skin, hair, shirt]
 defaults: { skin: "#f2c29b", hair: "#3b2a20", shirt: accent, legs: dim, face: "#2b1d1a" }
 
@@ -36,13 +36,19 @@ poses:
   point: { left: [14, -8], right: [92, -4], swing: 0, phone: 0, laptop: 0 }
   wave: { left: [14, -8], right: [150, 25], swing: 18, phone: 0, laptop: 0 }
 
-# The illustrated pointing hand (`hand`), its fingertip at `tip`; cuff in the shirt colour.
+# The illustrated pointing hand (`hand`), its index fingertip at `tip`: the classic link-hover
+# pointing-hand cursor drawn large (own path): index finger straight up, three folded fingers
+# with knuckle lines, thumb on the left, no cuff. White glove fill (`skin`, which is white
+# for the hand unless `palette` gives a skin) under a near-black outline, and a white rim
+# outside it so the hand still reads on dark backgrounds.
 hand:
-  view: [48, 64]
-  tip: [19, 3]
+  view: [51, 52]
+  tip: [20, 3]
+  defaults: { skin: "#ffffff" }
   parts:
-    - [rect, { fill: shirt, x: 9, y: 50, width: 30, height: 14, rx: 3 }]
-    - [rect, { fill: skin, x: 13, y: 0, width: 12, height: 34, rx: 6 }]
-    - [path, { fill: skin, d: "M9 30a6 6 0 0 1 6-6h18a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8H17a8 8 0 0 1-8-8z" }]
-    - [ellipse, { fill: skin, cx: 9, cy: 36, rx: 5, ry: 8 }]
-    - [path, { fill: none, stroke: face, stroke-opacity: 0.35, stroke-width: 1.5, stroke-linecap: round, d: "M25 30v6M32 30v6" }]
+    - [path, { fill: none, stroke: "#ffffff", stroke-width: 5, stroke-linejoin: round, transform: "translate(3 0)",
+               d: "M13 7a4 4 0 0 1 8 0v9.5a3.5 3.5 0 0 1 7 0v1.5a3.5 3.5 0 0 1 7 0v1.5a3.5 3.5 0 0 1 7 0V35c0 8-5.5 13-13 13h-5c-3.5 0-6.2-1.6-8.2-4.3L2.5 33a4.5 4.5 0 0 1 5.64-7.01L13 29.9z" }]
+    - [path, { fill: skin, stroke: "#1a1a1c", stroke-width: 2.2, stroke-linejoin: round, transform: "translate(3 0)",
+               d: "M13 7a4 4 0 0 1 8 0v9.5a3.5 3.5 0 0 1 7 0v1.5a3.5 3.5 0 0 1 7 0v1.5a3.5 3.5 0 0 1 7 0V35c0 8-5.5 13-13 13h-5c-3.5 0-6.2-1.6-8.2-4.3L2.5 33a4.5 4.5 0 0 1 5.64-7.01L13 29.9z" }]
+    - [path, { fill: none, stroke: "#1a1a1c", stroke-width: 1.8, stroke-linecap: round, transform: "translate(3 0)",
+               d: "M21 16.5v4.5M28 18v4.5M35 19.5v4.5" }]
