@@ -1,8 +1,8 @@
-# One tile of the README GIF's theme scene: the same title in the paper theme.
+# One frame of the README GIF's theme scene, in the paper theme.
 # Rebuild: uv run reelspec still examples/readme/themes/paper.yaml --t 1.5 -o examples/readme/themes/paper.png
 version: 1
 title: reelspec theme tile
 preset: readme-gif
 theme: paper
 scenes:
-  - title: { text: reelspec, sub: "theme: paper" }
+  - title: { text: "Choose your theme!", sub: "theme: paper" }

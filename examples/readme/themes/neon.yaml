@@ -1,8 +1,8 @@
-# One tile of the README GIF's theme scene: the same title in the neon theme.
+# One frame of the README GIF's theme scene, in the neon theme.
 # Rebuild: uv run reelspec still examples/readme/themes/neon.yaml --t 1.5 -o examples/readme/themes/neon.png
 version: 1
 title: reelspec theme tile
 preset: readme-gif
 theme: neon
 scenes:
-  - title: { text: reelspec, sub: "theme: neon" }
+  - title: { text: "Choose your theme!", sub: "theme: neon" }
