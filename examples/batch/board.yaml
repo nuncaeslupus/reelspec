@@ -1,0 +1,19 @@
+# One board, one video per row of rows.csv; each column fills the var of the same name.
+#   reelspec batch examples/batch/board.yaml --rows examples/batch/rows.csv -o "out/{{row.slug}}"
+# The header values below are what `check` sees without rows.
+version: 1
+title: Plugin of the week
+description: A short card per plugin, its name, what it does, its install count and command.
+preset: readme-gif
+vars:
+  name: tidyup
+  tagline: A messy folder, sorted in one command
+  installs: { value: 12400, type: number }
+  cmd: pipx install tidyup
+scenes:
+  - title: { text: "{{name}}", sub: "{{tagline}}" }
+  - numbers:
+      title: Installs this month
+      decimals: 0
+      items: [{ label: "{{name}}", value: "{{installs}}" }]
+  - outro: { text: "Try {{name}}", cmd: "{{cmd}}" }

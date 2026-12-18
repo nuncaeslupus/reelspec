@@ -73,6 +73,23 @@ Agents: start from [`skills/reelspec/SKILL.md`](skills/reelspec/SKILL.md) and
 - `reelspec example walkthrough` prints a full canvas example; `reelspec scenes --kind
   element` (or `template`, `action`, `skin`, `theme`) lists each registry.
 
+## v0.3
+
+- **Reading pace**: text is revealed as it is read (`defaults.pace: reveal`, the default);
+  `pace: hold` keeps the v0.2 timing.
+- **Live vars**: typed `vars` filled from `gh:stars`, `npm:version`, `pypi:version`, a JSON
+  file, a file count or a `REELSPEC_*` variable, cached and with fallbacks
+  (`examples/live-stars.yaml`).
+- **Batch**: `reelspec batch board.yaml --rows data.csv` renders one video per row
+  (`examples/batch/`).
+- **Locales**: `locales: [en, es, ja, ar]` and `i18n/<locale>.yaml`; `check` measures every
+  locale, RTL and CJK included (`examples/i18n/`).
+- **CI**: `reelspec build` renders only boards whose inputs changed; `action.yml` runs it
+  (`docs/action.md`).
+- **Style**: 12 themes, 14 animated backgrounds, motion profiles, 11 transitions, layout
+  variants, and `style: auto --seed N`; `reelspec styles` draws a board in every theme
+  (`examples/styles/`).
+
 ## Origin
 
 reelspec grew out of the showcase skill of

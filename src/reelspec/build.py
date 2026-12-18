@@ -1,7 +1,8 @@
 """`build`: render only the boards whose input hash changed since the manifest was written.
 
 Per board: `input_hash` (board bytes, each locale's i18n file and fully resolved board, so
-assets, fonts and resolved vars, plus preset, formats and the reelspec version) -> same hash as
+assets, fonts and resolved vars, plus preset, formats, the reelspec version and, under
+`style: auto`, the seed) -> same hash as
 the manifest and every recorded output still there: skipped; else `render.render` on one
 shared browser session, and the manifest entry is rewritten. Paths in the manifest are
 relative to the working directory (the repo root, in the Action).
@@ -18,8 +19,9 @@ from typing import Any
 
 import reelspec
 from reelspec import encode, render
+from reelspec.autostyle import seed_of
 from reelspec.fonts import FontMode
-from reelspec.model import BoardError, Finding
+from reelspec.model import BoardError, Finding, parse
 from reelspec.resolve import load_board
 from reelspec.runtime import Session
 
@@ -75,12 +77,15 @@ def input_hash(
             "i18n": _sha(strings.read_bytes()) if strings.is_file() else None,
             "board": resolved.board,
         }
-    payload = {
+    payload: dict[str, Any] = {
         "reelspec": reelspec.__version__,
         "board": _sha(path.read_bytes()),
         "formats": list(formats or ()),
         "locales": per_locale,
     }
+    seed = seed_of(parse(path))
+    if seed is not None:  # only then, so other boards keep their manifest hashes
+        payload["seed"] = seed
     return _sha(json.dumps(payload, sort_keys=True, default=str).encode())
 
 

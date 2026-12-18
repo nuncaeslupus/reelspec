@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from reelspec import render
+from reelspec import render, timeline
 from reelspec.layouts import LAYOUTS
 from reelspec.templates import TEMPLATES
 
@@ -93,3 +93,53 @@ def test_layout_variants_draw_distinct_frames(name: str, base: Path) -> None:
 def test_default_layout_keeps_v01_frames(name: str, base: Path) -> None:
     """Naming the default layout draws the same frame as naming none (the v0.1 frame)."""
     assert _frame(base, name, LAYOUTS[name][0]) == _frame(base, name, None)
+
+
+@pytest.mark.parametrize(("layout", "sign"), [("left", 1), ("right", -1)])
+def test_split_result_slides_in_from_its_own_side(layout: str, sign: int, base: Path) -> None:
+    """The result slides in from the outer edge: from the right in `left`, from the left in
+    `right` (where the code panel is on the right)."""
+    from reelspec.render import page_board, pick_preset
+    from reelspec.resolve import load_board
+    from reelspec.runtime import Session
+
+    board = load_board(_board(base, "split", layout)).board
+    with Session((1280, 720)) as session:
+        session.load(page_board(board, pick_preset(board, None)))
+        session.seek(2.7)  # mid slide: the result starts at 2.4 s and takes 0.6 s
+        moved = session.page.evaluate(
+            "() => new DOMMatrix(getComputedStyle(document.querySelector("
+            "'.scene[data-layout] > div:not([class]) > :last-child')).transform).m41"
+        )
+    assert moved * sign > 2
+
+
+@pytest.mark.parametrize("theme", ["retro-terminal", "blueprint"])
+def test_outro_card_cmd_pill_shows_whole(theme: str, base: Path) -> None:
+    """The install command in the `card` outro is never shown cut: under a typewriter profile
+    the pill appears whole (one reveal unit), and its text fits inside it and the card."""
+    from reelspec.render import page_board, pick_preset
+    from reelspec.resolve import resolve
+    from reelspec.runtime import Session
+
+    cmd = "pipx install reelspec"
+    fields = {"text": "Try it", "sub": "today", "cmd": cmd, "url": "example.org", "layout": "card"}
+    raw = {"version": 1, "title": "t", "theme": theme, "scenes": [{"outro": fields}]}
+    board = resolve(raw, base).board
+    probe = """() => {
+      const p = document.querySelector('.pill'), c = document.querySelector('.lay-card');
+      const hidden = [...CSS.highlights.get('reelspec-hide')]
+        .filter((r) => p.contains(r.startContainer))
+        .map((r) => r.startContainer.data.slice(r.startOffset, r.endOffset)).join('');
+      const a = p.getBoundingClientRect(), b = c.getBoundingClientRect();
+      return [hidden, p.scrollWidth <= p.clientWidth && a.left >= b.left && a.right <= b.right];
+    }"""
+    with Session((1280, 720)) as session:
+        total = timeline.load(session, page_board(board, pick_preset(board, None))).total
+        seen = set()
+        for k in range(1, 40):
+            session.seek(total * k / 40)
+            hidden, fits = session.page.evaluate(probe)
+            assert fits
+            seen.add(hidden)
+    assert seen <= {"", cmd}, seen

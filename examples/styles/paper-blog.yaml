@@ -1,0 +1,20 @@
+# Blog walkthrough, paper: dotted paper, flip transitions, soft motion, left-aligned text.
+version: 1
+title: inkwell in three steps
+description: How inkwell turns Markdown notes into a printable booklet, step by step.
+preset: blog-walkthrough
+theme: paper
+scenes:
+  - title: { text: inkwell, sub: "Notes in, a booklet out", layout: left }
+  - steps:
+      items:
+        - { title: Write, text: Plain Markdown files }
+        - { title: Bind, text: "inkwell bind notes/" }
+        - { title: Print, text: An A5 booklet PDF }
+  - split:
+      layout: right
+      title: One command
+      code: "inkwell bind notes/ \\\n  --size a5 \\\n  --toc"
+      lang: sh
+      result: { html: "<div style='padding:28px;font:600 30px serif'>notes.pdf<br><small>24 pages, A5</small></div>" }
+  - outro: { text: Happy writing, cmd: pipx install inkwell, layout: left }

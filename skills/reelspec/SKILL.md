@@ -27,35 +27,50 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | Verb | Does |
 |------|------|
 | `reelspec scenes [--kind template\|element\|action\|skin\|theme\|resolver]` | names of a kind (default `template`), one docs line each |
-| `reelspec describe <name> [--json]` | any registered name: fields, types, defaults, accepted actions |
+| `reelspec describe <name> [--json]` | any registered name (also `bg:<type>`): fields, types, defaults, actions |
 | `reelspec schema` | the storyboard JSON Schema |
 | `reelspec example [template\|walkthrough]` | a full example board, or one for a template |
-| `reelspec check <board> [--json] [--info]` | findings; exit 0 / 1 / 2; `--info` adds `info` findings |
+| `reelspec check <board> [--json] [--info]` | findings (every locale); exit 0 / 1 / 2; `--info` adds `info` findings |
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
-| `reelspec styles <board> -o f.png` | the board in every built-in theme, a tile each; `style: auto` + `--seed N` picks a look (`check --info` prints it as `I-STYLE`) |
+| `reelspec styles <board> -o f.png` | the board in every built-in theme, a tile each |
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
-| `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}" [--format gif,mp4] [--locale X|all] [--json]` | one render per row (CSV, JSON, JSONL, YAML); columns are vars; with `--locale all` each row renders per locale, `{{locale}}` in `-o` naming each (else `.<locale>` is added); `--json` prints one line per row; exit 1 if any row failed |
-| `reelspec build <glob…> [--manifest .reelspec/manifest.json] [--format gif,mp4] [--json]` | renders only boards whose input hash (board, i18n, assets, resolved vars, preset, locale, version) changed; the GitHub Action (`docs/action.md`) runs it |
+| `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}"` | one render per row (below) |
+| `reelspec build <glob…> [--manifest .reelspec/manifest.json]` | renders only boards whose input hash changed (below) |
 
-Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--preset <name>`, `--json`,
-`--offline` (Google Fonts and network resolver results from the cache only), `--update-fonts` (download `google:` fonts
-again and re-pin `reelspec.fonts.lock`, e.g. after a sha256 mismatch).
+Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--vars FILE`, `--preset <name>`,
+`--locale X|all`, `--seed N`, `--json`, `--offline` (Google Fonts and network resolver
+results from the cache only), `--update-fonts` (download `google:` fonts again and re-pin
+`reelspec.fonts.lock`, e.g. after a sha256 mismatch).
 
-Vars: the `vars` header holds plain values or `{value, from, type, format, fallback}`;
-`type` is `text`, `number` (`format`: `compact` 1.2k, `grouped` 1,234, `percent` of 1,
-`fixed:N`), `image`, `colour` or `list` (fills a field whose whole value is `"{{name}}"`).
-Highest first: `--var`, `--vars FILE` (YAML/JSON), env `REELSPEC_VAR_<NAME>`, the header
-`value`, then `from`, then `fallback`. `{{t.key}}` and `{{row.col}}` are reserved.
-`--vars` YAML values are parsed as YAML: quote versions (`v: "2.10"`), or 2.10 reads as 2.1.
-Resolvers for `from`: `count:` (`count:assets/*.png`, files matching a glob), `json:`
-(`json:reports/tests.json#/summary/passed`), `env:` (`env:REELSPEC_NAME`; only `REELSPEC_*` variables, so tokens and other secrets
-never reach a frame). Paths are relative to the
-board and may not leave its directory. Network resolvers (argument `owner/repo` or a package):
-`gh:stars`, `gh:release`, `gh:contributors`, `gh:views` (needs `GITHUB_TOKEN`), `npm:version`,
-`npm:downloads` (last week), `pypi:version`; each reaches only its own host over HTTPS, and
-the token is read from `GITHUB_TOKEN` only and never cached or shown. Network results are cached in `.reelspec/cache.json`
-beside the board for `defaults.var_ttl` seconds (default 3600).
+### Vars and resolvers
+
+`vars:` header: plain values or `{value, from, type, format, fallback}`. `{{name}}` works in
+every string; `{{t.key}}` (i18n) and `{{row.col}}` (batch) are reserved.
+
+| Part | Values |
+|------|--------|
+| `type` | `text` (default), `number`, `image` (a path, checked), `colour` (token or hex), `list` (fills a field whose whole value is `"{{name}}"`) |
+| `format` (number) | `compact` 1.2k, `grouped` 1,234, `percent` (of 1), `fixed:N` |
+| precedence | `--var` > batch row > `--vars FILE` (YAML: quote versions, `"2.10"`) > env `REELSPEC_VAR_<NAME>` > `value` > `from` > `fallback` |
+| `count:` | `count:assets/*.png`: files matching a glob |
+| `json:` | `json:reports/tests.json#/summary/passed`: a JSON Pointer into a file |
+| `env:` | `env:REELSPEC_NAME`: only `REELSPEC_*` variables, so secrets never reach a frame |
+| network | `gh:stars`, `gh:release`, `gh:contributors`, `gh:views` (`owner/repo`; `gh:views` needs `GITHUB_TOKEN`), `npm:version`, `npm:downloads` (last week), `pypi:version` (package) |
+
+File paths are relative to the board and may not leave its directory. Network resolvers
+reach only their own host over HTTPS; the token comes from `GITHUB_TOKEN` only and is never
+cached or shown. Results are cached in `.reelspec/cache.json` beside the board for
+`defaults.var_ttl` s (default 3600). Give live vars a `fallback` so `--offline` and CI work.
+
+### Batch, i18n, build
+
+| Feature | How |
+|---------|-----|
+| batch | rows from CSV, JSON, JSONL or YAML; each column is a var for its row; `-o` must use a `{{row.col}}`; one browser session; `--json`: a line per row; exit 1 if any row failed |
+| i18n | `locales: [en, es, ja, ar]` (first = default), strings in `i18n/<locale>.yaml` beside the board, `{{t.key}}` in fields; `--locale X` or `all` (outputs get `.<locale>` unless `-o` has `{{locale}}`); findings carry `locale` |
+| fit | `fit: shrink` (in `defaults` or on a scene) shrinks text to fit, never below the preset minimum (`I-SHRUNK`); RTL locales get `dir="rtl"`; CJK, Arabic, Hebrew and emoji get a pinned Noto font (`W-GLYPH-MISSING` if none draws them); CJK reads by characters |
+| build | input hash = board, i18n files, assets, resolved vars, preset, locale, version (and `--seed` under `style: auto`); the manifest maps board → hash → outputs; the GitHub Action runs it (`docs/action.md`) |
 
 ## Board
 
@@ -71,9 +86,41 @@ scenes:
   - outro: { text: Try it, cmd: pipx install tidyup, url: github.com/owner/tidyup }
 ```
 
-Scene = `{<template>: {...}, dur?, transition?, id?}`. Omit `dur`: it is computed from
-reading time plus animation time. `transition`: `cut|fade|slide|zoom|wipe|push|iris|blinds|flip|zoom-blur|pixelate`. Asset paths are
-relative to the board file.
+Scene = `{<template>: {...}, dur?, transition?, id?, pace?, fit?, bg?}`. Omit `dur`: it is
+computed from animation, reading and hold time. Asset paths are relative to the board file.
+
+| Pacing | Values |
+|--------|--------|
+| `defaults.pace` (or scene `pace`) | `reveal` (default: text shows as it is read, at `pace_wpm` 220), `hold` (v0.2: all text at once, 180 wpm) |
+| `defaults.reveal` | `words` (default), `lines`, `type`; else the theme's motion profile picks |
+| `defaults.hold` | seconds held after the last word (default 1.0, plus 0.15 s a line, at most 2 s) |
+
+A fixed `dur` keeps reveal but never stretches the scene; over 2.5 s with nothing moving is
+`W-STATIC-HOLD`.
+
+## Style
+
+Every part of the look can be set on its own, or `style: auto` (board header) picks theme,
+background, transition and layouts from `--seed N` (default: a hash of the title; `check
+--info` prints the pick as `I-STYLE`). Parts the board sets itself are kept. `reelspec styles
+board.yaml -o sheet.png` shows the board in every theme: compare before choosing.
+
+| Part | Values |
+|------|--------|
+| `theme:` | `default`, `calm`, `neon`, `paper`, `brutalist`, `retro-terminal`, `glass`, `playful`, `corporate`, `mono`, `sunset`, `blueprint`, a theme file, or an inline object; any may `extends` one |
+| `theme.motion.profile` | `soft`, `snappy`, `bouncy`, `typewriter`, `minimal`: entrance easing, speed and reveal mode of every template |
+| `theme.surface` | `soft`, `flat`, `hard`, `glass`, `glow`, `outline`, `pop`: how panels are drawn |
+| `transition` | `cut`, `fade`, `slide`, `zoom`, `wipe`, `push`, `iris`, `blinds`, `flip`, `zoom-blur`, `pixelate` |
+| `bg` (`defaults.bg`, scene, canvas) | a colour or token, or `{type, colors?, speed?: slow\|medium\|fast, seed?, motion?: auto\|none}`; types `solid`, `gradient`, `mesh`, `aurora`, `grid`, `dots`, `noise`, `blobs`, `waves`, `stripes`, `particles`, `bokeh`, `spotlight`, `image` (`src`); `describe bg:<type>` |
+| `layout` (in a template) | `title`: `center`, `left`, `split`, `big`; `outro`: `center`, `card`, `left`; `split`: `left`, `right`; `chat`: `center`, `wide`; `terminal`: `center`, `full`; `window`, `compare`: `center`, `tilted`; `stack`: `center`, `right`; `gallery`, `layers`, `zoom`, `numbers`, `board`: `center`, `left` |
+
+A theme's `transition` and `background` fill `defaults` unless the board sets them; built-in
+backgrounds are stills. A moving `bg` costs GIF bytes (the size estimate counts it): prefer
+`motion: none` or `speed: slow` for GIFs, and use moving ones in MP4 presets. Theme fonts
+(`theme.fonts.heading|body|ui|code`): a local file, `google:Inter:400,600` (downloaded once,
+pinned in `reelspec.fonts.lock` beside the board: commit it), `system:Helvetica Neue`, or a
+bare family (not embedded: `W-FONT-UNEMBEDDED`). `theme.motion: {profile, ease, enter, exit,
+scale_in, cursor_speed}` also sets canvas action defaults.
 
 ## Templates (`reelspec scenes`)
 
@@ -178,16 +225,6 @@ Skins (`skin:` on a frame): OS windows `macos-light`, `macos-dark`, `windows-lig
 `edge`; devices `iphone`, `android-phone`, `ipad`, `android-tablet`, `laptop`; terminals
 `terminal-light`, `terminal-dark`.
 
-Themes: `theme:` is an inline object, a built-in name (`default`, `calm`, `neon`, `paper`,
-`brutalist`, `retro-terminal`, `glass`, `playful`, `corporate`, `mono`, `sunset`,
-`blueprint`) or a theme file; any may carry `extends`. `motion: {profile, ease, enter, exit,
-scale_in, cursor_speed}` sets action defaults; `profile` (`soft|snappy|bouncy|typewriter|minimal`)
-sets every template's entrance easing and speed. A theme's `transition`, `background` (a
-`bg` object, still by default) and `surface` (`soft|flat|hard|glass|glow|outline|pop`: how
-panels are drawn) fill `defaults.transition` and `defaults.bg` unless the board sets them. Fonts (`theme.fonts.heading|body|ui|code`): a local file, `google:Inter:400,600`
-(downloaded once, pinned in `reelspec.fonts.lock` beside the board: commit it),
-`system:Helvetica Neue`, or a bare family (not embedded: `W-FONT-UNEMBEDDED`).
-
 ## Findings
 
 | Code | Fix |
@@ -204,6 +241,7 @@ panels are drawn) fill `defaults.transition` and `defaults.bg` unless the board 
 | `E-SAFE-AREA` | Text under platform UI: move or shorten it (vertical presets keep big margins). |
 | `E-LENGTH` | Board longer than the preset allows: drop scenes or shorten `dur`. |
 | `E-SIZE-BUDGET` | Estimated file too big: fewer/shorter scenes, smaller images, another preset. |
+| `E-I18N-KEY` | A `{{t.key}}` missing from `i18n/<locale>.yaml` (or the file is missing): add it; the finding names the `locale`. |
 | `E-BATCH-NAME` | `batch -o` must use a row column (`{{row.col}}`) that every row has, with no `/` or `..` in its value. |
 | `E-BATCH-DUP` | Two batch rows give the same output name: make the `-o` columns unique. |
 | `E-RUNTIME` | The page threw: check field values; the message holds the stack. |
@@ -222,6 +260,7 @@ panels are drawn) fill `defaults.transition` and `defaults.bg` unless the board 
 | `W-MOTION-CUTS` | More than one cut a second: merge scenes or use `fade`. |
 | `W-CONTRAST` | Text below 4.5:1 (3:1 at 24 px and up) on its background: change colours. |
 | `I-SHRUNK` | (`info`) `fit: shrink` (in `defaults` or on a scene) made text smaller to fit; it never goes below the preset's minimum, past that it is `E-OVERFLOW`. |
+| `I-STYLE` | (`info`) what `style: auto` picked for this seed; set a part yourself to keep it. |
 | `W-GLYPH-MISSING` | No font draws some characters in this locale (RTL locales get `dir="rtl"`; CJK, Arabic, Hebrew and emoji text gets a pinned Noto font): add a font that has them or drop them. |
 
 ## Presets

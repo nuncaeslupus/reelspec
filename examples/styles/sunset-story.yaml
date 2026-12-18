@@ -1,0 +1,10 @@
+# Blog GIF, sunset: rolling waves, zoom cuts, bouncy motion, a quote and a stack.
+version: 1
+title: tripnote
+description: tripnote turns photos and a map into a travel story; a blog header clip.
+preset: blog-wide
+theme: sunset
+scenes:
+  - title: { text: tripnote, sub: "Your trip, told by your photos", layout: big }
+  - quote: { text: "It wrote the story of our trip while we slept.", author: A happy traveller }
+  - outro: { text: Start a story, url: tripnote.example.org }

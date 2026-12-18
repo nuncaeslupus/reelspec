@@ -1,0 +1,11 @@
+# Short vertical, playful: drifting particles, iris cuts, bouncy motion, big title.
+version: 1
+title: plantpal
+description: plantpal reminds you to water your plants; a 9:16 short.
+preset: youtube-shorts
+theme: playful
+defaults: { bg: { type: particles, speed: medium } }
+scenes:
+  - title: { text: plantpal, sub: "No more thirsty ferns", layout: big }
+  - quote: { text: "My fern has never looked this happy.", author: A plant parent }
+  - outro: { text: Grow with us, url: plantpal.example.org }

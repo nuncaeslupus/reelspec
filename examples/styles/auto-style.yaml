@@ -1,0 +1,12 @@
+# `style: auto`: theme, background, transition and layouts picked from the seed
+# (default: a hash of the title). Try other looks: reelspec styles auto-style.yaml -o s.png,
+# or reelspec sheet auto-style.yaml --seed 7 -o s.png; `check --info` prints the pick.
+version: 1
+title: snapgrid release
+description: snapgrid makes contact sheets from a folder of photos.
+preset: readme-gif
+style: auto
+scenes:
+  - title: { text: snapgrid, sub: "A folder of photos, one sheet" }
+  - terminal: { lines: [{ cmd: "snapgrid ~/trip -o sheet.png" }, { out: "wrote sheet.png (48 photos)" }] }
+  - outro: { text: Try it, cmd: pipx install snapgrid }

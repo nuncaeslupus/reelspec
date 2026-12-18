@@ -1,0 +1,16 @@
+# Walkthrough GIF, blueprint: grid paper, wipe cuts, typewriter reveal, layered sheets.
+version: 1
+title: archlint
+description: archlint checks that modules only import what the architecture allows.
+preset: readme-gif
+theme: blueprint
+scenes:
+  - title: { text: archlint, sub: "Your architecture, enforced", layout: split }
+  - layers:
+      title: Layers it checks
+      layout: left
+      items:
+        - { label: api, result: { html: "<div style='padding:24px;font-size:28px'>api may import core</div>" } }
+        - { label: core, result: { html: "<div style='padding:24px;font-size:28px'>core may import db</div>" } }
+        - { label: db, result: { html: "<div style='padding:24px;font-size:28px'>db imports nothing</div>" } }
+  - outro: { text: Lint your layers, cmd: pip install archlint, layout: card }

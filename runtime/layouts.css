@@ -8,7 +8,7 @@
 .scene[data-layout=title-split] > h1 { flex: 0 1 50%; text-align: right; padding-right: 48px; border-right: 5px solid var(--ac) }
 .scene[data-layout=title-split] > .sub { flex: 0 1 40%; margin-top: 0; text-align: left }
 .lay-card { display: flex; flex-direction: column; align-items: center; padding: 56px 84px; border-radius: 28px; border-top: 6px solid var(--ac) }
-.scene[data-layout=chat-wide] .chat { width: 1120px }
+.scene[data-layout=chat-wide] .chat { width: min(1120px, 100%) }
 .scene[data-layout=chat-wide] .bub { font-size: 30px; max-width: 72% }
 .scene[data-layout=split-right] > div:not([class]) { flex-direction: row-reverse !important }
 .scene[data-layout=terminal-full] > .panel { width: 100% !important; height: auto !important; flex: 1 }

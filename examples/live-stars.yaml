@@ -1,0 +1,13 @@
+# A README badge video whose numbers stay live: `gh:stars` and `pypi:version` are fetched at
+# render time (cached in .reelspec/cache.json for an hour), and fall back offline.
+#   reelspec render examples/live-stars.yaml -o stars         # or --offline
+version: 1
+title: reelspec stars
+description: The project's live GitHub star count and latest release, then the install command.
+preset: readme-gif
+vars:
+  stars: { from: "gh:stars nuncaeslupus/reelspec", type: number, format: compact, fallback: 1200 }
+  version: { from: "pypi:version reelspec", fallback: "0.3.0" }
+scenes:
+  - title: { text: "{{stars}} stars", sub: "Thank you for every one of them", layout: big }
+  - outro: { text: "reelspec {{version}}", cmd: uvx reelspec, url: github.com/nuncaeslupus/reelspec, layout: card }

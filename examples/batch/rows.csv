@@ -1,0 +1,5 @@
+slug,name,tagline,installs,cmd
+tidyup,tidyup,"A messy folder, sorted in one command",12400,pipx install tidyup
+shotlog,shotlog,Screenshots named by what they show,3100,uvx shotlog
+pagecheck,pagecheck,Broken links found before your readers do,880,npm i -g pagecheck
+tabby,tabby,Pretty tables from any CSV,25700,pip install tabby

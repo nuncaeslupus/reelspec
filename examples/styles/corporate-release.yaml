@@ -1,0 +1,21 @@
+# Release post (portrait feed MP4), corporate: turning gradient, slide cuts, minimal motion, card outro.
+version: 1
+title: Ledgerly 4.0
+description: What's new in Ledgerly 4.0, the invoicing service, for the release notes page.
+preset: instagram-portrait
+theme: corporate
+defaults: { bg: { type: gradient, speed: slow } }
+scenes:
+  - title: { text: Ledgerly 4.0, sub: "Invoices that reconcile themselves" }
+  - features:
+      items:
+        - { title: Bank sync, text: 40 banks, icon: check }
+        - { title: Auto-matching, text: 92% matched, icon: check }
+        - { title: Audit trail, text: Every change kept, icon: check }
+  - numbers:
+      title: Hours saved per month
+      decimals: 0
+      items:
+        - { label: "3.x", value: 6 }
+        - { label: "4.0", value: 19 }
+  - outro: { text: Upgrade now, url: ledgerly.example.org/4.0, layout: card }

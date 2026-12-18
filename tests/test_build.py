@@ -133,3 +133,25 @@ def test_board_glob_skips_i18n_and_cache(tmp_path: Path, monkeypatch: pytest.Mon
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text("x: 1\n")
     assert _boards(["promo/**/*.yaml"]) == [Path("promo/a.yaml"), Path("promo/s/b.yaml")]
+
+
+@needs_ffmpeg
+def test_hash_includes_seed_for_style_auto(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from reelspec.autostyle import seeded
+
+    plain = _board(tmp_path / "plain.json", "Same")
+    auto = tmp_path / "auto.json"
+    auto.write_text(json.dumps({**json.loads(plain.read_text()), "style": "auto"}))
+    hashes = {}
+    for seed in (1, 2):
+        with seeded(seed):
+            hashes[seed] = (build.input_hash(plain), build.input_hash(auto))
+    assert hashes[1][0] == hashes[2][0], "a board without `style: auto` ignores the seed"
+    assert hashes[1][1] != hashes[2][1]
+    monkeypatch.chdir(tmp_path)
+    assert main(["build", "auto.json", "--seed", "1", "--format", "gif", "--json"]) == 0
+    line = json.loads(capsys.readouterr().out.splitlines()[0])
+    with seeded(1):
+        assert line["hash"] == build.input_hash(auto, formats=("gif",))
