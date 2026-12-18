@@ -1918,6 +1918,7 @@
             "sparkle",
             "model-badge",
             "sticker",
+            "connector",
             "brand-logo"
           ]
         },
@@ -3522,6 +3523,72 @@
           "if": {
             "properties": {
               "type": {
+                "const": "connector"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "An element id, optionally .top, .right, ..."
+              },
+              "to": {
+                "type": "string",
+                "description": "An element id, optionally .top, .right, ..."
+              },
+              "route": {
+                "enum": [
+                  "straight",
+                  "elbow",
+                  "curve"
+                ]
+              },
+              "arrow": {
+                "enum": [
+                  "none",
+                  "start",
+                  "end",
+                  "both"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "corner": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dash": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "stroke": {
+                "type": "string"
+              },
+              "stroke-width": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "brand-logo"
               }
             },
@@ -3848,7 +3915,11 @@
             ]
           },
           "then": {
-            "properties": {}
+            "properties": {
+              "reverse": {
+                "type": "boolean"
+              }
+            }
           }
         },
         {
