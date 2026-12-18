@@ -223,3 +223,13 @@ def test_group_and_scope_naming_nothing_give_e_target() -> None:
         {"at": 1, "target": "b", "action": "along", "path": [[0, 0], [9, 9]]},
     ]
     assert codes([a, b], tl) == [("/scenes/0/canvas/timeline/1", "E-TIMELINE")]
+
+
+def test_group_holding_itself_or_a_cycle_is_an_error() -> None:
+    from reelspec.elements_connect import group_errors
+
+    ids = {"a", "b", "x"}
+    assert group_errors("a", ["a"], ids, {})[0][1].endswith("cannot hold themselves")
+    placed: dict[str, str] = {}
+    assert group_errors("a", ["b"], ids, placed) == []
+    assert group_errors("b", ["a"], ids, placed)[0][1].endswith("cannot hold themselves")
