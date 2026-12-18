@@ -1,0 +1,15 @@
+version: 1
+title: A voice call
+preset: readme-gif
+scenes:
+  - dur: 6
+    canvas:
+      elements:
+        - { id: who, type: person, pose: stand, at: [90, 110, 220, 300] }
+        - { id: phone, type: frame-device, skin: iphone, screen: call, caller: Support, timer: 58, at: [470, 20, 210, 410] }
+        - { id: wave, type: waveform, bars: 20, level: 0.6, at: [80, 30, 240, 60] }
+        - { id: ring, type: ripple, rings: 3, period: 1.5, at: [495, 22, 160, 160] }
+      timeline:
+        - { at: 0.4, target: who, action: pose, pose: phone-call }
+        - { at: 1.2, target: who, action: set, talking: true }
+        - { at: 4.2, target: wave, action: animate, to: { level: 0 }, dur: 0.6 }

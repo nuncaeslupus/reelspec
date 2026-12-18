@@ -16,7 +16,7 @@ result, a pile of cards, a zoom, a before/after wipe, a bar race, a task board, 
 line) into a polished promotional video. It is made to be written by an AI agent and run
 in CI, so a project's demo video is rebuilt from its own real output on every release.
 
-> Status: v0.4 in progress. The Python package (`reelspec`) checks, previews and renders
+> Status: v0.5 in progress. The Python package (`reelspec`) checks, previews and renders
 > storyboards; see `status/specification.md` and the plans in `status/`. `promo.cjs` stays until
 > v0.1 ships.
 
@@ -114,6 +114,27 @@ Agents: start from [`skills/reelspec/SKILL.md`](skills/reelspec/SKILL.md) and
   `--skin macos-dark` re-frames it; frame elements take `src` with `trim: auto`.
 - **Template size**: templates scale to the preset's size; `window`, `terminal`, `chat`,
   `compare`, `split` and `device` take `width`, `height` (px or `%`) and `scale`.
+
+## v0.5
+
+Explainer tools: motion that reads as a diagram, a chart or a scene, each frame still a
+function of t.
+
+- **Tweens**: `animate` tweens `at`, `size`, `fill`, `stroke`, `color`, `opacity`, `rotate`
+  and `scale` with any `ease` (names, a cubic-bezier list, `steps(n)`); colours mix in OKLab.
+  `grow` takes `axis` and `origin`; shapes take `dash`, `fill: none` and `fill: shimmer`.
+- **Connectors and paths**: `connector` (ports, `route: straight|elbow|curve`, ends follow
+  their targets); `along` moves dots along a connector, an `svg` path or an orbit, with
+  `stagger`, `repeat`, `trail` and `rotate: auto`.
+- **Flowcharts and charts**: `flow` lays nodes and edges out automatically (`E-LAYOUT` when
+  they collide) and reveals them with `reveal: grow`; `chart` draws bar, column, line and
+  area charts with `reveal: sweep|rise` and a movable `ref` line.
+- **Masks and groups**: `wipe-in`/`wipe-out`, containers that clip, `group` and `marquee`.
+- **People, voice, UI**: `person` with poses and `talking`, an illustrated `hand`, about 40
+  Lucide icons; `waveform`, `ripple`, a call screen, `morph`; `table`, `stepper`, `search`.
+
+Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
+`examples/explainers/call.yaml`.
 
 ## Origin
 

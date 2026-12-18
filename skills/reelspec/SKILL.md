@@ -283,6 +283,31 @@ Skins (`skin:` on a frame): OS windows `macos-light`, `macos-dark`, `windows-lig
 `edge`; devices `iphone`, `android-phone`, `ipad`, `android-tablet`, `laptop`; terminals
 `terminal-light`, `terminal-dark`.
 
+## Explainers
+
+For a diagram, chart or scene that moves (data through a pipeline, a number growing, a
+person on a call), use one `canvas` scene and let actions carry the motion:
+
+1. Name what moves and what it explains, in one line per beat.
+2. Pick the tool per beat; never fake motion with stepping copies, one element per frame
+   or a scene per step:
+   - boxes and arrows: `flow` (laid out automatically, `reveal: grow`), or `connector` + `draw`
+   - things travelling: `along` a connector, `pipe.e1` edge, `svg` path or orbit; a list
+     `target` with `stagger` and `repeat: loop` for a stream of dots
+   - numbers: `chart` with `reveal: sweep|rise`, `animate` on `c.ref`; `count` on `counter`
+   - shapes changing: `animate` (`to`, `ease`), `grow` (`axis`, `origin`), `set`,
+     `wipe-in`; `fill: none`, `dash`, `fill: shimmer` (a loading bar)
+   - people and voice: `person` + `pose`, `talking`; `waveform`, `ripple`;
+     `frame-device` `screen: call`; a popup turning into a dialog: `morph`
+   - many items as one: `group` (`marquee` for a looping strip, `clip: true`)
+3. `reelspec describe <name>` before writing each element or action not used before.
+4. `check`, then `still --t` at the middle of each beat: frames are a function of t, so
+   a still shows exactly what the video will.
+
+Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
+`examples/explainers/chart.yaml` (a line growing past a moving target),
+`examples/explainers/call.yaml` (a person on a call with a waveform).
+
 ## Findings
 
 | Code | Fix |
