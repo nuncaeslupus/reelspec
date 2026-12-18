@@ -167,7 +167,7 @@ def test_people_reverse_seek_identical_frames(session: Session) -> None:
 
 
 def test_hand_fingertip_on_target_centre_and_deterministic(session: Session) -> None:
-    """The Lucide `pointer` hand: its index fingertip, alone at the top, sits on the target's
+    """The classic pointing-hand cursor: its index fingertip, alone at the top, sits on the target's
     centre, and two loads of the same board draw the same bytes."""
     button = {"id": "ok", "type": "button", "text": "Continue", "at": [600, 300, 160, 56]}
     els = [button, {"id": "h", "type": "hand", "style": "illustrated", "target": "ok"}]
@@ -195,3 +195,25 @@ def test_hand_fingertip_on_target_centre_and_deterministic(session: Session) -> 
     assert drawn((x, y + 4))  # the finger is under the tip
     assert not drawn((x - 10, y + 4)) and not drawn((x + 10, y + 4))  # one finger up there
     assert drawn((x + 16, y + 14))  # the curled fingers start lower down
+
+
+def test_hand_white_by_default_palette_skin_fills_it(session: Session) -> None:
+    """The classic cursor hand is white with a dark outline; `palette`'s skin fills it."""
+    els = [
+        {"id": "a", "type": "hand", "style": "illustrated", "at": [300, 300]},
+        {"id": "b", "type": "hand", "style": "illustrated", "at": [600, 300],
+         "palette": ["#8d5524", "#222", "#2f6f4f"]},
+    ]  # fmt: skip
+    timeline.load(session, _board(els))
+    session.seek(1.0)
+    img = Image.open(io.BytesIO(session.screenshot("png"))).convert("RGB")
+    tips = {r["target"]: r["tip"] for r in session.boxes(1.0)}
+
+    def at(name: str, dx: int, dy: int) -> tuple[int, ...]:
+        v = img.getpixel((round(tips[name]["x"]) + dx, round(tips[name]["y"]) + dy))
+        assert isinstance(v, tuple)
+        return v
+
+    assert min(at("a", 0, 12)) >= 245  # white finger
+    assert max(at("a", -4, 12)) <= 60  # its dark outline beside it
+    assert max(abs(c - e) for c, e in zip(at("b", 0, 12), (0x8D, 0x55, 0x24), strict=True)) <= 6

@@ -1,10 +1,10 @@
 """People, the illustrated hand, vendored icons (R28, X2-a) and voice elements (R32),
 drawn by `runtime/elements/people.js`.
 
-`person` and `hand` are drawn from parts in `assets/people.yaml` (the hand is Lucide's
-`pointer`, ISC, filled); the `pose` action tweens a person's arms to another pose. `icon`
-gains the Lucide (ISC) icons in `assets/icons/`, each listed with its sha256 in
-`manifest.json` (licence: `LICENSES/lucide.txt`). The page gets both as data:
+`person` and `hand` are drawn from parts in `assets/people.yaml` (the hand is the classic
+pointing-hand cursor drawn large, an own path); the `pose` action tweens a person's arms to
+another pose. `icon` gains the Lucide (ISC) icons in `assets/icons/`, each listed with its
+sha256 in `manifest.json` (licence: `LICENSES/lucide.txt`). The page gets both as data:
 `python -m reelspec.elements_people` writes them into people.js's `DATA` line (a test
 checks it matches).
 
@@ -75,9 +75,10 @@ PEOPLE_ELEMENTS: list[Element] = [
     ),
     Element(
         "hand",
-        "An illustrated pointing hand (`style: illustrated`) with the cursor actions move,"
-        " hover, click and tap; its fingertip sits on `at` [x, y] or its target's centre."
-        " `palette: [skin, hair, shirt]` colours the skin and the cuff.",
+        "A large classic pointing-hand cursor (`style: illustrated`): white fill, dark outline,"
+        " index finger up, with the cursor actions move, hover, click and tap; its fingertip"
+        " sits on `at` [x, y] or its target's centre. `palette: [skin, hair, shirt]`: its"
+        " skin colour fills the hand instead of white (hair and shirt are unused).",
         obj([], style={"enum": ["illustrated"]}, target=TARGET, palette=PALETTE),
         (*COMMON, *HAND_ACTIONS),
         (48, 64),
