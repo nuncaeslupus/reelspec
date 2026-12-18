@@ -4,14 +4,14 @@
 **Ticket / PR**: #1
 **Author**: project owner (decisions), Claude (draft)
 **Revision**: 6
-**Status**: in review (revision 6; revision 5 approved 2026-12-17)
+**Status**: approved (2026-12-18, revision 6) — without annotations (the owner: "Ok to the spec", asking for Windows app capture if cheap)
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
 - r3 — R19 product-walkthrough style proposed, from the owner's Anthropic GIF reference; approved with user-chosen fonts added
 - r4 — 15 Anthropic article GIFs/videos studied (11 articles, Dec 2026): R19 extended (in-place state changes, loop, disclaimer, sizes); R20 animated-explainer style added; approved with Option B
 - r5 — v0.3 contracts (with style variety: backgrounds, themes, motion profiles, transitions, layouts, `style: auto`, from the owner's go-ahead message) (section 5) and risks added by `design`; reading-paced text from the owner's feedback (2026-12-17)
-- r6 — v0.4 contracts: captures, `frame`, `box:` targets, brand kits (owner idea, 2026-12-18), fixes found in v0.3
+- r6 — v0.4 contracts: captures, `frame`, `box:` targets, brand kits (owner idea, 2026-12-18), fixes found in v0.3; Windows window capture added at approval
 
 ---
 
@@ -786,7 +786,8 @@ reelspec capture android|ios|desktop NAME -o shots/
   (`{"size": [w, h], "boxes": {"composer": [x, y, w, h]}}`).
 - Android uses `adb exec-out screencap -p` and `uiautomator dump` for boxes, keyed by
   resource-id. iOS uses `xcrun simctl io booted screenshot`, with no boxes. Desktop uses
-  the OS tool (`screencapture` on macOS; `grim` or `import` on Linux).
+  the OS tool (`screencapture` on macOS; `grim` or `import` on Linux; on Windows, ffmpeg
+  `gdigrab`, with `--window TITLE` to capture one app window by its title).
 - A missing tool gives exit 2 with an install hint. Credentials are never stored, and
   steps hold no secrets: a `type` may read `{{env:REELSPEC_…}}` only.
 - Captures run only when called. `render` never captures.

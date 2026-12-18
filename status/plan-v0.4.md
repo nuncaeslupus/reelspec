@@ -3,10 +3,11 @@
 **Date**: 2026-12-18
 **Specification**: `status/specification.md` (section 5, *v0.4 contracts*; section 6, rows marked v0.4)
 **Author**: project owner (decisions), Claude (draft)
-**Revision**: 1
-**Status**: draft
+**Revision**: 2
+**Status**: approved (2026-12-18, revision 2) — without annotations (the owner: "Ok to the spec")
 **Revision log**:
 - r1 — first draft, from the roadmap (v0.4: R11), the owner's brand-kit idea (2026-12-18) and the v0.3 follow-ups
+- r2 — Windows window capture (ffmpeg `gdigrab`, `--window TITLE`) added to T8 at the owner's request; approved
 
 ---
 
@@ -51,13 +52,13 @@ then use.
 |--------|--------------|
 | `tinycss2` for CSS parsing (BSD) | correct tokenizing of custom properties and @font-face; small, pure Python |
 | Playwright for web captures | already a dependency |
-| External tools (adb, xcrun, screencapture, grim/import) via subprocess with fixed argv | no shell; missing tool → exit 2 with a hint |
+| External tools (adb, xcrun, screencapture, grim/import, ffmpeg gdigrab) via subprocess with fixed argv | no shell; missing tool → exit 2 with a hint |
 | Pillow for `frame` trimming | already installed with the test stack; edge scan on a small copy |
 
 ### Out of scope
 
 - Reading PDF or DOCX in reelspec (the calling agent does that; spec section 5).
-- Windows desktop capture; video capture of screens.
+- Video capture of screens; Windows capture is tested with fakes only (CI runs on Linux).
 - MCP, plugin API, drawspec scene (v0.5); audio.
 
 ## Implementation tasks
@@ -71,7 +72,7 @@ then use.
 | T5 | `capture web` from steps.yaml (goto, click, type, wait, shot with boxes), local URLs and the user's URL only, `type` env limited to `REELSPEC_*` | capture, cli | M | — | cli.py, SKILL.md, llms.txt, AGENTS.md | `capture_box_error_px <= 1` | `test_capture_web_fixture_boxes` in `tests/test_capture_web.py`, which checks that a local fixture page's shots and boxes match its known element rectangles; `test_steps_refuse_other_env` |
 | T6 | `box:` targets for overlays, cursor and camera, scaled to where the image is drawn (image element, `window`, `device`) | core, runtime | M | T5, T1 | canvas.py, templates.py, schema | `box_target_error_px <= 2` | `test_box_target_hits_scaled_box` in `tests/test_boxes.py`, for an image element, a window scene and a device scene; `test_unknown_box_is_E_TARGET` |
 | T7 | `reelspec frame` and `frame-*` `src` + `trim: auto`: trim native chrome and re-skin | core, runtime | M | T8 | cli.py, elements_frames.py | `frame_trim_error_px <= 2` | `test_frame_trims_fixture_windows` in `tests/test_framing.py`, which checks that 4 fixture screenshots (macOS, Windows, GNOME, a browser) trim to their known content box |
-| T8 | `capture android`, `capture ios` and `capture desktop` through external tools with fixed argv; boxes from `uiautomator dump`; missing tool gives exit 2 with a hint | capture | M | T5 | cli.py | `capture_tool_fakes_failing == 0` | `test_capture_tools_with_fakes` in `tests/test_capture_devices.py`, which runs each with a fake tool on PATH; `test_missing_tool_exit_2` |
+| T8 | `capture android`, `capture ios` and `capture desktop` (macOS, Linux, and Windows via ffmpeg `gdigrab` with `--window TITLE`) through external tools with fixed argv; boxes from `uiautomator dump`; missing tool gives exit 2 with a hint | capture | M | T5 | cli.py | `capture_tool_fakes_failing == 0` | `test_capture_tools_with_fakes` in `tests/test_capture_devices.py`, which runs each with a fake tool on PATH; `test_missing_tool_exit_2`; `test_windows_gdigrab_window_argv`, which checks the argv for a titled window |
 | T9 | Docs and examples: brand kit example (acme from CSS), capture plus `box:` example, README GIF committed and built by `build` | docs | M | T1, T2, T3, T4, T6, T7, T8 | SKILL.md, llms.txt, AGENTS.md, README.md | `docs_names_missing == 0` | `test_docs_name_every_registered_name` in `tests/test_docs.py`; `test_v04_examples_check_clean` |
 | T10 | Agent eval v0.4: 5 prompts (brand kit from CSS, PDF-style guideline text into a theme, capture plus box callout, vertical short at scale, `frame` a screenshot) | evals | M | T9 | — | `eval_trials_passed_within_2_tries >= 4` | `test_eval_v04_results_meet_threshold` in `tests/test_evals.py` |
 
