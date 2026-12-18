@@ -23,6 +23,7 @@
     apply: (R.animate = (st, p, e, ctx) => {
       const to = e.to;
       for (const k of ['opacity', 'rotate', 'scale']) if (to[k] != null) st[k] = lerp(st[k], to[k], p);
+      if (to.y != null) st.props.y = lerp(st.props.y, to.y, p); // a chart-ref's value (elements/chart.js)
       for (const k of ['fill', 'stroke', 'color']) if (to[k] != null) st[k] = mix(st[k], R.paint(to[k]), p);
       if (to.at) {
         const box = ctx.box(e.target); // design space, at rest

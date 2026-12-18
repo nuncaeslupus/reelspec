@@ -5,9 +5,9 @@
 the timeline at t) to the given one: `at` ([x, y] top-left in the coordinates of the
 element's own `at`, or [x, y, w, h]), `size` ([w, h]), `fill`, `stroke`, `color` (text;
 mixed in OKLab, theme tokens or CSS colours), `opacity`, `rotate` (degrees, any value,
-about `origin`), `scale` and `level` (a `waveform`'s). Every key it tweens is a property
-it drives, so two `animate` entries overlapping on one key (or a `wiggle` over a `rotate`)
-are `E-TIMELINE`.
+about `origin`), `scale`, `level` (a `waveform`'s) and `y` (a chart's `<id>.ref` line
+value). Every key it tweens is a property it drives, so two `animate` entries overlapping
+on one key (or a `wiggle` over a `rotate`) are `E-TIMELINE`.
 
 `along` (R22) moves its target's centre along `path`: a `connector` id, `<svg id>#<path
 id>`, a polyline `[[x, y], ...]` or `{circle: [cx, cy, r], from, to}` (degrees, clockwise
@@ -41,6 +41,7 @@ MOTION_DRIVES = {
     "rotate": "rotate",
     "scale": "scale",
     "level": "level",
+    "y": "value",
 }
 TO = obj(
     [],
@@ -53,6 +54,7 @@ TO = obj(
     rotate=NUM,
     scale={"type": "number", "minimum": 0},
     level={"type": "number", "minimum": 0, "maximum": 1},
+    y={**NUM, "description": "A chart ref line's value (on `<chart id>.ref`)."},
 )
 
 
@@ -99,8 +101,8 @@ MOTION_ACTIONS: list[Action] = [
     Action(
         "animate",
         "Tween: the keys of `to` (`at`, `size`, `fill`, `stroke`, `color`, `opacity`,"
-        " `rotate`, `scale`, `level`) from their value at its start; colours mix in OKLab; `rotate`"
-        " turns about `origin` (default center).",
+        " `rotate`, `scale`, `level`; `y` on a chart's `<id>.ref`) from their value at its"
+        " start; colours mix in OKLab; `rotate` turns about `origin` (default center).",
         obj(["to"], to={**TO, "minProperties": 1}, origin=ORIGIN),
         0.4,
         example={"at": 1, "target": "box", "action": "animate", "to": {"rotate": 30}},
