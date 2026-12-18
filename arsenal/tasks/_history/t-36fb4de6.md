@@ -6,6 +6,7 @@ priority: 5
 deps: [t-ca32d55e, t-336b82a1]
 tags: [v0.4]
 touches: [cli.py, SKILL.md, llms.txt, AGENTS.md]
+status: merged
 ---
 
 ## Description

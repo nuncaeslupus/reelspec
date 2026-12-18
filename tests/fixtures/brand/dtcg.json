@@ -1,0 +1,23 @@
+{
+  "color": {
+    "$type": "color",
+    "base": {
+      "white": { "$value": "#ffffff" },
+      "slate-100": { "$value": "#f1f5f9" },
+      "slate-500": { "$value": "#64748b" },
+      "slate-900": { "$value": "#0f172a" }
+    },
+    "background": { "$value": "{color.base.white}" },
+    "foreground": { "$value": "{color.base.slate-900}" },
+    "card": { "$value": "{color.base.slate-100}" },
+    "muted": { "$value": "{color.base.slate-500}" },
+    "primary": {
+      "$value": { "colorSpace": "srgb", "components": [0.427, 0.157, 0.851], "hex": "#6d28d9" }
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "heading": { "$value": ["Playfair Display", "serif"] },
+    "body": { "$value": "Source Sans 3" }
+  }
+}

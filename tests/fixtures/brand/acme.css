@@ -1,0 +1,19 @@
+/* A web app's design tokens: custom properties, font-family rules and a webfont. */
+@font-face {
+  font-family: "Poppins";
+  src: url(fonts/poppins-700.woff2) format("woff2");
+  font-weight: 700;
+}
+:root {
+  --color-background: #0b1b2b;
+  --color-surface: #13293f;
+  --color-text: #f4f7fb;
+  --color-text-muted: rgb(159 179 200);
+  --brand-primary: #ff6a3d;
+  --brand-primary-hover: #ff8a63;
+  --on-primary: #ffffff;
+  --link: var(--brand-primary);
+  --font-body: "Inter", system-ui, sans-serif;
+}
+h1, h2 { font-family: "Poppins", sans-serif; }
+code, pre { font-family: 'JetBrains Mono', ui-monospace, monospace; }

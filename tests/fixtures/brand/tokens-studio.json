@@ -1,0 +1,16 @@
+{
+  "global": {
+    "bg": { "value": "#fffaf0", "type": "color" },
+    "panel": { "value": "#f3ead8", "type": "color" },
+    "text": {
+      "primary": { "value": "#2b2118", "type": "color" },
+      "secondary": { "value": "#7a6a58", "type": "color" }
+    },
+    "accent": { "value": "{global.orange}", "type": "color" },
+    "orange": { "value": "#c2410c", "type": "color" },
+    "fontFamilies": {
+      "heading": { "value": "Lora", "type": "fontFamilies" },
+      "body": { "value": "Nunito", "type": "fontFamilies" }
+    }
+  }
+}

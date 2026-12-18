@@ -11,7 +11,16 @@ from typing import Any
 
 import yaml
 
-from reelspec import __version__, backgrounds, canvas, capture, encode, framing, resolvers
+from reelspec import (
+    __version__,
+    backgrounds,
+    brand_import,
+    canvas,
+    capture,
+    encode,
+    framing,
+    resolvers,
+)
 from reelspec.actions import ACTIONS
 from reelspec.autostyle import seeded
 from reelspec.elements import ELEMENTS
@@ -560,6 +569,7 @@ def build_parser() -> argparse.ArgumentParser:
     _seed_arg(build)
     capture.add_parser(sub)
     framing.add_parser(sub)
+    brand_import.add_parser(sub)
     return parser
 
 
@@ -582,6 +592,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return capture.run(args)
     if args.verb == "frame":
         return framing.run(args)
+    if args.verb == "brand":
+        return brand_import.run(args)
     if args.verb == "scenes":
         _scenes(args.kind)
     elif args.verb == "describe":
