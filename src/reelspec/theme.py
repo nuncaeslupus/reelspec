@@ -4,7 +4,9 @@
   `styles.yaml`). A theme file is a YAML or JSON theme object, a path relative to the
   storyboard and confined to its directory like any asset; a string that ends in `.yaml`,
   `.yml` or `.json`, or holds a `/`, is a path, any other string a name.
-- Merging: the extending theme's keys win; `fonts` and `motion` merge key by key.
+- Merging: the extending theme's keys win; `fonts`, `motion` and `brand` merge key by key.
+- `palette: {bg, ink, ...}` (a brand kit's colours) is the flat colour keys, nested; a
+  brand kit is a theme with a `brand` block (see `brand`).
 - drawspec's names (colours `ground`, `rule`; fonts `sans`, `serif`, `mono`) become
   reelspec's, unless the same layer sets reelspec's own key, so one brand file serves both.
 - `E-THEME`: an unknown name (as `theme` or `extends`), a theme file that is missing, not
@@ -33,7 +35,7 @@ Json = dict[str, Any]
 FileOf = Callable[[Path, str], tuple[Path | None, str]]
 
 FILE_SUFFIXES = (".yaml", ".yml", ".json")
-MERGED = ("fonts", "motion")
+MERGED = ("fonts", "motion", "brand")
 
 
 class ThemeError(Exception):
@@ -47,7 +49,10 @@ def _theme_validator() -> Draft202012Validator:
 
 
 def _aliases(theme: Json) -> Json:
-    """drawspec's colour and font names as reelspec's; reelspec's own key wins."""
+    """`palette` colours and drawspec's colour and font names as reelspec's flat keys; a
+    flat key of the same layer wins."""
+    if isinstance(palette := theme.get("palette"), dict):
+        theme = palette | {k: v for k, v in theme.items() if k != "palette"}
     out = {k: v for k, v in theme.items() if k not in DRAWSPEC_COLORS}
     for alias, key in DRAWSPEC_COLORS.items():
         if alias in theme:

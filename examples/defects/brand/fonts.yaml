@@ -1,0 +1,6 @@
+# expect: E-BRAND-LOCK /theme/fonts/heading
+version: 1
+title: A board that overrides a locked font
+theme: { extends: acme.theme.yml, fonts: { heading: Courier New } }
+scenes:
+  - title: { text: Hello }

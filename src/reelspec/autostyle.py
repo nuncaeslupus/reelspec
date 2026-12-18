@@ -2,7 +2,8 @@
 
 The seed is `--seed N` (set for the run with `seeded`), else a hash of the board title, so
 one board always gets the same look and two boards seldom share one. A part the board sets
-itself (`theme`, `defaults.bg`, `defaults.transition`, a scene's `layout`) is kept. The pick
+itself (`theme`, `defaults.bg`, `defaults.transition`, a scene's `layout`) is kept. Under a
+brand kit only the `bg`, `transition` and `layout` its `allow` names are picked. The pick
 is reported as one `I-STYLE` info finding (`check --info`).
 """
 
@@ -76,17 +77,33 @@ def pick(seed: int, templates: Iterable[str]) -> Pick:
     return Pick(seed, theme, bg, transition, {t: rng.choice(LAYOUTS[t]) for t in names})
 
 
-def apply_auto(board: Json) -> list[Finding]:
-    """Fill the picked look into `board` (resolve's own copy) when it says `style: auto`."""
+def _within(chosen: Pick, allow: tuple[str, ...]) -> Pick:
+    """`chosen` under a brand: its theme kept, and only what `allow` names picked ("-")."""
+    return Pick(
+        chosen.seed,
+        "brand",
+        chosen.bg if "bg" in allow else "-",
+        chosen.transition if "transition" in allow else "-",
+        chosen.layouts if "layout" in allow else {},
+    )
+
+
+def apply_auto(board: Json, allow: tuple[str, ...] | None = None) -> list[Finding]:
+    """Fill the picked look into `board` (resolve's own copy) when it says `style: auto`;
+    under a brand kit (`allow` given, see `brand`) only the parts it allows."""
     seed = seed_of(board)
     if seed is None:
         return []
     scenes = [s for s in board["scenes"] if scene_kind(s) in TEMPLATES]
     chosen = pick(seed, [scene_kind(s) for s in scenes])
+    if allow is not None:
+        chosen = _within(chosen, allow)
     board.setdefault("theme", chosen.theme)
     defaults = board.setdefault("defaults", {})
-    defaults.setdefault("transition", chosen.transition)
-    defaults.setdefault("bg", {"type": chosen.bg, "seed": seed % 1000, "motion": "none"})
+    if chosen.transition != "-":
+        defaults.setdefault("transition", chosen.transition)
+    if chosen.bg != "-":
+        defaults.setdefault("bg", {"type": chosen.bg, "seed": seed % 1000, "motion": "none"})
     for scene in scenes:
         name = scene_kind(scene)
         if name in chosen.layouts and isinstance(scene[name], dict):

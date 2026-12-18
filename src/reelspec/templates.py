@@ -30,6 +30,12 @@ CANVAS = "canvas"  # the scene key beside the templates
 # drawspec's theme names -> reelspec's, so one brand file serves both (resolved by `theme`)
 DRAWSPEC_COLORS = {"ground": "bg", "rule": "line"}
 DRAWSPEC_FONTS = {"sans": "body", "serif": "heading", "mono": "code"}
+# theme colour keys; k, s, n are code colours (keyword, string, number)
+THEME_COLORS = (
+    "bg", "panel", "ink", "dim", "accent", "accent2", "userBubble", "line", "shadow", "k", "s", "n",
+)  # fmt: skip
+BRAND_LOCKS = ("palette", "fonts", "logo")  # a brand's `lock`: what a board may not override
+BRAND_ALLOWS = ("bg", "transition", "pace", "layout", "motion")  # what `style: auto` may vary
 ID_PATTERN = "^[A-Za-z][A-Za-z0-9_-]*$"
 # Built-in stroke icons (24-unit grid); the page draws the same names.
 ICONS = (
@@ -446,6 +452,10 @@ def _canvas_defs() -> Json:
     }
 
 
+def _set(names: tuple[str, ...]) -> Json:
+    return {"type": "array", "items": {"enum": list(names)}, "uniqueItems": True}
+
+
 FIT_SCHEMA: Json = {
     "enum": ["none", "shrink"],
     "description": "shrink: overflowing text shrinks down to the preset's minimum size.",
@@ -466,9 +476,7 @@ def build_schema() -> Json:
         "fit": FIT_SCHEMA,
         **pacing.SCENE_SCHEMA,
     }
-    colors = ["bg", "panel", "ink", "dim", "accent", "accent2", "userBubble", "line", "shadow"]
-    colors += ["k", "s", "n"]  # code colours: keyword, string, number
-    colors += list(DRAWSPEC_COLORS)
+    colors = [*THEME_COLORS, *DRAWSPEC_COLORS]
     fonts = ["heading", "body", "ui", "code", *DRAWSPEC_FONTS]
     action_dur: Json = {**STR, "pattern": r"^[a-z][a-z0-9-]*( \d+(\.\d+)?)?$"}
     theme = obj(
@@ -489,6 +497,14 @@ def build_schema() -> Json:
             cursor_speed={**POS, "description": "Cursor speed in design px per second."},
         ),
         **{c: STR for c in colors},
+        name={**STR, "description": "The theme's (or brand kit's) name."},
+        palette=obj([], **{c: STR for c in colors}),
+        brand=obj(
+            [],
+            logo={**STR, "description": "The logo file `brand-logo` draws (board-relative)."},
+            lock={**_set(BRAND_LOCKS), "description": "What a board may not override."},
+            allow={**_set(BRAND_ALLOWS), "description": "What `style: auto` may vary."},
+        ),
     )
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",

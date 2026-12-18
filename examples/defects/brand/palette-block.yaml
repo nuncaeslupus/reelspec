@@ -1,0 +1,6 @@
+# expect: E-BRAND-LOCK /theme/palette/accent
+version: 1
+title: A board that overrides a locked colour through its palette block
+theme: { extends: acme.theme.yml, palette: { accent: "#00c853" } }
+scenes:
+  - title: { text: Hello }

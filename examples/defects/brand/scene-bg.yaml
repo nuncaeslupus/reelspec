@@ -1,0 +1,7 @@
+# expect: E-BRAND-LOCK /scenes/0/bg
+version: 1
+title: A scene background colour outside the brand palette
+theme: acme.theme.yml
+scenes:
+  - title: { text: Hello }
+    bg: "#3a0050"

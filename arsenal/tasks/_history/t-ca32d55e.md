@@ -5,6 +5,7 @@ label: "Brand block"
 priority: 5
 tags: [v0.4]
 touches: [theme.py, templates.py, schema, SKILL.md, llms.txt, AGENTS.md]
+status: merged
 ---
 
 ## Description
