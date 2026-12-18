@@ -6,7 +6,7 @@
 
 Promo videos from a JSON storyboard: scenes in, MP4 and GIF out.
 
-![reelspec demo: a title, a terminal session, callouts on a captured screenshot, an outro](examples/readme/board.gif)
+![reelspec demo: an agent asked for a demo, YAML typed on the left coming alive on the right, window, button, zoom and click, four themes with their effects](examples/readme/board.gif)
 
 The GIF above is [`examples/readme/board.yaml`](examples/readme/board.yaml), rendered by
 `reelspec build examples/readme/board.yaml --format gif --manifest examples/readme/manifest.json`.
