@@ -187,6 +187,13 @@ def test_flow_malformed_graph_gives_e_schema() -> None:
     assert "nowhere" in out.findings[0].message
 
 
+def test_flow_node_id_like_an_edge_id_gives_e_schema() -> None:
+    bad = _flow(nodes=[{"id": "e1"}, {"id": "out"}], edges=[["e1", "out"]])
+    out = resolve(_board([bad]), Path("."))
+    assert [f.code for f in out.findings] == ["E-SCHEMA"]
+    assert "reserved for edges" in out.findings[0].message
+
+
 def test_flow_node_size_and_gaps_come_from_the_theme() -> None:
     board = _board([_flow()])
     board["theme"] = {"flow": {"node": [120, 60], "gap": [30, 20]}}

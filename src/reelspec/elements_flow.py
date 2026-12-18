@@ -11,6 +11,7 @@ reaching it finishes. Node size and gaps come from the theme's `flow` (see `flow
 The group keeps the layout as `_flow`, for `E-LAYOUT` (see `checks.static`).
 """
 
+import re
 from typing import Any
 
 from reelspec.elements import Element, elements_of
@@ -96,6 +97,9 @@ def _reveal(fid: str, el: Json, ends: list[tuple[str, str]]) -> list[Json]:
 
 def _expand(fid: str, el: Json, box: tuple[float, ...], theme: Json) -> tuple[list[Json], Json]:
     """The generated elements and timeline entries of one flow, and its group."""
+    clash = [str(n["id"]) for n in el["nodes"] if re.fullmatch(r"e\d+", str(n["id"]))]
+    if clash:
+        raise ValueError(f"node id {clash[0]!r} is reserved for edges ({fid}.e1, ...)")
     edges = el.get("edges", "auto")
     out: Layout = layout(
         el["nodes"],
