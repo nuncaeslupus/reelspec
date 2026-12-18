@@ -206,7 +206,7 @@
   }
 
   // How a scene looks while a transition of `kind` is at eased progress e (0..1).
-  function transitionStyle(kind, e, incoming, W, H) {
+  function transitionStyle(kind, e, incoming, W, H, zoom = 1) {
     const p = incoming ? e : 1 - e; // visibility share of this scene
     switch (kind) {
       case 'fade': return { opacity: p, transform: '', clip: '' };
@@ -215,7 +215,7 @@
       case 'wipe': return { opacity: 1, transform: '', clip: incoming ? 'inset(0 ' + (1 - e) * 100 + '% 0 0)' : 'inset(0 0 0 ' + e * 100 + '%)' };
       default: {
         const more = window.reelspec.styles && window.reelspec.styles.transitions[kind];
-        return more ? more(e, incoming, W, H) : { opacity: 1, transform: '', clip: '' };
+        return more ? more(e, incoming, W, H, zoom) : { opacity: 1, transform: '', clip: '' };
       }
     }
   }
@@ -233,9 +233,9 @@
       if (!on) { sc.el.style.opacity = 0; return; }
       let style = { opacity: 1, transform: '', clip: '' };
       const w = W / sc.zoom, h = H / sc.zoom; // the scene's own px
-      if (sc.tr > 0 && lt < sc.tr) style = transitionStyle(sc.kind, ease(lt / sc.tr), true, w, h);
+      if (sc.tr > 0 && lt < sc.tr) style = transitionStyle(sc.kind, ease(lt / sc.tr), true, w, h, sc.zoom);
       const next = scenes[i + 1];
-      if (next && next.tr > 0 && t >= next.start) style = transitionStyle(next.kind, ease((t - next.start) / next.tr), false, w, h);
+      if (next && next.tr > 0 && t >= next.start) style = transitionStyle(next.kind, ease((t - next.start) / next.tr), false, w, h, sc.zoom);
       if (last && loop && t >= loop.start) {
         const e = loop.tr > 0 ? ease((t - loop.start) / loop.tr) : 1;
         if (e >= 1) { sc.el.style.visibility = 'hidden'; sc.el.style.opacity = 0; return; }
