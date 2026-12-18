@@ -34,6 +34,14 @@ def main(argv: Sequence[str] | None = None, gh: Callable[[list[str]], str] = _gh
     p.add_argument("--last", type=int, default=3)
     p.add_argument("--branch", default="main")
     a = p.parse_args(argv)
+    try:
+        return _median(a, gh)
+    except (subprocess.CalledProcessError, OSError, ValueError, KeyError) as e:
+        print(f"ci_duration: {e}", file=sys.stderr)
+        return 1
+
+
+def _median(a: argparse.Namespace, gh: Callable[[list[str]], str]) -> int:
     runs = json.loads(
         gh(
             ["run", "list", "--workflow", a.workflow, "--branch", a.branch]

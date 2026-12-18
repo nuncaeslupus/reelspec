@@ -16,9 +16,9 @@ run() {
     (( DRY )) || uv run "$@"
 }
 
-changed="${ARSENAL_CHANGED_FILES:-}"
+changed="$(while IFS= read -r f; do [[ -n "$f" && -f "$f" ]] && echo "$f"; done <<<"${ARSENAL_CHANGED_FILES:-}" || true)"
 mapfile -t py < <(grep -E '\.py$' <<<"$changed" || true)
-mapfile -t tests < <(ARSENAL_CHANGED_FILES="$changed" uv run --quiet python - <<'PY'
+selected="$(ARSENAL_CHANGED_FILES="$changed" uv run --quiet python - <<'PY'
 import os
 import tomllib
 from fnmatch import fnmatch
@@ -38,7 +38,9 @@ for f in changed:
 for t in sorted(picked) if changed else ["tests/"]:
     print(t)
 PY
-)
+)"  # set -e aborts here if selection fails
+mapfile -t tests <<<"$selected"
+[[ -z "${tests[0]:-}" ]] && tests=()
 
 if [[ -z "$changed" ]]; then
     run ruff check .

@@ -96,3 +96,27 @@ def test_ci_duration_three_runs_reports_median(capsys: pytest.CaptureFixture[str
     assert mod.main(["--workflow", "ci.yml", "--job", "check", "--last", "3"], gh=gh) == 0
     assert capsys.readouterr().out.strip() == "ci_check_job_minutes_median=12.5"
     assert calls[0][:4] == ["run", "list", "--workflow", "ci.yml"]
+
+
+def test_preflight_selection_failure_aborts_gate(tmp_path: Path) -> None:
+    """A broken tests/selection.toml must fail the gate, not select nothing."""
+    import shutil
+    import subprocess
+
+    repo = Path(__file__).resolve().parents[1]
+    work = tmp_path / "r"
+    (work / "scripts").mkdir(parents=True)
+    (work / "tests").mkdir()
+    shutil.copy(repo / "scripts" / "preflight.sh", work / "scripts" / "preflight.sh")
+    shutil.copy(repo / "pyproject.toml", work / "pyproject.toml")
+    (work / "tests" / "selection.toml").write_text("not = [valid")
+    (work / "src.py").write_text("x = 1\n")
+    r = subprocess.run(
+        ["bash", "scripts/preflight.sh", "--dry-run"],
+        cwd=work,
+        env={**__import__("os").environ, "ARSENAL_CHANGED_FILES": "src.py"},
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode != 0
+    assert "no tests selected" not in r.stdout
