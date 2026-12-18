@@ -66,14 +66,20 @@ def _narrow(err: ValidationError) -> list[ValidationError]:
     branches: dict[Any, list[ValidationError]] = {}
     for sub in err.context:
         branches.setdefault(sub.relative_schema_path[0], []).append(sub)
-    live = [
-        errs
-        for errs in branches.values()
-        if not any(e.validator == "type" and not e.relative_path for e in errs)
-    ]
+    live = [errs for errs in branches.values() if not any(_mistyped(e) for e in errs)]
     if len(live) != 1:
         return [err]
     return [n for e in live[0] for n in _narrow(e)]
+
+
+def _mistyped(err: ValidationError) -> bool:
+    """A branch's own value is the wrong kind: a `type` miss, or a `const` of another type
+    (`edges: auto` against a list), so the error is the other branch's to report."""
+    if err.relative_path:
+        return False
+    if err.validator == "const":
+        return type(err.instance) is not type(err.validator_value)
+    return err.validator == "type"
 
 
 def _then_props(schema: dict[str, Any], inst: Any) -> dict[str, Any]:
@@ -118,6 +124,8 @@ def _schema_finding(err: ValidationError) -> Finding | None:
         if not keys and set(inst) - set(props):
             return None  # the unknown key is reported on its own
         message = f"a scene needs exactly one template key, found {keys or 'none'}"
+    if path[-1:] == ["dash"]:
+        message += "; dash is a [dash, gap] px pair, e.g. [6, 4]"
     scene = path[1] if path[:1] == ["scenes"] and len(path) > 1 else None
     return Finding(
         _pointer(path),

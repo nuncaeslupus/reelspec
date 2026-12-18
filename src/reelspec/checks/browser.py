@@ -64,7 +64,8 @@ def _overflow(m: dict[str, Any], frame: tuple[int, int]) -> str | None:
     if (cut := m.get("clipped")) and (cut["w"] > slack or cut["h"] > slack):
         return (
             f"its card or list box cuts off {cut['w']:.0f}x{cut['h']:.0f} px of the text"
-            f" at {font:g}px"
+            f" at {font:g}px; a list or checklist row is 48 px tall (h >= 48 x rows),"
+            " a card must hold its children: grow the box or show less"
         )
     if need["h"] > box["h"] + slack or need["w"] > box["w"] + slack:
         return (
