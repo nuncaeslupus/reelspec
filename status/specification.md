@@ -3,8 +3,8 @@
 **Date**: 2026-12-16
 **Ticket / PR**: #1
 **Author**: project owner (decisions), Claude (draft)
-**Revision**: 6
-**Status**: approved (2026-12-18, revision 6) — without annotations (the owner: "Ok to the spec", asking for Windows app capture if cheap)
+**Revision**: 7
+**Status**: approved (2026-12-18, revision 7) — without annotations (the owner: "Ok, your recommendations", taking every recommended option)
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
@@ -12,6 +12,7 @@
 - r4 — 15 Anthropic article GIFs/videos studied (11 articles, Dec 2026): R19 extended (in-place state changes, loop, disclaimer, sizes); R20 animated-explainer style added; approved with Option B
 - r5 — v0.3 contracts (with style variety: backgrounds, themes, motion profiles, transitions, layouts, `style: auto`, from the owner's go-ahead message) (section 5) and risks added by `design`; reading-paced text from the owner's feedback (2026-12-17)
 - r6 — v0.4 contracts: captures, `frame`, `box:` targets, brand kits (owner idea, 2026-12-18), fixes found in v0.3; Windows window capture added at approval
+- r7 — v0.5 explainer tools (sections 1–4, by `specify`): the owner's goal (2026-12-18) to replicate Anthropic article GIFs and Google-style explainers; requirements R21–R35 from the v0.5 gap study (10 references, 4 bugs, 13 missing tools) and the v0.4 follow-ups; process requirements (CI time, fast gate, review before CI); options X1–X4. Approved 2026-12-18 without annotations (the owner: "Ok, your recommendations"): scope B, X1-a, X2-a, X3-a, X4-a, replica boards stay in project files; open questions resolved and D-13, D-14 agreed at approval; v0.5 contracts (section 5) and risks (section 6) added by `design`
 
 ---
 
@@ -43,6 +44,39 @@ checks and low token cost.
 - [ ] A fresh agent, given only the skill, writes a storyboard that passes `check` on the first or second try in 4 of 5 trial prompts (judged by a recorded eval run).
 - [ ] Skill tool names and MCP tool names mirror drawspec's (`list_scenes`, `get_example`, `get_schema`, `validate_storyboard`, `render_*`).
 
+### v0.5 problem (r7)
+
+The owner's goal (2026-12-18) is to make two kinds of video as closely as possible:
+Anthropic's article GIFs (product walkthroughs and animated diagrams) and Google-style
+product and process explainers (a person on a phone, data flowing along lines, services
+lighting up, flowcharts that grow as arrows extend and boxes appear). A gap study imitated
+10 references with the v0.4 feature set (8 Anthropic contact sheets P1–P8, two Google-style
+explainers G1–G2; one board each, `blog-walkthrough` preset). Closeness scored 2 to 4 out of
+5 (median 3). The boards needed 1,263 lines in total because motion was faked: dots that
+"move" are 40 ellipses fading in sequence, bars that "grow" are crossfaded copies, elbow
+lines are hand-written SVG, and every flowchart position is computed by hand. The study also
+found 4 bugs and 2 `check` gaps, and the owner's earlier asks are still open: free rotation,
+colour fades, a hand pointer and an auto-layout flowchart. Without these tools each such
+video stays a costly one-off, which is what reelspec exists to remove.
+
+**Source**: gap study `reelspec/v0.5-gap/report.md` with its boards and contact sheets
+(project files); v0.4 follow-ups from the owner's list.
+
+**v0.5 success criteria (measurable)**:
+
+- [ ] Closeness: the 10 gap boards (P1–P8, G1, G2) rewritten with v0.5 tools reach a score `>= 4` of 5 on at least 8 of 10, and no board scores below 3. Judged by a cold reviewer (a session with no history of the work) comparing, per board, the reference contact sheet with the render's contact sheet at the same frame times, using a fixed rubric (layout, elements, motion, colour, timing; anchors for 1–5); scores and one line of reason per board are committed.
+- [ ] Token cost: the 10 rewritten boards total `<= 800` lines (gap versions: 1,263), and none is over 120 lines (gap: G2 236, P3 191, P7 185).
+- [ ] No faked motion: the rewritten boards contain `0` stepping-dot sequences and `0` crossfaded copies standing in for one moving or growing element (judged by the cold reviewer from the boards).
+- [ ] Agent eval v0.5: a fresh agent given only the skill passes `check` within 2 tries on `>= 4` of 5 explainer prompts (flow with travelling dots, chart that grows, person-on-phone call, flowchart that grows, a UI dialog with checkboxes), and the cold reviewer scores each passing render `>= 3`.
+- [ ] No regressions: `v01_frame_hash_diffs == 0` and `baseline_frame_hash_diffs == 0` for every committed v0.2–v0.4 example baseline (one machine).
+- [ ] Determinism: every new action and animated element gives byte-identical frames under reverse-order seek (`reverse_seek_diffs == 0`).
+- [ ] Bugs: each gap-study bug and `check` gap, and each v0.4 follow-up below, has a regression test: `gap_bug_repros_failing == 0`.
+- [ ] Auto-layout: on a fixture set of 12 flowcharts (3–16 nodes, lanes, one back edge each in 3 of them) `node_overlaps == 0`, `edges_through_nodes == 0`, and layout time `<= 200 ms` per graph in Python.
+- [ ] `check` gaps closed: on a seeded corpus (clipped card or list text, text on a low-contrast shape, the false counter overflow) `recall == 1.0` and `false_positives == 0` on the clean examples.
+- [ ] CI stays fast: the `check` CI job takes `<= 15 min` (median of the last 3 runs on the default branch when v0.5 is done; today about 11 min with `pytest -n auto`), with the 20-minute timeout unchanged.
+- [ ] Push discipline: every v0.5 task PR ran `claude-arsenal/bin/fast_gate.sh` before each push and had a cold review verdict before its first CI run; median CI runs per task PR `<= 2` (counted from the PR timelines).
+- [ ] Skill: `skills/reelspec/SKILL.md` stays `<= 400` lines (now 337; details go to `describe`) and passes the skill-workshop rules, or, if that plugin is not installed, the arsenal skills-listing audit plus a manual pass over the skill-workshop checklist, recorded in the PR.
+
 ## 2. Systems & Impact
 
 | System | Type | Role | Needs changes? | Impact | Severity |
@@ -57,6 +91,24 @@ checks and low token cost.
 | npm / PyPI | Infrastructure | distribution | Yes | depends on D-8 | Low |
 
 **Risk of inaction**: every demo stays a one-off; tokens and inconsistent results repeat on each repo.
+
+### v0.5 systems (r7)
+
+| System | Type | Role | Needs changes? | Impact | Severity |
+|--------|------|------|----------------|--------|----------|
+| Runtime page (`runtime/reelspec.js`, CSS) | Primary | path motion, property tweens, masks, connectors, charts, people and icons drawn at time t | Yes | every new visual; frame = f(t) must hold | High |
+| Element and action registries (`elements_*.py`, `actions_*.py`, schema) | Primary | new names, fields, `describe` docs | Yes | storyboard surface grows; names must stay unique | High |
+| Layout (new `flow` layout module, Python) | Primary | places flowchart nodes, lanes and edge routes before render | Yes (new) | positions become data, not hand-computed | Med |
+| `check` (`checks/`, `model.py`) | Primary | crash fixes, clipped text, contrast on shapes, counter overflow, layout overlap | Yes | fewer false findings, two new codes | Med |
+| Icon and figure assets | Shared resource | vendored icon subset and people figures as SVG data | Yes (new) | licence notices; package size | Med |
+| UI kit (`elements_uikit.py`) | Primary | table, stepper, select checkboxes, search field, input typing, colours | Yes | walkthrough boards get shorter | Med |
+| Examples, baselines, evals | Dependent | replica boards, frame-hash baselines, agent eval v0.5 | Yes | proof of the success criteria | Med |
+| `skills/reelspec/SKILL.md`, `llms.txt`, README | UI | how agents learn the new tools | Yes | token cost for agents | Med |
+| CI (`.github/workflows/ci.yml`) | Infrastructure | full suite with `pytest -n auto` | Validation (time budget) | must stay `<= 15 min` | Med |
+| `arsenal/config.toml` | Infrastructure | `preflight-gate` is empty, so `fast_gate.sh` falls back to the host gate (`none`) | Yes | fast gate must run lint, types and the selected tests | Low |
+| drawspec | Dependent | planned `diagram` scene (R16) | No in v0.5 (option below) | shared theme only | Low |
+
+**Risk of inaction (v0.5)**: Google-style explainers stay at 2–3 of 5, every flow or chart is hand-built at 100–240 lines, and agents keep faking motion with many elements.
 
 ## 3. Options
 
@@ -97,6 +149,71 @@ the options differ in the language of everything around it.
 | Completeness | Low | Full | Full |
 | Compatibility with drawspec conventions | Low | High | Medium |
 | Maintenance | Poor | Good (one toolchain with drawspec) | Good |
+
+### v0.5 options (r7)
+
+v0.5 was planned as MCP, plugin API and the drawspec scene. The owner's goal (2026-12-18)
+puts the explainer tools first. The cheapest shape was checked: the gap study used only
+existing features and stalled at 3, because the missing pieces are runtime primitives
+(motion along a path, tweens of any property, connectors), not configuration.
+
+#### Scope
+
+##### Option A: Bugs and motion primitives only (Conservative)
+
+- **Description**: fix the 4 bugs and the `check` gaps; add `along`, `connector`, `animate` with custom easing, `set` and `grow` everywhere, dashed and unfilled strokes, mask/wipe reveals, `group` with `marquee`.
+- **Scope**: runtime, actions, a few elements, check.
+- **Effort**: Medium (about 9 tasks)
+- **Tradeoffs**: low risk and every later tool builds on it; charts, flowcharts, people and icons stay hand-built, so G1 and P2 stay near 2–3: likely 6 of 10 boards at 4+, short of the criterion.
+- **Compatibility**: additive; `version: 1` unchanged.
+
+##### Option B: Primitives plus explainer elements (Recommended)
+
+- **Description**: Option A, then `chart`, `flow` auto-layout, icon set and `person`, UI-kit gaps, voice/call elements and `morph`; then the 10 replica boards and agent eval v0.5.
+- **Scope**: as A, plus a layout module, vendored icons, people figures, UI kit, skill and examples.
+- **Effort**: Large (about 18–20 tasks in 3 waves: primitives, elements, replicas and eval)
+- **Tradeoffs**: meets the closeness target; bigger surface for agents (held by `describe`, the SKILL.md cap and the eval); more browser tests (held by the CI budget).
+- **Compatibility**: additive; existing frames unchanged (baselines).
+
+##### Option C: Option B plus MCP, plugin API and drawspec scene
+
+- **Description**: everything in B and the original v0.5 items (R13 MCP server, R15 plugin API, R16 `diagram` scene).
+- **Scope**: B plus a new MCP package entry and public plugin entry points.
+- **Effort**: Large+ (about 28 tasks)
+- **Tradeoffs**: keeps the old roadmap; doubles the milestone, adds a public API before the new elements have settled, and puts the CI budget at risk.
+- **Compatibility**: additive; a plugin API freezes names early.
+
+| | Option A | Option B | Option C |
+|---|---|---|---|
+| Effort | Medium | Large | Large+ |
+| Risk | Low | Medium | High |
+| Completeness (closeness target) | Likely misses (about 6/10) | Meets (8/10 planned) | Meets |
+| Compatibility | Additive | Additive | Additive, early API freeze |
+| Maintenance | Good | Good (one runtime, data-driven assets) | Heavier (public API) |
+
+#### Choice X1: flowchart auto-layout
+
+- **X1-a Own layered layout in Python (Recommended).** Longest-path layering, barycentre ordering (a fixed number of sweeps, ties by declaration order), fixed spacing from the theme, lanes and grids as constraints, orthogonal routes handed to `connector`. Deterministic, no dependency, fast, testable in Python without a browser, and `check` can report overlaps statically. Limits: dense graphs and many back edges look plain; a per-node `at` override covers exceptions. Effort Medium.
+- **X1-b Reuse drawspec** (the planned `diagram` scene, R16/R20). One diagram model and drawspec's style. But it couples v0.5 to drawspec's package and release, its output must expose named elements for every reveal, and whether drawspec auto-lays-out flowcharts is not verified from this repo. Effort Medium–Large.
+- **X1-c ELK (elkjs) in the runtime page.** Best routing (ports, orthogonal edges, crossings minimised). About 1.5 MB of JS in every render, layout runs in the browser before the first seek, and `check` needs the browser for positions. Effort Medium.
+
+The layout sits behind `layout: layered` so X1-b or X1-c can be added later as other engines.
+
+#### Choice X2: people figures and icons
+
+- **X2-a Own parameterised SVG figures plus a vendored open-licence icon subset (Recommended).** People are drawn from parts (head, hair, torso, arms, phone, laptop) with poses as data (`stand`, `phone-call`, `laptop`, `point`, `wave`) and a mouth that opens with `talking`, so arms and mouth animate. Colours come from the theme palette. Icons: about 40 generic service icons (cloud, database, server, phone, calendar, map, folder, chart, mail, chat, lock, bell, globe) from a permissive set such as Lucide (ISC), matching the existing stroke icons; licence notice committed; no vendor logos (R6). Effort Medium.
+- **X2-b A ready illustration library** (for example a CC0 or CC BY people set). Rich look at once; poses are fixed images, parts do not animate, styles clash with themes, licence varies per set. Effort Small.
+- **X2-c Icon font** (glyph people and icons). Tiny and themeable by colour; people look like icons, not figures, and nothing moves. Effort Small.
+
+#### Choice X3: chart drawing
+
+- **X3-a Own SVG chart in the runtime (Recommended).** Bars, line, area, axes, reference lines; reveal by clip and by data index at t. Small and frame = f(t). Effort Medium–Large.
+- **X3-b A chart library (Chart.js, Vega-Lite).** More chart kinds; animations run on wall-clock time (breaks frame = f(t)) and add weight. Effort Medium, high risk.
+
+#### Choice X4: where MCP, plugin API and the drawspec scene go
+
+- **X4-a Move them to v0.6 (Recommended).** v0.5 serves the owner's 2026-12-18 goal; MCP is a thin layer over the existing verbs and the plugin API is safer once the new names have settled.
+- **X4-b Keep them in v0.5** (Option C above).
 
 ## 4. Recommendation
 
@@ -222,7 +339,7 @@ conventions, shared theme code and in-process diagrams. The browser work is JS e
 
 **Milestones**: v0.1 format + schema + runtime port + presets + check + still + sheet + skill;
 v0.2 canvas, elements, actions, skins, cursor, camera; v0.3 vars + resolvers, batch, i18n, GitHub Action;
-v0.4 captures and `frame`; v0.5 MCP, plugin API, drawspec scene. Audio later.
+v0.4 captures and `frame`; v0.5 explainer tools (r7, below); v0.6 MCP, plugin API, drawspec scene (r7 proposal; was v0.5). Audio later.
 
 **Immediate next action**: run `design` to produce contracts, risks and the v0.1 task plan.
 
@@ -243,6 +360,101 @@ v0.4 captures and `frame`; v0.5 MCP, plugin API, drawspec scene. Audio later.
 | D-8 | Python core + JS runtime page (Option B) | agreed | 2026-12-17 |
 | D-9 | Repo follows claude-arsenal | agreed | 2026-12-16 |
 | D-10 | R19 extended and R20 animated-explainer style added, from 15 studied references | agreed | 2026-12-17 |
+
+### v0.5 recommendation (r7)
+
+**Recommended option** (chosen by the owner, 2026-12-18): Option B with X1-a, X2-a, X3-a and X4-a. It is the smallest scope
+that reaches the closeness target, every piece is deterministic and testable without new
+runtime dependencies, and the drawspec and ELK engines stay possible behind `layout:`.
+
+**Requirements** (r7; YAML lines are sketches from the gap study, `design` fixes the contracts):
+
+*R21. Bugs and `check` gaps first* (gap study, v0.4 follow-ups).
+- `check` crashes (IndexError/TypeError in `model.py` `_schema_finding`) on a numeric `title: 1` on a card and on `on: false` on a connector-row; it must report a schema finding instead.
+- An element whose first action is an exit (`fade-out`) stays invisible after a later `fade-in`; it must come back.
+- An `svg` element only a few px tall (`at: [x, y, 600, 4]`) draws nothing; it must draw like the 40 px one.
+- A `counter` inside the frame gets a false `E-OVERFLOW`; it must not.
+- `W-CONTRAST` must measure text against the shape under it, not only the background.
+- Text clipped inside a `card` or `list` (third row cut off) must give `E-OVERFLOW`.
+- (v0.4 follow-up) `terminal` on vertical presets: text still looks small and the window mostly empty; lines must fill at least half the window height and stay at or above the minimum readable size at output width.
+- (v0.4 follow-up) `numbers` label overflow not flagged: v0.4 T4 added the measurement, yet the owner's list still names it; a long label on a vertical preset must give `E-OVERFLOW` (regression board).
+
+*R22. Motion along a path.* `along` moves any element along a `connector`, an `svg` path id, a polyline or a circle/arc (orbits), with `trail`, `repeat`, `stagger` and `rotate: auto`.
+`{ target: dot, action: along, path: wire1, dur: 1.2, repeat: 3, stagger: 0.3, trail: 0.2 }`
+
+*R23. Connectors.* `connector` joins two element ids (or ports `inbox.right`) with `route: straight|elbow|curve`, `dash`, `arrow: start|end|both`, `label`; `draw` grows it from its start; endpoints follow the targets' boxes at time t.
+`{ type: connector, from: inbox, to: run, route: elbow, dash: [4, 4], label: Starts }`
+
+*R24. Property tweens and easing.* `animate` tweens `at`, `size`, `fill`, `stroke`, `opacity`, `rotate` (any angle: free rotation), `scale` and text colour, with `ease` names, `cubic-bezier` lists and `steps(n)`. Covers colour fades, "light up", moving lines and rotation.
+`{ target: box, action: animate, to: { fill: accent, rotate: 30 }, dur: 0.4, ease: [0.2, 0, 0, 1] }`
+
+*R25. `set` and `grow` everywhere, stroke styles.* `set` works on text and shapes (text, colour); `grow` takes `axis` and `origin` (left, right, top, bottom, center) on any shape, so bars extend from an edge; shapes take `dash`, `fill: none` (no accent default) and a `shimmer` loading fill.
+`{ target: bar1, action: grow, axis: x, origin: left, to: 320 }`
+
+*R26. `chart` element* (X3-a). `kind: bar|column|line|area`, axes and labels, reference lines that can move, a tip marker with a halo on line/area, highlight one series or bar; reveal `sweep` (left to right) or `rise` (from the baseline), per series or per bar.
+`{ type: chart, kind: line, data: [12, 30, 55, 80], reveal: sweep, ref: { y: 80, dash: true } }`
+
+*R27. `flow` auto-layout flowchart* (X1-a). Nodes, edges and lanes from a list, `dir: lr|tb`, grid or lanes; node ids are targetable; `reveal: grow` shows each box as the arrow reaching it finishes; a per-node `at` override; `E-LAYOUT` when nodes still overlap.
+`{ type: flow, dir: lr, nodes: [Input, Clean, Score], edges: auto, reveal: grow }`
+
+*R28. Icons, people and a hand* (X2-a). About 40 generic service icons; `person` with poses `stand`, `phone-call`, `laptop`, `point`, `wave`, a talking mouth and palette colours; an illustrated `hand` that points and taps (the owner's hand-pointer ask), beside the existing cursor hand. No vendor logos.
+`{ type: person, pose: phone-call, talking: true }`
+
+*R29. Masks and containers.* `wipe-in`/`wipe-out` element reveals (left, right, top, bottom, radial); a container (card, panel, device screen) clips its children, and a `modal` can dim only its container.
+`{ target: area, action: wipe-in, from: left, dur: 2 }`
+
+*R30. Groups and marquee.* `group` holds elements that move, fade and tween together; `marquee` scrolls a group continuously, looping.
+`{ type: group, id: strip, items: [chip1, chip2, chip3] }` with `{ target: strip, action: marquee, by: -200 }`
+
+*R31. UI-kit gaps.* `checklist` `style: select` (checkboxes that tick without strike-through); `table`; `stepper` (timeline list); `search` field; `type` on any input element (`prompt-box`, `search`, fields); a `button` in `connector-row`; per-element colours on `bubble` and list markers; a stacked-card look on `card`; card content boxes that size to their rows; long `popup` titles that wrap; `bg: plain` on any scene, the title scene included.
+
+*R32. Voice and call.* `waveform` (bars that move with time, `level`), `ripple` rings, and a phone-call screen as a canvas preset on `frame-device`.
+
+*R33. Morph.* `morph` turns one panel into another (box, corner radius and colour tween while the contents crossfade), as in popup → consent.
+`{ target: pop, action: morph, to: consent }`
+
+*R34. Replicas, skill and docs.* The 10 gap boards rewritten with v0.5 tools are the replica set and the closeness evidence; replicas imitate layout and motion with generic text and no vendor logos or copied artwork; boards and contact sheets go to project files, and the ones safe to publish become examples. `describe` covers every new name; SKILL.md gains an "explainers" loop within its line cap, checked with the skill-workshop rules (R35); agent eval v0.5 as in the success criteria.
+
+*R35. Process for v0.5* (owner, 2026-12-18).
+- CI stays fast: the suite runs with `pytest -n auto`; new browser tests reuse one page per worker and render at low fps; the `check` job stays `<= 15 min`.
+- `arsenal/config.toml` `preflight-gate` is set (lint, format check, types and the change-selected tests), so `claude-arsenal/bin/fast_gate.sh` runs a real gate; it runs before each push.
+- A cold review verdict is recorded before the first CI run of each task PR; review findings are fixed in one push per round.
+- SKILL.md edits are checked with the skill-workshop rules. That plugin is not installed in this repo (risk below).
+
+**Milestones (r7)**: v0.5 explainer tools (R21–R35), in three waves: bugs and primitives
+(R21–R25, R29, R30), elements (R26–R28, R31–R33), replicas, skill and eval (R34). v0.6: MCP,
+plugin API, drawspec `diagram` scene (X4-a; was v0.5). Audio later.
+
+**Known risks for `design`** (it moves them to section 6 with mitigations and validation):
+- New primitives change existing frames: compare every committed baseline.
+- Connectors and `along` on moving targets break frame = f(t): compute from the timeline at t; reverse-seek tests.
+- Auto-layout looks poor on some graphs: fixture set, per-node override, `E-LAYOUT`.
+- Icon and figure licences: permissive licences only, notices committed, no vendor logos.
+- People figures look amateurish: an owner-reviewed sheet of poses before the replicas.
+- Closeness scoring is subjective: a fixed rubric, same frame times, a reviewer with no history.
+- CI time grows with new browser tests: per-file `--durations` watch, the 15-minute criterion.
+- The skill-workshop plugin is not installed in reelspec: install it for the skill task, or apply its checklist by hand and record that in the PR.
+- Replicas of third-party GIFs could read as copies: generic text, no logos, examples reviewed before publishing.
+
+**Immediate next action**: the owner reviews `status/plan-v0.5.md` (reader HTML); after
+its approval, seed the v0.5 tasks, wave 1 first.
+
+**Open questions (v0.5)** — all resolved at approval (2026-12-18, "Ok, your recommendations"):
+- [x] X4: MCP, plugin API and the drawspec scene move to v0.6 (X4-a).
+- [x] X1: own layered layout in Python (X1-a), behind `layout: layered`.
+- [x] X2: own parameterised SVG people plus a vendored open-licence icon subset (X2-a).
+- [x] X3: own SVG charts in the runtime (X3-a).
+- [x] Replica boards stay in project files as eval fixtures; only generic ones may become public examples, after review.
+
+**Decisions (r7)**:
+
+| ID | Decision | Status | Date |
+|----|----------|--------|------|
+| D-11 | v0.5 goal: replicate Anthropic article GIFs and Google-style explainers as closely as possible, adding the missing tools | agreed | 2026-12-18 |
+| D-12 | v0.5 process: CI fast (`pytest -n auto`, job `<= 15 min`), `fast_gate.sh` before each push, review before the first CI, skill-workshop rules for SKILL.md | agreed | 2026-12-18 |
+| D-13 | Scope Option B; MCP, plugin API and drawspec scene to v0.6 (X4-a) | agreed | 2026-12-18 |
+| D-14 | Auto-layout X1-a, people and icons X2-a, charts X3-a | agreed | 2026-12-18 |
+| D-15 | Replica boards stay in project files as eval fixtures; generic ones may become examples after review | agreed | 2026-12-18 |
 
 ---
 
@@ -817,6 +1029,210 @@ reelspec capture android|ios|desktop NAME -o shots/
 - **The `button` seek-order raster difference** is fixed without changing v0.1 hashes.
 - **The README GIF** is committed and rebuilt by `build`.
 
+### v0.5 contracts
+
+v0.5 adds the explainer tools chosen at approval (Option B with X1-a, X2-a, X3-a, X4-a):
+motion primitives first, then explainer elements, then the replica boards and the agent
+eval. Everything is additive: `version: 1` stays, no existing field changes meaning, and
+every committed baseline renders byte-identically on one machine. Every new action and
+animated element is evaluated from the timeline at t (frame = f(t)), never from the
+previous frame.
+
+#### Property tweens and easing (R24)
+
+```yaml
+- { target: box, action: animate, at: 2.0, dur: 0.4,
+    to: { fill: accent, rotate: 30, scale: 1.1, opacity: 0.8 },
+    ease: [0.2, 0, 0, 1] }          # or a name, or "steps(4)"
+```
+
+- `to` keys: `at` (`[x, y]` or `[x, y, w, h]`), `size`, `fill`, `stroke`, `color` (text),
+  `opacity`, `rotate` (degrees, any value, free rotation about `origin`, default centre),
+  `scale`. Unknown keys give `E-SCHEMA` with a pointer to the key.
+- `ease`: a name from the existing motion profiles (`linear`, `ease`, `ease-in`,
+  `ease-out`, `ease-in-out`, `spring`), a 4-number `cubic-bezier` list, or `steps(n)`.
+  Every timed action accepts the same `ease`.
+- Colours tween in OKLab between resolved theme tokens or hex values; the start value is
+  the element's value at the action's `at`, computed from the timeline.
+- Two `animate` actions on the same key that overlap in time give `E-TIMELINE`.
+
+#### `set`, `grow` and stroke styles (R25)
+
+- `set` takes `text` and any `animate` key, applied at its `at` with no tween, on text
+  elements and shapes as well as UI-kit elements.
+- `grow` takes `axis: x|y|both` (default `both`), `origin: left|right|top|bottom|center`
+  (default `center`) and `to` (px along the axis, or `[w, h]`); it works on `shape`,
+  `bar`, `svg`, `image` and `card`.
+- Shapes, `svg` and `connector` take `dash: [on, off]`, `stroke`, `stroke-width` and
+  `fill: none` (no accent fallback). `fill: shimmer` draws a loading gradient whose phase
+  is a function of t.
+
+#### Connectors (R23)
+
+```yaml
+- { type: connector, id: wire1, from: inbox.right, to: run.left,
+    route: elbow, dash: [4, 4], arrow: end, label: Starts, corner: 8 }
+- { target: wire1, action: draw, at: 1.0, dur: 0.6 }
+```
+
+- `from` / `to`: an element id, optionally with a port (`top`, `right`, `bottom`,
+  `left`, `center`); without a port the nearest side is chosen. `route:
+  straight|elbow|curve`; `arrow: none|start|end|both` (default `end`); `label` sits at
+  the path's midpoint.
+- Endpoints are recomputed from both targets' boxes at t, so a connector follows
+  elements that move, grow or animate.
+- `draw` grows the stroke from its start (`reverse: true` from the end); the arrow head
+  appears when the stroke reaches it.
+- An unknown id or port gives `E-TARGET`.
+
+#### Motion along a path (R22)
+
+```yaml
+- { target: dot, action: along, path: wire1, at: 2, dur: 1.2,
+    repeat: 3, stagger: 0.3, trail: 0.2, rotate: auto }
+```
+
+- `path`: a `connector` id, an `svg` element's `path#<id>`, an inline polyline
+  `[[x, y], ...]`, or `{ circle: [cx, cy, r], from: 0, to: 360 }` for orbits.
+- `target` may be a list of ids: with `stagger`, each starts `stagger` seconds after the
+  previous one (travelling dots without stepping copies).
+- `repeat: n|loop`; `trail` (seconds) draws a fading tail; `rotate: auto` turns the
+  element to the path tangent.
+- Position at t is the path length × eased progress; nothing depends on earlier frames.
+
+#### Masks, containers, groups and marquee (R29, R30)
+
+- `wipe-in` / `wipe-out` with `from: left|right|top|bottom|radial` reveal any element by
+  a clip that moves with t.
+- A container (`card`, `panel`, `frame-device` screen, `group` with `clip: true`) clips
+  its children to its box; `modal` takes `scope: <container id>` to dim only that
+  container.
+- `{ type: group, id: strip, items: [chip1, chip2], clip: false }`: actions on the group
+  (`move`, `animate`, fades, `wipe-*`) apply to every item; items keep their own
+  actions, composed after the group's.
+- `{ target: strip, action: marquee, by: -200, speed: 40 }` scrolls the group
+  continuously and wraps, so the strip loops; offset = `(speed × (t − at)) mod span`.
+
+#### `flow` layout (R27, X1-a)
+
+```yaml
+- type: flow
+  id: pipe
+  dir: lr                      # lr | tb
+  layout: layered              # the only engine in v0.5; drawspec or ELK may follow
+  lanes: [Ingest, Score]       # optional
+  nodes:
+    - { id: in, text: Input, lane: Ingest, icon: database }
+    - { id: clean, text: Clean, lane: Ingest }
+    - { id: score, text: Score, lane: Score, at: [900, 300] }   # per-node override
+  edges: [[in, clean], [clean, score, { label: ok, dash: [4, 4] }]]   # or `auto` (list order)
+  reveal: grow                 # each node appears when the edge reaching it finishes
+```
+
+- Layout runs in Python (`src/reelspec/flow_layout.py`) before render: longest-path
+  layering, barycentre ordering with a fixed 4 sweeps (ties by declaration order),
+  spacing from the theme, lanes as bands, orthogonal edge routes handed to `connector`.
+  Same input → same output, with no randomness.
+- API: `layout(nodes, edges, dir, lanes, box) -> Layout` where `Layout.nodes[id] = [x, y,
+  w, h]` and `Layout.edges[i] = [[x, y], ...]`; pure and testable without a browser.
+- Node ids become targetable element ids (`pipe.score`, or the bare id when unique);
+  edges are `pipe.e1`… in order.
+- `check` gives `E-LAYOUT` (pointer to the node) when two nodes overlap or an edge
+  crosses a node after layout and overrides.
+
+#### `chart` element (R26, X3-a)
+
+```yaml
+- { type: chart, id: c, kind: line, data: [12, 30, 55, 80],
+    labels: [Q1, Q2, Q3, Q4], axes: { y: [0, 100] },
+    ref: { y: 80, dash: [4, 4], label: Target }, tip: true,
+    highlight: 3, reveal: sweep, dur: 2 }
+```
+
+- `kind: bar|column|line|area`; `data` is a list, or `{ series: [{name, data, color}] }`.
+- `reveal: sweep` (clip from left to right) or `rise` (values from the baseline), per
+  series or per bar with `stagger`; `ref` lines can be moved with
+  `{ target: c.ref, action: animate, to: { y: 60 } }`; `tip` draws a dot with a halo at
+  the line or area's current end.
+- Drawn as SVG by the runtime with no chart library; values at t come from the reveal's
+  eased progress.
+
+#### Icons, people and the hand (R28, X2-a)
+
+- `{ type: icon, name: database }` gains about 40 generic service icons, vendored as SVG
+  path data in `src/reelspec/assets/icons/` from Lucide (ISC); `LICENSES/lucide.txt` is
+  committed and `describe icon` lists the names. No vendor logos.
+- `{ type: person, pose: stand|phone-call|laptop|point|wave, talking: true, palette:
+  [skin, hair, shirt] }`: SVG parts as data (`src/reelspec/assets/people.yaml`); a pose
+  change tweens the arm angles; `talking` opens and closes the mouth as a function of t;
+  colours default to theme palette roles.
+- `{ type: hand, style: illustrated }` with the existing cursor actions (`click`, `tap`,
+  `hover`, `move`): a pointing hand drawn from the same parts, beside the cursor hand.
+
+#### UI-kit additions (R31)
+
+- `checklist` `style: select` (ticks, no strike-through); new `table` (`columns`, `rows`,
+  `highlight`), `stepper` (dated timeline rows), `search` (field with a magnifier);
+  `type` works on `prompt-box`, `search` and fields.
+- `connector-row` items take `button`; `bubble` and list markers take `color`; `card`
+  takes `stack: n` (stacked look) and content that sizes to its rows; long `popup`
+  titles wrap; `bg: plain` works on every scene, the title scene included.
+
+#### Voice, call and morph (R32, R33)
+
+- `{ type: waveform, bars: 24, level: 0.6 }`, bar heights a seeded function of t;
+  `level` can be animated. `{ type: ripple, rings: 3, period: 1.5 }`.
+- `frame-device` `screen: call` draws a phone-call screen (name, timer that counts with
+  t, buttons).
+- `{ target: pop, action: morph, to: consent, dur: 0.5 }`: box, corner radius and fill
+  tween from the source to the target's values while the contents crossfade; the target
+  stays hidden until the morph ends.
+
+#### Fixes and `check` gaps (R21)
+
+- Non-string scalars where a string is expected (`title: 1`, `on: false`) give
+  `E-SCHEMA` with a pointer, never a crash.
+- An element whose first action is an exit is visible again after a later entry.
+- An `svg` with a box under 8 px on one axis draws at its declared size.
+- `counter` measures its final text inside the frame (no false `E-OVERFLOW`).
+- `W-CONTRAST` measures text against the topmost painted shape under it, then the
+  background.
+- Text clipped by a `card` or `list` box gives `E-OVERFLOW` (pointer to the element).
+- `terminal` on vertical presets: lines fill at least half the window height and stay
+  at or above `E-FONT-MIN` at output width.
+- `numbers` long labels on vertical presets give `E-OVERFLOW` (regression board).
+
+#### New finding codes
+
+| Code | Severity | When |
+|------|----------|------|
+| `E-LAYOUT` | error | `flow` nodes overlap, or an edge crosses a node, after layout |
+| `E-TIMELINE` (extended) | error | two overlapping `animate` tweens on one key |
+
+#### Process and gates (R35)
+
+- `arsenal/config.toml`:
+  ```toml
+  preflight-gate = "bash scripts/preflight.sh"
+  ```
+  `scripts/preflight.sh` reads `ARSENAL_CHANGED_FILES` and runs `ruff check` and
+  `ruff format --check` on the changed Python files, `mypy` (incremental cache), and
+  `pytest -q -n auto` on the changed `tests/test_*.py` plus the tests named in
+  `tests/selection.toml` for each changed source or runtime file. An empty list runs
+  the whole suite (safe fallback). `host-gate` stays as it is.
+- `scripts/ci_duration.py --workflow ci.yml --job check --last 3` prints
+  `ci_check_job_minutes_median=<float>` from `gh run list` / `gh run view` on the
+  default branch; it is the CI-time gate.
+- Browser tests added in v0.5 reuse the session page fixture and render at `fps <= 10`.
+
+#### Backwards compatibility
+
+- New names only; no existing element, action or field changes meaning.
+- `v01_frame_hash_diffs == 0` and `baseline_frame_hash_diffs == 0` are checked by every
+  task that touches the runtime.
+- Replica boards stay in project files as eval fixtures (D-15); none is published
+  without review.
+
 ## 6. Risks & Validation
 
 | Risk | Likelihood | Impact | Mitigation | Validation |
@@ -849,3 +1265,14 @@ reelspec capture android|ios|desktop NAME -o shots/
 | (v0.4) Brand import maps colours to the wrong roles | Med | Med | Keyword then contrast mapping; every mapping printed as `I-BRAND-MAP`; result validated by `check` (contrast) | gate: fixture kits map to expected roles |
 | (v0.4) Captures leak secrets or hit unintended hosts | Low | High | Steps run only on explicit `capture`; `type` reads only `REELSPEC_*` env; no credential storage; URL is the user's | unit: steps schema refuses other env names |
 | (v0.4) Template scaling changes v0.1 frames | Med | High | Scale is 1 at 1280×720; v0.1 baseline hashes re-checked | gate: `v01_frame_hash_diffs == 0` |
+| (v0.5) New primitives change existing frames | Med | High | New code paths only run for new names; every task touching the runtime compares v0.1 and v0.2–v0.4 baselines. Rollback: revert the task's PR | gate: `v01_frame_hash_diffs == 0`, `baseline_frame_hash_diffs == 0` |
+| (v0.5) Connectors, `along`, marquee and tweens on moving targets break frame = f(t) | Med | High | Positions computed from the timeline at t (target boxes, path length, modulo for loops); no state kept between frames | unit: `reverse_seek_diffs == 0` per new action and element |
+| (v0.5) Auto-layout looks poor on dense graphs or back edges | Med | Med | Fixed fixture set of 12 graphs; per-node `at` override; `E-LAYOUT`; other engines possible behind `layout:` | gate: `node_overlaps == 0`, `edges_through_nodes == 0`, layout `<= 200 ms` |
+| (v0.5) Icon or figure licences, or vendor look-alikes (R6) | Low | High | Lucide (ISC) subset only, licence file committed; people drawn from own parts; no logos; reviewed in a sheet | unit: every vendored icon listed in the licence manifest |
+| (v0.5) People figures look amateurish | Med | Med | Owner-reviewed proofsheet of the poses before the replica task starts | manual: pose sheet verdict recorded |
+| (v0.5) Closeness scoring is subjective | High | Med | Fixed rubric with anchors; same frame times for reference and render; a cold reviewer with no history; scores and reasons committed | gate: `boards_scoring_4_plus >= 8` and `min_board_score >= 3` |
+| (v0.5) CI time grows with new browser tests | High | Med | One page per worker, `fps <= 10`, `--durations=10` watched per task; the CI-duration script is a gate | gate: `ci_check_job_minutes_median <= 15` |
+| (v0.5) The fast gate misses a breaking test (selection too narrow) | Med | Med | Empty or unknown change selects the whole suite; `tests/selection.toml` maps runtime files to their browser tests; full `host-gate`/CI still runs before merge | unit: preflight selection tests |
+| (v0.5) SKILL.md grows past its cap or agents fake motion anyway | Med | Med | Details in `describe`; an "explainers" loop of at most 40 lines; agent eval v0.5 judged for faked motion | gate: `skill_md_lines <= 400`; eval `>= 4` of 5 |
+| (v0.5) The skill-workshop plugin is not installed | High | Low | Install it for the skill task, or apply its checklist by hand and record that in the PR | manual: checklist recorded in the PR |
+| (v0.5) Replicas of third-party GIFs read as copies | Low | High | Generic text, no logos, no copied artwork; boards stay in project files (D-15); examples reviewed before publishing | manual: cold reviewer checks each board |
