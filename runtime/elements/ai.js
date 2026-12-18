@@ -69,7 +69,9 @@
     for (let i = 1; Math.pow(10, i) <= n; i++) out.push((Math.floor(n / Math.pow(10, i)) % 10) + Math.max(0, out[i - 1] - 9));
     return out;
   }
-  const STRIP = Array.from({ length: 11 }, (_, i) => '<div style="height:1.15em">' + (i % 10) + '</div>').join('');
+  // A column's digits 0-9 and 0; all but the one shown at pos are aria-hidden: not board text.
+  const strip = (pos) => Array.from({ length: 11 }, (_, i) => '<div' + (i === Math.round(pos) ? '' : ' aria-hidden="true"')
+    + ' style="height:1.15em">' + (i % 10) + '</div>').join('');
   whole('counter', [260, 110], (p) => {
     const d = p.decimals || 0, v = p.value || 0, f = Math.pow(10, d);
     const n = Math.round(Math.abs(v) * f * 1e6) / 1e6; // trims float noise, keeps the roll
@@ -77,7 +79,7 @@
     while (cols.length <= d) cols.push(0); // 0.05 shows its leading 0
     const digits = cols.map((pos, i) => (i === d && d ? '<span>.</span>' : '')
       + '<span data-pos="' + pos + '" style="display:inline-block;height:1.15em;overflow:hidden;vertical-align:top">'
-      + '<span style="display:block;transform:translateY(' + -1.15 * pos + 'em)">' + STRIP + '</span></span>').reverse().join('');
+      + '<span style="display:block;transform:translateY(' + -1.15 * pos + 'em)">' + strip(pos) + '</span></span>').reverse().join('');
     const value = (v < 0 ? '-' : '') + (Math.round(n) / f).toFixed(d);
     return tag('height:100%;display:flex;flex-direction:column;justify-content:center',
       '<div data-value="' + value + '" style="font-family:var(--font-heading);font-size:56px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:pre">'

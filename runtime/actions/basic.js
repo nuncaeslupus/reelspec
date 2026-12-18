@@ -10,7 +10,7 @@
   // `<name>-in` and `<name>-out` from one look(st, k, entry) where k = 1 is at rest.
   function pair(name, dur, look) {
     R.action(name + '-in', { dur, enter: true, apply: (st, p, e) => look(st, p, e) });
-    R.action(name + '-out', { dur, apply: (st, p, e) => look(st, 1 - p, e) });
+    R.action(name + '-out', { dur, exit: true, apply: (st, p, e) => look(st, 1 - p, e) });
   }
 
   pair('fade', 0.4, (st, k) => { st.opacity *= k; });

@@ -97,6 +97,8 @@
     build(node, el) {
       const a = asset(el.src, 'contain');
       node.appendChild(a);
+      // a block, so a box only a few px tall is not pushed down out of it by the line's strut
+      for (const g of a.querySelectorAll(':scope > svg')) g.style.display = 'block';
       const shapes = [...a.querySelectorAll(GEOMETRY)];
       return { update(st) { drawn(a, st.props.draw, shapes); } };
     },
