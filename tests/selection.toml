@@ -35,6 +35,8 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 ]
 "runtime/actions/inplace.js" = ["tests/test_uikit.py", "tests/test_shapes_v05.py"]
 "tests/fixtures/shapes/*" = ["tests/test_shapes_v05.py"]
+"runtime/elements/connect.js" = ["tests/test_connector.py"]
+"src/reelspec/elements_connect.py" = ["tests/test_connector.py", "tests/test_docs.py"]
 "runtime/elements/brand.js" = ["tests/test_brand.py"]
 "runtime/elements/extra.js" = ["tests/test_elements_extra.py"]
 "runtime/elements/uikit.js" = ["tests/test_uikit.py", "tests/test_checks_v05.py"]

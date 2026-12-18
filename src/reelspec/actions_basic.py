@@ -6,7 +6,7 @@ actions return the element to rest when they end.
 """
 
 from reelspec.actions import Action
-from reelspec.templates import NUM, STR, Json, obj
+from reelspec.templates import BOOL, NUM, STR, Json, obj
 
 SIDES: Json = {"enum": ["left", "right", "top", "bottom"]}
 UNIT: Json = {"type": "number", "minimum": 0, "maximum": 1}
@@ -75,8 +75,9 @@ BASIC_ACTIONS: list[Action] = [
     ),
     Action(
         "draw",
-        "Enter: strokes of a shape, icon or svg draw along their paths; fills fade in.",
-        obj([]),
+        "Enter: strokes of a shape, icon, svg or connector draw along their paths; fills fade"
+        " in. `reverse: true` draws a connector from its end.",
+        obj([], reverse=BOOL),
         1.0,
         enter=True,
         ease="in-out",

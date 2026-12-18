@@ -1,7 +1,8 @@
 // reelspec canvas engine: a canvas scene is elements laid out in a design space plus a
 // timeline of actions, drawn as a pure function of t (no frame-to-frame state).
 //
-//   reelspec.element(name, {size?: [w, h], build(node, el, ctx) -> {content?, update?(st, t)}?})
+//   reelspec.element(name, {size?: [w, h], build(node, el, ctx) -> {content?, update?(st, t, actx)}?})
+//                          (update gets the action ctx below: state(id) reads another element this frame)
 //   reelspec.action(name, {dur, enter?, exit?, targets?: [params], apply(st, p, entry, ctx)})
 //                          ctx: {W, H, box(id), point(entry, param) -> a target param's
 //                          centre {x, y, box}, state(ref) -> the state of the element an id or
@@ -298,7 +299,7 @@
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';
         R.tween.unpaint(it.node);
-        if (it.update) it.update(s1, t);
+        if (it.update) it.update(s1, t, actx);
         R.tween.paint(it.node, s1, owners);
       });
       // A warp (genie) draws its element as copies in a layer on top of its root layer

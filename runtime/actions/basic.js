@@ -26,7 +26,7 @@
     dur: 1, enter: true, ease: 'linear',
     apply(st, p) { const c = Array.from(String(st.props.text)); st.props.text = c.slice(0, Math.floor(c.length * p + 1e-9)).join(''); },
   });
-  R.action('draw', { dur: 1, enter: true, ease: 'in-out', apply(st, p) { st.props.draw = p; } });
+  R.action('draw', { dur: 1, enter: true, ease: 'in-out', apply(st, p, e) { st.props.draw = p; if (e.reverse) st.props.drawFrom = 'end'; } });
 
   R.action('pulse', { dur: 0.6, ease: 'linear', apply(st, p, e) { st.scale *= 1 + ((e.scale != null ? e.scale : 1.08) - 1) * Math.sin(Math.PI * p); } });
   R.action('wiggle', { dur: 0.6, ease: 'linear', apply(st, p, e) { st.rotate += (e.deg != null ? e.deg : 6) * Math.sin(4 * Math.PI * p) * (1 - p); } });

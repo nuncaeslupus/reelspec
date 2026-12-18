@@ -8,6 +8,7 @@
   fields (`Element.targets`) take the same, plus a point `[x, y]`. In a canvas scene a
   pointer must lie in an element (`/canvas/elements/<i>...`); the page draws no other field.
   An action's target params (`Action.targets`, a `move`'s `to`) take the same as those.
+  A connector's `from` and `to` take an element id, optionally with a port (`id.right`).
 - `E-ACTION`: the action is not registered, or the target does not accept it (an
   element's accepted actions; camera actions only on `camera`), or a `set` entry's fields
   (beside `action` or under `props`) do not fit the target element's own (unknown key or
@@ -31,6 +32,7 @@ from reelspec.actions import ACTIONS
 from reelspec.actions_inplace import set_props
 from reelspec.actions_motion import TO
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
+from reelspec.elements_connect import endpoint_error
 from reelspec.model import Finding, _pointer
 from reelspec.presets import DEFAULT_PRESET, design_size, load_presets
 from reelspec.resolvers import RESOLVERS
@@ -211,6 +213,11 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
             if target is not None and _target(scene, True, target, types) is None:
                 where = "an element id, a field pointer, a point or a region"
                 err([*parts, key], "E-TARGET", f"{key} {target!r} names nothing; use {where}")
+        if el["type"] == "connector":
+            for key in ("from", "to"):
+                why = endpoint_error(el[key], set(types))
+                if why:
+                    err([*parts, key], "E-TARGET", f"{key}: {why}")
     fixed = scene.get("dur")
     for parts, entries in timelines_of(scene):
         overlay = parts[0] == "overlays"

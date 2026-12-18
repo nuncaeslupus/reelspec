@@ -254,6 +254,7 @@ Elements (`reelspec describe <name>` for props and accepted actions):
 | UI kit | `composer`, `bubble`, `button`, `card`, `list`, `modal`, `popup`, `consent`, `toast`, `checklist`, `connector-row`, `tooltip` |
 | AI | `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |
 | Annotations | `arrow`, `callout`, `balloon`, `highlight`, `badge`, `footnote`, `cursor` |
+| Connectors | `connector`: `from: inbox.right`, `to: run.left` (an id, optionally a port `top`/`right`/`bottom`/`left`/`center`; none: the nearest side), `route: straight\|elbow\|curve`, `arrow: none\|start\|end\|both`, `label`, `corner`, `dash`; its ends follow their targets at t; `draw` grows it (`reverse: true` from the end); an unknown id or port is `E-TARGET` |
 | Data | `counter`, `bar` |
 | Extras | `qr` (QR code of `text`), `extension-popup` (browser skin, holds elements `in` it), `sparkle`, `model-badge`, `sticker` |
 
