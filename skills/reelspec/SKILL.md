@@ -38,6 +38,9 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}"` | one render per row (below) |
 | `reelspec build <glob…> [--manifest .reelspec/manifest.json]` | renders only boards whose input hash changed (below) |
 | `reelspec capture web steps.yaml -o shots/` | runs Playwright steps on the user's URL; each `shot` writes `<name>.png` + `<name>.boxes.json` (below) |
+| `reelspec capture android NAME -o shots/` | `adb exec-out screencap -p` of the connected device; boxes from `uiautomator dump`, keyed by resource-id |
+| `reelspec capture ios NAME -o shots/` | `xcrun simctl io booted screenshot` of the booted Simulator; no boxes |
+| `reelspec capture desktop NAME -o shots/ [--window TITLE]` | the screen with the OS tool: `screencapture` (macOS), `grim` or `import` (Linux), ffmpeg `gdigrab` (Windows; `--window TITLE` captures one app window by its title) |
 | `reelspec frame in.png -o out.png [--skin macos-dark]` | trims a screenshot's native title bar and borders; `--skin` draws a window skin around the content. Frame elements take `src: shot.png` with `trim: auto` |
 | `reelspec brand import tokens.css -o themes/acme.yaml [--json]` | a brand kit theme from CSS custom properties and `font-family`/`@font-face`, design-token JSON (W3C DTCG, Tokens Studio), a Tailwind theme as JSON, or a `name,value` CSV. Colours map to bg, ink, accent, panel, muted (`dim`) by name, then by contrast; each mapping and each role left unset is an `I-BRAND-MAP` info finding |
 | `reelspec brand template [-o themes/NAME.yaml]` | a commented brand kit skeleton: for PDF or DOCX guidelines, read them yourself, fill it in, then `check` a board that uses it |
@@ -74,7 +77,38 @@ cached or shown. Results are cached in `.reelspec/cache.json` beside the board f
 folder), `{click: SEL}`, `{type: SEL, text: …}` (`{{env:REELSPEC_…}}` only: other env names are
 refused), `{wait: ms|SEL}`, `{shot: name, boxes: {name: SEL}}`. Box files hold
 `{"size": [w, h], "boxes": {"name": [x, y, w, h]}}` in screenshot pixels. Exit 2 on invalid
-steps or a failed step. Captures run only when called; `render` never captures.
+steps or a failed step, or when a device or desktop tool is missing (the message says how to
+install it). Credentials are never stored. Captures run only when called; `render` never
+captures. Example: `examples/capture/` (steps, page, shots and a board).
+
+### Screenshots in a board: `box:` targets and `frame`
+
+- `box:<image-path>#<name>` is a target (overlay `target`, cursor `to`, camera `to`) for a
+  named box of `<image-path>.boxes.json`, e.g. `target: "box:shots/home.png#save"`. The box
+  is scaled to wherever that image is drawn in the scene: an `image` element, a frame
+  element's `src`, a `window` item's `result`, a `device` screen. An unknown name, a missing
+  box file or an image not drawn in the scene is `E-TARGET`.
+- A desktop screenshot keeps its native title bar: `reelspec frame in.png -o out.png` trims it
+  (and borders); `--skin macos-dark` (any window or terminal skin) draws that chrome around
+  the content instead. In a board, `frame-window`/`frame-browser`/`frame-device`/
+  `frame-terminal` take `src: shot.png` and `trim: auto` to do the same; box targets on a
+  trimmed shot shift with the trim.
+
+### Brand kits
+
+`examples/brand/`: `acme.css` imported with `reelspec brand import acme.css -o
+themes/acme.yaml`, then `brand.logo` added and locked; `board.yaml` uses `theme:
+themes/acme.yaml` and a `brand-logo` element. Locked fields (`palette`, `fonts`, `logo`) may
+not be overridden by the board (`E-BRAND-LOCK`); `allow` fields (`bg`, `transition`, `pace`,
+`layout`, `motion`) stay free and are all `style: auto` varies.
+
+### Template size and scale
+
+Templates are laid out at 1280x720 and scaled to the preset: landscape by `min(W/1280,
+H/720)`, vertical presets by `min(W/720, H/1280)`, never below 1. `window`, `terminal`,
+`chat`, `compare`, `split` and `device` also take `width` and `height` (layout px, or `"N%"`
+of the safe area) and `scale` (the main box and its text): `window: {width: 70%, ...}` makes
+the window narrower without rewriting the scene as a canvas.
 
 ### Batch, i18n, build
 
@@ -83,7 +117,7 @@ steps or a failed step. Captures run only when called; `render` never captures.
 | batch | rows from CSV, JSON, JSONL or YAML; each column is a var for its row; `-o` must use a `{{row.col}}`; one browser session; `--json`: a line per row; exit 1 if any row failed |
 | i18n | `locales: [en, es, ja, ar]` (first = default), strings in `i18n/<locale>.yaml` beside the board, `{{t.key}}` in fields; `--locale X` or `all` (outputs get `.<locale>` unless `-o` has `{{locale}}`); findings carry `locale` |
 | fit | `fit: shrink` (in `defaults` or on a scene) shrinks text to fit, never below the preset minimum (`I-SHRUNK`); RTL locales get `dir="rtl"`; CJK, Arabic, Hebrew and emoji get a pinned Noto font (`W-GLYPH-MISSING` if none draws them); CJK reads by characters |
-| build | input hash = board, i18n files, assets, resolved vars, preset, locale, version (and `--seed` under `style: auto`); the manifest maps board → hash → outputs; the GitHub Action runs it (`docs/action.md`) |
+| build | `reelspec build docs/demo.yaml --format gif` keeps a committed GIF (e.g. the README's) current: commit it with the manifest. Input hash = board, i18n files, assets, resolved vars, preset, locale, version (and `--seed` under `style: auto`); the manifest maps board → hash → outputs; the GitHub Action runs it (`docs/action.md`) |
 
 ## Board
 
@@ -248,7 +282,7 @@ Skins (`skin:` on a frame): OS windows `macos-light`, `macos-dark`, `windows-lig
 | `E-VAR` | `{{name}}` unresolved: pass `--var name=value` or remove it. |
 | `E-VAR-TYPE` | A var's value doesn't fit its `type` or `format`, or a list var sits inside longer text. |
 | `E-VAR-RESOLVE` | A var's `from` source failed and it has no `fallback`: add one or fix the source. |
-| `E-TARGET` | Reference to nothing (column, scene id, zoom `focus` outside 0..1): use a real one. |
+| `E-TARGET` | Reference to nothing (column, scene id, zoom `focus` outside 0..1, a `box:` name not in the box file or an image not drawn in the scene): use a real one. |
 | `E-OVERFLOW` | Text does not fit: shorten it, split the scene, or widen the box (`w`, `codeW`). On a canvas `at`: the element runs past the design space; move or shrink it. |
 | `E-FONT-MIN` | Text too small at output width: raise `fontSize`/`size` or shorten lines; on a canvas, drop a `size` larger than the default. |
 | `E-SAFE-AREA` | Text under platform UI: move or shorten it (vertical presets keep big margins). |
@@ -295,4 +329,6 @@ are in `src/reelspec/presets.yaml`. Default `readme-gif` (1280x720 frame, an 800
   `canvas` scene of 15-20 s with `defaults.loop: true` and a `footnote` saying it is simulated.
 - One idea per scene; short lines. Leave `dur` out unless a scene must linger.
 - Show real output (files the build wrote), not mock-ups; use `--var` for live numbers.
+- For a real UI, `capture` it with boxes, then point callouts, cursor and camera at
+  `box:` targets; for a company's look, `brand import` its tokens into a kit.
 - Check the sheet before `render`: rendering is the slow step.

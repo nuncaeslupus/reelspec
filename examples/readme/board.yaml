@@ -1,0 +1,40 @@
+# The README GIF. Rebuild it from the repo root with
+#   uv run reelspec build examples/readme/board.yaml --format gif \
+#     --manifest examples/readme/manifest.json
+# and commit board.gif with the manifest; a test fails when the GIF is stale or over budget.
+# shots/ is a copy of examples/capture/shots/ (capture web output; boards read only their folder).
+version: 1
+title: reelspec in 20 seconds
+description: >-
+  reelspec turns a YAML storyboard into a video: check it, render it, and point callouts at
+  boxes from a real screenshot.
+preset: readme-gif
+defaults: { transition: fade }
+scenes:
+  - title: { text: reelspec, sub: "Storyboards in, GIF and MP4 out" }
+  - terminal:
+      title: one board, checked then rendered
+      lines:
+        - { cmd: "reelspec check demo.yaml" }
+        - { out: "ok: 0 findings" }
+        - { cmd: "reelspec capture web steps.yaml -o shots/" }
+        - { out: "wrote shots/home.png shots/home.boxes.json" }
+        - { cmd: "reelspec render demo.yaml -o demo" }
+        - { out: "wrote demo.gif demo.mp4" }
+  - dur: 6
+    canvas:
+      elements:
+        - { id: app, type: frame-browser, skin: chrome, url: notes.example, title: Notes, src: shots/home.png, at: [60, 20, 680, 425] }
+        - { id: tip, type: callout, text: Callouts follow named boxes, target: "box:shots/home.png#save", side: left }
+        - { id: ptr, type: cursor, at: [720, 430] }
+      timeline:
+        - { at: 0, target: tip, action: fade-in, dur: 0.4 }
+        - { at: 0.5, target: ptr, action: move, to: "box:shots/home.png#new", dur: 1 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.4, target: camera, action: zoom-to, to: "box:shots/home.png#composer", scale: 1.4, dur: 1.2 }
+        - { at: +1.5, target: camera, action: zoom-to, to: [0, 0, 800, 450], scale: 1, dur: 1 }
+    overlays: [{ type: footnote, text: "A real screenshot, captured by reelspec" }]
+  - outro:
+      text: Try it
+      cmd: uv tool install git+https://github.com/nuncaeslupus/reelspec
+      url: github.com/nuncaeslupus/reelspec

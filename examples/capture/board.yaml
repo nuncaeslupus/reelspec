@@ -1,0 +1,28 @@
+# A real screenshot with callouts: shots/ was written by `reelspec capture web steps.yaml
+# -o shots/` (app.html served locally). `box:shots/home.png#<name>` targets a box from
+# shots/home.boxes.json, scaled to wherever the image is drawn: the `window` template here,
+# a frame's screenshot in the canvas below. An unknown box name is E-TARGET.
+version: 1
+title: Notes, a quick tour
+description: A notes app screenshot; callouts point at the new-note button, the editor and Save.
+preset: readme-gif
+defaults: { transition: fade }
+scenes:
+  - window:
+      title: Your notes, one click away
+      width: 90%
+      items: [{ result: shots/home.png }]
+    overlays:
+      - { type: highlight, target: "box:shots/home.png#composer" }
+      - { type: callout, text: Saves as you type, target: "box:shots/home.png#save", side: bottom }
+  - dur: 6
+    canvas:
+      elements:
+        - { id: app, type: frame-browser, skin: chrome, url: notes.example, title: Notes, src: shots/home.png, at: [60, 20, 680, 425] }
+        - { id: ptr, type: cursor, at: [720, 430] }
+      timeline:
+        - { at: 0.5, target: ptr, action: move, to: "box:shots/home.png#new", dur: 1 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.4, target: camera, action: zoom-to, to: "box:shots/home.png#composer", scale: 1.4, dur: 1.2 }
+        - { at: +1.5, target: camera, action: zoom-to, to: [0, 0, 800, 450], scale: 1, dur: 1 }
+    overlays: [{ type: footnote, text: "Screenshot captured from app.html" }]

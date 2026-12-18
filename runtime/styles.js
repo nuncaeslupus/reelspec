@@ -1,7 +1,7 @@
 // Style variety: motion profiles, panel surfaces and the v0.3 transitions (see styles.py).
 //
 //   reelspec.styles.apply(theme)  -> the motion profile {pr, reveal} or null; sets data-surface
-//   reelspec.styles.transitions   -> {kind: (e, incoming, W, H) -> {opacity, transform, clip, filter}}
+//   reelspec.styles.transitions   -> {kind: (e, incoming, W, H, zoom) -> {opacity, transform, clip, filter}}
 //   reelspec.profile              -> the loaded theme's profile (null: the v0.1 easing)
 //
 // A profile maps a template's entrance window [a, b] to its own curve and speed: x is the
@@ -47,10 +47,9 @@
     return 'url(#' + id + ')';
   }
 
-  const BLINDS = 8, BIG = 100000;
+  const BLINDS = 8;
   const S = (opacity, transform = '', clip = '', filter = '') => ({ opacity, transform, clip, filter });
   const f2 = (x) => x.toFixed(2);
-  const rectPath = (x0, x1) => 'M' + f2(x0) + ' 0H' + f2(x1) + 'V' + BIG + 'H' + f2(x0) + 'Z';
   // The outgoing scene keeps exactly what the incoming one does not cover (scenes share one
   // background, so an uncovered outgoing scene would show through).
   const transitions = {
@@ -60,9 +59,13 @@
       const circle = 'M' + f2(cx - r) + ' ' + f2(cy) + 'a' + f2(r) + ' ' + f2(r) + ' 0 1 0 ' + f2(2 * r) + ' 0a' + f2(r) + ' ' + f2(r) + ' 0 1 0 ' + f2(-2 * r) + ' 0Z';
       return inc ? S(1, '', "path('" + circle + "')") : S(1, '', "path(evenodd, 'M0 0H" + W + 'V' + H + "H0Z" + circle + "')");
     },
-    blinds: (e, inc, W) => {
-      const w = W / BLINDS, d = [];
-      for (let i = 0; i < BLINDS; i++) d.push(inc ? rectPath(i * w, i * w + w * e) : rectPath(i * w + w * e, (i + 1) * w));
+    // Stripe edges sit on whole page px: a fractional edge is antialiased, and Chromium
+    // re-rasters only the invalidated part of the scenes' shared layer, so the blend at that
+    // edge depended on the frames seeked before (reverse seek gave other pixels).
+    blinds: (e, inc, W, H, z = 1) => {
+      const w = W / BLINDS, px = (x) => Math.round(x * z) / z, d = [];
+      const rect = (x0, x1) => 'M' + px(x0) + ' 0H' + px(x1) + 'V' + Math.ceil(H) + 'H' + px(x0) + 'Z';
+      for (let i = 0; i < BLINDS; i++) d.push(inc ? rect(i * w, i * w + w * e) : rect(i * w + w * e, (i + 1) * w));
       return S(1, '', "path('" + d.join('') + "')");
     },
     flip: (e, inc) => {

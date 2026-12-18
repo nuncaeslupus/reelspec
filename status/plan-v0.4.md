@@ -119,6 +119,7 @@ then use.
 | T7 | `frame_trim_error_px <= 2` | 0 (18 passed; macOS, Windows, GNOME and browser fixtures all 0 px; box target on a trimmed frame within 2 px) | `uv run pytest tests/test_framing.py -q` | [HERE] | local | 2026-12-18 |
 | T8 | `capture_tool_fakes_failing == 0` | 0 (10 passed; 5 tool paths: adb, xcrun, screencapture, grim, ffmpeg gdigrab, plus import fallback and `--window` argv) | `uv run pytest tests/test_capture_devices.py -q` | [HERE] | local | 2026-12-18 |
 | T2 | `brand_import_role_errors == 0` | 0 (11 passed; 5 fixture kits: CSS, DTCG, Tokens Studio, Tailwind, CSV; each written theme checks clean) | `uv run pytest tests/test_brand_import.py -q` | [HERE] | local | 2026-12-18 |
+| T9 | `docs_names_missing == 0` | 0 (8 passed; README GIF 2,215,378 bytes, within the 5 MB `readme-gif` budget) | `uv run pytest tests/test_docs.py -q` | [HERE] | local | 2026-12-18 |
 
 ---
 

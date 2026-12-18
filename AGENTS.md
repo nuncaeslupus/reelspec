@@ -38,6 +38,8 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `runtime/elements/*.js` | `runtime/elements/basic.js`, `runtime/elements/frames.js`, `runtime/elements/uikit.js`, `runtime/elements/ai.js`, `runtime/elements/annotations.js`, `runtime/elements/extra.js`, `runtime/elements/brand.js`: element builders, one file per Python group |
 | `runtime/actions/*.js` | `runtime/actions/basic.js`, `runtime/actions/inplace.js`, `runtime/actions/ai.js`, `runtime/actions/cursor.js`, `runtime/actions/camera.js`, `runtime/actions/extra.js`, `runtime/actions/genie.js`: action appliers (genie also draws its strips) |
 | `examples/clean/`, `examples/defects/`, `examples/invalid/` | boards that must pass, must raise one finding, must fail to load |
+| `examples/brand/`, `examples/capture/` | v0.4 examples: `examples/brand/board.yaml` (kit `themes/acme.yaml` from `acme.css`, `brand-logo`) and `examples/capture/board.yaml` (`box:` targets on `shots/`, written by `capture web` from `steps.yaml` and `app.html`); `test_v04_examples_check_clean` keeps them clean |
+| `examples/readme/` | the README GIF: `board.yaml`, `board.gif` and `manifest.json`, written by `build` (below), and `sources.sha256`, the hash of the board and the files it names (not reelspec's version, so a release needs no rebuild); a test fails when that hash is stale (its message gives the rebuild and the new hash) or the GIF is over the `readme-gif` budget |
 | `examples/walkthrough.yaml`, `examples/reelspec.fonts.lock` | the v0.2 walkthrough (`reelspec example walkthrough`) and its pinned Google Fonts |
 | `examples/live-stars.yaml`, `examples/batch/`, `examples/i18n/`, `examples/styles/` | v0.3 examples (live var, batch rows, four locales, distinct looks); `test_v03_examples_check_clean` keeps them clean |
 | `skills/reelspec/SKILL.md`, `llms.txt` | agent-facing docs; must name every CLI verb, registered name, style name and (SKILL.md) finding code |
@@ -50,7 +52,18 @@ uv sync                                   # install with dev tools
 uv run pytest -q                          # all tests (render tests skip without ffmpeg)
 uv run ruff check . && uv run mypy src    # lint + strict types
 uv run python -m reelspec.templates       # regenerate the schema after a template change
+uv run reelspec build examples/readme/board.yaml --format gif --manifest examples/readme/manifest.json
+                                          # rebuild the README GIF after a change that alters it,
+                                          # then write the hash the failing test prints to examples/readme/sources.sha256
 ```
+
+v0.4 verbs, to try by hand (tests use fake device tools):
+
+- `reelspec capture web steps.yaml -o shots/`, `reelspec capture android NAME -o shots/`
+- `reelspec capture ios NAME -o shots/`, `reelspec capture desktop NAME -o shots/ --window TITLE`
+- `reelspec frame in.png -o out.png --skin macos-dark` (`trim: auto` on frame elements)
+- `reelspec brand import acme.css -o themes/acme.yaml`, `reelspec brand template`
+- targets `box:<image>#<name>` (`boxes.py`)
 
 Browser tests need Chromium for Playwright; ffmpeg on PATH for `render`.
 

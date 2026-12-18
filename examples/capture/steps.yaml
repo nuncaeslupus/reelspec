@@ -1,0 +1,10 @@
+# `reelspec capture web steps.yaml -o shots/` with the page served from this folder
+# (`python -m http.server 8000`). Writes shots/home.png and shots/home.boxes.json, which
+# board.yaml points at with `box:shots/home.png#<name>`.
+url: http://localhost:8000/app.html
+size: [1280, 800]
+steps:
+  - {click: "#new"}
+  - {type: "#title", text: Release plan}
+  - {wait: 300}
+  - {shot: home, boxes: {composer: "#composer", save: "button[type=submit]", new: "#new"}}

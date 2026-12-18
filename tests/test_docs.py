@@ -1,8 +1,17 @@
 import argparse
+import hashlib
+import json
 import re
+import shutil
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
-from reelspec import render
+import pytest
+import yaml
+
+import reelspec
+from reelspec import brand_import, render
 from reelspec.backgrounds import BACKGROUNDS
 from reelspec.canvas import registry_names
 from reelspec.cli import build_parser
@@ -16,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "reelspec" / "SKILL.md"
 LLMS = ROOT / "llms.txt"
 AGENTS = ROOT / "AGENTS.md"
+README = ROOT / "README.md"
 CODES = [
     "E-SCHEMA",
     "E-VERSION",
@@ -45,6 +55,58 @@ V02_CODES = [
     "E-QR-OVERFLOW",
 ]
 CANVAS_PRESETS = ["steps", "features", "device", "quote"]
+# v0.4 (spec section 5, "v0.4 contracts"): verbs, options and board keys an agent writes
+V04_NAMES = [
+    "reelspec capture web",
+    "reelspec capture android",
+    "reelspec capture ios",
+    "reelspec capture desktop",
+    "--window",
+    "reelspec frame",
+    "--skin",
+    "trim: auto",
+    "box:",
+    "reelspec brand import",
+    "reelspec brand template",
+    "brand-logo",
+    "E-BRAND-LOCK",
+    "I-BRAND-MAP",
+    "`width`",
+    "`height`",
+    "`scale`",
+]
+V04_EXAMPLES = ["examples/brand/board.yaml", "examples/capture/board.yaml"]
+README_BOARD = ROOT / "examples" / "readme" / "board.yaml"
+README_MANIFEST = ROOT / "examples" / "readme" / "manifest.json"
+README_SOURCES = ROOT / "examples" / "readme" / "sources.sha256"
+
+
+def _strings(node: Any) -> Iterator[str]:
+    if isinstance(node, dict):
+        for v in node.values():
+            yield from _strings(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _strings(v)
+    elif isinstance(node, str):
+        yield node
+
+
+def readme_sources_hash(board: Path) -> str:
+    """sha256 of `board` and every file in its folder that it names (a `box:` target adds the
+    image and its `.boxes.json`), without reelspec's version: what the README GIF shows."""
+    base = board.parent
+    files = {board}
+    for s in _strings(yaml.safe_load(board.read_text())):
+        ref = s.removeprefix("box:").split("#")[0]
+        if ref and (base / ref).is_file():
+            files.add(base / ref)
+            if s.startswith("box:"):
+                files.add((base / ref).with_suffix(".boxes.json"))
+    digest = hashlib.sha256()
+    for f in sorted(files):
+        digest.update(f.relative_to(base).as_posix().encode() + b"\0" + f.read_bytes())
+    return digest.hexdigest()
 
 
 def _style_names() -> list[str]:
@@ -99,6 +161,10 @@ def test_docs_name_every_registered_name() -> None:
     missing = [f"{doc.name}: {n}" for doc in (SKILL, LLMS) for n in names
                if f"`{n}`" not in doc.read_text()]  # fmt: skip
     missing += [f"SKILL.md: {c}" for c in [*V02_CODES, *_finding_codes()] if f"`{c}`" not in skill]
+    missing += [f"{doc.name}: {n}" for doc in (SKILL, LLMS, AGENTS, README) for n in V04_NAMES
+                if n not in doc.read_text()]  # fmt: skip
+    missing += [f"{doc.name}: {e}" for doc in (LLMS, AGENTS, README) for e in V04_EXAMPLES
+                if e not in doc.read_text()]  # fmt: skip
     print(f"docs_names_missing == {len(missing)}")
     assert missing == []
     assert all(flag in skill for flag in ("--kind", "--info", "--offline"))
@@ -144,3 +210,58 @@ def test_v03_examples_check_clean() -> None:
             name = board.relative_to(ROOT).as_posix()
             dirty[name] = [(f.code, f.pointer, f.locale) for f in found]
     assert dirty == {}
+
+
+def test_v04_examples_check_clean() -> None:
+    """The brand kit (imported from acme.css, then given its brand block) and the capture
+    example (a page captured to shots/ with boxes, pointed at by `box:`) check clean,
+    as does the README GIF's board."""
+    theme = yaml.safe_load((ROOT / "examples" / "brand" / "themes" / "acme.yaml").read_text())
+    imported, _ = brand_import.import_file(ROOT / "examples" / "brand" / "acme.css")
+    assert theme["palette"] == imported["palette"] and theme["fonts"] == imported["fonts"]
+    assert set(theme["brand"]["lock"]) >= {"palette", "fonts", "logo"}
+    shots = ROOT / "examples" / "capture" / "shots"
+    boxes = json.loads((shots / "home.boxes.json").read_text())["boxes"]
+    capture = (ROOT / "examples" / "capture" / "board.yaml").read_text()
+    assert set(re.findall(r"box:shots/home\.png#([\w-]+)", capture)) <= set(boxes)
+    assert "box:" in capture
+    dirty = {}
+    for board in [*(ROOT / e for e in V04_EXAMPLES), README_BOARD]:
+        found = [f for f in render.check(board).findings if f.severity != "info"]
+        if found:
+            dirty[board.relative_to(ROOT).as_posix()] = [(f.code, f.pointer) for f in found]
+    assert dirty == {}
+
+
+def test_readme_sources_hash_ignores_version_and_tracks_assets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The README GIF's freshness hash covers the board and every file it references, and not
+    reelspec's version: a release does not force a GIF rebuild, a new screenshot does."""
+    board = tmp_path / "readme" / "board.yaml"
+    shutil.copytree(README_BOARD.parent, board.parent)
+    before = readme_sources_hash(board)
+    monkeypatch.setattr(reelspec, "__version__", "99.0.0")
+    assert readme_sources_hash(board) == before
+    (board.parent / "shots" / "home.png").write_bytes(b"changed")
+    assert readme_sources_hash(board) != before
+
+
+def test_readme_gif_is_built_by_build_within_budget() -> None:
+    """README.md shows the GIF that `reelspec build` wrote for the README board, and
+    `sources.sha256` matches the board and the files it names (not reelspec's version, so a
+    release needs no rebuild), within the readme-gif budget."""
+    gif = "examples/readme/board.gif"
+    assert f"]({gif})" in README.read_text()
+    entry = json.loads(README_MANIFEST.read_text())["boards"]["examples/readme/board.yaml"]
+    assert entry["outputs"] == [gif]
+    digest = readme_sources_hash(README_BOARD)
+    assert README_SOURCES.read_text().strip() == digest, (
+        "stale README GIF: the board or a file it names changed. From the repo root run "
+        "`uv run reelspec build examples/readme/board.yaml --format gif "
+        f"--manifest examples/readme/manifest.json`, then `echo {digest} > "
+        "examples/readme/sources.sha256`, and commit all three"
+    )
+    size = (ROOT / gif).stat().st_size
+    print(f"readme_gif_bytes == {size}")
+    assert size <= load_presets()["readme-gif"].budget_bytes
