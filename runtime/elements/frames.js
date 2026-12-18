@@ -1,6 +1,7 @@
 // Frame elements: frame-window, frame-browser, frame-device, frame-terminal, drawn from the
 // skin entry Python resolved onto the element as el._skin (src/reelspec/skins/*.yaml).
-// Generic shapes only: circles, glyph strokes, rounded boxes; no images. Each returns its
+// Generic shapes only: circles, glyph strokes, rounded boxes; no images but the board's own
+// screenshot (el.src). Each returns its
 // content box as `content`, so elements placed `in` a frame sit inside it, with the theme's
 // surface tokens (--bg, --panel, --ink, --dim, --line) set from the skin's content and ink
 // colours there (`surface`), so UI kit text contrasts with its own panel. Frames are
@@ -86,6 +87,16 @@
     + ';--dim:color-mix(in srgb, ' + ink + ' 70%, ' + bg + ');--line:' + (line || 'color-mix(in srgb, ' + ink + ' 22%, ' + bg + ')');
   const content = (win, skin, top) => div('position:absolute;left:0;right:0;bottom:0;top:' + top + 'px;overflow:hidden;'
     + surface(skin.colors.content, skin.colors.ink, skin.colors.line), win);
+  // A screenshot (el.src, trimmed in Python with trim: auto) filling the content box from
+  // its top left; elements placed `in` the frame draw over it.
+  const shot = (box, el) => {
+    if (el.src && el.src.src) {
+      const i = new Image(); i.src = el.src.src;
+      i.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:left top';
+      box.prepend(i);
+    }
+    return box;
+  };
 
   R.element('frame-window', {
     size: [640, 400],
@@ -93,7 +104,7 @@
       const skin = el._skin, h = skin.titlebar.height;
       const win = shell(node, skin);
       titlebar(win, skin, el.title, h);
-      return { content: content(win, skin, h + 1) };
+      return { content: shot(content(win, skin, h + 1), el) };
     },
   });
 
@@ -109,7 +120,7 @@
         const row = div('', pre);
         if (line.startsWith('$ ')) { div('display:inline;color:' + c.prompt, row, '$ '); row.append(line.slice(2)); } else row.textContent = line;
       }
-      return { content: box };
+      return { content: shot(box, el) };
     },
   });
 
@@ -140,7 +151,7 @@
         + 'justify-content:' + (skin.address.align === 'center' ? 'center' : 'flex-start') + ';white-space:nowrap;overflow:hidden', row, el.url || '');
       field.dataset.field = 'url';
       if (!tabs && ctl && tb.controls.side !== 'left') row.appendChild(ctl);
-      return { content: content(win, os, (tabs ? tbh : 0) + skin.toolbar + 1) };
+      return { content: shot(content(win, os, (tabs ? tbh : 0) + skin.toolbar + 1), el) };
     },
   });
 
@@ -159,7 +170,7 @@
       if (s.camera === 'island') div(cam + 'top:' + (b + 8) + 'px;width:30%;height:22px;border-radius:11px;z-index:2', lid);
       if (s.camera === 'punch') div(cam + 'top:' + (b + 8) + 'px;width:12px;height:12px;border-radius:50%;z-index:2', lid);
       if (s.camera === 'dot') div(cam + 'top:' + (b / 2 - 2) + 'px;width:5px;height:5px;border-radius:50%;filter:brightness(2)', lid);
-      return { content: screen };
+      return { content: shot(screen, el) };
     },
   });
 })();

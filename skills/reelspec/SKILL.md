@@ -38,6 +38,7 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}"` | one render per row (below) |
 | `reelspec build <glob…> [--manifest .reelspec/manifest.json]` | renders only boards whose input hash changed (below) |
 | `reelspec capture web steps.yaml -o shots/` | runs Playwright steps on the user's URL; each `shot` writes `<name>.png` + `<name>.boxes.json` (below) |
+| `reelspec frame in.png -o out.png [--skin macos-dark]` | trims a screenshot's native title bar and borders; `--skin` draws a window skin around the content. Frame elements take `src: shot.png` with `trim: auto` |
 
 Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--vars FILE`, `--preset <name>`,
 `--locale X|all`, `--seed N`, `--json`, `--offline` (Google Fonts and network resolver

@@ -10,13 +10,19 @@ else to the kind's default (`macos-light`, `chrome`, `iphone`, `terminal-dark`).
 draws over `defaults.skin` when that is a window skin, else over its own `os`.
 `resolve_skins` puts the resolved entry on each frame as `_skin` (with its `name`) for the
 page, and reports `E-SKIN` for an unknown skin name or one of another kind.
+
+Any frame may show a screenshot, `src`, filling its content box (cover, from the top left);
+with `trim: auto`, `trim_sources` first cuts the screenshot's own window chrome
+(`framing.py`) and puts the result on the frame as a PNG data URL.
 """
 
+from collections.abc import Callable
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
-from reelspec.templates import STR, Json, obj
+from reelspec.templates import ASSET, STR, Json, obj
 
 if TYPE_CHECKING:
     from reelspec.model import Finding
@@ -36,11 +42,14 @@ DEFAULT_SKIN = {
     "terminal": "terminal-dark",
 }
 
+# A screenshot in the content box; `trim: auto` cuts its native chrome first.
+SHOT = {"src": ASSET, "trim": {"enum": ["auto", "none"]}}
+
 FRAMES: list[Element] = [
     Element(
         "frame-window",
         "An app window drawn from an OS skin: a top bar with controls (or a phone status bar).",
-        obj([], title=STR),
+        obj([], title=STR, **SHOT),
         COMMON,
         (640, 400),
         {"type": "frame-window", "skin": "macos-light", "title": "Assistant"},
@@ -48,7 +57,7 @@ FRAMES: list[Element] = [
     Element(
         "frame-browser",
         "A browser window: tabs, navigation and an address field over an OS window skin.",
-        obj([], url=STR, title=STR),
+        obj([], url=STR, title=STR, **SHOT),
         COMMON,
         (720, 450),
         {"type": "frame-browser", "skin": "chrome", "url": "example.com", "title": "Home"},
@@ -56,7 +65,7 @@ FRAMES: list[Element] = [
     Element(
         "frame-device",
         "A phone, tablet or laptop shell; its screen is the content box.",
-        obj([]),
+        obj([], **SHOT),
         COMMON,
         (280, 560),
         {"type": "frame-device", "skin": "iphone"},
@@ -64,7 +73,7 @@ FRAMES: list[Element] = [
     Element(
         "frame-terminal",
         "A terminal window; `lines` print in the code font, `$ ` lines as prompts.",
-        obj([], title=STR, lines={"type": "array", "items": STR}),
+        obj([], title=STR, lines={"type": "array", "items": STR}, **SHOT),
         COMMON,
         (640, 360),
         {"type": "frame-terminal", "skin": "terminal-dark", "lines": ["$ reelspec check"]},
@@ -113,4 +122,39 @@ def resolve_skins(board: Json) -> "list[Finding]":
                 os = default if default and skins[default]["kind"] == "window" else skin["os"]
                 skin = {**skin, "window": skins[os]}
             el["_skin"] = skin
+    return out
+
+
+def trim_sources(
+    board: Json, base: Path, file: Callable[[Path, str], tuple[Path | None, str]]
+) -> "list[Finding]":
+    """Frames with `trim: auto` and a `src` path get the trimmed picture as `{src: data URL}`
+    (in place); E-ASSET for a file that is no picture. `file` confines paths to `base`."""
+    import base64
+    import io
+
+    from PIL import Image, UnidentifiedImageError
+
+    from reelspec.framing import trim
+    from reelspec.model import Finding, _pointer
+
+    out: list[Finding] = []
+    for i, scene in enumerate(board["scenes"]):
+        for parts, el in elements_of(scene):
+            if el["type"] not in FRAME_KINDS or el.get("trim") != "auto":
+                continue
+            path, _ = file(base, el["src"]) if isinstance(el.get("src"), str) else (None, "")
+            if path is None:
+                continue  # no src, or a bad path the asset step reports
+            try:
+                with Image.open(path) as image:
+                    buf = io.BytesIO()
+                    trim(image).save(buf, "PNG")
+            except (OSError, UnidentifiedImageError) as exc:
+                pointer = _pointer(["scenes", i, *parts, "src"])
+                out.append(Finding(pointer, "E-ASSET", "error", f"{el['src']}: {exc}", scene=i))
+                continue
+            el["src"] = {
+                "src": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+            }
     return out
