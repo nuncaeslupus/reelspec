@@ -26,6 +26,20 @@ SCHEMA_ID = "https://reelspec.dev/schema/v1/storyboard.json"
 SCHEMA_FILE = Path(__file__).parent / "schema" / "storyboard.schema.json"
 TRANSITIONS = ["cut", "fade", "slide", "zoom", "wipe", *NEW_TRANSITIONS]
 EASES = ["linear", "in", "out", "in-out", "soft", "spring"]
+EASES += ["ease", "ease-in", "ease-out", "ease-in-out"]  # CSS's named cubic-beziers
+# a timeline entry's `ease`: a name, a cubic-bezier [x1, y1, x2, y2] (x in 0..1) or steps(n)
+EASE: Json = {
+    "anyOf": [
+        {"enum": EASES},
+        {
+            "type": "array",
+            "prefixItems": [{"type": "number", "minimum": 0, "maximum": 1}, {"type": "number"}] * 2,
+            "items": False,
+            "minItems": 4,
+        },
+        {"type": "string", "pattern": r"^steps\([1-9][0-9]*\)$"},
+    ]
+}
 CANVAS = "canvas"  # the scene key beside the templates
 # drawspec's theme names -> reelspec's, so one brand file serves both (resolved by `theme`)
 DRAWSPEC_COLORS = {"ground": "bg", "rule": "line"}
@@ -439,7 +453,7 @@ def _canvas_defs() -> Json:
                 },
                 "action": STR,
                 "dur": {"type": "number", "minimum": 0},
-                "ease": {"enum": EASES},
+                "ease": EASE,
             },
             "allOf": [_when("action", a.name, a.params) for a in ACTIONS.values()],
             "unevaluatedProperties": False,

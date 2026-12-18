@@ -43,24 +43,6 @@
   // canvas background on the panel colour, spec §5).
   const TOKENS = { ...R.util.THEME_VARS, ground: '--bg', rule: '--line', card: '--panel' };
 
-  // cubic-bezier(x1, y1, x2, y2) as a function of x, solved by bisection (deterministic).
-  function bezier(x1, y1, x2, y2) {
-    const at = (a, b, s) => 3 * a * s * (1 - s) * (1 - s) + 3 * b * s * s * (1 - s) + s * s * s;
-    return (x) => {
-      let lo = 0, hi = 1;
-      for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(x1, x2, m) < x) lo = m; else hi = m; }
-      return at(y1, y2, (lo + hi) / 2);
-    };
-  }
-  const EASES = {
-    linear: (x) => x,
-    in: (x) => x * x * x,
-    out: (x) => 1 - Math.pow(1 - x, 3),
-    'in-out': (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
-    soft: bezier(0.4, 0, 0.2, 1),
-    spring: (x) => 1 - Math.exp(-6 * x) * Math.cos(2.5 * Math.PI * x), // closed form, 1 at x = 1
-  };
-
   const actionOf = (name) => {
     if (!actions[name]) throw new Error('unknown action ' + JSON.stringify(name));
     return actions[name];
@@ -84,8 +66,7 @@
     if (t < x.start) return 0;
     const d = x.end - x.start;
     if (d <= 0 || t >= x.end) return 1;
-    const ease = EASES[x.e.ease || actionOf(x.e.action).ease || DEFAULT_EASE];
-    return ease(clamp((t - x.start) / d));
+    return R.tween.ease(x.e.ease || actionOf(x.e.action).ease || DEFAULT_EASE)(clamp((t - x.start) / d));
   }
 
   // A coordinate: px, or "n%" of the parent's content extent.
@@ -188,6 +169,7 @@
     // a warped element and its warp layer get compositor layers of their own from the start,
     // so warping never re-rasters (partially, so seek-order dependent) what lies around them
     for (const x of tl) if (actionOf(x.e.action).warp) byId[x.key].node.style.willChange = 'transform, opacity';
+    const owners = new Set(items.map((it) => it.node));
     const firsts = new Set();
     for (const x of tl) if (!firsts.has(x.key)) { firsts.add(x.key); if (actionOf(x.e.action).enter) x.first = true; }
 
@@ -315,7 +297,9 @@
         ns.clipPath = s1.clip;
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';
+        R.tween.unpaint(it.node);
         if (it.update) it.update(s1);
+        R.tween.paint(it.node, s1, owners);
       });
       // A warp (genie) draws its element as copies in a layer on top of its root layer
       // (world or fixed: not clipped by a parent), which it hides; once every element is
@@ -426,7 +410,6 @@
     motion,
     overlay,
     overlayAnim,
-    eases: EASES,
     paint,
     onPaint,
   });
