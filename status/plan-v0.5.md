@@ -182,6 +182,7 @@ registries in each task.
 |----|------|----------|---------|-----|-----|------|
 | T1 | `preflight_selection_errors == 0` | 0 (6 of 6 selection/CI-time tests; gate block 40 passed; `ci_check_job_minutes_median=12.88` live) | `uv run pytest tests/test_ci.py tests/test_vars.py -q` | PR 141 | local | 2026-12-18 |
 | T2 | `gap_bug_repros_failing == 0` | 0 (7 of 7 in `tests/test_fixes_v05.py`; full suite 716 passed) | `uv run pytest tests/test_fixes_v05.py -q` | claude/v0.5-T2 | local | 2026-12-18 |
+| T3 | `check_gap_recall >= 1.0` | 1.0 (3 of 3 boards in `examples/defects/v05/`; `false_positives == 0` on `examples/clean`; 6 of 6 in `tests/test_checks_v05.py`; full suite 723 passed) | `uv run pytest tests/test_checks_v05.py -q` | claude/v0.5-T3 | local | 2026-12-18 |
 
 ---
 

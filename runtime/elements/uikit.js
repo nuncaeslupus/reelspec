@@ -94,6 +94,7 @@
     const box = div(VIEW + ';display:flex;flex-direction:column;overflow:hidden;' + PANEL + ';box-shadow:' + SHADOW, node);
     const head = div('flex:none;padding:16px 18px 0', box);
     const content = div('position:relative;flex:1;overflow:hidden', box);
+    box.dataset.clip = content.dataset.clip = ''; // text it cuts off is E-OVERFLOW
     return { content, draw(p) { head.innerHTML = heading(p); } };
   });
 
@@ -146,12 +147,12 @@
   ));
 
   // Rows of fixed height; each opens to _k of it (sliding the rows below).
-  const rows = (p, inner) => tag('height:100%;overflow:hidden;' + PANEL, (p.items || []).map((x, i) => {
+  const rows = (p, inner) => '<div data-clip style="height:100%;overflow:hidden;' + PANEL + '">' + (p.items || []).map((x, i) => {
     const r = rowOf(x), k = r._k != null ? r._k : 1;
     return '<div data-row style="height:' + ROW * k + 'px;opacity:' + k + ';overflow:hidden">'
       + tag('height:' + ROW + 'px;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:17px;'
         + (i ? 'border-top:1px solid ' + LINE : ''), inner(r)) + '</div>';
-  }).join(''));
+  }).join('') + '</div>';
   const meta = (r) => (r.meta ? '<span style="margin-left:auto;color:var(--dim);font-size:15px">' + esc(r.meta) + '</span>' : '');
   whole('list', null, (p) => rows(p, (r) => '<span style="white-space:pre">' + esc(r.text) + '</span>' + meta(r)));
 

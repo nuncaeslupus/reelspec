@@ -10,6 +10,8 @@ else `en`), and every finding carries it in `locale`.
 - `E-OVERFLOW`: the text needs more room than its box (beyond `OVERFLOW_SLACK` of a line,
   which absorbs glyph overhang), or its box runs past the frame. An inline node's box is
   what its clipping ancestors leave visible, so a terminal line cut off by its panel counts.
+  Text a `card` or `list` box cuts off (`clipped`: the hidden extent, beyond the slack)
+  counts too, even a row hidden whole.
 - `E-FONT-MIN`: the font, scaled to the narrowest output (GIF width for GIF presets, else
   the frame width), is below `FONT_MIN_PX`. 12 px is the smallest size that stays
   readable in a downscaled GIF; WCAG and the platforms set no pixel floor for video.
@@ -25,7 +27,8 @@ else `en`), and every finding carries it in `locale`.
 - `W-GLYPH-MISSING` (warning): no font draws some characters of the text (`missing`), in a
   board with `locales`.
 - `W-CONTRAST` (warning): the text colour against its measured background (the page's
-  composited background colours behind it) is below `CONTRAST_MIN` (WCAG 2 AA), or
+  background colours and filled shapes painted under the text, topmost first, composited
+  down to the background) is below `CONTRAST_MIN` (WCAG 2 AA), or
   `CONTRAST_LARGE` for large text: from `LARGE_PX` up, or `LARGE_BOLD_PX` when bold (WCAG's
   18 pt and 14 pt bold, at 96 dpi). Skipped where the background is not measurable
   (a gradient or picture behind the text) or the text is transparent (gradient fill).
@@ -58,6 +61,11 @@ def _scene(pointer: str) -> int | None:
 def _overflow(m: dict[str, Any], frame: tuple[int, int]) -> str | None:
     box, need, font = m["box"], m["needed"], m["fontPx"]
     slack = OVERFLOW_SLACK * font
+    if (cut := m.get("clipped")) and (cut["w"] > slack or cut["h"] > slack):
+        return (
+            f"its card or list box cuts off {cut['w']:.0f}x{cut['h']:.0f} px of the text"
+            f" at {font:g}px"
+        )
     if need["h"] > box["h"] + slack or need["w"] > box["w"] + slack:
         return (
             f"text needs {need['w']:.0f}x{need['h']:.0f} px at {font:g}px;"
@@ -116,11 +124,14 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
     scale = output_width(preset) / preset.size[0]
     for m in measures:
         box, ptr = m["box"], m["pointer"]
-        if box["w"] <= 0 or box["h"] <= 0:
-            continue
+        overflow = _overflow(m, preset.size)
+        if box["w"] <= 0 or box["h"] <= 0:  # nothing shown: only a clipped row counts
+            if not m.get("clipped") or overflow is None:
+                continue
+            m = {**m, "text": box, "color": None}
         found: list[tuple[str, str]] = []
-        if (msg := _overflow(m, preset.size)) is not None:
-            found.append(("E-OVERFLOW", msg))
+        if overflow is not None:
+            found.append(("E-OVERFLOW", overflow))
         zoom = m.get("scale") or 1.0
         shown = m["fontPx"] * zoom * scale
         if shown < FONT_MIN_PX:
@@ -143,8 +154,8 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
         if missing := m.get("missing"):
             cps = ", ".join(f"U+{ord(c):04X}" for c in missing)
             found.append(("W-GLYPH-MISSING", f"no font draws {cps}; add a font that has it"))
-        if (msg := _contrast(m)) is not None:
-            found.append(("W-CONTRAST", msg))
+        if (contrast := _contrast(m)) is not None:
+            found.append(("W-CONTRAST", contrast))
         found_at = [(ptr, code, msg) for code, msg in found]
         if k := m.get("clamped"):
             msg = f"the knob's zoom {k['asked']:g} would leave the {preset.name} safe area;"
