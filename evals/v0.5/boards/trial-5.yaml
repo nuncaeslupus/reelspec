@@ -1,26 +1,28 @@
 version: 1
 title: Add labels walkthrough
-description: A pointer clicks Add labels, a dialog opens, two labels are checked, and the button reads Add 2 labels.
+description: A pointer clicks Add labels, a dialog opens, two labels get checked and the button reads Add 2 labels.
 preset: readme-gif
 defaults: { loop: true }
 scenes:
-  - dur: 8.5
+  - dur: 12
     canvas:
       elements:
-        - { id: win, type: frame-window, skin: macos-light, at: [60, 16, 680, 370], title: Settings }
-        - { id: add, type: button, in: win, at: [24, 40, 180, 40], text: Add labels }
-        - { id: dlg, type: modal, title: Add labels, at: [140, 30, 520, 340], scope: win }
-        - { id: q, type: search, in: dlg, at: [20, 60, 480, 36], placeholder: Search labels }
-        - { id: cl, type: checklist, style: select, in: dlg, at: [20, 100, 480, 190], items: [bug, docs, design, urgent, backlog] }
-        - { id: ok, type: button, in: dlg, at: [300, 296, 180, 36], text: Add labels }
-        - { id: ptr, type: cursor, at: [700, 340] }
+        - { id: win, type: frame-window, skin: macos-light, at: [80, 20, 640, 400], title: Settings }
+        - { id: add, type: button, in: win, at: [24, 24, 160, 44], text: Add labels }
+        - { id: dlg, type: modal, at: [160, 10, 480, 430], title: Add labels, buttons: [Cancel, Add labels] }
+        - { id: find, type: search, in: dlg, at: [20, 0, 440, 44], placeholder: Search labels }
+        - { id: labels, type: checklist, style: select, in: dlg, at: [20, 52, 440, 240], items: [bug, docs, feature, design, urgent] }
+        - { id: ptr, type: cursor, at: [700, 420] }
+        - { id: note, type: footnote, text: "Simulated, with sample data" }
       timeline:
-        - { at: 0.3, target: dlg, action: fade-out, dur: 0.1 }
+        - { at: 0.2, target: dlg, action: fade-out, dur: 0.1 }
         - { at: 0.5, target: ptr, action: move, to: add, dur: 1 }
         - { at: +0, target: ptr, action: click }
-        - { at: +0.3, target: dlg, action: pop-in, dur: 0.5 }
-        - { at: +1, target: cl, action: tick, index: 0 }
-        - { at: +1, target: cl, action: tick, index: 2 }
-        - { at: +1, target: ok, action: set, text: Add 2 labels }
-        - { at: +0.5, target: add, action: set, text: Add 2 labels }
-    overlays: [{ type: footnote, text: "Simulated, with sample data" }]
+        - { at: +0.3, target: dlg, action: fade-in, dur: 0.4 }
+        - { at: +0.8, target: ptr, action: move, to: [260, 160], dur: 0.8 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.1, target: labels, action: tick, index: 0 }
+        - { at: +0.8, target: ptr, action: move, to: [260, 255], dur: 0.8 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.1, target: labels, action: tick, index: 2 }
+        - { at: +0.6, target: dlg, action: set, buttons: [Cancel, Add 2 labels] }

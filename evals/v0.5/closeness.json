@@ -1,88 +1,98 @@
 {
-  "reviewer": "fresh subagent, images only (side-by-side PNGs), rubric.md; did not read boards or builder scores",
+  "reviewer": "fresh subagent, images only (side-by-side PNGs), rubric.md; second cold review after the P3/P4/P5/P8 rework (first_cold_score = review before it)",
   "cold": true,
   "rubric": "evals/v0.5/rubric.md",
   "sheets": "project files reelspec/v0.5/T16/<name>-side.png",
   "boards": {
     "P1": {
-      "score": 3.5,
+      "score": 2.5,
       "gap_score": 3,
-      "reason": "Async-tools board close in layout, lanes and pills; the store-orders replica swaps the calendar timeline for a plain list and simplifies the modal.",
+      "reason": "Async-tools half sparse, black chips instead of orange emphasis; phone half swaps the hourly bar chart for a plain list; modal beats differ.",
       "stepping_dots": 0,
       "crossfaded_copies": 0,
-      "self_score": 4
+      "self_score": 4,
+      "first_cold_score": 3.5
     },
     "P2": {
       "score": 3.5,
       "gap_score": 3,
-      "reason": "Context-window sawtooth and eval-loop bars present in order, but a pink filled area instead of an orange line, pink bars and small labels.",
+      "reason": "Same arrangement and beats; line chart became a filled pink area and bars tinted pink, emphasis colours off.",
       "stepping_dots": 0,
       "crossfaded_copies": 0,
-      "self_score": 4
+      "self_score": 4,
+      "first_cold_score": 3.5
     },
     "P3": {
       "score": 3,
       "gap_score": 3,
-      "reason": "Timeline and run-step cards match roughly; the architecture diagram is a generic box graph without the orange-outlined tiles, icons and sub-labels.",
+      "reason": "Timeline and run steps match; architecture diagram drops several labelled boxes.",
       "stepping_dots": 0,
       "crossfaded_copies": 0,
-      "self_score": 4
+      "self_score": 4,
+      "first_cold_score": 3
     },
     "P4": {
-      "score": 2.5,
+      "score": 3,
       "gap_score": 3,
-      "reason": "Maze fill is close; the connector flow becomes a generic chat-and-table sequence and loses the connect and accounts cards.",
+      "reason": "Maze verification close; accounting half sparse, missing intro badge, transaction table and most panels.",
       "stepping_dots": 0,
       "crossfaded_copies": 0,
-      "self_score": 4
+      "self_score": 4,
+      "first_cold_score": 2.5
     },
     "P5": {
-      "score": 2.5,
+      "score": 3.5,
       "gap_score": 4,
-      "reason": "Model-router scene matches well, but the reference's first scene (run architecture with moving highlights) is absent.",
+      "reason": "Run architecture close incl. highlight beats; model router spread across frame with relabelled options.",
       "stepping_dots": 0,
       "crossfaded_copies": 0,
-      "self_score": 4
+      "self_score": 4,
+      "first_cold_score": 2.5
     },
     "P6": {
-      "score": 4,
-      "gap_score": 3,
-      "reason": "Both scenes keep layout, elements and beats; dialog accent is orange instead of dark, bar growth pace slightly off.",
-      "stepping_dots": 0,
-      "crossfaded_copies": 0,
-      "self_score": 4
-    },
-    "P7": {
       "score": 3.5,
       "gap_score": 3,
-      "reason": "Build-loop circle near-identical with moving marker; reports scene has blue bars, fewer rows, simplified modal.",
+      "reason": "Bar comparison faithful apart from denser text; labels dialog same beats, different card layout, fewer elements.",
       "stepping_dots": 0,
       "crossfaded_copies": 0,
-      "self_score": 4
+      "self_score": 4,
+      "first_cold_score": 4
+    },
+    "P7": {
+      "score": 3,
+      "gap_score": 3,
+      "reason": "Build-loop circle close; reports half replaced by generic blue bars and lists.",
+      "stepping_dots": 0,
+      "crossfaded_copies": 0,
+      "self_score": 4,
+      "first_cold_score": 3.5
     },
     "P8": {
       "score": 2.5,
       "gap_score": 3,
-      "reason": "Plugin sign-up flow compressed and simplified; closing title card fills half the frames vs one in the reference.",
+      "reason": "Same scenes and end title but beat order shuffled, layout restyled, final card simplified.",
       "stepping_dots": 0,
       "crossfaded_copies": 0,
-      "self_score": 4
+      "self_score": 4,
+      "first_cold_score": 2.5
     },
     "G1": {
-      "score": 4,
+      "score": 3.5,
       "gap_score": 2,
-      "reason": "Same beats (request, voice wave, fan-out, result tiles, booked toast) with richer elements; pastel cards, different figure style.",
+      "reason": "Same phone, waveform and three app cards with routing lines; different person illustration, pastel instead of solid card colours.",
       "stepping_dots": 0,
       "crossfaded_copies": 0,
-      "self_score": 4
+      "self_score": 4,
+      "first_cold_score": 4
     },
     "G2": {
       "score": 3.5,
       "gap_score": 4,
-      "reason": "Pipeline builds step by step, highlight travels, counter reaches 97%; boxes neutral instead of colour-coded per stage.",
+      "reason": "Same five-step build-up, highlight and counter to 97%; white boxes instead of colour-coded pastel ones.",
       "stepping_dots": 0,
       "crossfaded_copies": 0,
-      "self_score": 3.5
+      "self_score": 3.5,
+      "first_cold_score": 3.5
     }
   }
 }

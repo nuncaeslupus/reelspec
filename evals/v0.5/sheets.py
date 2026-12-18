@@ -53,7 +53,7 @@ def build(board: Path, out: Path, ref_dir: Path | None) -> None:
     cmd = [sys.executable, "-m", "reelspec", "render", str(board), "-o", str(base)]
     subprocess.run([*cmd, "--format", "mp4"], check=True)
     scenes = yaml.safe_load(board.read_text())["scenes"]
-    sheet = _grid(_frames(base.with_suffix(".mp4"), [float(s["dur"]) for s in scenes], work))
+    sheet = _grid(_frames(base.with_suffix(".mp4"), [float(s.get("dur", 1)) for s in scenes], work))
     sheet.save(out / f"{name}-sheet.png")
     ref = ref_dir / f"{name}.png" if ref_dir else None
     if ref and ref.exists():

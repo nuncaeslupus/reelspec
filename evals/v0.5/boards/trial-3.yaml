@@ -1,18 +1,17 @@
 version: 1
 title: A support call
-description: A person lifts a phone to their ear and talks while a waveform moves, then goes quiet.
+description: A person calls support on a phone while a voice waveform moves, then goes quiet.
 preset: readme-gif
 scenes:
   - dur: 9
     canvas:
       elements:
-        - { id: who, type: person, pose: stand, at: [60, 60, 220, 340] }
-        - { id: ph, type: frame-device, skin: iphone, screen: call, caller: Support, timer: 0, at: [320, 30, 170, 340] }
-        - { id: wave, type: waveform, bars: 24, level: 0.7, at: [530, 170, 230, 90] }
+        - { id: ana, type: person, at: [60, 90, 200, 300], pose: stand, talking: true }
+        - { id: ph, type: frame-device, skin: iphone, at: [320, 60, 180, 340], screen: call, caller: Support, timer: 0 }
+        - { id: wave, type: waveform, at: [540, 190, 220, 80], bars: 16, level: 0.6 }
+        - { id: cap, type: text, at: [60, 410, 680, 30], text: A call to support }
       timeline:
-        - { at: 0.3, target: who, action: pose, pose: phone-call }
-        - { at: 1.0, target: who, action: set, talking: true }
-        - { at: 1.0, target: wave, action: fade-in, dur: 0.4 }
-        - { at: 6.0, target: who, action: set, talking: false }
-        - { at: 6.0, target: wave, action: animate, to: { level: 0 }, dur: 1 }
-    overlays: [{ type: footnote, text: "Simulated, with sample data" }]
+        - { at: 1, target: ana, action: pose, pose: phone-call }
+        - { at: 6.5, target: wave, action: animate, to: { level: 0 }, dur: 1 }
+        - { at: 6.5, target: ana, action: set, talking: false }
+  - outro: { text: Support is one call away }

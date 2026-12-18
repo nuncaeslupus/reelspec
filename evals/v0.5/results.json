@@ -10,7 +10,8 @@
       "exit_codes": [
         0
       ],
-      "score": null
+      "score": 4,
+      "reason": "Pipeline with small dots travelling a few at a time; plain layout."
     },
     {
       "id": 2,
@@ -21,43 +22,47 @@
       "exit_codes": [
         0
       ],
-      "score": null
+      "score": 4,
+      "reason": "Chart grows 10 to ~90, crosses dashed Goal which moves up; long title/outro."
     },
     {
       "id": 3,
       "prompt": "Make a short explainer of a support call: a person lifts a phone to their ear and talks, a phone shows the call screen, and a voice waveform moves while they speak, then goes quiet.",
       "board": "evals/v0.5/boards/trial-3.yaml",
-      "tries": 2,
+      "tries": 1,
       "passed": true,
       "exit_codes": [
-        1,
         0
       ],
-      "score": null
+      "score": 4,
+      "reason": "Phone lifted, call screen with timer, waveform moves then flattens; long outro."
     },
     {
       "id": 4,
       "prompt": "Make a short explainer of a review process as a flowchart that grows step by step: Draft, Review, then either Approve or Revise (Revise goes back to Draft), then Publish.",
       "board": "evals/v0.5/boards/trial-4.yaml",
       "tries": 2,
-      "passed": false,
+      "passed": true,
       "exit_codes": [
         1,
-        1
+        0
       ],
-      "score": null
+      "score": 4,
+      "reason": "Flowchart grows step by step with Approve/Revise branch and dashed loop back to Draft."
     },
     {
       "id": 5,
       "prompt": "Make a short walkthrough of a settings dialog: a pointer clicks 'Add labels', a dialog with a search field and five checkboxes opens, two boxes get checked, and the button then reads 'Add 2 labels'.",
       "board": "evals/v0.5/boards/trial-5.yaml",
       "tries": 2,
-      "passed": false,
+      "passed": true,
       "exit_codes": [
         1,
-        1
+        0
       ],
-      "score": null
+      "score": 4,
+      "reason": "Pointer clicks Add labels, dialog with search and five checkboxes, two checked, button reads Add 2 labels; dialog off-centre."
     }
-  ]
+  ],
+  "note": "run 2, after the skill fixes in PR 160 (run 1: 3/5 passed check; trials 4 and 5 failed on dash syntax and dialog fit)"
 }

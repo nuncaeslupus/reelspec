@@ -1,15 +1,14 @@
 version: 1
 title: How a review process works
-description: A flowchart that grows step by step - Draft, Review, then Approve or Revise (back to Draft), then Publish.
+description: A flowchart grows step by step - Draft, Review, then Approve or Revise (back to Draft), then Publish.
 preset: readme-gif
 scenes:
-  - title: { text: "The review process", sub: "Draft to Publish, one step at a time" }
   - dur: 10
     canvas:
       elements:
         - id: pipe
           type: flow
-          at: [30, 40, 740, 370]
+          at: [20, 60, 760, 330]
           dir: lr
           reveal: grow
           start: 0.5
@@ -22,8 +21,8 @@ scenes:
             - { id: publish, text: Publish }
           edges:
             - [draft, review]
-            - [review, approve, { label: "ok" }]
-            - [review, revise, { label: "changes" }]
-            - [revise, draft, { label: "again", dash: true }]
+            - [review, approve]
+            - [review, revise]
             - [approve, publish]
-  - outro: { text: Ship it after review }
+            - [revise, draft, { label: again, dash: [6, 4] }]
+      timeline: []
