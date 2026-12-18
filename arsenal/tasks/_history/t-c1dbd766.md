@@ -6,6 +6,7 @@ priority: 5
 deps: [t-a9266d16]
 tags: [v0.4]
 touches: [cli.py]
+status: merged
 ---
 
 ## Description
