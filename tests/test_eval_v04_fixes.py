@@ -91,6 +91,14 @@ def test_vertical_chat_knobs_stay_in_the_safe_area(tmp_path: Path, knobs: dict[s
     assert clamped == (knobs.get("scale", 0) > 1.05), found
 
 
+@pytest.mark.parametrize("field", ["w", "width"])
+def test_vertical_oversized_size_blames_its_own_field(tmp_path: Path, field: str) -> None:
+    term = {"terminal": {"lines": [{"cmd": "make"}], field: 1400}}
+    path = _write(tmp_path, [term], preset="tiktok")
+    clamped = [p for c, p in _codes(path) if c == "I-SCALE-CLAMPED"]
+    assert clamped == [f"/scenes/0/terminal/{field}"], _codes(path)
+
+
 def test_landscape_scale_knob_is_not_clamped(tmp_path: Path) -> None:
     path = _write(tmp_path, [{"chat": {**CHAT, "scale": 1.1}}])
     assert "I-SCALE-CLAMPED" not in [c for c, _ in _codes(path)]

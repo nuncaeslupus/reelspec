@@ -20,8 +20,8 @@ else `en`), and every finding carries it in `locale`.
 - `I-SHRUNK` (info): `fit: shrink` made the text smaller so it fits (`shrunk`: its size
   before). Text that does not fit even at the minimum is `E-OVERFLOW` instead.
 - `I-SCALE-CLAMPED` (info), at the knob: on a preset with a safe area, a template's `scale`
-  (or `width`/`height`) knob asked for a box larger than the safe area, so the box was
-  zoomed down to fit it (`clamped`: the zoom asked for and the zoom drawn).
+  (or `width`/`height`, or its own `w`/`h`) asked for a box larger than the safe area, so the
+  box was zoomed down to fit it (`clamped`: the zoom asked for and the zoom drawn).
 - `W-GLYPH-MISSING` (warning): no font draws some characters of the text (`missing`), in a
   board with `locales`.
 - `W-CONTRAST` (warning): the text colour against its measured background (the page's

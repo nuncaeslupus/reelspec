@@ -12,7 +12,8 @@
 //                               page with a safe area, a box (w x h layout px, h optional)
 //                               that the knobs make larger than room() is zoomed down to fit
 //                               it, and e is marked (data-clamped: the zoom asked for,
-//                               data-knob: the knob's pointer) for I-SCALE-CLAMPED
+//                               data-knob: the pointer of the field that sized it past the
+//                               room: width/w or height/h, else scale) for I-SCALE-CLAMPED
 //   reelspec.scale.room(ctx)  -> {w, h}: the room a template's box may fill, the scene's
 //                               content box within the safe area (layout px)
 //   reelspec.scale.pad(e, ctx) -> pads scene e's sides to the safe area's left and right
@@ -36,16 +37,19 @@
     const k = Math.min(1, w == null ? fw / dw : 1, h == null && dh != null ? fh / dh : 1);
     return { w: w ?? dw * k, h: h ?? (dh == null ? null : dh * k) };
   }
+  // The board field that sized a box past the room: its own width/w (height/h), else scale.
+  const src = (s, d, over) => (over ? [d === 'w' ? 'width' : 'height', d].find((k) => s[k] != null) : null);
   function knob(s, e, ctx, w, h) {
     let z = s.scale != null ? s.scale : 1;
     if (ctx && w && hasSafe(ctx)) {
       const { w: fw, h: fh } = room(ctx), most = Math.min(fw / w, h ? fh / h : Infinity);
       if (z > most + 1e-6) {
-        e.dataset.clamped = z; e.dataset.knob = ctx.ptr + '/' + (s.scale != null ? 'scale' : s.width != null ? 'width' : 'height');
+        const field = src(s, 'w', w > fw + 1e-6) || src(s, 'h', h > fh + 1e-6) || (s.scale != null ? 'scale' : null);
+        if (field) { e.dataset.clamped = z; e.dataset.knob = ctx.ptr + '/' + field; }
         z = most;
       }
     }
-    if (s.scale != null || e.dataset.clamped) e.style.zoom = z;
+    if (z !== 1) e.style.zoom = z;
     return e;
   }
   reelspec.scale = { of, box, knob, room, pad };
