@@ -115,6 +115,7 @@ then use.
 | T3 | `v01_frame_hash_diffs == 0` | 0 (18 passed) | `uv run pytest tests/test_scale.py -q` | [HERE] | local | 2026-12-18 |
 | T4 | `fix_regressions_failing == 0` | 0 (5 passed; button forward/reverse seek diffs 0 over 120 frames) | `uv run pytest tests/test_fixes_v04.py -q` | [HERE] | local | 2026-12-18 |
 | T5 | `capture_box_error_px <= 1` | 0 (14 passed; 6 boxes over 2 shots of the fixture page) | `uv run pytest tests/test_capture_web.py -q` | [HERE] | local | 2026-12-18 |
+| T6 | `box_target_error_px <= 2` | 1.0 (5 passed; image element 0.25, window 0.48, device 1.0) | `uv run pytest tests/test_boxes.py -q` | [HERE] | local | 2026-12-18 |
 | T8 | `capture_tool_fakes_failing == 0` | 0 (10 passed; 5 tool paths: adb, xcrun, screencapture, grim, ffmpeg gdigrab, plus import fallback and `--window` argv) | `uv run pytest tests/test_capture_devices.py -q` | [HERE] | local | 2026-12-18 |
 
 ---

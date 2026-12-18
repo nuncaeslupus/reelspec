@@ -3,7 +3,8 @@
 - `E-DUP-ID`: two elements of one scene (canvas and overlays together) share an `id`.
 - `E-TARGET`: a timeline `target` names nothing. A canvas timeline targets an element id
   or `camera`; an overlay timeline targets an element id, a template field pointer such as
-  `/title/text` (resolved in the scene) or a region `[x, y, w, h]`. An element's target
+  `/title/text` (resolved in the scene), a region `[x, y, w, h]` or a capture's box
+  `box:<image>#<name>` (see `boxes`). An element's target
   fields (`Element.targets`) take the same, plus a point `[x, y]`. In a canvas scene a
   pointer must lie in an element (`/canvas/elements/<i>...`); the page draws no other field.
   An action's target params (`Action.targets`, a `move`'s `to`) take the same as those.
@@ -131,6 +132,8 @@ def _target(scene: Json, overlay: bool, target: Any, types: dict[str, str]) -> s
         return CAMERA
     if target.startswith("/"):
         return "place" if overlay and _pointer_ok(scene, target) else None
+    if target.startswith("box:"):  # resolved into the scene's `_boxes` (see `boxes`)
+        return "place" if overlay and target in scene.get("_boxes", {}) else None
     return f"element:{types[target]}" if target in types else None
 
 

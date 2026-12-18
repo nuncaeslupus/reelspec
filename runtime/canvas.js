@@ -122,7 +122,7 @@
   // the canvas in its design space and move with the camera, except fixed elements
   // (footnote), which stay on screen. Targeted elements (def `targets` fields, or an
   // implicit box for an overlay timeline's pointer or region target) are placed by layout
-  // on their target's box: an element id, a field pointer or a region.
+  // on their target's box: an element id, a field pointer, a region or a box (boxes.js).
   function engine(s, sceneEl, ctx, tpl) {
     // design space: the canvas's size, else the preset's (ctx.design: its narrowest output's
     // px); an overlay layer on a template scene shares the template's page px
@@ -178,7 +178,7 @@
       .map((x, i) => ({ ...x, i, key: keyOf(x.e.target) })).sort((a, b) => a.start - b.start || a.i - b.i);
     for (const x of tl) {
       actionOf(x.e.action);
-      if (x.over && !byId[x.key] && (Array.isArray(x.e.target) || x.e.target.startsWith('/'))) {
+      if (x.over && !byId[x.key] && (Array.isArray(x.e.target) || /^(\/|box:)/.test(x.e.target))) {
         const it = add({ el: { target: x.e.target }, implicit: true }, PLACE, world);
         it.key = x.key; byId[x.key] = it;
       }
@@ -234,6 +234,7 @@
       function anchor(target) {
         if (Array.isArray(target)) return { x: target[0], y: target[1], w: target[2] || 0, h: target[3] || 0 };
         if (target.startsWith('/')) return pointerBox(target);
+        if (target.startsWith('box:')) return boxOf(R.boxRect(target, ctx.scene, sceneEl));
         if (!byId[target]) throw new Error('overlay target names no element: ' + JSON.stringify(target));
         return place(byId[target]);
       }

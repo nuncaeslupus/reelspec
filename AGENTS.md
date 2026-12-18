@@ -22,6 +22,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/autostyle.py`, `styles_sheet.py` | `style: auto` (seeded pick of theme, bg, transition, layouts; `I-STYLE`); `reelspec styles` theme sheet |
 | `src/reelspec/backgrounds.py` | `bg` types (schema, `describe bg:<type>`, GIF cost per type); drawn by `runtime/backgrounds.js` as f(t, seed) |
 | `src/reelspec/canvas.py` | canvas scenes: `"+s"` times, targets, `E-DUP-ID`/`E-ACTION`/`E-TIMELINE`, canvas-preset expansion, one name space for every registry |
+| `src/reelspec/boxes.py`, `runtime/boxes.js` | `box:<image>#<name>` targets: resolve reads `<image>.boxes.json` into the scene's `_boxes`; the page scales the box to where the image is drawn |
 | `src/reelspec/elements.py`, `actions.py` | element and action registries (name, doc, schema fragment, default size, accepted actions / default dur) |
 | `src/reelspec/elements_basic.py`, `elements_frames.py`, `elements_uikit.py`, `elements_ai.py`, `elements_annotations.py`, `elements_extra.py` | element groups: basics, frames, UI kit, AI and data, annotations, extras (`qr` matrices from segno at resolve) |
 | `src/reelspec/actions_basic.py`, `actions_inplace.py`, `actions_ai.py`, `actions_cursor.py`, `actions_camera.py`, `actions_extra.py`, `actions_genie.py` | action groups: enter/exit and emphasis, in place, AI and data, cursor, camera, extras, genie |
