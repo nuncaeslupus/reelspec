@@ -1,0 +1,22 @@
+version: 1
+title: How a request flows
+description: Requests travel from Inbox through Check and Run to Reply, shown as dots along the lines.
+preset: readme-gif
+scenes:
+  - dur: 8
+    canvas:
+      elements:
+        - { id: pipe, type: flow, at: [20, 130, 760, 180], dir: lr, edges: auto, nodes: [{ id: inbox, text: Inbox }, { id: check, text: Check }, { id: run, text: Run }, { id: reply, text: Reply }] }
+        - { id: d1, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: accent }
+        - { id: d2, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: accent }
+        - { id: d3, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: accent }
+        - { id: e1, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: accent }
+        - { id: e2, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: accent }
+        - { id: e3, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: accent }
+        - { id: f1, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: accent }
+        - { id: f2, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: accent }
+        - { id: f3, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: accent }
+      timeline:
+        - { at: 0.5, target: [d1, d2, d3], action: along, path: pipe.e1, dur: 1.2, stagger: 0.4, repeat: loop }
+        - { at: 0.5, target: [e1, e2, e3], action: along, path: pipe.e2, dur: 1.2, stagger: 0.4, repeat: loop }
+        - { at: 0.5, target: [f1, f2, f3], action: along, path: pipe.e3, dur: 1.2, stagger: 0.4, repeat: loop }

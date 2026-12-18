@@ -1,0 +1,63 @@
+{
+  "model": "claude-sonnet-5-5",
+  "trials": [
+    {
+      "id": 1,
+      "prompt": "Make a short explainer: requests flow from 'Inbox' through 'Check' and 'Run' to 'Reply', with small dots travelling along the lines between the steps, a few at a time.",
+      "board": "evals/v0.5/boards/trial-1.yaml",
+      "tries": 1,
+      "passed": true,
+      "exit_codes": [
+        0
+      ],
+      "score": null
+    },
+    {
+      "id": 2,
+      "prompt": "Make a short explainer of weekly sign-ups: a line chart that grows week by week from 10 to 90 over 8 weeks, crossing a dashed 'Goal' line, which then moves up.",
+      "board": "evals/v0.5/boards/trial-2.yaml",
+      "tries": 1,
+      "passed": true,
+      "exit_codes": [
+        0
+      ],
+      "score": null
+    },
+    {
+      "id": 3,
+      "prompt": "Make a short explainer of a support call: a person lifts a phone to their ear and talks, a phone shows the call screen, and a voice waveform moves while they speak, then goes quiet.",
+      "board": "evals/v0.5/boards/trial-3.yaml",
+      "tries": 2,
+      "passed": true,
+      "exit_codes": [
+        1,
+        0
+      ],
+      "score": null
+    },
+    {
+      "id": 4,
+      "prompt": "Make a short explainer of a review process as a flowchart that grows step by step: Draft, Review, then either Approve or Revise (Revise goes back to Draft), then Publish.",
+      "board": "evals/v0.5/boards/trial-4.yaml",
+      "tries": 2,
+      "passed": false,
+      "exit_codes": [
+        1,
+        1
+      ],
+      "score": null
+    },
+    {
+      "id": 5,
+      "prompt": "Make a short walkthrough of a settings dialog: a pointer clicks 'Add labels', a dialog with a search field and five checkboxes opens, two boxes get checked, and the button then reads 'Add 2 labels'.",
+      "board": "evals/v0.5/boards/trial-5.yaml",
+      "tries": 2,
+      "passed": false,
+      "exit_codes": [
+        1,
+        1
+      ],
+      "score": null
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+version: 1
+title: Add labels walkthrough
+description: A pointer clicks Add labels, a dialog opens, two labels are checked, and the button reads Add 2 labels.
+preset: readme-gif
+defaults: { loop: true }
+scenes:
+  - dur: 8.5
+    canvas:
+      elements:
+        - { id: win, type: frame-window, skin: macos-light, at: [60, 16, 680, 370], title: Settings }
+        - { id: add, type: button, in: win, at: [24, 40, 180, 40], text: Add labels }
+        - { id: dlg, type: modal, title: Add labels, at: [140, 30, 520, 340], scope: win }
+        - { id: q, type: search, in: dlg, at: [20, 60, 480, 36], placeholder: Search labels }
+        - { id: cl, type: checklist, style: select, in: dlg, at: [20, 100, 480, 190], items: [bug, docs, design, urgent, backlog] }
+        - { id: ok, type: button, in: dlg, at: [300, 296, 180, 36], text: Add labels }
+        - { id: ptr, type: cursor, at: [700, 340] }
+      timeline:
+        - { at: 0.3, target: dlg, action: fade-out, dur: 0.1 }
+        - { at: 0.5, target: ptr, action: move, to: add, dur: 1 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.3, target: dlg, action: pop-in, dur: 0.5 }
+        - { at: +1, target: cl, action: tick, index: 0 }
+        - { at: +1, target: cl, action: tick, index: 2 }
+        - { at: +1, target: ok, action: set, text: Add 2 labels }
+        - { at: +0.5, target: add, action: set, text: Add 2 labels }
+    overlays: [{ type: footnote, text: "Simulated, with sample data" }]
