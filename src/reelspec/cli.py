@@ -36,6 +36,8 @@ DEFS: Json = build_schema()["$defs"]
 
 def _resolve(frag: Json, seen: frozenset[str]) -> tuple[Json, frozenset[str]]:
     """Follow `#/$defs/...` refs; a ref already on the path resolves to `{}` (cycle guard)."""
+    if not isinstance(frag, dict):  # a boolean schema (`true`: anything) has no fields
+        return {}, seen
     while "$ref" in frag:
         name = str(frag["$ref"]).rsplit("/", 1)[-1]
         if name in seen or name not in DEFS:
