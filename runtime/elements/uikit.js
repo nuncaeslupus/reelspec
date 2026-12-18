@@ -111,8 +111,10 @@
         + ';opacity:' + (1 - 0.25 * i), node).dataset.stack = '';
     }
     const box = div(VIEW + ';display:flex;flex-direction:column;overflow:hidden;' + PANEL + ';box-shadow:' + SHADOW, node);
-    const head = div('flex:none;padding:16px 18px 0', box);
-    const content = div('position:relative;flex:1;overflow:hidden', box);
+    // A flow node (elements_flow.py sets `_node`) centres its label in the whole box.
+    const head = div(el._node ? 'flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 8px'
+      : 'flex:none;padding:16px 18px 0', box);
+    const content = div('position:relative;overflow:hidden;flex:' + (el._node ? 'none' : '1'), box);
     box.dataset.clip = content.dataset.clip = ''; // text it cuts off is E-OVERFLOW
     const sized = !el.at || el.at.length < 4;
     return {
