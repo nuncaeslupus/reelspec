@@ -4,7 +4,7 @@
 **Specification**: `status/specification.md` (r7: section 4, *v0.5 recommendation*; section 5, *v0.5 contracts*; section 6, rows marked v0.5)
 **Author**: project owner (decisions), Claude (draft)
 **Revision**: 1
-**Status**: draft
+**Status**: approved (2026-12-18, revision 1) — without annotations (the owner: "Ok, let's go")
 **Revision log**:
 - r1 — first draft, from spec r7 as approved 2026-12-18 (scope B, X1-a, X2-a, X3-a, X4-a; replicas stay in project files)
 
