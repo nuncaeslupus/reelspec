@@ -37,7 +37,6 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "src/reelspec/checks/static.py" = ["tests/test_checks_static.py"]
 "src/reelspec/flow_layout.py" = ["tests/test_flow_layout.py", "tests/test_docs.py"]
 "tests/fixtures/flow/*" = ["tests/test_flow_layout.py"]
-"src/reelspec/checks/browser.py" = ["tests/test_checks_browser.py"]
 "src/reelspec/checks/browser.py" = ["tests/test_checks_browser.py", "tests/test_checks_v05.py"]
 "src/reelspec/capture/*" = ["tests/test_capture_devices.py", "tests/test_capture_web.py"]
 "docs/*" = ["tests/test_docs.py"]
