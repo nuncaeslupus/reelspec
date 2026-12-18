@@ -42,6 +42,7 @@ jobs:
           git worktree add -q --detach "$RUNNER_TEMP/base" "${BASE_SHA:-HEAD^}"
           uv run python tests/test_v01_compat.py --frames-from "$RUNNER_TEMP/base" "$RUNNER_TEMP/v01_frames.json"
           echo "REELSPEC_V01_BASELINE=$RUNNER_TEMP/v01_frames.json" >> "$GITHUB_ENV"
+          PYTHONPATH="$RUNNER_TEMP/base/src" uv run python -c "import os, reelspec; assert reelspec.__file__.startswith(os.environ['RUNNER_TEMP'] + '/base/'), reelspec.__file__"
           PYTHONPATH="$RUNNER_TEMP/base/src" uv run python tests/test_shapes_v05.py "$RUNNER_TEMP/v04_frames.json"
           echo "REELSPEC_V04_BASELINE=$RUNNER_TEMP/v04_frames.json" >> "$GITHUB_ENV"
       - name: Font cache
