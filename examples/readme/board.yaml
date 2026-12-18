@@ -6,35 +6,104 @@
 version: 1
 title: reelspec in 20 seconds
 description: >-
-  reelspec turns a YAML storyboard into a video: check it, render it, and point callouts at
-  boxes from a real screenshot.
+  Ask an agent for a demo, watch a few YAML lines come alive as a chart and a flowchart,
+  point callouts at a real screenshot, ship the GIF.
 preset: readme-gif
 defaults: { transition: fade }
 scenes:
-  - title: { text: reelspec, sub: "Storyboards in, GIF and MP4 out" }
-  - terminal:
-      title: one board, checked then rendered
-      lines:
-        - { cmd: "reelspec check demo.yaml" }
-        - { out: "ok: 0 findings" }
-        - { cmd: "reelspec capture web steps.yaml -o shots/" }
-        - { out: "wrote shots/home.png shots/home.boxes.json" }
-        - { cmd: "reelspec render demo.yaml -o demo" }
-        - { out: "wrote demo.gif demo.mp4" }
-  - dur: 6
+  # 1. One prompt is enough: an agent writes and checks the board.
+  - dur: 4.6
+    canvas:
+      elements:
+        - { id: head, type: text, text: "One prompt. One demo.", font: heading, size: 30, weight: 700, align: center, at: [0, 34, 800, 40] }
+        - { id: q, type: bubble, from: user, text: "Make a short demo GIF of my repo", at: [230, 84, 420, 44] }
+        - { id: ask, type: prompt-box, placeholder: "Ask…", at: [150, 384, 500, 52] }
+        - { id: tool, type: tool-call, name: reelspec check, args: demo.yaml, status: running, at: [150, 140, 500, 106] }
+        - { id: msg, type: agent-message, name: Agent, text: "Wrote demo.yaml and rendered demo.gif.", at: [150, 262, 500, 60] }
+      timeline:
+        - { at: 0, target: head, action: fade-in, dur: 0.3 }
+        - { at: 0.2, target: ask, action: type, text: "Make a short demo GIF of my repo", dur: 0.8 }
+        - { at: +0.1, target: ask, action: set, text: "" }
+        - { at: +0, target: q, action: slide-in, from: bottom, dur: 0.3 }
+        - { at: +0.1, target: tool, action: slide-in, from: bottom, dur: 0.3 }
+        - { at: +0.5, target: tool, action: set, status: done, result: "0 findings" }
+        - { at: +0.1, target: msg, action: stream, cps: 45 }
+  # 2. Code comes alive: each block typed on the left appears on the right.
+  - dur: 7
+    canvas:
+      elements:
+        - { id: ed, type: frame-window, skin: macos-dark, title: demo.yaml, at: [16, 30, 330, 390] }
+        - { id: pv, type: frame-window, skin: macos-dark, title: preview, at: [356, 30, 428, 390] }
+        - { id: c1, type: text, font: code, size: 14, color: "#c4b5fd", text: "- type: chart", at: [34, 80, 300, 18] }
+        - { id: c2, type: text, font: code, size: 14, color: "#e5e7eb", text: "  data: [3, 5, 8, 13, 21]", at: [34, 100, 300, 18] }
+        - { id: c3, type: text, font: code, size: 14, color: "#e5e7eb", text: "  reveal: rise", at: [34, 120, 300, 18] }
+        - { id: c4, type: text, font: code, size: 14, color: "#c4b5fd", text: "- type: flow", at: [34, 160, 300, 18] }
+        - { id: c5, type: text, font: code, size: 14, color: "#e5e7eb", text: "  nodes: [write, check, render]", at: [34, 180, 300, 18] }
+        - { id: c6, type: text, font: code, size: 14, color: "#e5e7eb", text: "  reveal: grow", at: [34, 200, 300, 18] }
+        - { id: c7, type: text, font: code, size: 14, color: "#c4b5fd", text: "- type: sticker", at: [34, 240, 300, 18] }
+        - { id: c8, type: text, font: code, size: 14, color: "#e5e7eb", text: "  text: Ship it!", at: [34, 260, 300, 18] }
+        - id: ch
+          type: chart
+          kind: column
+          data: [3, 5, 8, 13, 21]
+          labels: [Mon, Tue, Wed, Thu, Fri]
+          axes: false
+          reveal: rise
+          start: 1.4
+          dur: 0.9
+          stagger: 0.08
+          at: [390, 78, 360, 130]
+        - id: fl
+          type: flow
+          dir: lr
+          nodes: [{ id: write, text: Write }, { id: check, text: Check }, { id: render, text: Render }]
+          reveal: grow
+          start: 3.6
+          step: 0.4
+          at: [360, 226, 420, 150]
+        - { id: st, type: sticker, text: "Ship it!", at: [640, 360, 130, 44] }
+      timeline:
+        - { at: 0, target: c1, action: typewriter, dur: 0.35 }
+        - { at: +0, target: c2, action: typewriter, dur: 0.6 }
+        - { at: +0, target: c3, action: typewriter, dur: 0.35 }
+        - { at: 2.4, target: c4, action: typewriter, dur: 0.35 }
+        - { at: +0, target: c5, action: typewriter, dur: 0.6 }
+        - { at: +0, target: c6, action: typewriter, dur: 0.35 }
+        - { at: 3.6, target: fl, action: fade-in, dur: 0.01 }
+        - { at: 5.0, target: c7, action: typewriter, dur: 0.35 }
+        - { at: +0, target: c8, action: typewriter, dur: 0.35 }
+        - { at: +0.1, target: st, action: stick, dur: 0.5 }
+    overlays: [{ type: footnote, text: "Every frame is a function of t: same YAML, same GIF" }]
+  # 3. Real screenshots: callouts and the camera follow captured boxes.
+  - dur: 4.5
     canvas:
       elements:
         - { id: app, type: frame-browser, skin: chrome, url: notes.example, title: Notes, src: shots/home.png, at: [60, 20, 680, 425] }
         - { id: tip, type: callout, text: Callouts follow named boxes, target: "box:shots/home.png#save", side: left }
         - { id: ptr, type: cursor, at: [720, 430] }
       timeline:
-        - { at: 0, target: tip, action: fade-in, dur: 0.4 }
-        - { at: 0.5, target: ptr, action: move, to: "box:shots/home.png#new", dur: 1 }
+        - { at: 0, target: tip, action: fade-in, dur: 0.3 }
+        - { at: 0.3, target: ptr, action: move, to: "box:shots/home.png#new", dur: 0.8 }
         - { at: +0, target: ptr, action: click }
-        - { at: +0.4, target: camera, action: zoom-to, to: "box:shots/home.png#composer", scale: 1.4, dur: 1.2 }
-        - { at: +1.5, target: camera, action: zoom-to, to: [0, 0, 800, 450], scale: 1, dur: 1 }
+        - { at: +0.3, target: camera, action: zoom-to, to: "box:shots/home.png#composer", scale: 1.4, dur: 1 }
+        - { at: +1, target: camera, action: zoom-to, to: [0, 0, 800, 450], scale: 1, dur: 0.6 }
     overlays: [{ type: footnote, text: "A real screenshot, captured by reelspec" }]
-  - outro:
-      text: Try it
+  # 4. Themes: one board, restyled by one line (tiles from themes/*.yaml).
+  - dur: 3
+    canvas:
+      elements:
+        - { id: t1, type: image, src: themes/neon.png, at: [32, 8, 360, 202] }
+        - { id: t2, type: image, src: themes/paper.png, at: [408, 8, 360, 202] }
+        - { id: t3, type: image, src: themes/brutalist.png, at: [32, 216, 360, 202] }
+        - { id: t4, type: image, src: themes/retro-terminal.png, at: [408, 216, 360, 202] }
+      timeline:
+        - { at: 0, target: t1, action: pop-in, dur: 0.35 }
+        - { at: 0.25, target: t2, action: pop-in, dur: 0.35 }
+        - { at: 0.5, target: t3, action: pop-in, dur: 0.35 }
+        - { at: 0.75, target: t4, action: pop-in, dur: 0.35 }
+    overlays: [{ type: footnote, text: "theme: neon | paper | brutalist | retro-terminal, and 8 more" }]
+  - dur: 2.5
+    outro:
+      text: reelspec
       cmd: uv tool install git+https://github.com/nuncaeslupus/reelspec
       url: github.com/nuncaeslupus/reelspec

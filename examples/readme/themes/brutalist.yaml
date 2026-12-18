@@ -1,0 +1,8 @@
+# One tile of the README GIF's theme scene: the same title in the brutalist theme.
+# Rebuild: uv run reelspec still examples/readme/themes/brutalist.yaml --t 1.5 -o examples/readme/themes/brutalist.png
+version: 1
+title: reelspec theme tile
+preset: readme-gif
+theme: brutalist
+scenes:
+  - title: { text: reelspec, sub: "theme: brutalist" }

@@ -1,0 +1,8 @@
+# One tile of the README GIF's theme scene: the same title in the retro-terminal theme.
+# Rebuild: uv run reelspec still examples/readme/themes/retro-terminal.yaml --t 1.5 -o examples/readme/themes/retro-terminal.png
+version: 1
+title: reelspec theme tile
+preset: readme-gif
+theme: retro-terminal
+scenes:
+  - title: { text: reelspec, sub: "theme: retro-terminal" }
