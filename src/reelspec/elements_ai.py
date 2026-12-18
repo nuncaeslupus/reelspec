@@ -20,7 +20,7 @@ AI_ELEMENTS: list[Element] = [
         "A composer with a send button: `text` as typed, else the dimmed `placeholder`;"
         " `send` turns the text into a bubble above it.",
         obj([], text=STR, placeholder=STR),
-        (*SET, "send"),
+        (*SET, "send", "type"),
         (560, 64),
         {"type": "prompt-box", "text": "Summarise my open issues", "placeholder": "Ask…"},
     ),

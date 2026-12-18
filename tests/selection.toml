@@ -41,7 +41,8 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "src/reelspec/elements_connect.py" = ["tests/test_connector.py", "tests/test_docs.py", "tests/test_groups_masks.py", "tests/test_flow.py"]
 "runtime/elements/brand.js" = ["tests/test_brand.py"]
 "runtime/elements/extra.js" = ["tests/test_elements_extra.py"]
-"runtime/elements/uikit.js" = ["tests/test_uikit.py", "tests/test_checks_v05.py", "tests/test_groups_masks.py"]
+"runtime/elements/uikit.js" = ["tests/test_uikit.py", "tests/test_checks_v05.py", "tests/test_groups_masks.py", "tests/test_uikit_v05.py", "tests/test_flow.py"]
+"src/reelspec/elements_uikit.py" = ["tests/test_uikit.py", "tests/test_uikit_v05.py", "tests/test_docs.py", "tests/test_flow.py"]
 "runtime/templates/*" = [
   "tests/test_templates_html.py",
   "tests/test_template_anims.py",

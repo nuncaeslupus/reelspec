@@ -182,7 +182,11 @@ def _bad_props(element: str, props: Json) -> str | None:
     return errors[0].message if errors else None
 
 
-TYPED = ("composer",)  # what a cursor's `type` fills (runtime/actions/cursor.js TYPED)
+TYPED = (
+    "composer",
+    "prompt-box",
+    "search",
+)  # what a cursor's `type` fills (runtime/actions/cursor.js TYPED)
 
 
 def _clicked_field(scene: Json, entries: list[Json], j: int, types: dict[str, str]) -> bool:
