@@ -1,10 +1,12 @@
 """People, the illustrated hand, vendored icons (R28, X2-a) and voice elements (R32),
 drawn by `runtime/elements/people.js`.
 
-`person` and `hand` are drawn from parts in `assets/people.yaml` (the hand is the classic
-pointing-hand cursor drawn large, an own path); the `pose` action tweens a person's arms to
-another pose. `icon` gains the Lucide (ISC) icons in `assets/icons/`, each listed with its
-sha256 in `manifest.json` (licence: `LICENSES/lucide.txt`). The page gets both as data:
+`person` and `hand` are drawn from parts in `assets/people.yaml`; the hand is Font Awesome
+Free's `hand-pointer` (CC BY 4.0), its solid and regular SVGs in `assets/hand/`, each listed
+with its sha256 in `manifest.json` (licence: `LICENSES/fontawesome.txt`). The `pose` action
+tweens a person's arms to another pose. `icon` gains the Lucide (ISC) icons in
+`assets/icons/`, each listed with its sha256 in `manifest.json` (licence:
+`LICENSES/lucide.txt`). The page gets both as data:
 `python -m reelspec.elements_people` writes them into people.js's `DATA` line (a test
 checks it matches).
 
@@ -31,6 +33,8 @@ from reelspec.templates import BOOL, STR, TARGET, Json, obj
 ASSETS = Path(__file__).parent / "assets"
 ICON_DIR = ASSETS / "icons"
 MANIFEST: Json = json.loads((ICON_DIR / "manifest.json").read_text())
+HAND_DIR = ASSETS / "hand"
+HAND_MANIFEST: Json = json.loads((HAND_DIR / "manifest.json").read_text())
 PEOPLE: Json = yaml.safe_load((ASSETS / "people.yaml").read_text())
 POSES = tuple(PEOPLE["poses"])
 POSE: Json = {"enum": list(POSES)}
@@ -46,9 +50,25 @@ def icon_nodes(name: str) -> list[list[Any]]:
     return [[c.tag.removeprefix(_SVG), dict(c.attrib)] for c in root]
 
 
+def hand_part(tag: str, attrs: Json) -> list[Any]:
+    """A hand part with its `src` (a vendored SVG in `assets/hand/`) replaced by that file's
+    path `d`, cut to its first `subpaths` subpaths when given."""
+    if "src" not in attrs:
+        return [tag, attrs]
+    (path,) = ET.parse(HAND_DIR / attrs["src"]).getroot().iter(f"{_SVG}path")
+    d = path.attrib["d"]
+    if "subpaths" in attrs:
+        d = "".join(re.findall(r"[Mm][^Mm]*", d)[: attrs["subpaths"]])
+    rest = {k: v for k, v in attrs.items() if k not in ("src", "subpaths")}
+    return [tag, {**rest, "d": d}]
+
+
 def data_line() -> str:
-    """people.js's `DATA` line: the icons' nodes and people.yaml."""
-    data = {"icons": {n: icon_nodes(n) for n in MANIFEST["icons"]}, "people": PEOPLE}
+    """people.js's `DATA` line: the icons' nodes and people.yaml, the hand's paths read from
+    its vendored SVGs."""
+    hand = {**PEOPLE["hand"], "parts": [hand_part(*p) for p in PEOPLE["hand"]["parts"]]}
+    people = {**PEOPLE, "hand": hand}
+    data = {"icons": {n: icon_nodes(n) for n in MANIFEST["icons"]}, "people": people}
     blob = json.dumps(data, separators=(",", ":"), sort_keys=True)
     return f"  const DATA = {blob}; // python -m reelspec.elements_people"
 
@@ -75,13 +95,14 @@ PEOPLE_ELEMENTS: list[Element] = [
     ),
     Element(
         "hand",
-        "A large classic pointing-hand cursor (`style: illustrated`): white fill, dark outline,"
-        " index finger up, with the cursor actions move, hover, click and tap; its fingertip"
+        "A large classic pointing-hand cursor (`style: illustrated`), Font Awesome Free's"
+        " `hand-pointer` (CC BY 4.0): white fill, dark outline, index finger up, with the"
+        " cursor actions move, hover, click and tap; its fingertip"
         " sits on `at` [x, y] or its target's centre. `palette: [skin, hair, shirt]`: its"
         " skin colour fills the hand instead of white (hair and shirt are unused).",
         obj([], style={"enum": ["illustrated"]}, target=TARGET, palette=PALETTE),
         (*COMMON, *HAND_ACTIONS),
-        (48, 64),
+        (56, 64),  # people.yaml hand.view
         {"type": "hand", "style": "illustrated", "target": "/title/text"},
         ("target",),
     ),

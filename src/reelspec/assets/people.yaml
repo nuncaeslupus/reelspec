@@ -36,16 +36,19 @@ poses:
   point: { left: [14, -8], right: [92, -4], swing: 0, phone: 0, laptop: 0 }
   wave: { left: [14, -8], right: [150, 25], swing: 18, phone: 0, laptop: 0 }
 
-# The illustrated pointing hand (`hand`), its index fingertip at `tip`: the classic link-hover
-# pointing-hand cursor drawn large (own path): index finger straight up, three folded fingers
-# with knuckle lines, thumb on the left, no cuff. White glove fill (`skin`, which is white
-# for the hand unless `palette` gives a skin) under a near-black outline.
+# The illustrated pointing hand (`hand`): Font Awesome Free 6.7.2 `hand-pointer` (CC BY 4.0,
+# `assets/hand/`, `LICENSES/fontawesome.txt`), the classic pointing-hand cursor drawn large:
+# the `solid` path's silhouette as the fill (`skin`, white for the hand unless `palette` gives a
+# skin) under the `regular` path as the near-black outline. `src` names the vendored file whose
+# path `d` the part takes; `subpaths: 1` keeps only its first subpath (the solid icon's outer
+# contour: its knuckle cut-outs sit beside the regular icon's knuckle bars and would let the
+# background through). `viewbox` is the icon's own, `view` its size in px (1/8 scale), `tip` the index
+# fingertip in px.
 hand:
-  view: [48, 52]
-  tip: [17, 3]
+  view: [56, 64]
+  viewbox: [448, 512]
+  tip: [22, 0]
   defaults: { skin: "#ffffff" }
   parts:
-    - [path, { fill: skin, stroke: "#1a1a1c", stroke-width: 2.2, stroke-linejoin: round,
-               d: "M13 7a4 4 0 0 1 8 0v9.5a3.5 3.5 0 0 1 7 0v.5a3.5 3.5 0 0 1 7 0v1.5a3 3 0 0 1 6 0V35c0 8-5.5 13-13 13h-5c-3.5 0-6.2-1.6-8.2-4.3L4.2 33.6a3.2 3.2 0 0 1 5-4L13 34z" }]
-    - [path, { fill: none, stroke: "#1a1a1c", stroke-width: 1.8, stroke-linecap: round,
-               d: "M21 16.5v4.5M28 17v4.5M35 18.5v4.5" }]
+    - [path, { fill: skin, src: solid/hand-pointer.svg, subpaths: 1 }]
+    - [path, { fill: "#1a1a1c", src: regular/hand-pointer.svg }]
