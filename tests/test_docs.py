@@ -262,13 +262,13 @@ def test_readme_sources_hash_ignores_version_and_tracks_assets(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The README GIF's freshness hash covers the board and every file it references, and not
-    reelspec's version: a release does not force a GIF rebuild, a new screenshot does."""
+    reelspec's version: a release does not force a GIF rebuild, a new image does."""
     board = tmp_path / "readme" / "board.yaml"
     shutil.copytree(README_BOARD.parent, board.parent)
     before = readme_sources_hash(board)
     monkeypatch.setattr(reelspec, "__version__", "99.0.0")
     assert readme_sources_hash(board) == before
-    (board.parent / "shots" / "home.png").write_bytes(b"changed")
+    (board.parent / "themes" / "neon.png").write_bytes(b"changed")
     assert readme_sources_hash(board) != before
 
 
