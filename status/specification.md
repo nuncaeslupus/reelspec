@@ -3,14 +3,15 @@
 **Date**: 2026-12-16
 **Ticket / PR**: #1
 **Author**: project owner (decisions), Claude (draft)
-**Revision**: 5
-**Status**: approved (2026-12-17, revision 5) — without annotations (the owner: "Ok, let's go!", with the style-variety addition)
+**Revision**: 6
+**Status**: approved (2026-12-18, revision 6) — without annotations (the owner: "Ok to the spec", asking for Windows app capture if cheap)
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
 - r3 — R19 product-walkthrough style proposed, from the owner's Anthropic GIF reference; approved with user-chosen fonts added
 - r4 — 15 Anthropic article GIFs/videos studied (11 articles, Dec 2026): R19 extended (in-place state changes, loop, disclaimer, sizes); R20 animated-explainer style added; approved with Option B
 - r5 — v0.3 contracts (with style variety: backgrounds, themes, motion profiles, transitions, layouts, `style: auto`, from the owner's go-ahead message) (section 5) and risks added by `design`; reading-paced text from the owner's feedback (2026-12-17)
+- r6 — v0.4 contracts: captures, `frame`, `box:` targets, brand kits (owner idea, 2026-12-18), fixes found in v0.3; Windows window capture added at approval
 
 ---
 
@@ -721,6 +722,99 @@ each part of the look can be swapped on its own:
   (frame hashes equal).
 - No code is renamed. Every new finding code is new.
 
+### v0.4 contracts
+
+v0.4 brings in real images and company styles. It adds captures with box files, `frame`
+and `box:` targets (R11), brand kits (owner, 2026-12-18), and the fixes found while
+building v0.3.
+
+#### Brand kits
+
+A brand kit is a theme with a `brand` block, so every existing theme feature still
+applies:
+
+```yaml
+# themes/acme.yaml
+name: acme
+extends: default
+palette: { bg: "#0b1b2b", ink: "#f4f7fb", accent: "#ff6a3d" }
+fonts: { heading: "google:Poppins:700", ui: "google:Inter:400,600" }
+brand:
+  logo: assets/acme.svg
+  lock: [palette, fonts, logo]                    # a board may not override these
+  allow: [bg, transition, pace, layout, motion]   # free choices
+```
+
+- A board uses it with `theme: themes/acme.yaml` or by name.
+- When a board overrides a locked field, `check` gives `E-BRAND-LOCK` (pointer to the
+  override). This covers `theme.palette`, `fonts`, a scene `bg` colour outside the
+  palette, and `style: auto` picking a theme.
+- `style: auto` under a brand varies only the `allow` fields.
+- New element `brand-logo`, which draws the kit's logo.
+- `reelspec brand import FILE [-o themes/NAME.yaml]` reads:
+  - CSS custom properties, `font-family` and `@font-face`
+  - design-token JSON (W3C DTCG, Tokens Studio)
+  - a Tailwind theme exported as JSON
+  - a CSV with `name,value` columns
+
+  It maps names to roles (bg, ink, accent, panel, muted) by keyword and then by
+  contrast. It prints the mapping and any roles left unset as `I-BRAND-MAP` findings,
+  and writes a theme that `check` validates.
+- PDF, DOCX and other prose guidelines: no LLM inside reelspec. The calling agent reads
+  the document and fills `reelspec brand template`, a commented theme skeleton. Then
+  `check` validates it (contrast, fonts, minimum sizes).
+
+#### Captures and box files (R11)
+
+```
+reelspec capture web steps.yaml -o shots/
+reelspec capture android|ios|desktop NAME -o shots/
+```
+
+- `steps.yaml` for web:
+  ```yaml
+  url: http://localhost:3000
+  size: [1280, 800]
+  steps:
+    - {goto: /}
+    - {click: "#new"}
+    - {type: "#title", text: Hello}
+    - {wait: 300}
+    - {shot: home, boxes: {composer: "#composer", send: "button[type=submit]"}}
+  ```
+  Each `shot` writes `<name>.png` and `<name>.boxes.json`
+  (`{"size": [w, h], "boxes": {"composer": [x, y, w, h]}}`).
+- Android uses `adb exec-out screencap -p` and `uiautomator dump` for boxes, keyed by
+  resource-id. iOS uses `xcrun simctl io booted screenshot`, with no boxes. Desktop uses
+  the OS tool (`screencapture` on macOS; `grim` or `import` on Linux; on Windows, ffmpeg
+  `gdigrab`, with `--window TITLE` to capture one app window by its title).
+- A missing tool gives exit 2 with an install hint. Credentials are never stored, and
+  steps hold no secrets: a `type` may read `{{env:REELSPEC_…}}` only.
+- Captures run only when called. `render` never captures.
+
+#### `frame` and `box:` targets
+
+- `reelspec frame in.png -o out.png [--skin macos-dark]` finds and trims a native title
+  bar and borders (rows and columns of near-uniform colour at the edges) and keeps the
+  content. With `--skin`, it draws the skin's chrome around the content.
+- The element `frame-*` also accepts `src: shot.png` with `trim: auto`.
+- Targets accept `box:<image-path>#<name>`. The box is scaled to wherever that image is
+  drawn (image element, `window` template, `device` screen). An unknown name or a
+  missing box file gives `E-TARGET`.
+
+#### Fixes from v0.3
+
+- **Templates scale to the preset's design size,** so 1920-wide and vertical presets
+  aren't small. The scale is `min(W/1280, H/720)` for landscape. Vertical presets have
+  their own layout rules. Defaults at 1280×720 are unchanged, so v0.1 hashes stay
+  equal.
+- **Template size knobs** (owner, 2026-12-18): `width` and `height` (px or `%` of the safe area) and `scale` on `window`, `terminal`, `chat`, `compare`, `split` and `device`, so "make the window narrower" doesn't need a canvas rewrite.
+- **`numbers` value labels** are measured, so overflow gives `E-OVERFLOW`.
+- **`terminal`** sizes its window to its lines (at most the safe area).
+- **Non-localized boards** carry no `locale` on findings.
+- **The `button` seek-order raster difference** is fixed without changing v0.1 hashes.
+- **The README GIF** is committed and rebuilt by `build`.
+
 ## 6. Risks & Validation
 
 | Risk | Likelihood | Impact | Mitigation | Validation |
@@ -750,3 +844,6 @@ each part of the look can be swapped on its own:
 | (v0.3) Locale text overflows only in production languages | Med | Med | `check` runs every locale; `fit: shrink` to the minimum size; findings carry `locale` | gate: locale fit corpus, 0 misclassified |
 | (v0.3) The Action rewrites outputs every run (noise commits) or commits with too much power | Med | Med | Input hash manifest; `[skip ci]`; write permission only in `commit`/`release` modes; SHA-pinned actions | gate: `unchanged_boards_rerendered == 0` |
 | (v0.3) All generated videos look alike | High | Med | 14 backgrounds, 12 themes, motion profiles, 11 transitions, layout variants, `style: auto` with a seed | gate: `min_theme_pair_distance >= 0.08` |
+| (v0.4) Brand import maps colours to the wrong roles | Med | Med | Keyword then contrast mapping; every mapping printed as `I-BRAND-MAP`; result validated by `check` (contrast) | gate: fixture kits map to expected roles |
+| (v0.4) Captures leak secrets or hit unintended hosts | Low | High | Steps run only on explicit `capture`; `type` reads only `REELSPEC_*` env; no credential storage; URL is the user's | unit: steps schema refuses other env names |
+| (v0.4) Template scaling changes v0.1 frames | Med | High | Scale is 1 at 1280×720; v0.1 baseline hashes re-checked | gate: `v01_frame_hash_diffs == 0` |
