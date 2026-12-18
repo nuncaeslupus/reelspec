@@ -1,0 +1,89 @@
+version: 1
+title: Context over time
+description: A context-usage line climbs, sleeps, compacts, and a new session starts; then an eval loop with versioned bars.
+preset: blog-walkthrough
+theme: anth.yaml
+defaults: { loop: true, pace: hold }
+scenes:
+  - dur: 9
+    canvas:
+      bg: '#ffffff'
+      elements:
+        - { id: yl, type: text, at: [40, 16, 200, 18], text: Context used, size: 13, color: dim }
+        - { id: base, type: shape, kind: rect, at: [44, 330, 996, 40], fill: '#eeece4' }
+        - { id: baset, type: text, at: [360, 342, 500, 18], text: "On every run: system prompt, tools, memory", size: 13 }
+        - type: chart
+          id: ctx
+          kind: area
+          at: [40, 30, 1000, 350]
+          data: { series: [{ name: used, color: accent, data: [10, 24, 0, 0, 24, 40, 56, 72, 88, 52, 58, 66, 0, 0, 24, 36, 48, 58] }] }
+          axes: { y: [0, 100] }
+          ref: { y: 96, dash: [4, 4], label: Context limit }
+          tip: true
+          reveal: sweep
+          start: 0.2
+          dur: 6.4
+          ease: linear
+        - { id: sl1, type: shape, kind: rect, at: [150, 230, 74, 100], fill: '#ffffff', stroke: '#9b988c', dash: [3, 3] }
+        - { id: sl1t, type: text, at: [156, 236, 66, 18], text: Asleep, size: 13, color: dim }
+        - { id: sl2, type: shape, kind: rect, at: [720, 230, 74, 100], fill: '#ffffff', stroke: '#9b988c', dash: [3, 3] }
+        - { id: sl2t, type: text, at: [726, 236, 66, 18], text: Asleep, size: 13, color: dim }
+        - { id: ex, type: text, at: [270, 270, 200, 20], text: Existing session, size: 15, weight: 600 }
+        - { id: cmp, type: text, at: [560, 70, 300, 20], text: Compaction, size: 15, weight: 600 }
+        - { id: cmp2, type: text, at: [560, 92, 300, 20], text: Older transcript becomes a summary, size: 13, color: dim }
+        - { id: ns, type: text, at: [840, 200, 200, 18], text: New session, size: 15, weight: 600 }
+        - { id: a1, type: arrow, from: [250, 440], to: [250, 300], color: accent, width: 2 }
+        - { id: a1t, type: text, at: [260, 420, 200, 18], text: whole transcript, size: 13, color: '#b8452a', weight: 600 }
+        - { id: a2, type: arrow, from: [820, 440], to: [820, 300], color: accent, width: 2 }
+        - { id: a2t, type: text, at: [830, 420, 200, 18], text: last few messages, size: 13, color: '#b8452a', weight: 600 }
+        - { id: st, type: shape, kind: rect, at: [40, 470, 1000, 40], fill: '#eeece4', radius: 4 }
+        - { id: stt, type: text, at: [400, 482, 400, 18], text: "Stored state  Carries over between runs", size: 13 }
+      timeline:
+        - { at: 0.9, target: sl1, action: fade-in }
+        - { at: 0.9, target: sl1t, action: fade-in }
+        - { at: 1.4, target: a1, action: draw, dur: 0.5 }
+        - { at: 1.6, target: a1t, action: fade-in }
+        - { at: 2.0, target: ex, action: fade-in }
+        - { at: 3.6, target: cmp, action: fade-in }
+        - { at: 3.6, target: cmp2, action: fade-in }
+        - { at: 4.6, target: sl2, action: fade-in }
+        - { at: 4.6, target: sl2t, action: fade-in }
+        - { at: 5.2, target: a2, action: draw, dur: 0.5 }
+        - { at: 5.4, target: a2t, action: fade-in }
+        - { at: 5.6, target: ns, action: fade-in }
+  - dur: 9
+    transition: fade
+    canvas:
+      bg: '#efece3'
+      elements:
+        - { id: b1, type: card, at: [20, 20, 220, 100], title: 1 · Run the full set, text: "Every case, several trials" }
+        - { id: b2, type: card, at: [280, 20, 220, 100], title: 2 · Read the traces, text: "Mark where it went wrong" }
+        - { id: b3, type: card, at: [280, 200, 220, 100], title: 3 · Cluster failures, text: "Fix the common mode first" }
+        - { id: b4, type: card, at: [20, 200, 220, 100], title: 4 · Patch primitives, text: "Prompt, tools or skills" }
+        - { id: ar1, type: connector, from: b1.right, to: b2.left, stroke: '#9b988c' }
+        - { id: ar2, type: connector, from: b2.bottom, to: b3.top, stroke: '#9b988c' }
+        - { id: ar3, type: connector, from: b3.left, to: b4.right, stroke: '#9b988c' }
+        - { id: ar4, type: connector, from: b4.top, to: b1.bottom, stroke: accent, label: Rerun the full set }
+        - { id: ring, type: shape, kind: rect, at: [276, 196, 228, 108], fill: none, stroke: accent, width: 2.5, radius: 10 }
+        - { id: vr, type: text, at: [560, 20, 300, 20], text: Versioned releases, size: 16, weight: 600 }
+        - type: chart
+          id: rel
+          kind: column
+          at: [560, 50, 480, 320]
+          data: { series: [{ name: score, data: [50, 44, 52, 58, 20, 66] }] }
+          labels: [v0, v1, v2, v3, v4, v5]
+          axes: { y: [0, 100] }
+          ref: { y: 90, dash: [5, 4], label: Acceptance bar, color: accent }
+          highlight: 5
+          reveal: rise
+          start: 0.3
+          dur: 6
+          stagger: 1.2
+        - { id: cap, type: text, at: [20, 320, 480, 40], text: "Clustering before patching keeps the agent tuned to the end-to-end workflow rather than to individual cases.", size: 14 }
+      timeline:
+        - { at: 0.2, target: ring, action: fade-in }
+        - { at: 1.4, target: ring, action: animate, to: { at: [16, 196, 228, 108] }, dur: 0.5, ease: in-out }
+        - { at: 2.6, target: ring, action: animate, to: { at: [16, 16, 228, 108] }, dur: 0.5, ease: in-out }
+        - { at: 3.8, target: ring, action: animate, to: { at: [276, 16, 228, 108] }, dur: 0.5, ease: in-out }
+        - { at: 5.0, target: ring, action: animate, to: { at: [276, 196, 228, 108] }, dur: 0.5, ease: in-out }
+        - { at: 6.4, target: ring, action: animate, to: { at: [16, 196, 228, 108] }, dur: 0.5, ease: in-out }

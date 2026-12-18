@@ -1,0 +1,32 @@
+version: 1
+title: Request flow
+description: Requests flow from Inbox through Check and Run to Reply.
+preset: readme-gif
+scenes:
+  - dur: 8
+    canvas:
+      elements:
+      - { id: inbox, type: shape, kind: rect, at: [40, 180, 120, 70], radius: 12 }
+      - { id: inbox-t, type: text, text: Inbox, at: [50, 202, 100, 30] }
+      - { id: check, type: shape, kind: rect, at: [240, 180, 120, 70], radius: 12 }
+      - { id: check-t, type: text, text: Check, at: [250, 202, 100, 30] }
+      - { id: run, type: shape, kind: rect, at: [440, 180, 120, 70], radius: 12 }
+      - { id: run-t, type: text, text: Run, at: [450, 202, 100, 30] }
+      - { id: reply, type: shape, kind: rect, at: [640, 180, 120, 70], radius: 12 }
+      - { id: reply-t, type: text, text: Reply, at: [650, 202, 100, 30] }
+      - { id: c1, type: connector, from: inbox.right, to: check.left, route: straight }
+      - { id: c2, type: connector, from: check.right, to: run.left, route: straight }
+      - { id: c3, type: connector, from: run.right, to: reply.left, route: straight }
+      - { id: d10, type: shape, kind: ellipse, at: [0, 0, 10, 10] }
+      - { id: d11, type: shape, kind: ellipse, at: [0, 0, 10, 10] }
+      - { id: d12, type: shape, kind: ellipse, at: [0, 0, 10, 10] }
+      - { id: d20, type: shape, kind: ellipse, at: [0, 0, 10, 10] }
+      - { id: d21, type: shape, kind: ellipse, at: [0, 0, 10, 10] }
+      - { id: d22, type: shape, kind: ellipse, at: [0, 0, 10, 10] }
+      - { id: d30, type: shape, kind: ellipse, at: [0, 0, 10, 10] }
+      - { id: d31, type: shape, kind: ellipse, at: [0, 0, 10, 10] }
+      - { id: d32, type: shape, kind: ellipse, at: [0, 0, 10, 10] }
+      timeline:
+      - { at: 0.8, target: [d10, d11, d12], action: along, path: c1, dur: 1.5, stagger: 0.4, repeat: loop }
+      - { at: 1.1, target: [d20, d21, d22], action: along, path: c2, dur: 1.5, stagger: 0.4, repeat: loop }
+      - { at: 1.4, target: [d30, d31, d32], action: along, path: c3, dur: 1.5, stagger: 0.4, repeat: loop }

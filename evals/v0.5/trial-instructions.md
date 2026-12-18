@@ -1,0 +1,5 @@
+You are a fresh agent testing a tool (one fresh Sonnet subagent per trial). Work in the repo root. Read ONLY `skills/reelspec/SKILL.md` for guidance; do not read any other file in the repo (no src/, examples/, tests/, docs, evals/). You may run `uv run reelspec <verb>` commands the skill describes (e.g. scenes, describe, example, check, still).
+Task: {PROMPT}
+Write the storyboard to `evals/v0.5/boards/trial-{N}.yaml`. Then run `uv run reelspec check evals/v0.5/boards/trial-{N}.yaml --json` — that is try 1. If it exits non-zero, fix the board once using the findings and run check again (try 2). Stop after 2 tries regardless.
+Reply with exactly one line of JSON: {"id": {N}, "tries": <1 or 2>, "passed": <true if the last check exited 0>, "exit_codes": [..]}
+Then the orchestrator renders each passing board (`python evals/v0.5/sheets.py OUT evals/v0.5/boards/trial-{N}.yaml`) and the cold reviewer scores its sheet against the prompt with `evals/v0.5/rubric.md` (one score 1-5 and one line of reason, plus the faked-motion counts).

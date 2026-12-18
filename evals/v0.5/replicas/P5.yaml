@@ -1,0 +1,118 @@
+version: 1
+title: Auto model routing
+description: An event travels as a dot through the run architecture; then a prompt is tapped, the router picks a task type, a line routes to the chosen model card; three rounds.
+preset: blog-walkthrough
+theme: anth.yaml
+defaults: { loop: true, pace: hold }
+scenes:
+  - dur: 8
+    canvas:
+      bg: '#ffffff'
+      elements:
+        - { id: z1, type: shape, kind: rect, at: [20, 20, 220, 500], fill: '#eeece4', radius: 6 }
+        - { id: z2, type: shape, kind: rect, at: [260, 20, 500, 500], fill: '#eeece4', radius: 6 }
+        - { id: z3, type: shape, kind: rect, at: [780, 20, 200, 500], fill: '#eeece4', radius: 6 }
+        - { id: zt1, type: text, at: [20, 30, 220, 16], text: What starts a run, size: 12, weight: 600, align: center }
+        - { id: zt2, type: text, at: [260, 30, 500, 16], text: What a run works with, size: 12, weight: 600, align: center }
+        - { id: zt3, type: text, at: [780, 30, 200, 16], text: What leaves a run, size: 12, weight: 600, align: center }
+        - { id: tim, type: shape, kind: rect, at: [40, 60, 160, 48], fill: '#ffffff', stroke: '#f2c9b5', width: 1.5, radius: 4 }
+        - { id: inb, type: shape, kind: rect, at: [40, 250, 160, 52], fill: '#ffffff', stroke: '#f2c9b5', width: 1.5, radius: 4 }
+        - { id: run, type: shape, kind: rect, at: [420, 242, 200, 68], fill: '#ffffff', stroke: ink, width: 2, radius: 4 }
+        - { id: mem, type: shape, kind: rect, at: [360, 400, 140, 52], fill: '#ffffff', stroke: '#f2c9b5', width: 1.5, radius: 4 }
+        - { id: per, type: shape, kind: rect, at: [550, 400, 150, 52], fill: '#ffffff', stroke: '#f2c9b5', width: 1.5, radius: 4 }
+        - { id: out, type: shape, kind: rect, at: [800, 250, 150, 52], fill: '#ffffff', stroke: '#f2c9b5', width: 1.5, radius: 4 }
+        - { id: timt, type: text, at: [40, 75, 160, 20], text: Timers, size: 16, weight: 600, color: '#b8452a', align: center }
+        - { id: inbt, type: text, at: [40, 266, 160, 20], text: Event inbox, size: 16, weight: 600, color: '#b8452a', align: center }
+        - { id: runt, type: text, at: [420, 254, 200, 22], text: A run, size: 18, weight: 600, align: center }
+        - { id: runs, type: text, at: [420, 282, 200, 16], text: in a session, size: 12, color: dim, align: center }
+        - { id: memt, type: text, at: [360, 416, 140, 20], text: Memory, size: 16, weight: 600, color: '#b8452a', align: center }
+        - { id: pert, type: text, at: [550, 416, 150, 20], text: Permissions, size: 16, weight: 600, color: '#b8452a', align: center }
+        - { id: outt, type: text, at: [800, 266, 150, 20], text: Outbox, size: 16, weight: 600, color: '#b8452a', align: center }
+        - { id: usr, type: icon, name: user, at: [1000, 250, 50, 50], color: ink }
+        - { id: usrt, type: text, at: [985, 302, 80, 16], text: The user, size: 12, weight: 600, align: center }
+        - { id: ei, type: connector, from: inb.right, to: run.left, stroke: accent, stroke-width: 2 }
+        - { id: eo, type: connector, from: run.right, to: out.left, stroke: accent, stroke-width: 2 }
+        - { id: toU, type: connector, from: out.right, to: usr.left, stroke: accent, stroke-width: 2 }
+        - { id: fu, type: connector, from: run.top, to: tim.right, route: elbow, via: [[520, 84]], stroke: ink }
+        - { id: fl, type: connector, from: tim.bottom, to: inb.top, stroke: ink }
+        - { id: rm, type: connector, from: run.bottom, to: mem.top, route: elbow, arrow: both, stroke: ink }
+        - { id: rp, type: connector, from: run.bottom, to: per.top, route: elbow, arrow: both, stroke: ink }
+        - { id: ret, type: connector, from: usr.bottom, to: inb.bottom, route: elbow, via: [[1025, 490], [120, 490]], stroke: ink }
+        - { id: l1, type: text, at: [215, 228, 110, 30], text: "Starts or resumes", size: 12, color: dim }
+        - { id: l2, type: text, at: [640, 222, 140, 30], text: "Sends, or says nothing", size: 12, color: dim }
+        - { id: l3, type: text, at: [530, 66, 160, 16], text: Sets a follow-up, size: 12, color: dim }
+        - { id: l4, type: text, at: [118, 160, 80, 30], text: Fires later, size: 12, color: dim }
+        - { id: l5, type: text, at: [380, 340, 110, 30], text: "Reads, and writes what it learned", size: 12, color: dim }
+        - { id: l6, type: text, at: [590, 340, 120, 30], text: "Each tool call is checked", size: 12, color: dim }
+        - { id: l7, type: text, at: [420, 498, 240, 16], text: "The answer, as an event", size: 12, color: dim, align: center }
+        - { id: dot, type: shape, kind: ellipse, at: [0, 0, 14, 14], fill: accent, stroke: '#fbe0d2', width: 4 }
+      timeline:
+        - { at: 0.2, target: dot, action: along, path: ei, dur: 0.7, trail: 0.25 }
+        - { at: 0.9, target: run, action: animate, to: { fill: '#fbe0d2', stroke: accent }, dur: 0.3 }
+        - { at: 1.2, target: dot, action: along, path: rm, dur: 0.6, trail: 0.25 }
+        - { at: 1.8, target: mem, action: animate, to: { stroke: accent }, dur: 0.3 }
+        - { at: 2.0, target: dot, action: along, path: rp, dur: 0.6, trail: 0.25 }
+        - { at: 2.6, target: run, action: animate, to: { fill: '#ffffff', stroke: ink }, dur: 0.3 }
+        - { at: 2.6, target: dot, action: along, path: fu, dur: 0.9, trail: 0.25 }
+        - { at: 3.5, target: tim, action: animate, to: { fill: '#fbe0d2', stroke: accent }, dur: 0.3 }
+        - { at: 2.6, target: mem, action: animate, to: { stroke: '#f2c9b5' }, dur: 0.3 }
+        - { at: 3.8, target: dot, action: along, path: fl, dur: 0.6, trail: 0.25 }
+        - { at: 4.4, target: tim, action: animate, to: { fill: '#ffffff', stroke: '#f2c9b5' }, dur: 0.3 }
+        - { at: 4.4, target: dot, action: along, path: ei, dur: 0.4 }
+        - { at: 4.8, target: dot, action: along, path: eo, dur: 0.4 }
+        - { at: 5.2, target: dot, action: along, path: toU, dur: 0.3 }
+        - { at: 5.4, target: usr, action: animate, to: { color: accent }, dur: 0.3 }
+        - { at: 5.6, target: dot, action: along, path: ret, dur: 1.6, trail: 0.3 }
+        - { at: 7.2, target: inb, action: animate, to: { fill: '#fbe0d2', stroke: accent }, dur: 0.3 }
+        - { at: 7.2, target: usr, action: animate, to: { color: ink }, dur: 0.3 }
+  - dur: 10
+    transition: fade
+    canvas:
+      bg: '#e3e0d2'
+      elements:
+        - { id: mL, type: card, at: [810, 70, 230, 80], title: Large model, text: Multi-step work }
+        - { id: mM, type: card, at: [810, 250, 230, 80], title: Medium model, text: Everyday writing }
+        - { id: mS, type: card, at: [810, 430, 230, 80], title: Small model, text: "Short, simple tasks" }
+        - { id: hub, type: shape, kind: ellipse, at: [752, 286, 8, 8], fill: '#9b988c' }
+        - { id: tL, type: connector, from: hub, to: mL.left, route: elbow, arrow: none, dash: [4, 4], stroke: '#9b988c' }
+        - { id: tM, type: connector, from: hub, to: mM.left, arrow: none, dash: [4, 4], stroke: '#9b988c' }
+        - { id: tS, type: connector, from: hub, to: mS.left, route: elbow, arrow: none, dash: [4, 4], stroke: '#9b988c' }
+        - { id: p, type: card, stack: 2, at: [60, 190, 260, 110], text: "Analyze Q3 sales data." }
+        - { id: menu, type: card, at: [430, 150, 280, 200], title: Auto }
+        - { id: items, type: list, in: menu, at: [0, 0, 240, 130], items: ['Slides', 'Data analysis', 'Documents'] }
+        - { id: mark, type: highlight, kind: marker, target: [442, 240, 238, 30], color: '#f0c7b3' }
+        - { id: pm, type: connector, from: p.right, to: menu.left, stroke: accent, stroke-width: 2 }
+        - { id: rL, type: connector, from: menu.right, to: mL.left, route: elbow, stroke: accent, stroke-width: 2 }
+        - { id: rS, type: connector, from: menu.right, to: mS.left, route: elbow, stroke: accent, stroke-width: 2 }
+        - { id: rM, type: connector, from: menu.right, to: mM.left, route: elbow, stroke: accent, stroke-width: 2 }
+        - { id: ckL, type: icon, name: check, at: [1006, 86, 22, 22], color: accent }
+        - { id: ckS, type: icon, name: check, at: [1006, 446, 22, 22], color: accent }
+        - { id: ckM, type: icon, name: check, at: [1006, 266, 22, 22], color: accent }
+        - { id: hand, type: hand, at: [300, 300, 60, 80] }
+      timeline:
+        - { at: 0.6, target: hand, action: tap }
+        - { at: 0.8, target: pm, action: draw, dur: 0.3 }
+        - { at: 0.9, target: mark, action: fade-in, dur: 0.3 }
+        - { at: 1.1, target: rL, action: draw, dur: 0.7 }
+        - { at: 1.8, target: ckL, action: pop-in }
+        - { at: 1.8, target: mL, action: glow, dur: 1.0 }
+        - { at: 3.0, target: rL, action: fade-out, dur: 0.2 }
+        - { at: 3.0, target: ckL, action: fade-out, dur: 0.2 }
+        - { at: 3.0, target: pm, action: fade-out, dur: 0.2 }
+        - { at: 3.2, target: p, action: set, text: "Summarize this thread." }
+        - { at: 3.2, target: items, action: set, props: { items: ['Typo fixes', 'Short summaries', 'Data analysis'] } }
+        - { at: 3.8, target: hand, action: tap }
+        - { at: 4.0, target: pm, action: draw, dur: 0.3 }
+        - { at: 4.1, target: rS, action: draw, dur: 0.9 }
+        - { at: 5.0, target: ckS, action: pop-in }
+        - { at: 5.0, target: mS, action: glow, dur: 1.0 }
+        - { at: 6.2, target: rS, action: fade-out, dur: 0.2 }
+        - { at: 6.2, target: ckS, action: fade-out, dur: 0.2 }
+        - { at: 6.2, target: pm, action: fade-out, dur: 0.2 }
+        - { at: 6.4, target: p, action: set, text: "Draft a project update." }
+        - { at: 6.4, target: items, action: set, props: { items: ['Slides', 'Documents', 'Web look-up'] } }
+        - { at: 7.0, target: hand, action: tap }
+        - { at: 7.2, target: pm, action: draw, dur: 0.3 }
+        - { at: 7.3, target: rM, action: draw, dur: 0.8 }
+        - { at: 8.2, target: ckM, action: pop-in }
+        - { at: 8.2, target: mM, action: glow, dur: 1.0 }

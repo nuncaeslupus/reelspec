@@ -1,0 +1,75 @@
+version: 1
+title: The build loop
+description: A dot circles the build loop; each phase label pulses as it passes; then a reports dashboard.
+preset: blog-walkthrough
+theme: anth.yaml
+defaults: { loop: true, pace: hold }
+scenes:
+  - dur: 7.5
+    canvas:
+      bg: '#efece3'
+      elements:
+        - { id: ring, type: shape, kind: ellipse, at: [200, 120, 260, 260], fill: none, stroke: '#141413', width: 1.5 }
+        - { id: line, type: arrow, from: [60, 120], to: [1000, 120], color: '#141413', width: 1.5 }
+        - { id: idea, type: text, at: [40, 80, 100, 26], text: Idea, size: 22, font: heading }
+        - { id: ong, type: text, at: [880, 130, 120, 16], text: ONGOING, size: 12, color: '#a63d22', weight: 600, align: center }
+        - { id: sus, type: text, at: [860, 20, 200, 26], text: Sustain, size: 22, font: heading }
+        - { id: sus2, type: text, at: [860, 52, 200, 40], text: "12 Rollout · 13 Maintain", size: 13 }
+        - { id: ongd, type: shape, kind: ellipse, at: [934, 114, 12, 12], fill: accent }
+        - { id: lt, type: text, at: [250, 220, 160, 80], text: "The build loop. Each new use case starts again at Step 1 on the same platform", size: 13, align: center }
+        - { id: lab0, type: text, at: [520, 180, 260, 24], text: Prioritize, size: 20, font: heading }
+        - { id: sub0, type: text, at: [520, 208, 300, 36], text: "01 Prioritize the use case", size: 13 }
+        - { id: lab1, type: text, at: [520, 390, 260, 24], text: Discover and design, size: 20, font: heading }
+        - { id: sub1, type: text, at: [520, 418, 300, 36], text: "02-05 Discover, design, set the acceptance criteria", size: 13 }
+        - { id: lab2, type: text, at: [60, 390, 260, 24], text: Build, size: 20, font: heading }
+        - { id: sub2, type: text, at: [60, 418, 300, 36], text: "06-10 Build, evals, hillclimb, shadow mode", size: 13 }
+        - { id: lab3, type: text, at: [60, 180, 260, 24], text: Go live, size: 20, font: heading }
+        - { id: sub3, type: text, at: [60, 208, 300, 18], text: "11 Finalize go-live sign-off", size: 13 }
+        - { id: n0, type: shape, kind: ellipse, at: [324, 114, 12, 12], fill: '#ffffff', stroke: '#141413', width: 1.5 }
+        - { id: n1, type: shape, kind: ellipse, at: [416, 152, 12, 12], fill: '#ffffff', stroke: '#141413', width: 1.5 }
+        - { id: n2, type: shape, kind: ellipse, at: [454, 244, 12, 12], fill: '#ffffff', stroke: '#141413', width: 1.5 }
+        - { id: n3, type: shape, kind: ellipse, at: [416, 336, 12, 12], fill: '#ffffff', stroke: '#141413', width: 1.5 }
+        - { id: n4, type: shape, kind: ellipse, at: [324, 374, 12, 12], fill: '#ffffff', stroke: '#141413', width: 1.5 }
+        - { id: n5, type: shape, kind: ellipse, at: [232, 336, 12, 12], fill: '#ffffff', stroke: '#141413', width: 1.5 }
+        - { id: n6, type: shape, kind: ellipse, at: [194, 244, 12, 12], fill: '#ffffff', stroke: '#141413', width: 1.5 }
+        - { id: n7, type: shape, kind: ellipse, at: [232, 152, 12, 12], fill: '#ffffff', stroke: '#141413', width: 1.5 }
+        - { id: dot, type: shape, kind: ellipse, at: [323, 113, 14, 14], fill: accent }
+      timeline:
+        - { at: 0.5, target: dot, action: along, path: { circle: [330, 250, 130], from: -90, to: 270 }, dur: 6, ease: linear, trail: 0.4 }
+        - { at: 1.25, target: lab0, action: pulse, dur: 0.6 }
+        - { at: 2.75, target: lab1, action: pulse, dur: 0.6 }
+        - { at: 4.25, target: lab2, action: pulse, dur: 0.6 }
+        - { at: 5.75, target: lab3, action: pulse, dur: 0.6 }
+  - dur: 8
+    transition: fade
+    canvas:
+      bg: '#e6e4da'
+      elements:
+        - { id: h, type: text, at: [60, 20, 600, 50], text: Smart reports, size: 40, font: heading }
+        - { id: pnl, type: shape, kind: rect, at: [60, 90, 960, 470], fill: '#ffffff', radius: 10 }
+        - { id: pt, type: text, at: [90, 110, 600, 22], text: Most common frictions, size: 17, weight: 600 }
+        - { id: ps, type: text, at: [90, 136, 600, 18], text: "What the friction actually was, by category", size: 13, color: dim }
+        - type: chart
+          id: fr
+          kind: bar
+          at: [330, 170, 650, 250]
+          data: { series: [{ name: sessions, color: '#2f6fd6', data: [22, 20, 16, 14, 12] }] }
+          labels: [Device bridge unreachable, Connectors losing session, Missing product features, Build commands failing, Connector calls rejected]
+          reveal: rise
+          start: 0.3
+          dur: 1.4
+          stagger: 0.15
+        - { id: tip, type: tooltip, text: "22 sessions · Click to see details", target: [640, 188, 40, 20], side: bottom }
+        - { id: wk, type: card, at: [60, 90, 960, 470], title: "Complex, autonomous work", text: Sessions sorted by time saved }
+        - { id: wl, type: list, in: wk, at: [0, 0, 900, 360], items: [{ text: Quarterly expense workbook build, meta: 4h saved }, { text: Supplier contract review, meta: 3h saved }, { text: Program plan from a brief, meta: 2h saved }, { text: Investment review scoring, meta: 2h saved }, { text: Email and file triage, meta: 1h saved }, { text: Weekly carrier scorecard, meta: 1h saved }] }
+        - { id: det, type: modal, scope: wk, at: [300, 130, 480, 330], title: Weekly carrier scorecard, text: "Built from shipment data: on-time rate, damage claims and cost per lane, with the steps the agent took.", buttons: [Close, Draft skill] }
+        - { id: ptr, type: cursor, kind: pointer, at: [900, 540] }
+      timeline:
+        - { at: 2.0, target: ptr, action: move, to: [660, 195], dur: 1 }
+        - { at: 3.0, target: ptr, action: hover }
+        - { at: 3.1, target: tip, action: show-tooltip }
+        - { at: 4.4, target: wk, action: slide-in, from: bottom, dur: 0.5 }
+        - { at: 5.0, target: wk, action: scroll, by: 120, dur: 1.0 }
+        - { at: 6.0, target: ptr, action: move, to: [800, 420], dur: 0.6 }
+        - { at: 6.6, target: ptr, action: click }
+        - { at: 6.8, target: det, action: scale-in }

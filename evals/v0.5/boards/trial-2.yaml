@@ -1,0 +1,24 @@
+version: 1
+title: Weekly sign-ups
+description: A line of weekly sign-ups grows from 10 to 90 over 8 weeks, crosses the Goal line, and the goal moves up.
+preset: readme-gif
+scenes:
+  - title: { text: Weekly sign-ups, sub: "Eight weeks, one goal" }
+  - dur: 9
+    canvas:
+      elements:
+        - id: c
+          type: chart
+          kind: line
+          at: [60, 30, 680, 370]
+          data: [10, 22, 33, 45, 58, 72, 82, 90]
+          labels: [W1, W2, W3, W4, W5, W6, W7, W8]
+          axes: { y: [0, 120], ticks: 4 }
+          ref: { y: 70, dash: [4, 4], label: Goal }
+          tip: true
+          reveal: sweep
+          start: 0.5
+          dur: 5
+      timeline:
+        - { at: 6.5, target: c.ref, action: animate, to: { y: 105 }, dur: 1.5 }
+  - outro: { text: "Goal raised. Keep going." }
