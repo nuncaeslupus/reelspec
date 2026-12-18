@@ -5,4 +5,4 @@ title: reelspec theme tile
 preset: readme-gif
 theme: brutalist
 scenes:
-  - title: { text: "Choose your theme and effects", sub: "theme: brutalist  ·  blur-in" }
+  - title: { text: "Choose your theme and effects", sub: "theme: brutalist  ·  slide-in" }
