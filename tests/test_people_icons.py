@@ -214,18 +214,16 @@ def test_hand_fingertip_on_target_centre_and_deterministic(session: Session) -> 
     assert shots[0] == shots[1]
     tip = {r["target"]: r for r in session.boxes(1.0)}["h"]["tip"]
     assert abs(tip["x"] - 680) <= 1 and abs(tip["y"] - 328) <= 1
-    img = Image.open(io.BytesIO(shots[0])).convert("RGB")
+    timeline.load(session, _board([button]))  # the same frame without the hand
+    session.seek(1.0)
+    pngs = (shots[0], session.screenshot("png"))
+    img, bare = (Image.open(io.BytesIO(b)).convert("RGB") for b in pngs)
     x, y = round(tip["x"]), round(tip["y"])
 
-    def rgb(px: tuple[int, int]) -> tuple[int, ...]:
-        v = img.getpixel(px)
-        assert isinstance(v, tuple)
-        return v
-
-    bg = rgb((x - 40, y + 4))  # the button, beside the fingertip
-
-    def drawn(px: tuple[int, int]) -> bool:  # not the button (the shadow tints it slightly)
-        return max(abs(a - b) for a, b in zip(rgb(px), bg, strict=True)) > 24
+    def drawn(px: tuple[int, int]) -> bool:  # the hand changed it (its soft shadow barely does)
+        a, b = img.getpixel(px), bare.getpixel(px)
+        assert isinstance(a, tuple) and isinstance(b, tuple)
+        return max(abs(p - q) for p, q in zip(a, b, strict=True)) > 24
 
     assert drawn((x, y + 4))  # the finger is under the tip
     assert not drawn((x - 10, y + 4)) and not drawn((x + 10, y + 4))  # one finger up there
