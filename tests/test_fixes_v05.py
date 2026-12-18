@@ -141,3 +141,13 @@ def test_numbers_long_label_vertical_gives_e_overflow(tmp_path: Path) -> None:
     ]
     found = _found(_write(tmp_path, [{"numbers": {"unit": "GB", "items": items}}], SHORTS))
     assert ("E-OVERFLOW", "/scenes/0/numbers/items/0/label") in found
+
+
+def test_schema_int_key_gives_e_schema_not_crash(tmp_path: Path) -> None:
+    path = tmp_path / "board.yaml"
+    path.write_text(
+        "version: 1\ntitle: t\npreset: blog-walkthrough\nscenes:\n  - dur: 2\n    canvas:\n"
+        "      elements:\n        - { id: c, type: connector-row, name: GitHub, 1: x }\n"
+    )
+    findings = render.check(path).findings
+    assert [f.code for f in findings] == ["E-SCHEMA"]

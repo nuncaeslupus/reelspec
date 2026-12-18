@@ -104,7 +104,7 @@ def _schema_finding(err: ValidationError) -> Finding | None:
         message = f"unknown field {extra[0]!r}"
         if isinstance(extra[0], bool):
             message += "; YAML reads a bare on/off/yes/no key as a boolean: quote it ('on')"
-        elif " " in extra[0]:  # prose split off a flow-style value at a comma
+        elif " " in str(extra[0]):  # prose split off a flow-style value at a comma
             message += f"; {QUOTE_HINT}"
         if path[:1] == ["scenes"] and len(path) == 3:
             message += f"; templates: {', '.join(TEMPLATES)}"
