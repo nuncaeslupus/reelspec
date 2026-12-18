@@ -24,6 +24,7 @@ dev = [
     "mypy>=1.13",
     "types-PyYAML",
     "types-jsonschema",
+    "pytest-xdist>=3.9.0",
 ]
 
 [build-system]
