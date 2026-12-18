@@ -1,0 +1,48 @@
+name: release
+
+# Tags and publishes a GitHub release for every new version on main.
+# The version is pyproject.toml's `version`; bump it in a PR and, once CI is green on the
+# merge commit, this creates tag v<version> and its release. A version that is already
+# tagged is a no-op, so ordinary merges release nothing.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the tag and the release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - name: Tag and release if this version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          version="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          tag="v${version}"
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}" >/dev/null 2>&1; then
+            echo "${tag} already exists; nothing to release."
+            exit 0
+          fi
+          gh release create "${tag}" --repo "${GITHUB_REPOSITORY}" --target "${SHA}" \
+            --title "reelspec ${version}" --generate-notes
+          echo "Released ${tag} at ${SHA}."
