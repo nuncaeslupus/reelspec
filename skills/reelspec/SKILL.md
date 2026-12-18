@@ -37,6 +37,7 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
 | `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}"` | one render per row (below) |
 | `reelspec build <glob…> [--manifest .reelspec/manifest.json]` | renders only boards whose input hash changed (below) |
+| `reelspec capture web steps.yaml -o shots/` | runs Playwright steps on the user's URL; each `shot` writes `<name>.png` + `<name>.boxes.json` (below) |
 
 Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--vars FILE`, `--preset <name>`,
 `--locale X|all`, `--seed N`, `--json`, `--offline` (Google Fonts and network resolver
@@ -62,6 +63,15 @@ File paths are relative to the board and may not leave its directory. Network re
 reach only their own host over HTTPS; the token comes from `GITHUB_TOKEN` only and is never
 cached or shown. Results are cached in `.reelspec/cache.json` beside the board for
 `defaults.var_ttl` s (default 3600). Give live vars a `fallback` so `--offline` and CI work.
+
+### Capture
+
+`steps.yaml`: `url` (the user's `http`/`https`/`file` URL), `size: [w, h]` (default 1280x800),
+`steps:` each one of `{goto: /path}` (relative, or the same origin; a `file:` url stays in its
+folder), `{click: SEL}`, `{type: SEL, text: …}` (`{{env:REELSPEC_…}}` only: other env names are
+refused), `{wait: ms|SEL}`, `{shot: name, boxes: {name: SEL}}`. Box files hold
+`{"size": [w, h], "boxes": {"name": [x, y, w, h]}}` in screenshot pixels. Exit 2 on invalid
+steps or a failed step. Captures run only when called; `render` never captures.
 
 ### Batch, i18n, build
 
