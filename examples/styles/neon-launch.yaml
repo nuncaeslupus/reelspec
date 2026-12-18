@@ -1,0 +1,14 @@
+# README GIF, neon: bokeh glow, zoom-blur cuts, snappy motion, big title, card outro.
+version: 1
+title: zapcli launch
+description: zapcli runs a project's checks in parallel; a launch clip in the neon theme.
+preset: readme-gif
+theme: neon
+scenes:
+  - title: { text: zapcli, sub: "Every check, all at once", layout: big }
+  - terminal:
+      lines:
+        - { cmd: "zap run" }
+        - { out: "lint ok · types ok · tests 212 passed" }
+        - { out: "done in 4.1s (was 19.8s)" }
+  - outro: { text: Go faster, cmd: pipx install zapcli, url: github.com/owner/zapcli, layout: card }

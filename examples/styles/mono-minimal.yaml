@@ -1,0 +1,15 @@
+# README GIF, mono: grayscale grid, blinds cuts, minimal motion, compare-free and calm.
+version: 1
+title: quietlog
+description: quietlog hides noisy log lines; a minimal monochrome clip.
+preset: readme-gif
+theme: mono
+defaults: { transition: blinds }
+scenes:
+  - title: { text: quietlog, sub: "Only the lines that matter", layout: split }
+  - terminal:
+      lines:
+        - { cmd: "tail -f app.log | quietlog" }
+        - { out: "ERROR db timeout after 30s" }
+        - { out: "(1,204 routine lines hidden)" }
+  - outro: { text: Hear less, cmd: brew install quietlog, layout: left }

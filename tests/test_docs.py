@@ -2,10 +2,15 @@ import argparse
 import re
 from pathlib import Path
 
+from reelspec import render
+from reelspec.backgrounds import BACKGROUNDS
 from reelspec.canvas import registry_names
 from reelspec.cli import build_parser
+from reelspec.fonts import FontMode
+from reelspec.layouts import LAYOUTS
 from reelspec.presets import load_presets
-from reelspec.templates import TEMPLATES
+from reelspec.styles import MOTION_PROFILES, SURFACES
+from reelspec.templates import TEMPLATES, TRANSITIONS
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "reelspec" / "SKILL.md"
@@ -42,6 +47,20 @@ V02_CODES = [
 CANVAS_PRESETS = ["steps", "features", "device", "quote"]
 
 
+def _style_names() -> list[str]:
+    """v0.3 style names an agent writes: bg types, transitions, motion profiles, surfaces,
+    layout variants."""
+    layouts = sorted({v for variants in LAYOUTS.values() for v in variants})
+    return [*BACKGROUNDS, *TRANSITIONS, *MOTION_PROFILES, *SURFACES, *layouts]
+
+
+def _finding_codes() -> list[str]:
+    """Every finding code the Python source can emit."""
+    src = ROOT / "src" / "reelspec"
+    code = "\n".join(p.read_text() for p in src.glob("**/*.py"))
+    return sorted(set(re.findall(r'"([EWI]-[A-Z0-9-]+)"', code)))
+
+
 def _verbs() -> list[str]:
     sub = next(a for a in build_parser()._actions if isinstance(a, argparse._SubParsersAction))
     return list(sub.choices)
@@ -75,13 +94,13 @@ def test_agents_and_llms_point_at_real_files() -> None:
 
 
 def test_docs_name_every_registered_name() -> None:
-    names = [n for kind in registry_names().values() for n in kind]
-    for doc in (SKILL, LLMS):
-        text = doc.read_text()
-        missing = [n for n in names if f"`{n}`" not in text]
-        assert missing == [], f"{doc.name} lacks {missing}"
+    names = [n for kind in registry_names().values() for n in kind] + _style_names()
     skill = SKILL.read_text()
-    assert [c for c in V02_CODES if f"`{c}`" not in skill] == []
+    missing = [f"{doc.name}: {n}" for doc in (SKILL, LLMS) for n in names
+               if f"`{n}`" not in doc.read_text()]  # fmt: skip
+    missing += [f"SKILL.md: {c}" for c in [*V02_CODES, *_finding_codes()] if f"`{c}`" not in skill]
+    print(f"docs_names_missing == {len(missing)}")
+    assert missing == []
     assert all(flag in skill for flag in ("--kind", "--info", "--offline"))
     agents = AGENTS.read_text()
     # Python modules by file name (their package's row names the folder), page code by path.
@@ -105,3 +124,23 @@ def test_docs_name_update_fonts_and_v02_readme() -> None:
     assert "reelspec example walkthrough" in readme and "scenes --kind" in readme
     scene_types = readme.split("## Scene types", 1)[1].split("\n## ", 1)[0]
     assert all(f"`{n}`" in scene_types for n in CANVAS_PRESETS)
+
+
+V03_EXAMPLES = ["live-stars.yaml", "batch/board.yaml", "i18n/board.yaml", "styles/*.yaml"]
+
+
+def test_v03_examples_check_clean() -> None:
+    boards = [p for pattern in V03_EXAMPLES for p in sorted((ROOT / "examples").glob(pattern))]
+    assert len([p for p in boards if p.parent.name == "styles"]) >= 8
+    assert (ROOT / "examples" / "batch" / "rows.csv").is_file()
+    locales = sorted(p.stem for p in (ROOT / "examples" / "i18n" / "i18n").glob("*.yaml"))
+    assert locales == ["ar", "en", "es", "ja"]
+    dirty = {}
+    for board in boards:
+        # offline, the live board's `gh:stars` takes its fallback: no network in tests
+        mode: FontMode = "offline" if board.name == "live-stars.yaml" else "online"
+        found = [f for f in render.check(board, font_mode=mode).findings if f.severity != "info"]
+        if found:
+            name = board.relative_to(ROOT).as_posix()
+            dirty[name] = [(f.code, f.pointer, f.locale) for f in found]
+    assert dirty == {}

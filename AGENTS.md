@@ -7,7 +7,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 
 | Path | Holds |
 |------|-------|
-| `src/reelspec/cli.py`, `__main__.py` | the CLI verbs (`scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet`, `render`) |
+| `src/reelspec/cli.py`, `__main__.py` | the CLI verbs (`scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet`, `styles`, `render`, `batch`, `build`) |
 | `src/reelspec/templates.py` | template registry: schema fragment, docs line, example per template; builds the JSON Schema |
 | `src/reelspec/layouts.py`, `runtime/layouts.js`, `runtime/layouts.css` | template `layout:` variants (first is the default, v0.1 frame); the page sets `data-layout` and places the parts |
 | `src/reelspec/schema/storyboard.schema.json` | generated schema (never edit by hand) |
@@ -26,14 +26,16 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/canvas_presets/` | templates expanded to canvas scenes: `steps` (`steps.py`), `features` (`features.py`), `device` (`device.py`), `quote` (`quote.py`); shared helpers in `build.py` |
 | `src/reelspec/checks/` | `static.py` (Python-only checks), `motion.py` (`W-MOTION-*` from page boxes), `browser.py` (fit and contrast checks measured in the page) |
 | `src/reelspec/render.py`, `runtime.py`, `encode.py`, `sheet.py`, `batch.py` | Playwright session, frame capture, ffmpeg, contact sheet, one render per row |
+| `src/reelspec/build.py`, `action.yml`, `docs/action.md` | `build`: input hash (seed too under `style: auto`) and `.reelspec/manifest.json`; the composite GitHub Action that runs it |
 | `src/reelspec/presets.py`, `presets.yaml` | output presets; each has `source` and `verified` |
 | `runtime/` | the page: `index.html`, `reelspec.js`, `templates/<name>.js`, `base.css`; `reveal.js` (reveal of `[data-read]` text at t, `reads()`); `i18n.js` (locale text: RTL `dir`, Noto fallbacks, `fit: shrink`, missing glyphs); `canvas.js` (canvas engine: timeline at t, easing, layout, camera, `boxes(t)`, `registry()`); `backgrounds.js` (animated `bg` layers) |
 | `runtime/elements/*.js` | `runtime/elements/basic.js`, `runtime/elements/frames.js`, `runtime/elements/uikit.js`, `runtime/elements/ai.js`, `runtime/elements/annotations.js`, `runtime/elements/extra.js`: element builders, one file per Python group |
 | `runtime/actions/*.js` | `runtime/actions/basic.js`, `runtime/actions/inplace.js`, `runtime/actions/ai.js`, `runtime/actions/cursor.js`, `runtime/actions/camera.js`, `runtime/actions/extra.js`, `runtime/actions/genie.js`: action appliers (genie also draws its strips) |
 | `examples/clean/`, `examples/defects/`, `examples/invalid/` | boards that must pass, must raise one finding, must fail to load |
 | `examples/walkthrough.yaml`, `examples/reelspec.fonts.lock` | the v0.2 walkthrough (`reelspec example walkthrough`) and its pinned Google Fonts |
-| `skills/reelspec/SKILL.md`, `llms.txt` | agent-facing docs; must name every CLI verb and every registered name |
-| `status/specification.md`, `status/plan.md`, `status/plan-v0.2.md` | spec (contracts in section 5) and plans |
+| `examples/live-stars.yaml`, `examples/batch/`, `examples/i18n/`, `examples/styles/` | v0.3 examples (live var, batch rows, four locales, distinct looks); `test_v03_examples_check_clean` keeps them clean |
+| `skills/reelspec/SKILL.md`, `llms.txt` | agent-facing docs; must name every CLI verb, registered name, style name and (SKILL.md) finding code |
+| `status/specification.md`, `status/plan.md`, `status/plan-v0.2.md`, `status/plan-v0.3.md` | spec (contracts in section 5) and plans |
 
 ## Commands
 

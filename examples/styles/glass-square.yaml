@@ -1,0 +1,19 @@
+# Social square, glass: frosted panels over a drifting mesh, soft fades, wide chat.
+version: 1
+title: askdocs
+description: askdocs answers questions from a team's own docs; a square social clip.
+preset: instagram-square
+theme: glass
+defaults: { bg: { type: mesh, speed: slow } }
+scenes:
+  - title: { text: askdocs, sub: "Your docs, answering back" }
+  - chat:
+      layout: wide
+      user: How do I rotate the API key?
+      agent: "Settings → Keys → Rotate. Old keys stop working after 24 h."
+  - features:
+      items:
+        - { title: Cites its source, icon: check }
+        - { title: Runs on your machine, icon: lock }
+        - { title: Markdown and PDF, icon: file }
+  - outro: { text: Ask away, url: askdocs.example.org }

@@ -1,5 +1,6 @@
 // split { code, result, title?, file?, lang?, cmd?, resultW?, resultH?, codeW?, fontSize?, typeDur?, wrap?, caption? }:
-// source typed on the left, an optional command run under it, the result slides in on the right.
+// source typed on the left, an optional command run under it, the result slides in on the right
+// (from the left in `layout: right`, where the code panel is on the right).
 'use strict';
 (() => {
   const { clamp, pr, esc, res, codePanel, heading, caption } = reelspec.util;
@@ -26,7 +27,7 @@
       }
       const rr = res(s.result, s.resultW || (ctx.W - 112 - cw - 36), s.resultH || avail); row.appendChild(rr);
       const cap = caption(s, el, ctx);
-      const L = cp._lines, { t0, tl, tc, tcEnd, tr } = times(s);
+      const L = cp._lines, { t0, tl, tc, tcEnd, tr } = times(s), from = s.layout === 'right' ? -40 : 40;
       return (t) => {
         if (h) h.style.opacity = pr(t, 0, 0.5);
         cp._pre.innerHTML = L.slice(0, Math.ceil(clamp((t - t0) / tl) * L.length)).join('\n');
@@ -34,7 +35,7 @@
           const m = Math.floor(clamp((t - tc) / (tcEnd - tc || 1)) * s.cmd.length);
           cmd.innerHTML = t >= tc ? '<span class="p">$</span> ' + esc(s.cmd.slice(0, m)) + (t < tcEnd + 0.3 ? '▍' : '') : '';
         }
-        const b = pr(t, tr, tr + 0.6); rr.style.opacity = b; rr.style.transform = 'translateX(' + (40 * (1 - b)) + 'px) scale(' + (0.94 + 0.06 * b) + ')';
+        const b = pr(t, tr, tr + 0.6); rr.style.opacity = b; rr.style.transform = 'translateX(' + (from * (1 - b)) + 'px) scale(' + (0.94 + 0.06 * b) + ')';
         if (cap) cap.style.opacity = pr(t, tr + 0.5, tr + 1.0);
       };
     },

@@ -1,0 +1,16 @@
+# README GIF, retro-terminal: green phosphor, typewriter reveal, pixelate cuts.
+version: 1
+title: lsgit
+description: lsgit lists files with their git status; a terminal-first clip.
+preset: readme-gif
+theme: retro-terminal
+scenes:
+  - title: { text: lsgit, sub: "ls, but it knows git", layout: left }
+  - terminal:
+      title: one command
+      lines:
+        - { cmd: "lsgit src/" }
+        - { out: "M  app.py      +12 -3" }
+        - { out: "?? notes.md    new" }
+        - { out: "   util.py     clean" }
+  - outro: { text: Install it, cmd: cargo install lsgit, url: github.com/owner/lsgit }

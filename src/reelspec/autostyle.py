@@ -53,6 +53,15 @@ def seeded(seed: int | None) -> Iterator[None]:
         _SEED.reset(token)
 
 
+def seed_of(board: Json) -> int | None:
+    """The seed `style: auto` uses for `board` now (`--seed`, else its title hash); None
+    when the board does not say `style: auto`."""
+    if board.get("style") != "auto":
+        return None
+    seed = _SEED.get()
+    return title_seed(str(board.get("title", ""))) if seed is None else seed
+
+
 def title_seed(title: str) -> int:
     return int(hashlib.sha256(title.encode()).hexdigest()[:8], 16)
 
@@ -69,10 +78,9 @@ def pick(seed: int, templates: Iterable[str]) -> Pick:
 
 def apply_auto(board: Json) -> list[Finding]:
     """Fill the picked look into `board` (resolve's own copy) when it says `style: auto`."""
-    if board.get("style") != "auto":
+    seed = seed_of(board)
+    if seed is None:
         return []
-    seed = _SEED.get()
-    seed = title_seed(str(board.get("title", ""))) if seed is None else seed
     scenes = [s for s in board["scenes"] if scene_kind(s) in TEMPLATES]
     chosen = pick(seed, [scene_kind(s) for s in scenes])
     board.setdefault("theme", chosen.theme)

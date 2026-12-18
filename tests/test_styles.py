@@ -5,6 +5,7 @@ board in any two of the 12 built-in themes (`min_theme_pair_distance >= 0.08`).
 """
 
 import io
+import json
 from collections.abc import Iterator
 from itertools import combinations
 from pathlib import Path
@@ -25,7 +26,7 @@ from reelspec.resolve import resolve
 from reelspec.runtime import Session
 from reelspec.sheet import GAP, LABEL_H, grid
 from reelspec.styles import MOTION_PROFILES, NEW_TRANSITIONS, SURFACES
-from reelspec.styles_sheet import styles_sheet
+from reelspec.styles_sheet import styles_sheet, tile
 from reelspec.templates import TRANSITIONS
 
 NEW_THEMES = ["neon", "paper", "brutalist", "retro-terminal", "glass", "playful", "corporate",
@@ -254,3 +255,22 @@ def test_profile_sets_canvas_ease(tmp: Path) -> None:
         }
         entry = resolve(raw, tmp).board["scenes"][0]["canvas"]["timeline"][0]
         assert entry["ease"] == profile.ease
+
+
+def test_styles_sheet_auto_tiles_keep_theme_look(tmp: Path) -> None:
+    """Under `style: auto` each tile shows its theme's own background and transition; the
+    pick still sets the layouts."""
+    raw = {"version": 1, "title": "Launch day", "style": "auto", "scenes": SHOW}
+    chosen = pick(title_seed("Launch day"), ["title", "terminal"])
+    looks = set()
+    for name in registry_names()["theme"]:
+        board = resolve(tile(raw, name), tmp).board
+        theme = data_entry("theme", name)
+        bg, transition = board["defaults"]["bg"], board["defaults"].get("transition")
+        if "background" in theme:
+            assert bg["type"] == theme["background"]["type"], name
+        if "transition" in theme:
+            assert transition == theme["transition"], name
+        assert board["scenes"][0]["title"]["layout"] == chosen.layouts["title"]
+        looks.add((json.dumps(bg, sort_keys=True), transition))
+    assert len(looks) >= 10

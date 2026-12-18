@@ -557,6 +557,7 @@ def build_parser() -> argparse.ArgumentParser:
     _var_args(build)
     build.add_argument("--json", action="store_true", help="one JSON line per board on stdout")
     _font_args(build)
+    _seed_arg(build)
     return parser
 
 
@@ -573,7 +574,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         with seeded(args.seed):
             return _batch(args)
     if args.verb == "build":
-        return _build(args)
+        with seeded(args.seed):
+            return _build(args)
     if args.verb == "scenes":
         _scenes(args.kind)
     elif args.verb == "describe":

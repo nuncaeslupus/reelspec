@@ -1,0 +1,18 @@
+# One board in four locales: strings live in i18n/<locale>.yaml beside it.
+#   reelspec check examples/i18n/board.yaml              # every locale
+#   reelspec render examples/i18n/board.yaml --locale all -o "out/launch.{{locale}}"
+# Japanese and Arabic get pinned Noto fonts (reelspec.fonts.lock); Arabic is drawn right to left.
+version: 1
+title: tabby launch
+description: Pretty tables from any CSV, shown in English, Spanish, Japanese and Arabic.
+preset: readme-gif
+locales: [en, es, ja, ar]
+defaults: { fit: shrink }
+scenes:
+  - title: { text: "{{t.headline}}", sub: "{{t.sub}}" }
+  - steps:
+      items:
+        - "{{t.step1}}"
+        - "{{t.step2}}"
+        - "{{t.step3}}"
+  - outro: { text: "{{t.cta}}", cmd: pip install tabby, url: github.com/owner/tabby }

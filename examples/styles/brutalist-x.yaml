@@ -1,0 +1,18 @@
+# X / social clip, brutalist: hard shadows, push cuts, still stripes (x also writes a GIF: keep it small).
+version: 1
+title: dbdiff numbers
+description: dbdiff compares two database schemas; the clip shows how much faster v2 is.
+preset: x
+theme: brutalist
+defaults: { bg: { type: stripes, colors: [bg, "#ffd000"], motion: none } }
+scenes:
+  - title: { text: dbdiff v2, sub: "Schema diffs, 6x faster", layout: split }
+  - numbers:
+      layout: left
+      title: Seconds to diff 400 tables
+      decimals: 0
+      items:
+        - { label: v1, value: 31 }
+        - { label: v2, value: 5 }
+  - quote: { text: "We run it on every pull request now.", author: A platform team }
+  - outro: { text: Upgrade today, cmd: pip install -U dbdiff, url: github.com/owner/dbdiff }

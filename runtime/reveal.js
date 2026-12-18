@@ -8,7 +8,7 @@
 //
 // A block starts when it first shows (probed on the scene's own update every STEP s), or
 // when the block before it has been read, whichever is later; it reads for words / wpm, its
-// units (words, lines or characters for `type`) spread evenly over that time. The mode is
+// units (words, lines or characters for `type`; a `.pill` command is one unit) spread evenly over that time. The mode is
 // `defaults.reveal`, else the theme's motion profile's (`reelspec.profile.reveal`), else words. `end` is when
 // the scene's last unit shows. A block whose text an animation changes (typed) is left out:
 // it is read as it animates; so is one whose text node an update replaces. Hidden text is
@@ -59,6 +59,11 @@
 
   // Units of a block at word offsets `at` (0 .. words): its words, lines or characters.
   function units(ws, mode) {
+    if (mode === 'whole') { // one unit: a command shown cut reads as wrong
+      const u = new Range(); u.setStart(ws[0].startContainer, ws[0].startOffset);
+      u.setEnd(ws[ws.length - 1].endContainer, ws[ws.length - 1].endOffset);
+      return [{ range: u, at: 0 }];
+    }
     if (mode === 'lines') {
       const li = lineOf(ws), out = [];
       ws.forEach((r, k) => {
@@ -114,7 +119,7 @@
       .sort((a, b) => a.at - b.at || a.i - b.i);
     let free = 0, end = 0, nwords = 0, lines = 0;
     const out = read.map((b) => {
-      const start = Math.max(b.at, free), us = units(b.ws, mode).map((u) => ({ range: fixed(u.range), at: u.at }));
+      const start = Math.max(b.at, free), us = units(b.ws, b.e.matches('.pill') ? 'whole' : mode).map((u) => ({ range: fixed(u.range), at: u.at }));
       free = start + b.ws.length * per;
       end = Math.max(end, start + us[us.length - 1].at * per);
       nwords += b.ws.length; lines = Math.max(lines, b.lines);
