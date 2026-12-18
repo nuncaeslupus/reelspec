@@ -6,6 +6,7 @@ priority: 5
 deps: [t-804c73d5]
 tags: [v0.5]
 touches: [elements.py, elements_chart.py, runtime/elements/chart.js, runtime/index.html, schema/storyboard.schema.json]
+status: merged
 ---
 
 ## Description
