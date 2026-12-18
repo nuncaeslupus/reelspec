@@ -15,7 +15,8 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/model.py`, `resolve.py`, `vars.py`, `i18n.py`, `timeline.py`, `estimate.py` | load + validate, typed vars, locales (`i18n/<locale>.yaml`, `{{t.key}}`, reading units)/assets, durations, size estimate |
 | `src/reelspec/pacing.py` | reading pace (`defaults.pace` `reveal`/`hold`, `reveal`, `hold`, scene `pace`), capped holds, `W-STATIC-HOLD` |
 | `src/reelspec/resolvers/` | `from:` resolver registry and `.reelspec/cache.json` (`__init__.py`); `count:`, `json:`, `env:` in `local.py` (paths kept inside the board's directory); `gh:*`, `npm:*`, `pypi:version` in `net.py` (one HTTPS helper: host allowlist, 10 s timeout, 1 MB cap, `GITHUB_TOKEN` redacted) |
-| `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
+| `src/reelspec/brand.py` | brand kits: the theme `brand` block, `E-BRAND-LOCK`, the `brand-logo` element |
+| `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`, `palette`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
 | `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`, the v0.3 looks in `styles.yaml`; OS, browser, device, terminal skins) |
 | `src/reelspec/styles.py`, `runtime/styles.js`, `runtime/styles.css` | motion profiles, theme `surface`, the v0.3 transitions; a theme's `transition`/`background` fill the board defaults |
 | `src/reelspec/autostyle.py`, `styles_sheet.py` | `style: auto` (seeded pick of theme, bg, transition, layouts; `I-STYLE`); `reelspec styles` theme sheet |
@@ -30,7 +31,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/build.py`, `action.yml`, `docs/action.md` | `build`: input hash (seed too under `style: auto`) and `.reelspec/manifest.json`; the composite GitHub Action that runs it |
 | `src/reelspec/presets.py`, `presets.yaml` | output presets; each has `source` and `verified` |
 | `runtime/` | the page: `index.html`, `reelspec.js`, `templates/<name>.js`, `base.css`; `reveal.js` (reveal of `[data-read]` text at t, `reads()`); `i18n.js` (locale text: RTL `dir`, Noto fallbacks, `fit: shrink`, missing glyphs); `canvas.js` (canvas engine: timeline at t, easing, layout, camera, `boxes(t)`, `registry()`); `backgrounds.js` (animated `bg` layers) |
-| `runtime/elements/*.js` | `runtime/elements/basic.js`, `runtime/elements/frames.js`, `runtime/elements/uikit.js`, `runtime/elements/ai.js`, `runtime/elements/annotations.js`, `runtime/elements/extra.js`: element builders, one file per Python group |
+| `runtime/elements/*.js` | `runtime/elements/basic.js`, `runtime/elements/frames.js`, `runtime/elements/uikit.js`, `runtime/elements/ai.js`, `runtime/elements/annotations.js`, `runtime/elements/extra.js`, `runtime/elements/brand.js`: element builders, one file per Python group |
 | `runtime/actions/*.js` | `runtime/actions/basic.js`, `runtime/actions/inplace.js`, `runtime/actions/ai.js`, `runtime/actions/cursor.js`, `runtime/actions/camera.js`, `runtime/actions/extra.js`, `runtime/actions/genie.js`: action appliers (genie also draws its strips) |
 | `examples/clean/`, `examples/defects/`, `examples/invalid/` | boards that must pass, must raise one finding, must fail to load |
 | `examples/walkthrough.yaml`, `examples/reelspec.fonts.lock` | the v0.2 walkthrough (`reelspec example walkthrough`) and its pinned Google Fonts |

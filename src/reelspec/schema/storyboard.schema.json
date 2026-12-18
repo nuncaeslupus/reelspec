@@ -335,6 +335,94 @@
         },
         "rule": {
           "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "The theme's (or brand kit's) name."
+        },
+        "palette": {
+          "type": "object",
+          "properties": {
+            "bg": {
+              "type": "string"
+            },
+            "panel": {
+              "type": "string"
+            },
+            "ink": {
+              "type": "string"
+            },
+            "dim": {
+              "type": "string"
+            },
+            "accent": {
+              "type": "string"
+            },
+            "accent2": {
+              "type": "string"
+            },
+            "userBubble": {
+              "type": "string"
+            },
+            "line": {
+              "type": "string"
+            },
+            "shadow": {
+              "type": "string"
+            },
+            "k": {
+              "type": "string"
+            },
+            "s": {
+              "type": "string"
+            },
+            "n": {
+              "type": "string"
+            },
+            "ground": {
+              "type": "string"
+            },
+            "rule": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "brand": {
+          "type": "object",
+          "properties": {
+            "logo": {
+              "type": "string",
+              "description": "The logo file `brand-logo` draws (board-relative)."
+            },
+            "lock": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "palette",
+                  "fonts",
+                  "logo"
+                ]
+              },
+              "uniqueItems": true,
+              "description": "What a board may not override."
+            },
+            "allow": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "bg",
+                  "transition",
+                  "pace",
+                  "layout",
+                  "motion"
+                ]
+              },
+              "uniqueItems": true,
+              "description": "What `style: auto` may vary."
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -1825,7 +1913,8 @@
             "extension-popup",
             "sparkle",
             "model-badge",
-            "sticker"
+            "sticker",
+            "brand-logo"
           ]
         },
         "id": {
@@ -3354,6 +3443,21 @@
             "required": [
               "text"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "brand-logo"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {}
           }
         }
       ],

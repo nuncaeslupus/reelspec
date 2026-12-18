@@ -1,0 +1,8 @@
+# expect: E-BRAND-LOCK /defaults/bg/colors/1
+version: 1
+title: A board background gradient with a colour outside the brand palette
+theme: acme.theme.yml
+defaults:
+  bg: { type: gradient, colors: [bg, "#003b1f"], motion: none }
+scenes:
+  - title: { text: Hello }

@@ -1,0 +1,9 @@
+# A brand kit for the E-BRAND-LOCK defect boards beside it (not a board: not *.yaml).
+name: acme
+extends: default
+palette: { bg: "#0b1b2b", ink: "#f4f7fb", accent: "#ff6a3d" }
+fonts: { heading: Georgia, ui: Verdana }
+brand:
+  logo: acme.svg
+  lock: [palette, fonts, logo]
+  allow: [bg, transition, pace, layout, motion]

@@ -1,0 +1,7 @@
+# expect: E-BRAND-LOCK /scenes/0/bg
+version: 1
+title: A scene background CSS gradient that paints colours outside the brand palette
+theme: acme.theme.yml
+scenes:
+  - title: { text: Hello }
+    bg: linear-gradient(red, blue)

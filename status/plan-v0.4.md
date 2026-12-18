@@ -111,6 +111,7 @@ then use.
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
+| T1 | `brand_lock_defect_recall >= 1.0` | 1.0 (8 of 8 boards) | `uv run pytest tests/test_brand.py -q` | [HERE] | local | 2026-12-18 |
 | T3 | `v01_frame_hash_diffs == 0` | 0 (18 passed) | `uv run pytest tests/test_scale.py -q` | [HERE] | local | 2026-12-18 |
 
 ---

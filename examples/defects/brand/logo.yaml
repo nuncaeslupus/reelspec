@@ -1,0 +1,6 @@
+# expect: E-BRAND-LOCK /theme/brand/logo
+version: 1
+title: A board that swaps a locked logo
+theme: { extends: acme.theme.yml, brand: { logo: other.svg } }
+scenes:
+  - title: { text: Hello }

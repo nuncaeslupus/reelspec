@@ -56,6 +56,7 @@ def timelines_of(scene: Any) -> list[tuple[Parts, list[Any]]]:
     return out
 
 
+from reelspec.brand import BRAND_ELEMENTS  # noqa: E402
 from reelspec.elements_ai import AI_ELEMENTS, DATA_ELEMENTS  # noqa: E402
 from reelspec.elements_annotations import ANNOTATIONS  # noqa: E402
 from reelspec.elements_basic import BASIC_ELEMENTS  # noqa: E402  (entries need Element)
@@ -68,3 +69,4 @@ ELEMENTS.update(
     for e in [*BASIC_ELEMENTS, *ANNOTATIONS, *FRAMES, *UIKIT, *AI_ELEMENTS, *DATA_ELEMENTS]
 )
 ELEMENTS.update((e.name, e) for e in EXTRA_ELEMENTS)
+ELEMENTS.update((e.name, e) for e in BRAND_ELEMENTS)

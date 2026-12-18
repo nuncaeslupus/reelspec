@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import i18n, resolvers
+from reelspec import brand, i18n, resolvers
 from reelspec.actions import stream_durs
 from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import slots
@@ -260,9 +260,12 @@ def resolve(
     schema_findings = validate(data)
     if schema_findings:
         return Resolved(data, stamp(var_findings + schema_findings))
-    style_findings = apply_auto(data)
+    style_findings = apply_auto(data, brand.allowed(data, base, _file))
     data = expand_board(data)
+    raw_theme = data.get("theme")
     data, theme_findings = resolve_theme(data, base, _file)
+    if not theme_findings:
+        theme_findings = brand.lock_checks(raw_theme, data, base, _file) + brand.fill_logos(data)
     apply_style(data)
     apply_motion(data)
     stream_durs(data)

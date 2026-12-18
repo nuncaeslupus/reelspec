@@ -107,7 +107,7 @@ board.yaml -o sheet.png` shows the board in every theme: compare before choosing
 
 | Part | Values |
 |------|--------|
-| `theme:` | `default`, `calm`, `neon`, `paper`, `brutalist`, `retro-terminal`, `glass`, `playful`, `corporate`, `mono`, `sunset`, `blueprint`, a theme file, or an inline object; any may `extends` one |
+| `theme:` | `default`, `calm`, `neon`, `paper`, `brutalist`, `retro-terminal`, `glass`, `playful`, `corporate`, `mono`, `sunset`, `blueprint`, a theme file, or an inline object; any may `extends` one. A brand kit is a theme file with `palette` and a `brand: {logo, lock: [palette, fonts, logo], allow: [bg, transition, pace, layout, motion]}` block: a board may not override what it locks, and `style: auto` varies only what it allows |
 | `theme.motion.profile` | `soft`, `snappy`, `bouncy`, `typewriter`, `minimal`: entrance easing, speed and reveal mode of every template |
 | `theme.surface` | `soft`, `flat`, `hard`, `glass`, `glow`, `outline`, `pop`: how panels are drawn |
 | `transition` | `cut`, `fade`, `slide`, `zoom`, `wipe`, `push`, `iris`, `blinds`, `flip`, `zoom-blur`, `pixelate` |
@@ -199,7 +199,7 @@ Elements (`reelspec describe <name>` for props and accepted actions):
 
 | Group | Elements |
 |-------|----------|
-| Basics | `text`, `image`, `svg`, `html`, `shape`, `icon`, `logo`, `kbd` |
+| Basics | `text`, `image`, `svg`, `html`, `shape`, `icon`, `logo`, `kbd`; `brand-logo` (the theme kit's `brand.logo`) |
 | Frames | `frame-window`, `frame-browser`, `frame-device`, `frame-terminal` |
 | UI kit | `composer`, `bubble`, `button`, `card`, `list`, `modal`, `popup`, `consent`, `toast`, `checklist`, `connector-row`, `tooltip` |
 | AI | `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |
@@ -254,6 +254,7 @@ Skins (`skin:` on a frame): OS windows `macos-light`, `macos-dark`, `windows-lig
 | `E-SKIN` | Unknown skin: pick one from `reelspec scenes --kind skin`. |
 | `E-QR-OVERFLOW` | A `qr` element's `text` is too long for any QR code: shorten it or lower `error`. |
 | `E-THEME` | Unknown theme name or `extends`, or a theme file that does not load. |
+| `E-BRAND-LOCK` | The board overrides what its brand kit locks: a palette colour, a font, the logo, or a `bg` colour outside the palette. |
 | `E-FONT` | A `google:`/`system:` font not found (or not cached with `--offline`): fix the name or go online once. |
 | `W-FONT-UNEMBEDDED` | (`info`, shown with `--info`) a bare family: use `google:`, `system:` or a file. |
 | `W-MOTION-FAST` | Cursor or camera too fast, or a cursor move under 0.25 s: raise `dur`. |
