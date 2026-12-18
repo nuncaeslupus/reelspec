@@ -14,7 +14,7 @@ import reelspec
 from reelspec import brand_import, render
 from reelspec.backgrounds import BACKGROUNDS
 from reelspec.canvas import registry_names
-from reelspec.cli import build_parser
+from reelspec.cli import _describe_any, build_parser
 from reelspec.fonts import FontMode
 from reelspec.layouts import LAYOUTS
 from reelspec.presets import load_presets
@@ -76,6 +76,19 @@ V04_NAMES = [
     "`scale`",
 ]
 V04_EXAMPLES = ["examples/brand/board.yaml", "examples/capture/board.yaml"]
+# v0.5 (spec section 5, "v0.5 contracts"): names and options an agent writes for explainers
+V05_NAMES = [
+    "`connector`", "`along`", "`stagger`", "`flow`", "`reveal: grow`", "`chart`",
+    "`reveal: sweep", "`animate`", "`wipe-in`", "`group`", "`marquee`", "`person`",
+    "`waveform`", "`ripple`", "`morph`", "`table`", "`stepper`", "`search`", "`E-LAYOUT`",
+    "`fill: shimmer`", "`fill: none`", "`dash",
+]  # fmt: skip
+V05_EXAMPLES = [
+    "examples/explainers/flow.yaml",
+    "examples/explainers/chart.yaml",
+    "examples/explainers/call.yaml",
+]
+SKILL_MAX_LINES = 400
 README_BOARD = ROOT / "examples" / "readme" / "board.yaml"
 README_MANIFEST = ROOT / "examples" / "readme" / "manifest.json"
 README_SOURCES = ROOT / "examples" / "readme" / "sources.sha256"
@@ -123,6 +136,12 @@ def _finding_codes() -> list[str]:
     return sorted(set(re.findall(r'"([EWI]-[A-Z0-9-]+)"', code)))
 
 
+def _describes(name: str) -> bool:
+    """`reelspec describe <name>` answers with a doc line, without raising."""
+    info = _describe_any(name)
+    return info is not None and ("doc" in info or "data" in info)
+
+
 def _verbs() -> list[str]:
     sub = next(a for a in build_parser()._actions if isinstance(a, argparse._SubParsersAction))
     return list(sub.choices)
@@ -165,6 +184,12 @@ def test_docs_name_every_registered_name() -> None:
                 if n not in doc.read_text()]  # fmt: skip
     missing += [f"{doc.name}: {e}" for doc in (LLMS, AGENTS, README) for e in V04_EXAMPLES
                 if e not in doc.read_text()]  # fmt: skip
+    missing += [f"{doc.name}: {n}" for doc in (SKILL, LLMS) for n in V05_NAMES
+                if n not in doc.read_text()]  # fmt: skip
+    missing += [f"{doc.name}: {e}" for doc in (SKILL, LLMS, README) for e in V05_EXAMPLES
+                if e not in doc.read_text()]  # fmt: skip
+    registered = [n for kind in registry_names().values() for n in kind]
+    missing += [f"describe: {n}" for n in registered if not _describes(n)]
     print(f"docs_names_missing == {len(missing)}")
     assert missing == []
     assert all(flag in skill for flag in ("--kind", "--info", "--offline"))
@@ -265,3 +290,20 @@ def test_readme_gif_is_built_by_build_within_budget() -> None:
     size = (ROOT / gif).stat().st_size
     print(f"readme_gif_bytes == {size}")
     assert size <= load_presets()["readme-gif"].budget_bytes
+
+
+def test_skill_md_under_400_lines() -> None:
+    lines = len(SKILL.read_text().splitlines())
+    print(f"skill_md_lines == {lines}")
+    assert lines <= SKILL_MAX_LINES
+    assert "## Explainers" in SKILL.read_text()
+
+
+def test_v05_examples_check_clean() -> None:
+    """The generic v0.5 explainer boards check clean, info findings included."""
+    dirty = {}
+    for name in V05_EXAMPLES:
+        found = render.check(ROOT / name).findings
+        if found:
+            dirty[name] = [(f.code, f.pointer) for f in found]
+    assert dirty == {}

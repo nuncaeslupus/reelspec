@@ -1,0 +1,28 @@
+version: 1
+title: Requests through a pipeline
+preset: readme-gif
+scenes:
+  - dur: 7
+    canvas:
+      elements:
+        - { id: head, type: text, text: Every request takes the same path, at: [60, 40], size: 30, weight: 700 }
+        - type: flow
+          id: pipe
+          at: [40, 130, 720, 220]
+          dir: lr
+          nodes:
+            - { id: in, text: Inbox }
+            - { id: check, text: Check }
+            - { id: run, text: Run }
+            - { id: done, text: Reply }
+          edges: auto
+          reveal: grow
+          start: 0.6
+          step: 0.5
+        - { id: d1, type: shape, kind: ellipse, at: [0, 0, 14, 14] }
+        - { id: d2, type: shape, kind: ellipse, at: [0, 0, 14, 14] }
+      timeline:
+        - { at: 0, target: head, action: fade-in }
+        - { at: 2.6, target: d1, action: fade-in, dur: 0.2 }
+        - { at: 3.1, target: d2, action: fade-in, dur: 0.2 }
+        - { at: 2.6, target: [d1, d2], action: along, path: pipe.e2, dur: 1.2, stagger: 0.5, repeat: 2, trail: 0.2 }
