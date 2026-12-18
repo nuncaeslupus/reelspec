@@ -653,6 +653,37 @@
                 "wide"
               ],
               "description": "Layout variant; 'center' (the default) when left out."
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "height": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "scale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Scales the template's main box and its text."
             }
           },
           "additionalProperties": false,
@@ -715,6 +746,37 @@
                 "right"
               ],
               "description": "Layout variant; 'left' (the default) when left out."
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "height": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "scale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Scales the template's main box and its text."
             }
           },
           "additionalProperties": false,
@@ -798,6 +860,37 @@
                 "full"
               ],
               "description": "Layout variant; 'center' (the default) when left out."
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "height": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "scale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Scales the template's main box and its text."
             }
           },
           "additionalProperties": false,
@@ -1072,6 +1165,37 @@
                 "tilted"
               ],
               "description": "Layout variant; 'center' (the default) when left out."
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "height": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "scale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Scales the template's main box and its text."
             }
           },
           "additionalProperties": false,
@@ -1171,6 +1295,37 @@
                 "tilted"
               ],
               "description": "Layout variant; 'center' (the default) when left out."
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "height": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "scale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Scales the template's main box and its text."
             }
           },
           "additionalProperties": false,
@@ -1507,6 +1662,37 @@
             },
             "caption": {
               "type": "string"
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "height": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?%$"
+                }
+              ],
+              "description": "px in 1280x720 layout px (scaled with the preset), or 'N%' of the safe area."
+            },
+            "scale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Scales the template's main box and its text."
             }
           },
           "additionalProperties": false,

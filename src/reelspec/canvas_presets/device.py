@@ -1,6 +1,7 @@
 """`device`: a screenshot in a phone, tablet or laptop shell, with a title and text."""
 
 from reelspec.canvas_presets.build import Canvas
+from reelspec.sizes import length
 from reelspec.templates import ASSET, STR, Json, Template, obj
 
 # Shell box [w, h] by skin; an unknown skin is E-SKIN (resolve), drawn as a phone meanwhile.
@@ -13,7 +14,10 @@ H = 720
 def expand(fields: Json) -> tuple[Json, list[dict[str, str]]]:
     c = Canvas()
     skin = fields.get("skin", DEFAULT_SKIN)
-    w, h = SHELLS.get(skin, PHONE)
+    sw, sh = SHELLS.get(skin, PHONE)
+    k = fields.get("scale", 1)  # size knobs: % of the 1280x720 design space
+    w = length(fields.get("width"), 1280, sw) * k
+    h = length(fields.get("height"), H, sh) * k
     words = "title" in fields or "text" in fields
     x = 140.0 if words else (1280 - w) / 2
     shell = c.add("/skin", {"type": "frame-device", "skin": skin, "at": [x, (H - h) / 2, w, h]})

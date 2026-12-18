@@ -10,6 +10,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/cli.py`, `__main__.py` | the CLI verbs (`scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet`, `styles`, `render`, `batch`, `build`) |
 | `src/reelspec/templates.py` | template registry: schema fragment, docs line, example per template; builds the JSON Schema |
 | `src/reelspec/layouts.py`, `runtime/layouts.js`, `runtime/layouts.css` | template `layout:` variants (first is the default, v0.1 frame); the page sets `data-layout` and places the parts |
+| `src/reelspec/sizes.py`, `runtime/scale.js` | template scale to the preset (1 at 1280x720; landscape `min(W/1280, H/720)`, vertical `min(W/720, H/1280)`, never below 1) and size knobs `width`/`height` (px or `%` of the safe area), `scale` |
 | `src/reelspec/schema/storyboard.schema.json` | generated schema (never edit by hand) |
 | `src/reelspec/model.py`, `resolve.py`, `vars.py`, `i18n.py`, `timeline.py`, `estimate.py` | load + validate, typed vars, locales (`i18n/<locale>.yaml`, `{{t.key}}`, reading units)/assets, durations, size estimate |
 | `src/reelspec/pacing.py` | reading pace (`defaults.pace` `reveal`/`hold`, `reveal`, `hold`, scene `pace`), capped holds, `W-STATIC-HOLD` |

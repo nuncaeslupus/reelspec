@@ -37,16 +37,16 @@
   // The same rule as E-OVERFLOW (checks/browser.py): needs more than its box by half a line,
   // or its box runs past the frame.
   function overflows(e, px) {
-    const slack = 0.5 * px, r = e.getBoundingClientRect();
+    const slack = 0.5 * px, r = e.getBoundingClientRect(), z = e.currentCSSZoom || 1; // r: page px
     if (e.scrollHeight > e.clientHeight + slack || e.scrollWidth > e.clientWidth + slack) return true;
-    return r.left < -1 || r.top < -1 || r.left + e.clientWidth > innerWidth + 1 || r.top + e.clientHeight > innerHeight + 1;
+    return r.left < -1 || r.top < -1 || r.left + e.clientWidth * z > innerWidth + 1 || r.top + e.clientHeight * z > innerHeight + 1;
   }
 
   function shrink(el, board, scales) {
     nodes(el).forEach((e) => {
       if (getComputedStyle(e).display === 'inline') return;
       const from = parseFloat(getComputedStyle(e).fontSize);
-      const min = Math.ceil((board._fontMin || 0) / ((scales && scales.get(e)) || 1));
+      const min = Math.ceil((board._fontMin || 0) / ((scales && scales.get(e)) || 1) / (e.currentCSSZoom || 1));
       if (min >= from || !overflows(e, from)) return;
       const at = (px) => { e.style.fontSize = px + 'px'; return !overflows(e, px); };
       let lo = min, hi = from; // lo fits (or is the floor), hi does not

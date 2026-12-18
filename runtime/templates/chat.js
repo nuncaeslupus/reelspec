@@ -1,4 +1,4 @@
-// chat { user, agent, agentName?, result?, resultW?, resultH?, caption?, cps? }:
+// chat { user, agent, agentName?, result?, resultW?, resultH?, caption?, cps?, width?, height?, scale? }:
 // the user's message types in, the agent "types", then answers with the result.
 'use strict';
 (() => {
@@ -7,7 +7,10 @@
   reelspec.define('chat', {
     anim: (s) => typed(s) + (s.caption ? 2.8 : s.result ? 2.2 : 1.6),
     build(s, el, ctx) {
-      const c = el.appendChild(node('div', 'chat'));
+      const c = reelspec.scale.knob(s, el.appendChild(node('div', 'chat')));
+      const { w, h } = reelspec.scale.box(s, ctx, 900, null); // base.css: .chat is 900 px wide
+      if (s.width != null || w < 900) c.style.width = w + 'px';
+      if (h != null) { c.style.height = h + 'px'; c.style.justifyContent = 'center'; }
       const me = c.appendChild(node('div', 'bub me', null, ctx.ptr + '/user'));
       const ty = c.appendChild(node('div', 'bub ai typing'));
       for (let i = 0; i < 3; i++) ty.appendChild(node('span'));
@@ -15,7 +18,8 @@
       ai.appendChild(node('div', 'who', s.agentName || 'Agent'));
       ai.appendChild(read(node('div', '', s.agent || '', ctx.ptr + '/agent')));
       let r = null;
-      if (s.result) { r = res(s.result, s.resultW || 560, s.resultH || 300); r.style.marginTop = '14px'; ai.appendChild(r); }
+      const rw = s.resultW || (w < 900 ? Math.min(560, w * 0.78 - 44) : 560); // inside the bubble (.bub)
+      if (s.result) { r = res(s.result, rw, s.resultH || 300); r.style.marginTop = '14px'; ai.appendChild(r); }
       const cap = caption(s, el, ctx);
       const tEnd = typed(s);
       return (t) => {

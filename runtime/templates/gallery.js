@@ -52,11 +52,13 @@
       };
       // Read each cell's resting geometry once, at load, so a frame never depends on the previous one.
       upd.layout = () => {
-        const sr = el.getBoundingClientRect();
+        const sr = el.getBoundingClientRect(), z = ctx.zoom || 1; // rects: page px; W, H: the scene's
         geo = cells.map((c) => {
           c.style.transform = 'none';
-          const r = c.firstChild.getBoundingClientRect(), S = Math.min((s.bigW || 720) / r.width, (s.bigH || 380) / r.height);
-          return { dx: W / 2 - (r.left - sr.left + r.width / 2), dy: H / 2 + 15 - (r.top - sr.top + r.height / 2), S, h: r.height };
+          const q = c.firstChild.getBoundingClientRect();
+          const r = { left: q.left / z, top: q.top / z, width: q.width / z, height: q.height / z };
+          const S = Math.min((s.bigW || 720) / r.width, (s.bigH || 380) / r.height);
+          return { dx: W / 2 - (r.left - sr.left / z + r.width / 2), dy: H / 2 + 15 - (r.top - sr.top / z + r.height / 2), S, h: r.height };
         });
       };
       return upd;

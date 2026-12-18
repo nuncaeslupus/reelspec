@@ -154,7 +154,7 @@
     const root = document.getElementById('root');
     root.innerHTML = '';
     applyTheme(board);
-    const W = window.innerWidth, H = window.innerHeight;
+    const W = window.innerWidth, H = window.innerHeight, Z = window.reelspec.scale.of(W, H);
     const defaults = board.defaults || {};
     const scenes = [];
     let end = 0;
@@ -167,20 +167,25 @@
       const tr = kind === 'cut' ? 0 : Math.min(TRANSITION, dur / 2, i ? scenes[i - 1].dur / 2 : 0);
       const start = Math.max(0, end - tr);
       const el = document.createElement('div'); el.className = 'scene'; root.appendChild(el);
-      scenes.push({ id: scene.id || 'scene' + (i + 1), name, scene, s, el, start, dur, anim, kind, tr, ptr: '/scenes/' + i + '/' + name });
+      // a template scene is laid out in 1280x720-sized px and zoomed to the page (scale.js)
+      const zoom = name === 'canvas' ? 1 : Z;
+      if (zoom !== 1) el.style.zoom = zoom;
+      scenes.push({ id: scene.id || 'scene' + (i + 1), name, scene, s, el, start, dur, anim, kind, tr, zoom, ptr: '/scenes/' + i + '/' + name });
       end = start + dur;
     });
     const last = scenes[scenes.length - 1];
     let loop = null;
     if (defaults.loop && !FINAL_CARDS.includes(last.name)) {
       const el = document.createElement('div'); el.className = 'scene'; root.appendChild(el);
+      if (scenes[0].zoom !== 1) el.style.zoom = scenes[0].zoom;
       const tr = Math.max(0, Math.min(TRANSITION, (last.dur - LOOP_HOLD) / 2, scenes[0].dur / 2));
       loop = { ...scenes[0], el, tr, start: Math.max(last.start, end - LOOP_HOLD - tr) };
     }
     await settle(root); // fonts first, so builders that read layout see final metrics
     const builds = [...scenes.map((sc, i) => [sc, i]), ...(loop ? [[loop, 0]] : [])];
     for (const [sc, i] of builds) {
-      const ctx = { W, H, dur: sc.dur, pace: window.reelspec.reveal.pace(board, sc.scene), wpm: (board.defaults || {}).pace_wpm || 220, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe: board._safe, design: board._design };
+      const z = sc.zoom, safe = board._safe && z !== 1 ? board._safe.map((v) => v / z) : board._safe;
+      const ctx = { W: W / z, H: H / z, zoom: z, dur: sc.dur, pace: window.reelspec.reveal.pace(board, sc.scene), wpm: (board.defaults || {}).pace_wpm || 220, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe, design: board._design };
       const upd = templates[sc.name].build(sc.s, sc.el, ctx);
       sc.upd = sc.scene.overlays && sc.name !== 'canvas' ? window.reelspec.overlay(upd, sc.el, ctx) : upd;
     }
@@ -227,13 +232,14 @@
       sc.el.style.visibility = on ? 'visible' : 'hidden';
       if (!on) { sc.el.style.opacity = 0; return; }
       let style = { opacity: 1, transform: '', clip: '' };
-      if (sc.tr > 0 && lt < sc.tr) style = transitionStyle(sc.kind, ease(lt / sc.tr), true, W, H);
+      const w = W / sc.zoom, h = H / sc.zoom; // the scene's own px
+      if (sc.tr > 0 && lt < sc.tr) style = transitionStyle(sc.kind, ease(lt / sc.tr), true, w, h);
       const next = scenes[i + 1];
-      if (next && next.tr > 0 && t >= next.start) style = transitionStyle(next.kind, ease((t - next.start) / next.tr), false, W, H);
+      if (next && next.tr > 0 && t >= next.start) style = transitionStyle(next.kind, ease((t - next.start) / next.tr), false, w, h);
       if (last && loop && t >= loop.start) {
         const e = loop.tr > 0 ? ease((t - loop.start) / loop.tr) : 1;
         if (e >= 1) { sc.el.style.visibility = 'hidden'; sc.el.style.opacity = 0; return; }
-        style = transitionStyle('fade', e, false, W);
+        style = transitionStyle('fade', e, false, w);
       }
       sc.el.style.opacity = style.opacity;
       sc.el.style.transform = style.transform;
@@ -349,13 +355,13 @@
       sc.el.querySelectorAll('[data-pointer]').forEach((e) => {
         const r = e.getBoundingClientRect(), cs = getComputedStyle(e), clip = clipRect(e);
         const whole = rect(r.left, r.top, r.right, r.bottom);
-        const inline = cs.display === 'inline';
+        const inline = cs.display === 'inline', z = e.currentCSSZoom || 1; // client sizes: layout px
         out.push({
           pointer: e.dataset.pointer, locale,
-          box: inline ? within(whole, clip) : { x: r.left, y: r.top, w: e.clientWidth, h: e.clientHeight },
-          needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth, h: e.scrollHeight },
+          box: inline ? within(whole, clip) : { x: r.left, y: r.top, w: e.clientWidth * z, h: e.clientHeight * z },
+          needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
-          lines: lineCount(e), fontPx: parseFloat(cs.fontSize),
+          lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z,
           color: rgba(cs.color), bg: backdrop(e), scale: scales ? scales.get(e) : undefined,
           shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
           missing: window.reelspec.i18n.missing(e, board) || undefined,

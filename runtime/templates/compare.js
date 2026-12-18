@@ -1,4 +1,4 @@
-// compare { from, to, title?, fromLabel?, toLabel?, caption?, w?, h?, sweep? }:
+// compare { from, to, title?, fromLabel?, toLabel?, caption?, w?, h?, width?, height?, scale?, sweep? }:
 // before/after: a divider sweeps across (over `sweep` seconds) and turns "from" into "to" (promo.cjs "morph").
 'use strict';
 (() => {
@@ -9,8 +9,10 @@
     anim: (s) => t1(s) + (s.caption ? 0.6 : 0),
     build(s, el, ctx) {
       const h = heading(s, el, ctx);
+      const { w, h: bh } = reelspec.scale.box(s, ctx, 1000, 550, s.w, s.h);
       const box = el.appendChild(document.createElement('div')); box.className = 'compare';
-      box.style.cssText = 'position:relative;width:' + (s.w || 1000) + 'px;height:' + (s.h || 550) + 'px';
+      box.style.cssText = 'position:relative;width:' + w + 'px;height:' + bh + 'px';
+      reelspec.scale.knob(s, box);
       const img = (r) => {
         if (r.src) { const i = new Image(); i.src = r.src; return i; }
         const d = document.createElement('div'); d.style.cssText = 'width:100%;height:100%;overflow:hidden;background:#fff;color:#111';

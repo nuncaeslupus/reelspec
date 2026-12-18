@@ -1,6 +1,7 @@
-// split { code, result, title?, file?, lang?, cmd?, resultW?, resultH?, codeW?, fontSize?, typeDur?, wrap?, caption? }:
+// split { code, result, title?, file?, lang?, cmd?, resultW?, resultH?, codeW?, fontSize?, typeDur?, wrap?, caption?, width?, height?, scale? }:
 // source typed on the left, an optional command run under it, the result slides in on the right
-// (from the left in `layout: right`, where the code panel is on the right).
+// (from the left in `layout: right`, where the code panel is on the right). On a vertical page
+// the result sits under the code. width/height size the row of both.
 'use strict';
 (() => {
   const { clamp, pr, esc, res, codePanel, heading, caption } = reelspec.util;
@@ -15,7 +16,13 @@
       const h = heading(s, el, ctx);
       const row = el.appendChild(document.createElement('div'));
       row.style.cssText = 'display:flex;gap:36px;align-items:center;flex:1;width:100%;justify-content:center';
-      const avail = ctx.H - (s.title ? 190 : 110) - (s.caption ? 60 : 0), cw = s.codeW || 540;
+      reelspec.scale.knob(s, row);
+      const tall = ctx.H > ctx.W, sized = s.width != null || s.height != null;
+      const room = sized || tall ? reelspec.scale.box(s, ctx, ctx.W - 112, ctx.H - (s.title ? 190 : 110) - (s.caption ? 60 : 0)) : null;
+      if (sized) { row.style.flex = 'none'; row.style.width = room.w + 'px'; row.style.height = room.h + 'px'; }
+      if (tall) row.style.flexDirection = 'column';
+      const avail = room ? (tall ? (room.h - 36) / 2 : room.h) : ctx.H - (s.title ? 190 : 110) - (s.caption ? 60 : 0);
+      const cw = s.codeW || (tall ? room.w : room ? Math.min(540, (room.w - 36) / 2) : 540);
       const cp = codePanel(s.code, s.lang, s.file, cw, avail); row.appendChild(cp);
       if (s.fontSize) cp._pre.style.fontSize = s.fontSize + 'px';
       if (s.wrap) cp._pre.style.cssText += ';white-space:pre-wrap;overflow-wrap:anywhere';
@@ -25,7 +32,8 @@
         cmd.style.cssText = 'position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.35);font-size:18px;padding:10px 20px';
         cp.style.position = 'relative'; cp.appendChild(cmd); cp._pre.style.paddingBottom = '50px';
       }
-      const rr = res(s.result, s.resultW || (ctx.W - 112 - cw - 36), s.resultH || avail); row.appendChild(rr);
+      const rw = room ? (tall ? room.w : room.w - cw - 36) : ctx.W - 112 - cw - 36;
+      const rr = res(s.result, s.resultW || rw, s.resultH || avail); row.appendChild(rr);
       const cap = caption(s, el, ctx);
       const L = cp._lines, { t0, tl, tc, tcEnd, tr } = times(s), from = s.layout === 'right' ? -40 : 40;
       return (t) => {
