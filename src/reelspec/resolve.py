@@ -22,7 +22,7 @@ from reelspec.boxes import resolve_boxes
 from reelspec.canvas import expand_board, to_source
 from reelspec.elements import elements_of
 from reelspec.elements_extra import qr_matrices
-from reelspec.elements_frames import resolve_skins
+from reelspec.elements_frames import resolve_skins, trim_sources
 from reelspec.fonts import FontMode, embed
 from reelspec.model import Finding, _validator, parse, validate
 from reelspec.styles import apply_style
@@ -272,7 +272,7 @@ def resolve(
     apply_motion(data)
     stream_durs(data)
     qr_findings = qr_matrices(data)
-    skin_findings = resolve_skins(data)
+    skin_findings = resolve_skins(data) + trim_sources(data, base, _file)
     resolve_boxes(data, base, _file)
     board, asset_findings = inline_assets(data, base, font_mode)
     if localised:
