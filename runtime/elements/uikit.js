@@ -78,7 +78,13 @@
   };
   const button = (text, kind) => tag('display:inline-flex;align-items:center;justify-content:center;padding:9px 20px;border-radius:10px;'
     + 'font-size:17px;font-weight:600;white-space:pre;' + BUTTONS[kind || 'primary'], esc(text));
-  whole('button', null, (p) => tag('height:100%;display:flex;align-items:center;justify-content:center', button(p.text, p.kind)));
+  // A layer of its own: under anything moving over it, its edges would otherwise re-raster
+  // partially, so a frame would depend on the frames seeked before it.
+  kit('button', null, (node) => {
+    node.style.willChange = 'transform';
+    const v = div(VIEW, node);
+    return { draw(p) { v.innerHTML = tag('height:100%;display:flex;align-items:center;justify-content:center', button(p.text, p.kind)); } };
+  });
 
   // card, modal, popup: a body whose head (and foot) redraw, around a fixed content box.
   const heading = (p) => (p.title ? tag('font-size:20px;font-weight:650', esc(p.title)) : '')

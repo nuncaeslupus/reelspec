@@ -3,7 +3,7 @@
 //   reelspec.anims(board) -> [seconds] each scene's animation time, without building anything
 //   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
-//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, color, bg, scale?, shrunk?, missing?}] per marked text node
+//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, bold, color, bg, scale?, shrunk?, missing?}] per marked text node
 //                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //   reelspec.reads()      -> [{end, words, lines}] each scene's reading-paced reveal (reveal.js)
@@ -361,7 +361,7 @@
           box: inline ? within(whole, clip) : { x: r.left, y: r.top, w: e.clientWidth * z, h: e.clientHeight * z },
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
-          lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z,
+          lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z, bold: parseFloat(cs.fontWeight) >= 700,
           color: rgba(cs.color), bg: backdrop(e), scale: scales ? scales.get(e) : undefined,
           shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
           missing: window.reelspec.i18n.missing(e, board) || undefined,

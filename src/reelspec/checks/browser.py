@@ -23,7 +23,8 @@ else `en`), and every finding carries it in `locale`.
   board with `locales`.
 - `W-CONTRAST` (warning): the text colour against its measured background (the page's
   composited background colours behind it) is below `CONTRAST_MIN` (WCAG 2 AA), or
-  `CONTRAST_LARGE` from `LARGE_PX` up. Skipped where the background is not measurable
+  `CONTRAST_LARGE` for large text: from `LARGE_PX` up, or `LARGE_BOLD_PX` when bold (WCAG's
+  18 pt and 14 pt bold, at 96 dpi). Skipped where the background is not measurable
   (a gradient or picture behind the text) or the text is transparent (gradient fill).
 """
 
@@ -40,6 +41,7 @@ FRAME_SLACK = 1.0  # px, for subpixel layout
 CONTRAST_MIN = 4.5
 CONTRAST_LARGE = 3.0
 LARGE_PX = 24.0
+LARGE_BOLD_PX = 18.66
 
 SIDES = ("top", "right", "bottom", "left")
 SEVERITY: dict[str, Severity] = {"W": "warning", "I": "info"}
@@ -94,7 +96,8 @@ def _contrast(m: dict[str, Any]) -> str | None:
     ink = [c * a + b * (1 - a) for c, b in zip(color[:3], bg, strict=True)]
     hi, lo = sorted((_luminance(ink), _luminance(bg)), reverse=True)
     ratio = (hi + 0.05) / (lo + 0.05)
-    need = CONTRAST_LARGE if m["fontPx"] >= LARGE_PX else CONTRAST_MIN
+    large = m["fontPx"] >= (LARGE_BOLD_PX if m.get("bold") else LARGE_PX)
+    need = CONTRAST_LARGE if large else CONTRAST_MIN
     if ratio >= need:
         return None
     return (

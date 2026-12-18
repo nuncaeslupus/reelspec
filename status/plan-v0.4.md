@@ -112,6 +112,7 @@ then use.
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
 | T3 | `v01_frame_hash_diffs == 0` | 0 (18 passed) | `uv run pytest tests/test_scale.py -q` | [HERE] | local | 2026-12-18 |
+| T4 | `fix_regressions_failing == 0` | 0 (5 passed; button forward/reverse seek diffs 0 over 120 frames) | `uv run pytest tests/test_fixes_v04.py -q` | [HERE] | local | 2026-12-18 |
 
 ---
 
