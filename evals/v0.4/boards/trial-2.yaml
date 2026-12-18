@@ -1,0 +1,13 @@
+version: 1
+title: Fernwood Notes
+description: A short promo for the Fernwood Notes app.
+preset: readme-gif
+theme: t2-fernwood.yaml
+defaults: { transition: fade }
+scenes:
+  - canvas:
+      elements:
+        - { type: brand-logo, at: [300, 150, 200, 66] }
+        - { type: text, at: [100, 240, 600, 50], text: Fernwood Notes }
+  - title: { text: Notes that grow with you, sub: "Capture, link and find ideas fast" }
+  - outro: { text: Try Fernwood Notes, url: fernwood.example }

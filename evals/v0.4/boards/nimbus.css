@@ -1,0 +1,9 @@
+:root {
+  --nimbus-background: #0B1020;
+  --nimbus-text: #F4F6FB;
+  --nimbus-primary: #4F8CFF;
+  --nimbus-surface: #151C33;
+  --nimbus-muted: #8A93AD;
+  --font-heading: "Space Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+}

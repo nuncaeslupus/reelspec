@@ -1,0 +1,22 @@
+# Imported by `reelspec brand import` from nimbus.css; check it with a board.
+name: t1-nimbus
+extends: default
+palette:
+  bg: '#0b1020'
+  ink: '#f4f6fb'
+  accent: '#4f8cff'
+  panel: '#151c33'
+  dim: '#8a93ad'
+fonts:
+  heading: "google:Space Grotesk:500,700"
+  body: "google:Inter:400,600"
+brand:
+  lock:
+  - palette
+  - fonts
+  allow:
+  - bg
+  - transition
+  - pace
+  - layout
+  - motion

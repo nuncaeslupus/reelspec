@@ -1,0 +1,16 @@
+name: fernwood
+extends: default
+palette:
+  bg: "#F6F1E7"
+  panel: "#E9E1D0"
+  ink: "#2B2B2B"
+  dim: "#8C8577"
+  accent: "#1F5C3A"
+fonts:
+  heading: "google:Fraunces:600"
+  body: "google:Source Sans 3:400,600"
+  ui: "google:Source Sans 3:400,600"
+brand:
+  logo: logo.svg
+  lock: [palette, fonts, logo]
+  allow: [bg, transition, pace, layout, motion]

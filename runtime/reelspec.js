@@ -3,7 +3,7 @@
 //   reelspec.anims(board) -> [seconds] each scene's animation time, without building anything
 //   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
-//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, bold, color, bg, scale?, shrunk?, missing?}] per marked text node
+//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, bold, color, bg, scale?, shrunk?, missing?, clamped?}] per marked text node
 //                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //   reelspec.reads()      -> [{end, words, lines}] each scene's reading-paced reveal (reveal.js)
@@ -99,12 +99,36 @@
   const templates = {};
   let state = { board: null, scenes: [], total: 0, t: 0 };
 
+  // Templates' secondary text (.sub, .url) is drawn in `dim`; where a kit's dim fails WCAG AA
+  // (4.5:1) on its solid bg, the kit's highest-contrast ink of ink, dim and accent instead
+  // (--dim-text). null when dim passes or bg is no plain colour, so most themes draw as before.
+  function quietInk(theme) {
+    if (!theme.bg || !theme.dim || /gradient|url\(/.test(theme.bg)) return null;
+    const lum = (c) => {
+      const l = c.slice(0, 3).map((v) => (v /= 255, v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+      return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+    };
+    const bg = rgba(theme.bg);
+    if (!bg || bg[3] < 1) return null;
+    const ratio = (css) => {
+      const c = rgba(css);
+      if (!c || c[3] < 1) return 0;
+      const [a, b] = [lum(c), lum(bg)].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    };
+    if (ratio(theme.dim) >= 4.5) return null;
+    return ['ink', 'dim', 'accent'].filter((k) => theme[k]).reduce((best, k) => (ratio(theme[k]) > ratio(best) ? theme[k] : best), theme.dim);
+  }
+
   function applyTheme(board) {
     const theme = board.theme || {};
     const root = document.documentElement.style;
     motion = window.reelspec.styles ? window.reelspec.styles.apply(theme) : null;
     for (const [k, v] of Object.entries(THEME_VARS)) if (theme[k]) root.setProperty(v, theme[k]);
     if (theme.radius != null) root.setProperty('--radius', theme.radius + 'px');
+    root.removeProperty('--dim-text');
+    const quiet = quietInk(theme);
+    if (quiet) root.setProperty('--dim-text', quiet);
     const fonts = theme.fonts || {};
     for (const k of ['heading', 'body', 'ui', 'code']) {
       if (fonts[k]) root.setProperty('--font-' + k, '"' + fonts[k] + '", ' + (k === 'code' ? 'monospace' : 'sans-serif'));
@@ -186,6 +210,7 @@
     for (const [sc, i] of builds) {
       const z = sc.zoom, safe = board._safe && z !== 1 ? board._safe.map((v) => v / z) : board._safe;
       const ctx = { W: W / z, H: H / z, zoom: z, dur: sc.dur, pace: window.reelspec.reveal.pace(board, sc.scene), wpm: (board.defaults || {}).pace_wpm || 220, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe, design: board._design };
+      if (sc.name !== 'canvas') window.reelspec.scale.pad(sc.el, ctx); // centre in the safe area
       const upd = templates[sc.name].build(sc.s, sc.el, ctx);
       sc.upd = sc.scene.overlays && sc.name !== 'canvas' ? window.reelspec.overlay(upd, sc.el, ctx) : upd;
     }
@@ -347,6 +372,12 @@
     [st.visibility, st.opacity, st.transform, st.clipPath] = saved;
   }
 
+  // A size knob the safe area clamped (scale.js knob) around e: {pointer, asked, zoom}.
+  function clamped(e) {
+    const k = e.closest('[data-clamped]');
+    return k ? { pointer: k.dataset.knob, asked: parseFloat(k.dataset.clamped), zoom: parseFloat(k.style.zoom) } : undefined;
+  }
+
   function measure() {
     const { board, scenes } = state;
     const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
@@ -365,6 +396,7 @@
           color: rgba(cs.color), bg: backdrop(e), scale: scales ? scales.get(e) : undefined,
           shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
           missing: window.reelspec.i18n.missing(e, board) || undefined,
+          clamped: clamped(e),
         });
       });
     });

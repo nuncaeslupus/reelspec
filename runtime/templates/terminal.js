@@ -19,7 +19,7 @@
     build(s, el, ctx) {
       heading(s, el, ctx);
       const { w, h } = reelspec.scale.box(s, ctx, 1000, 470, s.w, s.h);
-      const p = reelspec.scale.knob(s, codePanel('', 'sh', s.file || 'terminal', w, h)); el.appendChild(p);
+      const p = reelspec.scale.knob(s, codePanel('', 'sh', s.file || 'terminal', w, h), ctx, w, h); el.appendChild(p);
       p._pre.style.fontSize = (s.fontSize || 24) + 'px';
       const q = seq(s);
       const upd = (tt) => {

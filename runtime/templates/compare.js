@@ -12,7 +12,7 @@
       const { w, h: bh } = reelspec.scale.box(s, ctx, 1000, 550, s.w, s.h);
       const box = el.appendChild(document.createElement('div')); box.className = 'compare';
       box.style.cssText = 'position:relative;width:' + w + 'px;height:' + bh + 'px';
-      reelspec.scale.knob(s, box);
+      reelspec.scale.knob(s, box, ctx, w, bh);
       const img = (r) => {
         if (r.src) { const i = new Image(); i.src = r.src; return i; }
         const d = document.createElement('div'); d.style.cssText = 'width:100%;height:100%;overflow:hidden;background:#fff;color:#111';
