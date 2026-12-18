@@ -458,7 +458,7 @@
       "additionalProperties": false
     },
     "bg": {
-      "description": "A colour or theme token, or {type, colors, speed, seed, motion, src}.",
+      "description": "A colour or theme token, `plain` (the theme's flat bg, no glow), or {type, colors, speed, seed, motion, src}.",
       "anyOf": [
         {
           "type": "string"
@@ -1930,6 +1930,9 @@
             "toast",
             "checklist",
             "connector-row",
+            "table",
+            "stepper",
+            "search",
             "tooltip",
             "prompt-box",
             "agent-message",
@@ -2808,6 +2811,10 @@
               "text": {
                 "type": "string"
               },
+              "color": {
+                "type": "string",
+                "description": "A CSS colour or a theme token."
+              },
               "from": {
                 "enum": [
                   "user",
@@ -2867,6 +2874,11 @@
               },
               "text": {
                 "type": "string"
+              },
+              "stack": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4
               }
             }
           }
@@ -2902,6 +2914,10 @@
                         },
                         "done": {
                           "type": "boolean"
+                        },
+                        "color": {
+                          "type": "string",
+                          "description": "A CSS colour or a theme token."
                         }
                       },
                       "additionalProperties": false,
@@ -2911,6 +2927,10 @@
                     }
                   ]
                 }
+              },
+              "color": {
+                "type": "string",
+                "description": "A CSS colour or a theme token."
               }
             },
             "required": [
@@ -3070,6 +3090,10 @@
                         },
                         "done": {
                           "type": "boolean"
+                        },
+                        "color": {
+                          "type": "string",
+                          "description": "A CSS colour or a theme token."
                         }
                       },
                       "additionalProperties": false,
@@ -3079,6 +3103,16 @@
                     }
                   ]
                 }
+              },
+              "style": {
+                "enum": [
+                  "todo",
+                  "select"
+                ]
+              },
+              "color": {
+                "type": "string",
+                "description": "A CSS colour or a theme token."
               }
             },
             "required": [
@@ -3110,11 +3144,136 @@
               },
               "on": {
                 "type": "boolean"
+              },
+              "button": {
+                "type": "string"
               }
             },
             "required": [
               "name"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "table"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                }
+              },
+              "highlight": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "rows"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "stepper"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string"
+                        },
+                        "done": {
+                          "type": "boolean"
+                        },
+                        "color": {
+                          "type": "string",
+                          "description": "A CSS colour or a theme token."
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "color": {
+                "type": "string",
+                "description": "A CSS colour or a theme token."
+              }
+            },
+            "required": [
+              "items"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "search"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "placeholder": {
+                "type": "string"
+              }
+            }
           }
         },
         {
@@ -3329,6 +3488,10 @@
                         },
                         "done": {
                           "type": "boolean"
+                        },
+                        "color": {
+                          "type": "string",
+                          "description": "A CSS colour or a theme token."
                         }
                       },
                       "additionalProperties": false,

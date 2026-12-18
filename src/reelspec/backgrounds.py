@@ -78,7 +78,8 @@ FIELDS: Json = {
 def bg_schema() -> Json:
     """`$defs/bg`: a colour, token or picture as before, or a background object."""
     return {
-        "description": "A colour or theme token, or {type, colors, speed, seed, motion, src}.",
+        "description": "A colour or theme token, `plain` (the theme's flat bg, no glow), or"
+        " {type, colors, speed, seed, motion, src}.",
         "anyOf": [
             {"type": "string"},
             {

@@ -251,7 +251,7 @@ Elements (`reelspec describe <name>` for props and accepted actions):
 |-------|----------|
 | Basics | `text`, `image`, `svg`, `html`, `shape`, `icon`, `logo`, `kbd`; `brand-logo` (the theme kit's `brand.logo`) |
 | Frames | `frame-window`, `frame-browser`, `frame-device`, `frame-terminal` |
-| UI kit | `composer`, `bubble`, `button`, `card`, `list`, `modal`, `popup`, `consent`, `toast`, `checklist`, `connector-row`, `tooltip` |
+| UI kit | `composer`, `bubble`, `button`, `card`, `list`, `modal`, `popup`, `consent`, `toast`, `checklist` (`style: select`), `connector-row`, `table`, `stepper`, `search`, `tooltip` |
 | AI | `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |
 | Annotations | `arrow`, `callout`, `balloon`, `highlight`, `badge`, `footnote`, `cursor` |
 | Connectors | `connector`: `from: inbox.right`, `to: run.left` (an id, optionally a port `top`/`right`/`bottom`/`left`/`center`; none: the nearest side), `route: straight\|elbow\|curve`, `arrow: none\|start\|end\|both`, `label`, `corner`, `dash`; its ends follow their targets at t; `draw` grows it (`reverse: true` from the end); an unknown id or port is `E-TARGET` |
