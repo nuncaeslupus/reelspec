@@ -2,7 +2,7 @@
 // timeline of actions, drawn as a pure function of t (no frame-to-frame state).
 //
 //   reelspec.element(name, {size?: [w, h], build(node, el, ctx) -> {content?, update?(st)}?})
-//   reelspec.action(name, {dur, enter?, targets?: [params], apply(st, p, entry, ctx)})
+//   reelspec.action(name, {dur, enter?, exit?, targets?: [params], apply(st, p, entry, ctx)})
 //                          ctx: {W, H, box(id), point(entry, param) -> a target param's
 //                          centre {x, y, box}, state(ref) -> the state of the element an id or
 //                          pointer names, this frame}
@@ -29,7 +29,8 @@
 // props}; props is a deep copy of the element, so in-place edits never outlive the seek)
 // and the camera's ({x, y, scale}: the design point at the frame centre), then
 // applies every entry that has started, at eased progress p, in start order. An element
-// whose first entry is an `enter` action gets that entry at p = 0 until it starts.
+// whose first entry is an `enter` action gets that entry at p = 0 until it starts; an
+// `enter` entry after an `exit` one starts from the state the exit began from.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -279,7 +280,7 @@
     // entry reads its target's final state this frame).
     // `stop`: a camera entry; the camera stops before it (its state at that entry's start).
     function frame(t, stop) {
-      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, scroll: 0, warp: null, home: it.home, props: structuredClone(it.el) }));
+      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, scroll: 0, warp: null, gone: null, home: it.home, props: structuredClone(it.el) }));
       const states = new Map(items.map((it, j) => [it.key, st[j]]));
       const prev = cur;
       cur = st;
@@ -288,7 +289,11 @@
         for (const x of tl) {
           if (onCam && x === stop) break;
           if ((x.e.target === CAMERA) !== onCam || (t < x.start && !x.first)) continue;
-          actionOf(x.e.action).apply(onCam ? cam : states.get(x.key), progress(x, t), x.e, actx);
+          const a = actionOf(x.e.action), s = onCam ? cam : states.get(x.key);
+          // an entry after an exit starts from the state before that exit
+          if (a.exit && !s.gone) s.gone = { tx: s.tx, ty: s.ty, scale: s.scale, opacity: s.opacity, blur: s.blur };
+          else if (a.enter && s.gone) { Object.assign(s, s.gone); s.gone = null; }
+          a.apply(s, progress(x, t), x.e, actx);
         }
       }
       if (stop) cur = prev;
@@ -332,7 +337,7 @@
     }
     // For measure(): tags each element's text nodes with the element's pointer (at the
     // settled frame; text drawn inside an SVG picture, such as a logo's wordmark, is part of
-    // the picture and never board text) and returns Map(node -> its smallest on-screen scale): the letterbox
+    // the picture and never board text, nor is aria-hidden text) and returns Map(node -> its smallest on-screen scale): the letterbox
     // times the smallest camera scale at 8 points over every entry, so an overshooting ease
     // counts (fixed elements: the letterbox only).
     function textScales() {
@@ -345,7 +350,7 @@
       for (const it of items) {
         if (it.implicit) continue;
         for (const n of [it.node, ...it.node.querySelectorAll('*')]) {
-          if (n.dataset.pointer || !texty(n) || ownerOf(n) !== it.node || n.closest('svg')) continue;
+          if (n.dataset.pointer || !texty(n) || ownerOf(n) !== it.node || n.closest('svg, [aria-hidden="true"]')) continue;
           // the element's `text` field when the node shows exactly it, else the element
           n.dataset.pointer = ctx.scenePtr + it.ptr + (it.el.text != null && n.textContent === String(it.el.text) ? '/text' : '');
           out.set(n, it.def.fixed ? k : k * zoom);
