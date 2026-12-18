@@ -18,6 +18,7 @@ from PIL import Image
 
 from reelspec import timeline
 from reelspec.checks.static import static_checks
+from reelspec.model import validate
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
 
@@ -164,3 +165,46 @@ def test_unknown_box_is_E_TARGET(shots: Path) -> None:
         ("E-TARGET", "/scenes/0/overlays/3/target"),
         ("E-TARGET", "/scenes/1/overlays/0/target"),
     ]
+
+
+BAD_BOX_FILES: dict[str, Any] = {
+    "zero size": {"size": [0, 400], "boxes": {"send": BOX}},
+    "string size": {"size": ["300", "400"], "boxes": {"send": BOX}},
+    "bool size": {"size": [True, 400], "boxes": {"send": BOX}},
+    "short size": {"size": [300], "boxes": {"send": BOX}},
+    "string box": {"size": list(SHOT), "boxes": {"send": "110,150,80,60"}},
+    "short box": {"size": list(SHOT), "boxes": {"send": [110, 150, 80]}},
+    "string in box": {"size": list(SHOT), "boxes": {"send": [110, "150", 80, 60]}},
+    "infinite box": {"size": list(SHOT), "boxes": {"send": [110, 150, float("inf"), 60]}},
+    "negative w": {"size": list(SHOT), "boxes": {"send": [110, 150, -80, 60]}},
+    "negative h": {"size": list(SHOT), "boxes": {"send": [110, 150, 80, -60]}},
+    "box outside size": {"size": list(SHOT), "boxes": {"send": [250, 150, 80, 60]}},
+    "box left of size": {"size": list(SHOT), "boxes": {"send": [-10, 150, 80, 60]}},
+}
+
+
+@pytest.mark.parametrize("case", list(BAD_BOX_FILES))
+def test_bad_box_file_is_E_TARGET(shots: Path, tmp_path: Path, case: str) -> None:
+    (tmp_path / "shots").mkdir()
+    (tmp_path / "shots" / "home.png").write_bytes((shots / "shots" / "home.png").read_bytes())
+    doc = json.dumps(BAD_BOX_FILES[case])
+    (tmp_path / "shots" / "home.boxes.json").write_text(doc, encoding="utf-8")
+    scene = {**SCENES["image element"], "overlays": [{"type": "highlight", "target": TARGET}]}
+    board = {"version": 1, "title": "b", "scenes": [scene]}
+    found = [(f.code, f.pointer) for f in static_checks(_resolved(board, tmp_path))]
+    assert found == [("E-TARGET", "/scenes/0/overlays/0/target")]
+
+
+def test_box_prefix_is_reserved_for_targets() -> None:
+    """An element id can never read as a box target: `box:` ids are refused by name."""
+    canvas = {
+        "size": [1280, 720],
+        "elements": [{"id": "box:a", "type": "text", "text": "hi", "at": [0, 0]}],
+    }
+    scene = {"canvas": canvas, "overlays": [{"id": "box:b", "type": "badge", "text": "x"}]}
+    found = validate({"version": 1, "title": "b", "scenes": [{**scene, "dur": 3}]})
+    assert [(f.code, f.pointer) for f in found] == [
+        ("E-SCHEMA", "/scenes/0/canvas/elements/0/id"),
+        ("E-SCHEMA", "/scenes/0/overlays/0/id"),
+    ]
+    assert all("prefix 'box:' is reserved for box targets" in f.message for f in found)

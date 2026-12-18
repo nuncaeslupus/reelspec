@@ -11,6 +11,7 @@ image, or the image is not drawn in the scene) is `E-TARGET` (see `canvas`).
 """
 
 import json
+import math
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -49,6 +50,22 @@ def _drawn_at(scene: Json, image: str) -> str | None:
     return None if hit is None else f"/window/items/{hit}/result"
 
 
+def _numbers(v: Any, n: int) -> list[float] | None:
+    """`v` if it is a list of `n` finite numbers (bools excluded), else None."""
+    ok = isinstance(v, list) and len(v) == n
+    nums = ok and all(isinstance(x, int | float) and not isinstance(x, bool) for x in v)
+    return v if nums and all(math.isfinite(x) for x in v) else None
+
+
+def _fits(size: Any, box: Any) -> bool:
+    """A box file entry is usable: size [w, h] > 0, box [x, y, w, h] with w, h >= 0 inside it."""
+    s, b = _numbers(size, 2), _numbers(box, 4)
+    if s is None or b is None or min(s) <= 0:
+        return False
+    x, y, w, h = b
+    return min(b) >= 0 and x + w <= s[0] and y + h <= s[1]
+
+
 def _box(scene: Json, target: str, base: Path, file: FileFn) -> Json | None:
     image, sep, name = target.removeprefix(PREFIX).partition("#")
     if not sep or Path(image).suffix.lower() in NOT_RASTER:
@@ -61,6 +78,8 @@ def _box(scene: Json, target: str, base: Path, file: FileFn) -> Json | None:
         doc = json.loads(path.read_text(encoding="utf-8"))
         size, box = doc["size"], doc["boxes"][name]
     except (ValueError, KeyError, TypeError):
+        return None
+    if not _fits(size, box):
         return None
     return {"size": size, "box": box, "at": at}
 

@@ -36,7 +36,7 @@ THEME_COLORS = (
 )  # fmt: skip
 BRAND_LOCKS = ("palette", "fonts", "logo")  # a brand's `lock`: what a board may not override
 BRAND_ALLOWS = ("bg", "transition", "pace", "layout", "motion")  # what `style: auto` may vary
-ID_PATTERN = "^[A-Za-z][A-Za-z0-9_-]*$"
+ID_PATTERN = "^[A-Za-z][A-Za-z0-9_-]*$"  # no colon: `box:` stays a target prefix
 # Built-in stroke icons (24-unit grid); the page draws the same names.
 ICONS = (
     "check", "x", "plus", "minus", "arrow-right", "arrow-left", "arrow-up", "arrow-down",
