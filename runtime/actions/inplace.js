@@ -1,11 +1,13 @@
-// In-place actions: set, insert, remove, tick, show-tooltip (R19 r4). Rows of a list or
-// checklist become objects here; a row's _k (0..1) is its open height and opacity while it
-// slides in or out, its _t (0..1) the drawn check; a connector row's switch is props._t.
+// In-place actions: set, insert, remove, tick, show-tooltip (R19 r4). Rows of a list,
+// checklist, stepper or table become objects here; a row's _k (0..1) is its open height and
+// opacity while it slides in or out, its _t (0..1) the drawn check; a connector row's
+// switch is props._t.
 'use strict';
 (() => {
   const R = window.reelspec;
-  const row = (x) => (typeof x === 'string' ? { text: x } : { ...x });
-  const rows = (st) => (st.props.items = (st.props.items || []).map(row));
+  const row = (x) => (typeof x === 'string' ? { text: x } : Array.isArray(x) ? { cells: x } : { ...x });
+  // a table's rows are `rows` (arrays of cells, as {cells}), every other element's `items`
+  const rows = (st) => { const k = st.props.type === 'table' ? 'rows' : 'items'; return (st.props[k] = (st.props[k] || []).map(row)); };
 
   // set: the target's fields beside `action`, then `props` over them (actions_inplace.set_props)
   const ENTRY = ['at', 'target', 'action', 'dur', 'ease', 'props'];

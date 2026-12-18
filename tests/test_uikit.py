@@ -24,7 +24,7 @@ from reelspec.runtime import RUNTIME_PREFIX, Session
 
 UIKIT = (
     "composer", "bubble", "button", "card", "list", "modal", "popup", "consent", "toast",
-    "checklist", "connector-row", "tooltip",
+    "checklist", "connector-row", "tooltip", "search", "table", "stepper",
 )  # fmt: skip
 IN_PLACE = ("set", "insert", "remove", "tick", "show-tooltip")
 SIZE = (480, 320)

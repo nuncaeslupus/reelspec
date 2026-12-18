@@ -1,8 +1,9 @@
-// UI kit elements (R19): composer, bubble, button, card, list, modal, popup, consent, toast,
-// checklist, connector-row, tooltip. Each builds its static parts once and redraws its
-// changing parts from st.props alone (only when they changed), so a frame depends on t only.
-// card, modal and popup return a content box for elements placed `in` them. Row state
-// (_k: open height, _t: check) and a switch's _t come from actions/inplace.js.
+// UI kit elements (R19, R31): composer, search, bubble, button, card, list, modal, popup,
+// consent, toast, checklist, table, stepper, connector-row, tooltip. Each builds its static
+// parts once and redraws its changing parts from st.props alone (only when they changed), so
+// a frame depends on t only. card, modal and popup return a content box for elements placed
+// `in` them. Row state (_k: open height, _t: check) and a switch's _t come from
+// actions/inplace.js.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -56,20 +57,27 @@
     p._sent.map(({ text, k }) => tag('display:grid;grid-template-rows:' + k + 'fr;justify-items:end',
       tag('min-height:0;overflow:hidden', '<div data-sent style="margin-top:10px;max-width:520px;padding:12px 18px;border-radius:20px;border-bottom-right-radius:6px;'
         + 'background:var(--me);color:' + R.onPaint('var(--me)') + ';font-size:20px;line-height:1.35;white-space:pre-wrap;opacity:' + k + ';transform:translateY(' + 40 * (1 - k) + 'px)">' + esc(text) + '</div>'))).join('')) : '');
+  // A field's typed `text` (what `type` fills), else its dimmed placeholder.
+  const typed = (p) => (p.text ? '<span data-field="text" style="white-space:pre;overflow:hidden">' + esc(p.text) + '</span>'
+    : '<span style="color:var(--dim)">' + esc(p.placeholder || '') + '</span>');
   // The input: `after` (a send button) at its right end.
   const composer = (p, after) => sent(p) + tag(
     'height:100%;display:flex;align-items:center;padding:0 20px;font-size:20px;' + PANEL + ';border-radius:16px',
-    (p.text ? '<span data-field="text" style="white-space:pre;overflow:hidden">' + esc(p.text) + '</span>'
-      : '<span style="color:var(--dim)">' + esc(p.placeholder || '') + '</span>') + (after || ''),
+    typed(p) + (after || ''),
   );
   whole('composer', [560, 64], (p) => composer(p));
 
+  const MAGNIFIER = '<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex:none;color:var(--dim)" fill="none" stroke="currentColor" stroke-width="2.2" '
+    + 'stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>';
+  whole('search', [400, 52], (p) => tag('height:100%;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:18px;white-space:pre;' + PANEL + ';border-radius:12px',
+    MAGNIFIER + typed(p)));
+
   whole('bubble', null, (p) => {
-    const user = (p.from || 'user') === 'user';
-    const look = user ? 'background:var(--me);color:' + R.onPaint('var(--me)') + ';border-bottom-right-radius:6px'
-      : PANEL + ';border-radius:20px;border-bottom-left-radius:6px';
+    const user = (p.from || 'user') === 'user', fill = p.color != null ? R.paint(p.color) : user ? 'var(--me)' : null;
+    const corner = user ? ';border-bottom-right-radius:6px' : ';border-radius:20px;border-bottom-left-radius:6px';
+    const look = fill ? 'background:' + fill + ';color:' + R.onPaint(fill) + corner : PANEL + corner;
     return tag('height:100%;display:flex;align-items:flex-start;justify-content:' + (user ? 'flex-end' : 'flex-start'),
-      tag('max-width:520px;padding:12px 18px;border-radius:20px;font-size:20px;line-height:1.35;white-space:pre-wrap;' + look, esc(p.text)));
+      '<div data-bubble style="max-width:520px;padding:12px 18px;border-radius:20px;font-size:20px;line-height:1.35;white-space:pre-wrap;' + look + '">' + esc(p.text) + '</div>');
   });
 
   const BUTTONS = {
@@ -91,12 +99,31 @@
   const heading = (p) => (p.title ? tag('font-size:20px;font-weight:650', esc(p.title)) : '')
     + (p.text ? tag('margin-top:4px;font-size:16px;line-height:1.4;color:var(--dim)', esc(p.text)) : '');
 
-  kit('card', [320, 200], (node) => {
+  // `stack: n` draws n - 1 cards behind, each lower and narrower (a layer after the box, which
+  // stays the first child that animate's fill tints); with `at: [x, y]` the card's height fits
+  // its head and the rows placed `in` it (read once, at layout).
+  const STEP = 8;
+  kit('card', [320, 200], (node, el) => {
+    let under = null;
     const box = div(VIEW + ';display:flex;flex-direction:column;overflow:hidden;' + PANEL + ';box-shadow:' + SHADOW, node);
     const head = div('flex:none;padding:16px 18px 0', box);
     const content = div('position:relative;flex:1;overflow:hidden', box);
     box.dataset.clip = content.dataset.clip = ''; // text it cuts off is E-OVERFLOW
-    return { content, draw(p) { head.innerHTML = heading(p); } };
+    const sized = !el.at || el.at.length < 4;
+    return {
+      content,
+      draw(p) {
+        head.innerHTML = heading(p);
+        const n = Math.max(1, p.stack || 1);
+        if (n > 1 && !under) { under = div(FILL, node); box.style.zIndex = 1; }
+        if (under) under.innerHTML = Array.from({ length: n - 1 }, (_, j) => n - 1 - j).map((i) => '<div data-stack style="position:absolute;left:' + 2 * STEP * i
+          + 'px;right:' + 2 * STEP * i + 'px;top:' + STEP * i + 'px;bottom:' + -STEP * i + 'px;' + PANEL + ';filter:brightness(' + (1 - 0.08 * i) + ')"></div>').join('');
+      },
+      fit: sized && ((a, o) => {
+        const rows = [...content.children].reduce((m, c) => Math.max(m, c.offsetTop + c.offsetHeight), 0);
+        return [o.at[0], o.at[1], node.offsetWidth, head.offsetHeight + rows + (rows ? 16 : 18)];
+      }),
+    };
   });
 
   // A modal dims all behind it, or with `scope` only that element's box at t (a layer under
@@ -127,15 +154,16 @@
   const LOCK = '<svg viewBox="0 0 24 24" style="width:12px;height:12px;flex:none" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   kit('popup', [420, 320], (node) => {
     const win = div(VIEW + ';display:flex;flex-direction:column;overflow:hidden;' + PANEL + ';border-radius:12px;box-shadow:' + SHADOW, node);
-    const bar = div('flex:none;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;font-size:13px;'
+    const bar = div('flex:none;display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;font-size:13px;'
       + 'background:rgba(127,127,127,.14);border-bottom:1px solid ' + LINE, win);
     const content = div('position:relative;flex:1;overflow:hidden', win);
     const dots = ['#ff5f57', '#febc2e', '#28c840'].map((c) => '<span style="width:10px;height:10px;border-radius:50%;flex:none;background:' + c + '"></span>').join('');
     return {
       content,
       draw(p) {
-        bar.innerHTML = dots + (p.title ? '<b style="white-space:nowrap">' + esc(p.title) + '</b>' : '')
-          + tag('flex:1;display:flex;align-items:center;gap:6px;min-width:0;padding:4px 10px;border-radius:6px;background:var(--bg);color:var(--dim);white-space:nowrap;overflow:hidden',
+        // a long title wraps (min-width 0) and leaves the address at least 35% of the bar
+        bar.innerHTML = dots + (p.title ? '<b data-title style="min-width:0;padding:6px 0;overflow-wrap:anywhere">' + esc(p.title) + '</b>' : '')
+          + tag('flex:1;display:flex;align-items:center;gap:6px;min-width:35%;padding:4px 10px;border-radius:6px;background:var(--bg);color:var(--dim);white-space:nowrap;overflow:hidden',
             LOCK + esc(p.url || ''));
       },
     };
@@ -156,21 +184,52 @@
   ));
 
   // Rows of fixed height; each opens to _k of it (sliding the rows below).
-  const rows = (p, inner) => '<div data-clip style="height:100%;overflow:hidden;' + PANEL + '">' + (p.items || []).map((x, i) => {
-    const r = rowOf(x), k = r._k != null ? r._k : 1;
-    return '<div data-row style="height:' + ROW * k + 'px;opacity:' + k + ';overflow:hidden">'
-      + tag('height:' + ROW + 'px;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:17px;'
-        + (i ? 'border-top:1px solid ' + LINE : ''), inner(r)) + '</div>';
+  const slid = (r, html, css) => {
+    const k = r._k != null ? r._k : 1;
+    return '<div data-row style="height:' + ROW * k + 'px;opacity:' + k + ';overflow:hidden' + (css || '') + '">' + html + '</div>';
+  };
+  const rows = (p, inner, css) => '<div data-clip style="height:100%;overflow:hidden;' + (css == null ? PANEL : css) + '">' + (p.items || []).map((x, i, all) => {
+    const r = rowOf(x);
+    return slid(r, tag('height:' + ROW + 'px;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:17px;'
+      + (i && css == null ? 'border-top:1px solid ' + LINE : ''), inner(r, i, all.length)));
   }).join('') + '</div>';
   const meta = (r) => (r.meta ? '<span style="margin-left:auto;color:var(--dim);font-size:15px">' + esc(r.meta) + '</span>' : '');
-  whole('list', null, (p) => rows(p, (r) => '<span style="white-space:pre">' + esc(r.text) + '</span>' + meta(r)));
+  const marker = (r) => (r.color != null ? '<span data-marker style="width:10px;height:10px;border-radius:50%;flex:none;background:' + R.paint(r.color) + '"></span>' : '');
+  whole('list', null, (p) => rows(p, (r) => marker(r) + '<span data-text style="white-space:pre">' + esc(r.text) + '</span>' + meta(r)));
 
   whole('checklist', null, (p) => rows(p, (r) => {
     const t = r._t != null ? r._t : r.done ? 1 : 0;
     const box = tag('width:20px;height:20px;flex:none;box-sizing:border-box;border-radius:6px;padding:2px;border:2px solid '
       + (t > 0 ? 'var(--ac)' : LINE) + ';background:color-mix(in srgb, var(--ac) ' + Math.round(t * 100) + '%, transparent)', check(t, '#fff'));
-    return box + '<span style="white-space:pre;' + (r.done ? 'color:var(--dim);text-decoration:line-through' : '') + '">' + esc(r.text) + '</span>' + meta(r);
+    const struck = r.done && p.style !== 'select'; // a to-do strikes done rows; a selection does not
+    return box + '<span data-text style="white-space:pre;' + (struck ? 'color:var(--dim);text-decoration:line-through' : '') + '">' + esc(r.text) + '</span>' + meta(r);
   }));
+
+  // Column heads over rows of cells on one grid; rows slide like a list's (`rows`, as {cells}).
+  whole('table', null, (p) => {
+    const cols = p.columns || [];
+    const grid = 'height:' + ROW + 'px;display:grid;grid-template-columns:repeat(' + Math.max(1, cols.length) + ', minmax(0, 1fr));align-items:center;column-gap:16px;padding:0 16px;';
+    const cell = (x) => '<div data-cell style="white-space:pre;overflow:hidden;text-overflow:ellipsis">' + esc(x == null ? '' : x) + '</div>';
+    const head = '<div data-head style="' + grid + 'font-size:15px;font-weight:650;color:var(--dim)">' + cols.map(cell).join('') + '</div>';
+    const body = (p.rows || []).map((x, i) => {
+      const r = Array.isArray(x) ? { cells: x } : rowOf(x), cells = r.cells || [r.text];
+      const tint = i === p.highlight ? ';background:color-mix(in srgb, var(--ac) 18%, transparent)' : '';
+      return slid(r, tag(grid + 'font-size:17px;border-top:1px solid ' + LINE, cells.map(cell).join('')), tint);
+    }).join('');
+    return '<div data-clip style="height:100%;overflow:hidden;' + PANEL + '">' + head + body + '</div>';
+  });
+
+  // A timeline: each row a dot on a vertical line, its date, then its text; `done` (tick) fills the dot.
+  whole('stepper', null, (p) => rows(p, (r, i, n) => {
+    const t = r._t != null ? r._t : r.done ? 1 : 0;
+    const line = (top, bottom) => '<span style="position:absolute;left:8px;width:2px;top:' + top + ';bottom:' + bottom + ';background:' + LINE + '"></span>';
+    const dot = '<div style="position:relative;width:18px;height:' + ROW + 'px;flex:none">'
+      + (i ? line('0', '50%') : '') + (i < n - 1 ? line('50%', '0') : '')
+      + '<span data-dot' + (r.done ? ' data-done' : '') + ' style="position:absolute;left:1px;top:' + (ROW / 2 - 8) + 'px;width:16px;height:16px;box-sizing:border-box;border-radius:50%;'
+      + 'border:2px solid var(--ac);background:color-mix(in srgb, var(--ac) ' + Math.round(t * 100) + '%, var(--bg))"></span></div>';
+    const date = '<span data-date style="width:84px;flex:none;color:var(--dim);font-size:15px;white-space:pre">' + esc(r.date || '') + '</span>';
+    return date + dot + '<span data-text style="white-space:pre">' + esc(r.text) + '</span>';
+  }, ''));
 
   whole('connector-row', [440, 64], (p) => {
     const t = p._t != null ? p._t : p.on ? 1 : 0;
@@ -181,7 +240,8 @@
     const knob = '<span style="position:absolute;top:3px;left:' + (3 + 18 * t) + 'px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)"></span>';
     const sw = '<div data-switch style="position:relative;width:44px;height:26px;flex:none;border-radius:13px;'
       + 'background:color-mix(in srgb, var(--ac) ' + Math.round(t * 100) + '%, rgba(127,127,127,.45))">' + knob + '</div>';
-    return tag('height:100%;display:flex;align-items:center;gap:14px;padding:0 16px;' + PANEL, mark + words + sw);
+    const end = p.button != null ? '<div data-button style="flex:none">' + button(p.button, 'secondary') + '</div>' : sw;
+    return tag('height:100%;display:flex;align-items:center;gap:14px;padding:0 16px;' + PANEL, mark + words + end);
   });
 
   // A dark label beside its target (`side`), its notch pointing at it.

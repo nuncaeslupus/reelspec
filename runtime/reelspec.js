@@ -22,6 +22,7 @@
   const THEME_VARS = {
     bg: '--bg', panel: '--panel', ink: '--ink', dim: '--dim', accent: '--ac', accent2: '--ac2',
     userBubble: '--me', line: '--line', shadow: '--shadow', k: '--k', s: '--s', n: '--n',
+    plain: '--bg', // `bg: plain`: a scene (or canvas) on the theme's flat bg, over any board bg (R31)
   };
 
   const clamp = (x) => Math.max(0, Math.min(1, x));

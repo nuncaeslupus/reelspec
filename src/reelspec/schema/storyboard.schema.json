@@ -1920,6 +1920,7 @@
             "frame-device",
             "frame-terminal",
             "composer",
+            "search",
             "bubble",
             "button",
             "card",
@@ -1929,6 +1930,8 @@
             "consent",
             "toast",
             "checklist",
+            "table",
+            "stepper",
             "connector-row",
             "tooltip",
             "prompt-box",
@@ -2780,6 +2783,28 @@
           "if": {
             "properties": {
               "type": {
+                "const": "search"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "placeholder": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "bubble"
               }
             },
@@ -2790,6 +2815,9 @@
           "then": {
             "properties": {
               "text": {
+                "type": "string"
+              },
+              "color": {
                 "type": "string"
               },
               "from": {
@@ -2851,6 +2879,11 @@
               },
               "text": {
                 "type": "string"
+              },
+              "stack": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
               }
             }
           }
@@ -2884,8 +2917,8 @@
                         "meta": {
                           "type": "string"
                         },
-                        "done": {
-                          "type": "boolean"
+                        "color": {
+                          "type": "string"
                         }
                       },
                       "additionalProperties": false,
@@ -3063,6 +3096,117 @@
                     }
                   ]
                 }
+              },
+              "style": {
+                "enum": [
+                  "todo",
+                  "select"
+                ]
+              }
+            },
+            "required": [
+              "items"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "table"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "cells": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "cells"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "highlight": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "columns",
+              "rows"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "stepper"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string"
+                        },
+                        "done": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "text"
+                      ]
+                    }
+                  ]
+                }
               }
             },
             "required": [
@@ -3094,6 +3238,9 @@
               },
               "on": {
                 "type": "boolean"
+              },
+              "button": {
+                "type": "string"
               }
             },
             "required": [

@@ -18,9 +18,9 @@ AI_ELEMENTS: list[Element] = [
     Element(
         "prompt-box",
         "A composer with a send button: `text` as typed, else the dimmed `placeholder`;"
-        " `send` turns the text into a bubble above it.",
+        " `send` turns the text into a bubble above it; `type` types into it.",
         obj([], text=STR, placeholder=STR),
-        (*SET, "send"),
+        (*SET, "send", "type"),
         (560, 64),
         {"type": "prompt-box", "text": "Summarise my open issues", "placeholder": "Ask…"},
     ),
