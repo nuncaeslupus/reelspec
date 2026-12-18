@@ -79,10 +79,7 @@ def _overflow(m: dict[str, Any], frame: tuple[int, int]) -> str | None:
     if (
         view["w"] > 0
         and view["h"] > 0
-        and x0 < -FRAME_SLACK
-        or y0 < -FRAME_SLACK
-        or x1 > w + FRAME_SLACK
-        or y1 > h + FRAME_SLACK
+        and (x0 < -FRAME_SLACK or y0 < -FRAME_SLACK or x1 > w + FRAME_SLACK or y1 > h + FRAME_SLACK)
     ):
         return (
             f"text box {box['w']:.0f}x{box['h']:.0f} px ({m['lines']} lines at {font:g}px)"
