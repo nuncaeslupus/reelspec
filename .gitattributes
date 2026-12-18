@@ -1,0 +1,5 @@
+AGENTS.md merge=union
+llms.txt merge=union
+tests/selection.toml merge=union
+status/plan-v0.5.md merge=union
+runtime/index.html merge=union

@@ -210,3 +210,19 @@ extract = false
 publish = true
 python = false
 workflow = true
+
+[queue]
+# One integration branch, one full gate and one PR per round
+# (claude-arsenal/references/worker-loop.md § Batch integration).
+integration = "batch"
+# Files every task appends to: merge=union in .gitattributes, and not counted as
+# shared by task_select.py in batch mode. selection.toml and AGENTS.md rows are
+# sometimes edited in place: a union of two such edits keeps both lines, so the
+# batch's fast_gate --full is what catches a duplicate key or row.
+append-only = [
+  "AGENTS.md",
+  "llms.txt",
+  "tests/selection.toml",
+  "status/plan-v0.5.md",
+  "runtime/index.html",
+]
