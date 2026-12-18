@@ -10,7 +10,7 @@
   const at = (st) => (st.props._at !== undefined ? st.props._at : st.props.target);
   const PRESS = 0.15; // the cursor shrinks this much (about its tip) at the deepest press
   const DIP = 0.04; // what it presses dips this much
-  const TYPED = new Set(['composer']); // what a cursor's `type` fills (canvas.py TYPED)
+  const TYPED = new Set(['composer', 'prompt-box', 'search']); // what a cursor's `type` fills (canvas.py TYPED)
 
   R.action('move', {
     dur: 0.8, ease: 'in-out', targets: ['to'],

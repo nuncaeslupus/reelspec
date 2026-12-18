@@ -54,6 +54,7 @@ def _params(element: str, action: str) -> dict[str, Any]:
         "stream": {"cps": 30, "dur": 1.0},
         "count": {"to": 4200},
         "grow": {"to": 30},
+        "type": {"text": " now"},
     }
     return by_action.get(action, {})
 

@@ -262,6 +262,7 @@
 
   // One layer: a full-page canvas inside `host` (before `before`), drawn from spec at t.
   async function layer(spec, host, before, period) {
+    if (spec === 'plain') spec = { type: 'solid', colors: ['bg'] }; // the theme's flat bg, no glow
     if (typeof spec === 'string') spec = spec.startsWith('data:') ? { type: 'image', src: spec } : { type: 'solid', colors: [spec] };
     const type = TYPES[spec.type];
     if (!type) throw new Error('bg type ' + JSON.stringify(spec.type) + ' is unknown; types: ' + Object.keys(TYPES).join(', '));

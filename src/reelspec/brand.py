@@ -84,7 +84,7 @@ def _off_palette(board: Json) -> list[str]:
     palette = {_norm(theme[k]) for k in COLORS if isinstance(theme.get(k), str)}
 
     def off(value: Any) -> bool:
-        if not isinstance(value, str) or value in COLORS or value.startswith("data:"):
+        if not isinstance(value, str) or value in (*COLORS, "plain") or value.startswith("data:"):
             return False
         return _norm(value) not in palette
 
