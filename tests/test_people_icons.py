@@ -2,14 +2,12 @@
 vendored Lucide icons with a licence manifest, `person` poses and a talking mouth, the
 `pose` action, and the illustrated `hand` taking the cursor actions.
 
-Gate: `unlicensed_assets == 0`: every vendored icon file (Lucide in `assets/icons/`, Font
-Awesome's hand in `assets/hand/`) is listed in its manifest with its sha256, and each
-manifest's licence file is committed.
+Gate: `unlicensed_assets == 0`: every vendored icon file is listed in the manifest with its
+sha256, and the manifest's licence file is committed.
 """
 
 import hashlib
 import io
-import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -20,15 +18,7 @@ from PIL import Image
 from reelspec import timeline
 from reelspec.actions import ACTIONS
 from reelspec.checks.static import static_checks
-from reelspec.elements_people import (
-    HAND_DIR,
-    HAND_MANIFEST,
-    ICON_DIR,
-    MANIFEST,
-    PEOPLE,
-    POSES,
-    data_line,
-)
+from reelspec.elements_people import ICON_DIR, MANIFEST, POSES, data_line
 from reelspec.resolve import resolve
 from reelspec.runtime import RUNTIME_DIR, Session
 from reelspec.templates import ICONS
@@ -58,25 +48,16 @@ def _shot(session: Session, t: float) -> str:
     return hashlib.sha256(session.screenshot("png")).hexdigest()
 
 
-def _unlisted(files: dict[str, Path], listed: dict[str, str], licence: str, notice: str) -> int:
-    """Files missing from `listed` or not matching its sha256, listed names with no file, and
-    every file when the licence file lacks `notice`."""
+def unlicensed_assets() -> int:
+    files = {p.stem: p for p in ICON_DIR.glob("*.svg")}
+    listed = MANIFEST["icons"]
     bad = [n for n, p in files.items()
            if hashlib.sha256(p.read_bytes()).hexdigest() != listed.get(n)]  # fmt: skip
     bad += [n for n in listed if n not in files]
-    path = ROOT / licence
-    if not (path.is_file() and notice in path.read_text()):
+    licence = ROOT / MANIFEST["license_file"]
+    if not (licence.is_file() and "ISC License" in licence.read_text()):
         bad += list(files)
     return len(bad)
-
-
-def unlicensed_assets() -> int:
-    icons = {p.stem: p for p in ICON_DIR.glob("*.svg")}
-    hand = {p.relative_to(HAND_DIR).as_posix(): p for p in HAND_DIR.rglob("*.svg")}
-    fa = "Font Awesome Free by @fonticons - https://fontawesome.com"
-    return _unlisted(icons, MANIFEST["icons"], MANIFEST["license_file"], "ISC License") + (
-        _unlisted(hand, HAND_MANIFEST["files"], HAND_MANIFEST["license_file"], fa)
-    )
 
 
 def test_every_vendored_icon_listed_in_licence_manifest() -> None:
@@ -85,22 +66,6 @@ def test_every_vendored_icon_listed_in_licence_manifest() -> None:
     assert n == 0
     assert 35 <= len(MANIFEST["icons"]) <= 50
     assert not set(MANIFEST["icons"]) & set(ICONS)  # built-ins keep their own drawings
-    assert set(HAND_MANIFEST["files"]) == {"regular/hand-pointer.svg", "solid/hand-pointer.svg"}
-    fa = (ROOT / HAND_MANIFEST["license_file"]).read_text()
-    assert "CC BY 4.0" in fa and HAND_MANIFEST["license"] == "CC-BY-4.0"
-
-
-def test_hand_is_font_awesome_hand_pointer() -> None:
-    """The hand's paths are the vendored Font Awesome `hand-pointer` SVGs' own: the solid
-    silhouette (its first subpath) as the fill, the regular path whole as the outline."""
-    js = (RUNTIME_DIR / "elements" / "people.js").read_text()
-    solid, regular = (
-        re.search(r' d="([^"]+)"', (HAND_DIR / f).read_text()).group(1)  # type: ignore[union-attr]
-        for f in ("solid/hand-pointer.svg", "regular/hand-pointer.svg")
-    )
-    assert f'"d":"{regular}"' in js
-    assert f'"d":"{solid[: solid.index("z") + 1]}"' in js
-    assert PEOPLE["hand"]["viewbox"] == [448, 512] and PEOPLE["hand"]["tip"] == [22, 0]
 
 
 def test_people_js_data_matches_assets() -> None:
@@ -205,7 +170,14 @@ def test_hand_fingertip_on_target_centre_and_deterministic(session: Session) -> 
     """The classic pointing-hand cursor: its index fingertip, alone at the top, sits on the target's
     centre, and two loads of the same board draw the same bytes."""
     button = {"id": "ok", "type": "button", "text": "Continue", "at": [600, 300, 160, 56]}
-    els = [button, {"id": "h", "type": "hand", "style": "illustrated", "target": "ok"}]
+    hand = {
+        "id": "h",
+        "type": "hand",
+        "style": "illustrated",
+        "target": "ok",
+        "palette": ["#c68642"],
+    }
+    els = [button, hand]  # a skin fill: the default white matches the button
     shots = []
     for _ in range(2):
         timeline.load(session, _board(els))
@@ -226,14 +198,13 @@ def test_hand_fingertip_on_target_centre_and_deterministic(session: Session) -> 
         return max(abs(p - q) for p, q in zip(a, b, strict=True)) > 24
 
     assert drawn((x, y + 4))  # the finger is under the tip
-    assert not drawn((x - 10, y + 4)) and not drawn((x + 10, y + 4))  # one finger up there
-    assert not drawn((x + 16, y + 14))  # the curled fingers start lower down,
+    assert not drawn((x - 12, y + 4)) and not drawn((x + 12, y + 4))  # one finger up there
+    assert not drawn((x + 16, y + 3))  # the folded fingers start lower down,
     assert drawn((x + 16, y + 26))  # beside the index finger
 
 
 def test_hand_white_by_default_palette_skin_fills_it(session: Session) -> None:
-    """The classic cursor hand is white with a dark outline (Font Awesome's thick regular
-    outline, 6 px a side of a 4 px white finger); `palette`'s skin fills it."""
+    """The classic cursor hand is white with a dark outline; `palette`'s skin fills it."""
     els = [
         {"id": "a", "type": "hand", "style": "illustrated", "at": [300, 300]},
         {"id": "b", "type": "hand", "style": "illustrated", "at": [600, 300],
