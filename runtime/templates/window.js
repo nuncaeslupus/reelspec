@@ -1,4 +1,4 @@
-// window { items: [{result, caption?}], title?, w?, h? }: screenshots in turn, slowly drifting (promo.cjs "screens").
+// window { items: [{result, caption?}], title?, w?, h?, width?, height?, scale? }: screenshots in turn, slowly drifting (promo.cjs "screens").
 'use strict';
 (() => {
   const { pr, res, node, read, heading } = reelspec.util;
@@ -6,8 +6,8 @@
     anim: (s) => s.items.length * 2.0,
     build(s, el, ctx) {
       heading(s, el, ctx);
-      const w = s.w || 860, h = s.h || 500, n = s.items.length;
-      const box = el.appendChild(document.createElement('div')); box.style.cssText = 'position:relative;width:' + w + 'px;height:' + h + 'px';
+      const { w, h } = reelspec.scale.box(s, ctx, 860, 500, s.w, s.h), n = s.items.length;
+      const box = el.appendChild(document.createElement('div')); box.style.cssText = 'position:relative;width:' + w + 'px;height:' + h + 'px'; reelspec.scale.knob(s, box);
       const caps = s.items.map((it, i) => el.appendChild(read(node('div', 'cap', it.caption || '', it.caption ? ctx.ptr + '/items/' + i + '/caption' : null))));
       const shots = s.items.map((it) => { const r = box.appendChild(res(it.result, w, h)); r.style.cssText += ';position:absolute;left:0;top:0'; return r; });
       // paced: reveal, each screen stays while its caption is read (not dur / n, which the
