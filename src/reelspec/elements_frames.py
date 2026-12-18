@@ -13,7 +13,8 @@ page, and reports `E-SKIN` for an unknown skin name or one of another kind.
 
 Any frame may show a screenshot, `src`, filling its content box (cover, from the top left);
 with `trim: auto`, `trim_sources` first cuts the screenshot's own window chrome
-(`framing.py`) and puts the result on the frame as a PNG data URL.
+(`framing.py`) and puts the result on the frame as a PNG data URL, keeping the original path
+and the cut in `_trim`. A `src` that is no picture is E-ASSET.
 """
 
 from collections.abc import Callable
@@ -129,32 +130,42 @@ def trim_sources(
     board: Json, base: Path, file: Callable[[Path, str], tuple[Path | None, str]]
 ) -> "list[Finding]":
     """Frames with `trim: auto` and a `src` path get the trimmed picture as `{src: data URL}`
-    (in place); E-ASSET for a file that is no picture. `file` confines paths to `base`."""
+    and `_trim`: {src: the original path, box: [x, y, w, h] kept, size: the picture's [w, h]}
+    (in place), so box targets on the original shift with it (`boxes.py`). E-ASSET for a
+    `src` that is no picture (svg, html, text, unreadable, over `framing.PIXELS`), which a
+    frame could not draw. `file` confines paths to `base`."""
     import base64
     import io
 
-    from PIL import Image, UnidentifiedImageError
-
-    from reelspec.framing import trim
+    from reelspec.boxes import NOT_RASTER
+    from reelspec.framing import BAD_IMAGE, content_box, load
     from reelspec.model import Finding, _pointer
 
     out: list[Finding] = []
     for i, scene in enumerate(board["scenes"]):
         for parts, el in elements_of(scene):
-            if el["type"] not in FRAME_KINDS or el.get("trim") != "auto":
+            src = el.get("src")
+            if el["type"] not in FRAME_KINDS or not isinstance(src, str):
                 continue
-            path, _ = file(base, el["src"]) if isinstance(el.get("src"), str) else (None, "")
+            pointer = _pointer(["scenes", i, *parts, "src"])
+            if Path(src).suffix.lower() in NOT_RASTER:
+                why = f"{src}: a frame shows a picture (PNG, JPEG, WebP), not this file"
+                out.append(Finding(pointer, "E-ASSET", "error", why, scene=i))
+                continue
+            path, _ = file(base, src) if el.get("trim") == "auto" else (None, "")
             if path is None:
-                continue  # no src, or a bad path the asset step reports
+                continue  # not trimmed, or a bad path the asset step reports
             try:
-                with Image.open(path) as image:
+                with load(path) as image:
+                    x, y, w, h = content_box(image)
                     buf = io.BytesIO()
-                    trim(image).save(buf, "PNG")
-            except (OSError, UnidentifiedImageError) as exc:
-                pointer = _pointer(["scenes", i, *parts, "src"])
-                out.append(Finding(pointer, "E-ASSET", "error", f"{el['src']}: {exc}", scene=i))
+                    image.crop((x, y, x + w, y + h)).save(buf, "PNG")
+                    size = list(image.size)
+            except BAD_IMAGE as exc:
+                out.append(Finding(pointer, "E-ASSET", "error", f"{src}: {exc}", scene=i))
                 continue
             el["src"] = {
                 "src": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
             }
+            el["_trim"] = {"src": src, "box": [x, y, w, h], "size": size}
     return out

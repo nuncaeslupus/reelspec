@@ -9,13 +9,16 @@ a found content edge and the known one.
 
 import base64
 import io
+import json
 import random
+import tracemalloc
+import zlib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from reelspec import framing, timeline
 from reelspec.cli import main
@@ -216,3 +219,102 @@ def test_frame_window_draws_its_screenshot(tmp_path: Path) -> None:
     with Image.open(io.BytesIO(png)) as im:
         assert im.convert("RGB").getpixel((170, 150)) == (255, 0, 0)  # the content box
         assert im.convert("RGB").getpixel((170, 30)) != (255, 0, 0)  # the title bar
+
+
+def _png_header(w: int, h: int) -> bytes:
+    """A PNG that declares w x h px and holds no pixel data (enough for Image.open)."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(kind + data).to_bytes(4, "big")
+        return len(data).to_bytes(4, "big") + kind + data + crc
+
+    ihdr = w.to_bytes(4, "big") + h.to_bytes(4, "big") + bytes([8, 6, 0, 0, 0])
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IEND", b"")
+
+
+def _trim_findings(base: Path, src: str, trim: str | None = "auto") -> list[tuple[str, str]]:
+    el = {"type": "frame-window", "id": "w", "at": [0, 0, 600, 400], "src": src}
+    if trim:
+        el["trim"] = trim
+    canvas = {"size": [640, 440], "elements": [el]}
+    board = {"version": 1, "title": "f", "scenes": [{"canvas": canvas, "dur": 1}]}
+    return [(f.code, f.pointer) for f in resolve(board, base).findings]
+
+
+SRC = "/scenes/0/canvas/elements/0/src"
+
+
+@pytest.mark.parametrize("limit", [None, 100, 300])
+def test_oversized_image_is_E_ASSET(tmp_path: Path, monkeypatch: Any, limit: int | None) -> None:
+    """Over the 25 MP cap, or Pillow's bomb limit (error and warning): E-ASSET, exit 2."""
+    if limit is None:
+        (tmp_path / "shot.png").write_bytes(_png_header(6000, 6000))  # 36 MP, under Pillow's
+        with pytest.raises(Image.DecompressionBombError, match="25 MP"):
+            framing.load(tmp_path / "shot.png")
+    else:
+        monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", limit)  # 400 px: over 2x / over 1x
+        Image.new("RGB", (20, 20), WHITE).save(tmp_path / "shot.png")
+    assert _trim_findings(tmp_path, "shot.png") == [("E-ASSET", SRC)]
+    out = tmp_path / "out.png"
+    assert main(["frame", str(tmp_path / "shot.png"), "-o", str(out)]) == 2
+    assert not out.exists()
+
+
+def test_content_box_memory_is_lines_not_pixels() -> None:
+    """No per-pixel Python objects: traced memory stays far below one byte per pixel."""
+    image, known = _macos()
+    image.load()
+    tracemalloc.start()
+    try:
+        found = framing.content_box(image)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert _error(found, known) <= 2
+    w, h = image.size
+    assert peak < w * h // 4, peak
+
+
+@pytest.mark.parametrize("src", ["page.svg", "page.html", "notes.txt"])
+@pytest.mark.parametrize("trim", ["auto", None])
+def test_frame_src_must_be_raster(tmp_path: Path, src: str, trim: str | None) -> None:
+    (tmp_path / src).write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    assert _trim_findings(tmp_path, src, trim) == [("E-ASSET", SRC)]
+
+
+def test_box_target_on_trimmed_frame(tmp_path: Path) -> None:
+    """A capture's box on a `trim: auto` frame shifts by the trim offset and lands on its pixels."""
+    image, (cx, cy, _, _) = _macos()
+    bx, by = cx + 300, cy + 200
+    box = [bx, by, 120, 80]
+    image.paste((255, 0, 255, 255), (bx, by, bx + 120, by + 80))
+    image.save(tmp_path / "shot.png")
+    doc = {"size": list(image.size), "boxes": {"send": box}}
+    (tmp_path / "shot.boxes.json").write_text(json.dumps(doc), encoding="utf-8")
+    el = {"type": "frame-window", "id": "w", "at": [20, 20, 600, 400]}
+    el |= {"src": "shot.png", "trim": "auto"}
+    over = [{"id": "hl", "type": "highlight", "pad": 0, "target": "box:shot.png#send"}]
+    canvas = {"size": [640, 440], "elements": [el]}
+    scene = {"canvas": canvas, "overlays": over, "dur": 1, "transition": "cut"}
+    board = {"version": 1, "title": "f", "defaults": {"pace": "hold"}, "scenes": [scene]}
+    out = resolve(board, tmp_path)
+    assert out.ok, out.findings
+    entry = out.board["scenes"][0]["_boxes"]["box:shot.png#send"]
+    assert entry["box"] == [300, 200, 120, 80]
+    assert entry["at"] == "/canvas/elements/0/src"
+    with Session((640, 440)) as session:
+        timeline.load(session, out.board)
+        placed = next(r["box"] for r in session.boxes(0.9) if r["target"] == "hl")
+        session.seek(0.9)
+        png = session.screenshot("png")
+    with Image.open(io.BytesIO(png)) as shot:
+        rgb = shot.convert("RGB")
+        mask = Image.eval(rgb.getchannel("R"), lambda v: 255 if v > 200 else 0)
+        green = Image.eval(rgb.getchannel("G"), lambda v: 255 if v < 80 else 0)
+        blue = Image.eval(rgb.getchannel("B"), lambda v: 255 if v > 200 else 0)
+        drawn = ImageChops.multiply(ImageChops.multiply(mask, green), blue).getbbox()
+    assert drawn is not None
+    x0, y0, x1, y1 = drawn
+    edges = (placed["x"], placed["y"], placed["x"] + placed["w"], placed["y"] + placed["h"])
+    error = max(abs(a - b) for a, b in zip(edges, (x0, y0, x1, y1), strict=True))
+    assert error <= 2, (placed, drawn)

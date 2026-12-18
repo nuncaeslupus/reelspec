@@ -19,10 +19,11 @@ generic shapes only (as `runtime/elements/frames.js`).
 
 import argparse
 import sys
+import warnings
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, UnidentifiedImageError
+from PIL import Image, ImageDraw
 
 Box = tuple[int, int, int, int]  # x, y, w, h
 RGB = tuple[int, int, int]
@@ -32,22 +33,51 @@ OPAQUE = 250
 BORDER = 3
 BAND = 0.4
 SEPARATOR = 3
+PIXELS = 25_000_000  # the largest screenshot analysed
+# What opening or decoding an unusable picture raises (`load`, then any use of the image).
+BAD_IMAGE = (OSError, Image.DecompressionBombError, Image.DecompressionBombWarning)
+
+
+def load(path: Path) -> Image.Image:
+    """The picture at `path`, opened lazily; Pillow's bomb warning is an error, and so is a
+    picture over `PIXELS` (DecompressionBombError)."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", Image.DecompressionBombWarning)
+        image = Image.open(path)
+    w, h = image.size
+    if w * h > PIXELS:
+        image.close()
+        raise Image.DecompressionBombError(f"{w}x{h} px is over the {PIXELS // 10**6} MP limit")
+    return image
 
 
 class _Lines:
-    """Pixel access by row and column; None for transparent pixels."""
+    """Pixel access by row and column, one line at a time (no per-pixel copy of the image);
+    None for transparent pixels."""
 
     def __init__(self, image: Image.Image) -> None:
-        rgba = image.convert("RGBA")
-        self.w, self.h = rgba.size
-        data = list(getattr(rgba, "get_flattened_data", rgba.getdata)())
-        self.px = [None if a < OPAQUE else (r, g, b) for r, g, b, a in data]
+        self.rgba = image if image.mode == "RGBA" else image.convert("RGBA")
+        self.w, self.h = self.rgba.size
+
+    def _bytes(self, x0: int, y0: int, x1: int, y1: int) -> bytes:
+        return self.rgba.crop((x0, y0, x1, y1)).tobytes()
 
     def row(self, y: int, x0: int, x1: int) -> list[RGB | None]:
-        return self.px[y * self.w + x0 : y * self.w + x1]
+        return _pixels(self._bytes(x0, y, x1, y + 1))
 
     def col(self, x: int, y0: int, y1: int) -> list[RGB | None]:
-        return self.px[y0 * self.w + x : y1 * self.w + x : self.w]
+        return _pixels(self._bytes(x, y0, x + 1, y1))
+
+    def opaque(self, x0: int, y0: int, x1: int, y1: int) -> bool:
+        """Any opaque pixel in the rectangle (a row or column)."""
+        return max(self._bytes(x0, y0, x1, y1)[3::4], default=0) >= OPAQUE
+
+
+def _pixels(data: bytes) -> list[RGB | None]:
+    return [
+        None if data[i + 3] < OPAQUE else (data[i], data[i + 1], data[i + 2])
+        for i in range(0, len(data), 4)
+    ]
 
 
 def _same(a: RGB | None, b: RGB | None) -> bool:
@@ -72,15 +102,18 @@ def _line(pixels: list[RGB | None]) -> tuple[bool, RGB | None]:
 
 
 def _opaque_box(lines: _Lines) -> list[int]:
-    rows = [y for y in range(lines.h) if any(lines.row(y, 0, lines.w))]
-    cols = [x for x in range(lines.w) if any(lines.col(x, 0, lines.h))]
-    if not rows:
-        return [0, 0, lines.w, lines.h]
-    return [cols[0], rows[0], cols[-1] + 1, rows[-1] + 1]
+    w, h = lines.w, lines.h
+    y0 = next((y for y in range(h) if lines.opaque(0, y, w, y + 1)), None)
+    if y0 is None:
+        return [0, 0, w, h]
+    y1 = next(y for y in reversed(range(h)) if lines.opaque(0, y, w, y + 1)) + 1
+    x0 = next(x for x in range(w) if lines.opaque(x, y0, x + 1, y1))
+    x1 = next(x for x in reversed(range(w)) if lines.opaque(x, y0, x + 1, y1)) + 1
+    return [x0, y0, x1, y1]
 
 
 def _strip_edges(lines: _Lines, box: list[int]) -> list[int]:
-    corners = {lines.px[i] for i in (0, lines.w - 1, len(lines.px) - lines.w, len(lines.px) - 1)}
+    corners = {lines.row(y, x, x + 1)[0] for x in (0, lines.w - 1) for y in (0, lines.h - 1)}
     desk = next(iter(corners)) if len(corners) == 1 else None
     first = next(
         (y for y in range(lines.h) if not _same(_line(lines.row(y, 0, lines.w))[1], desk)), 0
@@ -236,10 +269,10 @@ def run(args: argparse.Namespace) -> int:
             return 2
         skin = skins[args.skin]
     try:
-        with Image.open(args.image) as image:
+        with load(args.image) as image:
             x, y, w, h = content_box(image)
             out = image.crop((x, y, x + w, y + h))
-    except (OSError, UnidentifiedImageError) as exc:
+    except BAD_IMAGE as exc:
         print(f"reelspec: {args.image}: {exc}", file=sys.stderr)
         return 2
     if skin is not None:

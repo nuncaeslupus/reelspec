@@ -1,7 +1,8 @@
 """`box:<image-path>#<name>` targets (spec §5, v0.4 contracts): a named box from a capture's
 box file (`<image>.boxes.json`, `{"size": [w, h], "boxes": {name: [x, y, w, h]}}`), placed
-where that image is drawn in the same scene: an image element (a `device` screen is one) or
-a `window` item.
+where that image is drawn in the same scene: an image element (a `device` screen is one), a
+frame's screenshot or a `window` item. On a frame trimmed with `trim: auto` the box shifts by
+the trim (`_trim`, `elements_frames.trim_sources`), and one outside the kept part is unresolved.
 
 `resolve_boxes` runs after canvas presets expand and before assets inline. It gives each
 scene that uses box targets `_boxes`: {target: {size, box, at}}, `at` being the pointer (in
@@ -18,6 +19,7 @@ from typing import Any
 
 from reelspec.canvas import _target_keys
 from reelspec.elements import elements_of
+from reelspec.elements_frames import FRAME_KINDS
 from reelspec.model import _pointer
 
 Json = dict[str, Any]
@@ -40,14 +42,23 @@ def _targets(node: Any, keys: set[str]) -> Iterator[str]:
             yield from _targets(v, keys)
 
 
-def _drawn_at(scene: Json, image: str) -> str | None:
-    """The pointer of the first asset in the scene that draws `image`."""
+def _drawn_at(scene: Json, image: str) -> tuple[str, Json | None] | None:
+    """The pointer of the first asset in the scene that draws `image`, and its `_trim`."""
     for parts, el in elements_of(scene):
-        if el.get("type") == "image" and el.get("src") == image:
-            return _pointer([*parts, "src"])
+        trim = el.get("_trim")
+        drawn = trim["src"] if trim else el.get("src")
+        if (el.get("type") == "image" or el.get("type") in FRAME_KINDS) and drawn == image:
+            return _pointer([*parts, "src"]), trim
     items = scene.get("window", {}).get("items", [])
     hit = next((i for i, it in enumerate(items) if it.get("result") == image), None)
-    return None if hit is None else f"/window/items/{hit}/result"
+    return None if hit is None else (f"/window/items/{hit}/result", None)
+
+
+def _trimmed(size: list[float], box: list[float], trim: Json) -> tuple[list[float], list[float]]:
+    """`size` and `box` (box-file units) of the part of the picture a trim kept."""
+    kx, ky = size[0] / trim["size"][0], size[1] / trim["size"][1]
+    x, y, w, h = trim["box"]
+    return [w * kx, h * ky], [box[0] - x * kx, box[1] - y * ky, box[2], box[3]]
 
 
 def _numbers(v: Any, n: int) -> list[float] | None:
@@ -70,10 +81,11 @@ def _box(scene: Json, target: str, base: Path, file: FileFn) -> Json | None:
     image, sep, name = target.removeprefix(PREFIX).partition("#")
     if not sep or Path(image).suffix.lower() in NOT_RASTER:
         return None
-    at = _drawn_at(scene, image)
+    drawn = _drawn_at(scene, image)
     path, _ = file(base, str(Path(image).with_suffix(".boxes.json")))
-    if at is None or path is None:
+    if drawn is None or path is None:
         return None
+    at, trim = drawn
     try:
         doc = json.loads(path.read_text(encoding="utf-8"))
         size, box = doc["size"], doc["boxes"][name]
@@ -81,6 +93,10 @@ def _box(scene: Json, target: str, base: Path, file: FileFn) -> Json | None:
         return None
     if not _fits(size, box):
         return None
+    if trim is not None:
+        size, box = _trimmed(size, box, trim)
+        if not _fits(size, box):
+            return None
     return {"size": size, "box": box, "at": at}
 
 
