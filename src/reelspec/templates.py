@@ -66,6 +66,7 @@ BOOL: Json = {"type": "boolean"}
 ASSET: Json = {"$ref": "#/$defs/asset"}
 CODE: Json = {"$ref": "#/$defs/code"}
 XY: Json = {"type": "array", "items": NUM, "minItems": 2, "maxItems": 2}
+PAIR: Json = {"type": "array", "items": POS, "minItems": 2, "maxItems": 2}
 TARGET: Json = {
     "description": (
         "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or"
@@ -507,6 +508,11 @@ def build_schema() -> Json:
         transition={"enum": TRANSITIONS, "description": "defaults.transition unless set."},
         surface={"enum": SURFACES, "description": "How panels and cards are drawn."},
         fonts=obj([], **{f: STR for f in fonts}),
+        flow=obj(
+            [],
+            node={**PAIR, "description": "A flow node's [w, h] in px before fitting."},
+            gap={**PAIR, "description": "Px between flow layers, and between nodes of one."},
+        ),
         motion=obj(
             [],
             profile={"enum": list(MOTION_PROFILES), "description": "Entrance easing and speed."},

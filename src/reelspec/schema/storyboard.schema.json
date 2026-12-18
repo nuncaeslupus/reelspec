@@ -249,6 +249,32 @@
           },
           "additionalProperties": false
         },
+        "flow": {
+          "type": "object",
+          "properties": {
+            "node": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "A flow node's [w, h] in px before fitting."
+            },
+            "gap": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Px between flow layers, and between nodes of one."
+            }
+          },
+          "additionalProperties": false
+        },
         "motion": {
           "type": "object",
           "properties": {
@@ -1920,6 +1946,7 @@
             "sticker",
             "connector",
             "group",
+            "flow",
             "brand-logo"
           ]
         },
@@ -3566,6 +3593,18 @@
                 "type": "number",
                 "minimum": 0
               },
+              "via": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "description": "Bend points [x, y] in px."
+              },
               "dash": {
                 "type": "array",
                 "items": {
@@ -3615,6 +3654,128 @@
             },
             "required": [
               "items"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "flow"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "lane": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 4
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "id"
+                  ]
+                },
+                "minItems": 1
+              },
+              "edges": {
+                "anyOf": [
+                  {
+                    "const": "auto"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "dash": {
+                              "type": "array",
+                              "items": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2
+                    }
+                  }
+                ]
+              },
+              "dir": {
+                "enum": [
+                  "lr",
+                  "tb"
+                ]
+              },
+              "layout": {
+                "enum": [
+                  "layered"
+                ]
+              },
+              "lanes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "reveal": {
+                "enum": [
+                  "grow"
+                ]
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "step": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "nodes"
             ]
           }
         },

@@ -37,8 +37,8 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 ]
 "runtime/actions/inplace.js" = ["tests/test_uikit.py", "tests/test_shapes_v05.py"]
 "tests/fixtures/shapes/*" = ["tests/test_shapes_v05.py"]
-"runtime/elements/connect.js" = ["tests/test_connector.py", "tests/test_along.py", "tests/test_groups_masks.py"]
-"src/reelspec/elements_connect.py" = ["tests/test_connector.py", "tests/test_docs.py", "tests/test_groups_masks.py"]
+"runtime/elements/connect.js" = ["tests/test_connector.py", "tests/test_along.py", "tests/test_groups_masks.py", "tests/test_flow.py"]
+"src/reelspec/elements_connect.py" = ["tests/test_connector.py", "tests/test_docs.py", "tests/test_groups_masks.py", "tests/test_flow.py"]
 "runtime/elements/brand.js" = ["tests/test_brand.py"]
 "runtime/elements/extra.js" = ["tests/test_elements_extra.py"]
 "runtime/elements/uikit.js" = ["tests/test_uikit.py", "tests/test_checks_v05.py", "tests/test_groups_masks.py"]
@@ -47,8 +47,9 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
   "tests/test_template_anims.py",
   "tests/test_v01_compat.py",
 ]
-"src/reelspec/checks/static.py" = ["tests/test_checks_static.py"]
-"src/reelspec/flow_layout.py" = ["tests/test_flow_layout.py", "tests/test_docs.py"]
+"src/reelspec/checks/static.py" = ["tests/test_checks_static.py", "tests/test_flow.py"]
+"src/reelspec/flow_layout.py" = ["tests/test_flow_layout.py", "tests/test_flow.py", "tests/test_docs.py"]
+"src/reelspec/elements_flow.py" = ["tests/test_flow.py", "tests/test_docs.py"]
 "tests/fixtures/flow/*" = ["tests/test_flow_layout.py"]
 "src/reelspec/checks/browser.py" = ["tests/test_checks_browser.py", "tests/test_checks_v05.py"]
 "src/reelspec/capture/*" = ["tests/test_capture_devices.py", "tests/test_capture_web.py"]

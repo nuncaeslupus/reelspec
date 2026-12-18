@@ -111,12 +111,36 @@ def test_layout_barycentre_untangles_a_crossing() -> None:
         ([{"id": "a"}], [["a", "a"]], None),
         ([{"id": "a", "lane": "Nope"}], [], ["Yes"]),
         ([], [], ["Yes"]),
+        ([{"text": "no id"}], [], None),
+        (["a"], [], None),
+        ([{"id": "a"}, {"id": "b"}], [["a"]], None),
+        ([{"id": "a"}, {"id": "b"}], ["ab"], None),
+        ([{"id": "a"}, {"id": "b"}], 3, None),
+        ([{"id": "a", "at": [True, 0]}], [], None),
+        ([{"id": "a", "at": [float("nan"), 0]}], [], None),
+        ([{"id": "a", "at": [0, float("inf")]}], [], None),
+        ([{"id": "a", "at": [0, 0, 0, 10]}], [], None),
+        ([{"id": "a", "at": "0 0"}], [], None),
     ],
-    ids=["duplicate-id", "unknown-id", "self-loop", "unknown-lane", "no-nodes"],
+    ids=[
+        "duplicate-id",
+        "unknown-id",
+        "self-loop",
+        "unknown-lane",
+        "no-nodes",
+        "node-no-id",
+        "node-not-mapping",
+        "short-edge",
+        "edge-string",
+        "edges-number",
+        "at-bool",
+        "at-nan",
+        "at-inf",
+        "at-zero-width",
+        "at-string",
+    ],  # fmt: skip
 )
-def test_layout_rejects_bad_graphs(
-    nodes: list[dict[str, Any]], edges: list[list[Any]], lanes: list[str] | None
-) -> None:
+def test_layout_rejects_bad_graphs(nodes: Any, edges: Any, lanes: list[str] | None) -> None:
     with pytest.raises(ValueError):
         layout(nodes, edges, "lr", lanes, BOX)
 
@@ -131,3 +155,11 @@ def test_overlap_metrics_count_what_overrides_break() -> None:
     out = layout(nodes, [["a", "b"], ["b", "c"]], "lr", None, BOX)
     assert node_overlaps(out) == 3
     assert edges_through_nodes(out) == 2
+
+
+def test_layout_node_size_and_gaps_are_parameters() -> None:
+    nodes = [{"id": "a"}, {"id": "b"}, {"id": "c"}]
+    out = layout(nodes, [["a", "b"], ["a", "c"]], "lr", None, BOX, (120, 60), (30, 20))
+    a, b, c = out.nodes["a"], out.nodes["b"], out.nodes["c"]
+    assert a[2:] == [120, 60]
+    assert b[0] - a[0] == 150 and c[1] - b[1] == 80

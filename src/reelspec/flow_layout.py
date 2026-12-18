@@ -11,10 +11,13 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
+from math import isfinite
 from typing import Any
 
-NODE_W, NODE_H = 200.0, 80.0  # node size before the layout is scaled to fit its box
-GAP_MAIN, GAP_CROSS = 80.0, 40.0  # between layers, and between nodes of one layer
+# Defaults of the theme's `flow: {node: [w, h], gap: [main, cross]}`: node size before the
+# layout is scaled to fit its box, and the gaps between layers and between nodes of a layer.
+NODE = (200.0, 80.0)
+GAP = (80.0, 40.0)
 SWEEPS = 4
 EPS = 1e-6
 
@@ -37,10 +40,14 @@ def layout(
     dir: str = "lr",
     lanes: Sequence[str] | None = None,
     box: Sequence[float] = (0.0, 0.0, 1920.0, 1080.0),
+    node: Sequence[float] = NODE,
+    gap: Sequence[float] = GAP,
 ) -> Layout:
     """Lay out a flow graph inside `box`; raises ValueError on a malformed graph."""
     if dir not in ("lr", "tb"):
         raise ValueError(f"dir {dir!r}: expected lr or tb")
+    if not all(isinstance(n, Mapping) and "id" in n for n in nodes):
+        raise ValueError("every node needs an id")
     ids = [str(n["id"]) for n in nodes]
     if not ids:
         raise ValueError("a flow needs at least one node")
@@ -53,7 +60,8 @@ def layout(
         if lane is not None and lane not in lane_names:
             raise ValueError(f"node {nid}: unknown lane {lane!r}")
         lane_of[nid] = lane_names.index(lane) if lane is not None else 0
-    ends = _edge_ends(edges, ids)
+    ends = edge_ends(edges, ids)
+    (node_w, node_h), (gap_main, gap_cross) = node, gap
 
     back = _back_edges(ids, ends)
     dag = [(v, u) if b else (u, v) for (u, v), b in zip(ends, back, strict=True)]
@@ -81,8 +89,8 @@ def layout(
         layers[layer[v]].append(v)
     _order(layers, preds, succs, lane_of, rank)
 
-    main_size, cross_size = (NODE_W, NODE_H) if dir == "lr" else (NODE_H, NODE_W)
-    pitch = cross_size + GAP_CROSS
+    main_size, cross_size = (node_w, node_h) if dir == "lr" else (node_h, node_w)
+    pitch = cross_size + gap_cross
     slots = [
         max([1, *(sum(lane_of[v] == i for v in lay) for lay in layers)])
         for i in range(max(1, len(lane_names)))
@@ -95,7 +103,7 @@ def layout(
             in_lane = [v for v in lay if lane_of[v] == i]
             first = band_start[i] + (slots[i] - len(in_lane)) / 2
             for k, v in enumerate(in_lane):
-                main[v] = li * (main_size + GAP_MAIN)
+                main[v] = li * (main_size + gap_main)
                 cross[v] = (first + k) * pitch + cross_size / 2
 
     # Routes in (main, cross) space; vertical runs are spread across each gap.
@@ -108,15 +116,16 @@ def layout(
     for chain in chains:
         pts = [(main[chain[0]] + main_size, cross[chain[0]])]
         for p, q in pairwise(chain):
-            gap, used[layer[p]] = layer[p], used.get(layer[p], 0) + 1
-            mid = main[p] + main_size + GAP_MAIN * used[gap] / (in_gap[gap] + 1)
+            g = layer[p]
+            used[g] = used.get(g, 0) + 1
+            mid = main[p] + main_size + gap_main * used[g] / (in_gap[g] + 1)
             pts += [(mid, cross[p]), (mid, cross[q])]
         routes.append([*pts, (main[chain[-1]], cross[chain[-1]])])
 
     # Fit to the box: scale down if needed, then centre.
-    extent_main = len(layers) * (main_size + GAP_MAIN) - GAP_MAIN
-    extent_cross = sum(slots) * pitch - GAP_CROSS
-    margin_main, margin_cross = (GAP_MAIN / 2, GAP_CROSS / 2) if lane_names else (0.0, 0.0)
+    extent_main = len(layers) * (main_size + gap_main) - gap_main
+    extent_cross = sum(slots) * pitch - gap_cross
+    margin_main, margin_cross = (gap_main / 2, gap_cross / 2) if lane_names else (0.0, 0.0)
     lo = (-margin_main, -margin_cross)
     size = (extent_main + 2 * margin_main, extent_cross + 2 * margin_cross)
     if dir == "tb":
@@ -141,9 +150,9 @@ def layout(
         out_edges.append(path[::-1] if rev else path)
     out_lanes = {
         name: rect(
-            -GAP_MAIN / 2,
-            band_start[i] * pitch - GAP_CROSS / 2,
-            extent_main + GAP_MAIN,
+            -gap_main / 2,
+            band_start[i] * pitch - gap_cross / 2,
+            extent_main + gap_main,
             slots[i] * pitch,
         )
         for i, name in enumerate(lane_names)
@@ -160,22 +169,33 @@ def layout(
     return Layout(out_nodes, out_edges, out_lanes)
 
 
-def node_overlaps(out: Layout) -> int:
-    """Pairs of nodes whose boxes overlap (touching edges do not count)."""
-    boxes = list(out.nodes.values())
-    return sum(_inside(a, b) for i, a in enumerate(boxes) for b in boxes[i + 1 :])
+def overlapping_nodes(out: Layout) -> list[tuple[str, str]]:
+    """(earlier, later) node id pairs whose boxes overlap (touching edges do not count)."""
+    items = list(out.nodes.items())
+    return [
+        (a, b) for i, (a, ba) in enumerate(items) for b, bb in items[i + 1 :] if _inside(ba, bb)
+    ]
 
 
-def edges_through_nodes(out: Layout) -> int:
-    """(edge, node) pairs where an orthogonal route passes through a node's interior."""
-    return sum(
-        any(
+def edges_crossing_nodes(out: Layout) -> list[tuple[int, str]]:
+    """(edge index, node id) pairs where an orthogonal route passes through a node's interior."""
+    return [
+        (k, nid)
+        for k, r in enumerate(out.edges)
+        for nid, n in out.nodes.items()
+        if any(
             _inside([min(p[0], q[0]), min(p[1], q[1]), abs(p[0] - q[0]), abs(p[1] - q[1])], n)
             for p, q in pairwise(r)
         )
-        for r in out.edges
-        for n in out.nodes.values()
-    )
+    ]
+
+
+def node_overlaps(out: Layout) -> int:
+    return len(overlapping_nodes(out))
+
+
+def edges_through_nodes(out: Layout) -> int:
+    return len(edges_crossing_nodes(out))
 
 
 def _inside(a: Box, b: Box) -> bool:
@@ -188,14 +208,17 @@ def _inside(a: Box, b: Box) -> bool:
     )
 
 
-def _edge_ends(edges: Sequence[Sequence[Any]] | str, ids: list[str]) -> list[tuple[str, str]]:
+def edge_ends(edges: Sequence[Sequence[Any]] | str, ids: list[str]) -> list[tuple[str, str]]:
+    """(from, to) node ids of each edge; `auto` joins the nodes in list order."""
     if edges == "auto":
         return list(pairwise(ids))
-    if isinstance(edges, str):
+    if isinstance(edges, str) or not isinstance(edges, Sequence):
         raise ValueError(f"edges {edges!r}: expected a list or auto")
     known = set(ids)
     ends = []
     for edge in edges:
+        if isinstance(edge, str) or not isinstance(edge, Sequence) or len(edge) not in (2, 3):
+            raise ValueError(f"edge {edge!r}: expected [from, to] or [from, to, options]")
         u, v = str(edge[0]), str(edge[1])
         if u not in known or v not in known:
             raise ValueError(f"edge {u} -> {v}: unknown node id")
@@ -288,9 +311,11 @@ def _override(nid: str, at: Any, computed: Box) -> Box:
     if (
         not isinstance(at, (list, tuple))
         or len(at) not in (2, 4)
-        or not all(isinstance(v, (int, float)) for v in at)
+        or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in at)
+        or not all(isfinite(v) for v in at)
+        or (len(at) == 4 and min(at[2:]) <= 0)
     ):
-        raise ValueError(f"node {nid}: at must be [x, y] or [x, y, w, h]")
+        raise ValueError(f"node {nid}: at must be [x, y] or [x, y, w, h] (finite px, w, h > 0)")
     return [float(v) for v in at] + computed[2:] if len(at) == 2 else [float(v) for v in at]
 
 

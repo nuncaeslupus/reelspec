@@ -6,6 +6,8 @@
 // group (R30): its items are drawn in its content (canvas.js `holds`), which is offset by
 // minus the group's box, so they keep their design-space places; the group's state moves,
 // fades and clips them as one, and marquee's props._shift slides the content inside it.
+// `via` bend points (design px) replace the route between the ends. flow (R27) is expanded
+// into a group, connectors and cards at resolve (elements_flow.py), so the page never builds one.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -103,7 +105,8 @@
       const d = 'M' + a.x + ' ' + a.y + 'C' + [c1, c2, b].map((v) => v.x + ' ' + v.y).join(' ');
       return { d, a, b, ta: [a.x - c1.x, a.y - c1.y], tb: [b.x - c2.x, b.y - c2.y] };
     }
-    const pts = p.route === 'elbow' ? elbow(a, na, b, nb) : [a, b], n = pts.length;
+    const via = (p.via || []).map(([x, y]) => ({ x, y }));
+    const pts = via.length ? [a, ...via, b] : p.route === 'elbow' ? elbow(a, na, b, nb) : [a, b], n = pts.length;
     const d = rounded(pts, p.corner || 0);
     return { d, a, b, ta: [pts[0].x - pts[1].x, pts[0].y - pts[1].y], tb: [b.x - pts[n - 2].x, b.y - pts[n - 2].y] };
   };
@@ -165,6 +168,10 @@
         },
       };
     },
+  });
+
+  R.element('flow', {
+    build() { throw new Error('flow: expand it with reelspec resolve before load'); },
   });
 
   R.element('group', {
