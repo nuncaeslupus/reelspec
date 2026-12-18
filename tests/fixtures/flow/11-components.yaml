@@ -1,0 +1,4 @@
+# Two disconnected chains and a lone node.
+dir: lr
+nodes: [{id: a1}, {id: a2}, {id: a3}, {id: b1}, {id: b2}, {id: alone}]
+edges: [[a1, a2], [a2, a3], [b1, b2]]

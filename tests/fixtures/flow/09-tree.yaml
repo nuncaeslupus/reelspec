@@ -1,0 +1,4 @@
+# A two-level tree, top to bottom.
+dir: tb
+nodes: [{id: root}, {id: a}, {id: b}, {id: c}, {id: a1}, {id: a2}, {id: b1}, {id: c1}, {id: c2}]
+edges: [[root, a], [root, b], [root, c], [a, a1], [a, a2], [b, b1], [c, c1], [c, c2]]

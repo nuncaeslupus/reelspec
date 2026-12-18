@@ -1,0 +1,4 @@
+# Three steps in a row, edges in list order.
+dir: lr
+nodes: [{id: a, text: Input}, {id: b, text: Clean}, {id: c, text: Score}]
+edges: auto

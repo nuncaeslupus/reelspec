@@ -1,0 +1,11 @@
+# Three lanes, edges jumping lanes both ways.
+dir: lr
+lanes: [User, App, Server]
+nodes:
+  - {id: tap, lane: User}
+  - {id: request, lane: App}
+  - {id: auth, lane: Server}
+  - {id: query, lane: Server}
+  - {id: render, lane: App}
+  - {id: see, lane: User}
+edges: [[tap, request], [request, auth], [auth, query], [query, render], [render, see], [request, render]]

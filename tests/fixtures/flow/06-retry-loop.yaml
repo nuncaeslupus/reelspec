@@ -1,0 +1,4 @@
+# A back edge: a failed check goes back to the first step.
+dir: lr
+nodes: [{id: fetch}, {id: parse}, {id: check}, {id: store}]
+edges: [[fetch, parse], [parse, check], [check, store], [check, fetch, {label: retry}]]

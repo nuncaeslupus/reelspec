@@ -1,0 +1,10 @@
+# Top to bottom with lanes as columns and a review loop back up.
+dir: tb
+lanes: [Author, Reviewer]
+nodes:
+  - {id: draft, lane: Author}
+  - {id: submit, lane: Author}
+  - {id: review, lane: Reviewer}
+  - {id: approve, lane: Reviewer}
+  - {id: publish, lane: Author}
+edges: [[draft, submit], [submit, review], [review, approve], [approve, publish], [review, draft, {label: changes}]]
