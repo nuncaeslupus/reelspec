@@ -1,0 +1,20 @@
+version: 1
+title: Snip browser extension walkthrough
+description: A browser with the Snip extension popup showing a QR code for snip.example.com.
+preset: blog-walkthrough
+scenes:
+  - dur: 6
+    canvas:
+      elements:
+        - { id: br, type: frame-browser, skin: chrome, at: [60, 20, 960, 568], url: snip.example.com, title: Snip }
+        - { id: pop, type: extension-popup, skin: chrome, in: br, at: [600, 80, 340, 380], title: Snip }
+        - { id: code, type: qr, in: pop, at: [70, 70, 200, 200], text: "https://snip.example.com" }
+        - { id: mdl, type: model-badge, in: pop, at: [90, 310, 160, 32], name: Snip Model 1 }
+        - { id: spk, type: sparkle, target: pop, count: 8 }
+        - { id: note, type: footnote, text: "Simulated, with sample data" }
+      timeline:
+        - { at: 0.5, target: pop, action: scale-in, dur: 0.8 }
+        - { at: +0.5, target: code, action: fade-in, dur: 0.5 }
+        - { at: +0.3, target: mdl, action: pop-in, dur: 0.5 }
+        - { at: +1.5, target: spk, action: burst, dur: 1 }
+  - outro: { text: Get Snip, url: snip.example.com }

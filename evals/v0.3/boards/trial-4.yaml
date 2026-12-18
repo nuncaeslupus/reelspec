@@ -1,0 +1,11 @@
+version: 1
+title: zap launch
+description: Launch video for the zap CLI.
+preset: readme-gif
+theme: neon
+defaults:
+  transition: wipe
+  bg: { type: particles, speed: slow }
+scenes:
+  - title: { text: zap, sub: "Run any task in one keystroke", layout: left }
+  - outro: { text: Try zap, cmd: pipx install zap, url: github.com/owner/zap }

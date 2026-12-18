@@ -45,3 +45,22 @@ def test_eval_v02_results_meet_threshold() -> None:
         proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, check=False)
         assert (proc.returncode == 0) == t["passed"], (t["id"], proc.stdout)
     assert sum(t["passed"] for t in trials) >= 4
+
+
+EVAL_V03 = ROOT / "evals" / "v0.3"
+
+
+def test_eval_v03_results_meet_threshold() -> None:
+    results = json.loads((EVAL_V03 / "results.json").read_text())
+    trials = results["trials"]
+    assert len(trials) == 5
+    assert results["model"] == "claude-sonnet-5-5"
+    for t in trials:
+        assert t["prompt"] and t["board"] and t["tries"] in (1, 2)
+        assert len(t["exit_codes"]) == t["tries"]
+        assert t["passed"] == (t["exit_codes"][-1] == 0)
+        extra = t.get("check_args", [])
+        cmd = [sys.executable, "-m", "reelspec", "check", t["board"], *extra, "--json"]
+        proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, check=False)
+        assert (proc.returncode == 0) == t["passed"], (t["id"], proc.stdout)
+    assert sum(t["passed"] for t in trials) >= 4

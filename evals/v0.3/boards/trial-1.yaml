@@ -1,0 +1,21 @@
+version: 1
+title: tabby at a glance
+description: Tabby's live GitHub star count and latest PyPI version, then a pip install.
+preset: readme-gif
+vars:
+  stars:
+    from: gh:stars owner/tabby
+    type: number
+    format: compact
+    fallback: 1000
+  version:
+    from: pypi:version tabby
+    fallback: latest
+defaults: { transition: fade }
+scenes:
+  - title: { text: tabby, sub: "{{stars}} stars on GitHub · v{{version}} on PyPI" }
+  - terminal:
+      lines:
+        - { cmd: pip install tabby }
+        - { out: "Successfully installed tabby-{{version}}" }
+  - outro: { text: Try tabby, cmd: pip install tabby, url: github.com/owner/tabby }
