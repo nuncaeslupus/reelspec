@@ -4,6 +4,7 @@ title: "v0.4 T1: Brand block"
 label: "Brand block"
 priority: 5
 tags: [v0.4]
+status: merged
 touches: [theme.py, templates.py, schema, SKILL.md, llms.txt, AGENTS.md]
 ---
 
