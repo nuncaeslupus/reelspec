@@ -1,0 +1,94 @@
+"""The `chart` element (R26, X3-a), drawn as SVG by `runtime/elements/chart.js`.
+
+`kind: bar|column|line|area`; `data` is a list of numbers, or `{series: [{name, data,
+color}]}`; `labels` name the categories; `axes: {y: [lo, hi], ticks}` (or `false`) draws
+the value ticks and category labels. `reveal: sweep` clips each series from the left,
+`rise` grows values from the baseline; both from `start` s over `dur` s at `ease`, each
+series (`sweep`, and `rise` on lines) or bar (`rise` on bars) `stagger` s after the one
+before. `tip: true` puts a dot with a halo at each line's current end; `highlight` is a
+category index or a series name, and dims the rest.
+
+A chart with an `id` and a `ref` line gets a `chart-ref` element `<id>.ref` at resolve
+(`chart_refs`), so the line is a timeline target: `animate` with `to: {y}` moves it.
+"""
+
+from reelspec.elements import Element, elements_of
+from reelspec.elements_basic import COMMON
+from reelspec.elements_connect import DASH
+from reelspec.templates import BOOL, EASE, NUM, STR, Json, obj
+
+NUMS: Json = {"type": "array", "items": NUM, "minItems": 1}
+SECONDS: Json = {"type": "number", "minimum": 0}
+SERIES = obj(["data"], name=STR, data=NUMS, color=STR)
+REF_FIELDS: Json = {"dash": DASH, "label": STR, "color": STR}
+AXES: Json = {
+    "anyOf": [
+        {"const": False},
+        obj(
+            [],
+            y={"type": "array", "items": NUM, "minItems": 2, "maxItems": 2},
+            ticks={"type": "integer", "minimum": 1, "maximum": 10},
+        ),
+    ]
+}
+
+CHART_ELEMENTS: list[Element] = [
+    Element(
+        "chart",
+        "A chart: `kind` bar, column (default), line or area; `data` [numbers] or {series:"
+        " [{name, data, color}]}; `labels`, `axes: {y: [lo, hi], ticks}` or false; `ref: {y,"
+        " dash, label}` a reference line, moved as `<id>.ref` (`animate` `to: {y}`); `tip`"
+        " a dot with a halo at a line's end; `highlight` a category index or series name;"
+        " `reveal: sweep|rise` from `start` over `dur` s, `stagger` s per series or bar.",
+        obj(
+            ["data"],
+            kind={"enum": ["bar", "column", "line", "area"]},
+            data={
+                "anyOf": [
+                    NUMS,
+                    obj(["series"], series={"type": "array", "items": SERIES, "minItems": 1}),
+                ]
+            },
+            labels={"type": "array", "items": STR},
+            axes=AXES,
+            ref=obj(["y"], y=NUM, **REF_FIELDS),
+            tip=BOOL,
+            highlight={"anyOf": [{"type": "integer", "minimum": 0}, STR]},
+            reveal={"enum": ["sweep", "rise"]},
+            start=SECONDS,
+            dur=SECONDS,
+            stagger=SECONDS,
+            ease=EASE,
+        ),  # fmt: skip
+        COMMON,
+        (640, 400),
+        {"type": "chart", "kind": "line", "data": [12, 30, 55, 80], "reveal": "sweep"},
+    ),
+    Element(
+        "chart-ref",
+        "Made at resolve from a chart's `ref` as `<chart id>.ref` (not written by hand): the"
+        " chart draws its line at value `y`, which `animate` `to: {y}` moves.",
+        obj(["chart", "y"], chart=STR, y=NUM, **REF_FIELDS),
+        (),
+        example={"type": "chart-ref", "chart": "c", "y": 80},
+    ),
+]
+
+
+def chart_refs(board: Json) -> None:
+    """Add a `chart-ref` element `<id>.ref` beside every chart with an `id` and a `ref`.
+    Changes `board` in place (resolve's own copy)."""
+    for scene in board["scenes"]:
+        holders: list[list[Json]] = []
+        for key in ("canvas", "overlays"):
+            part = scene.get(key)
+            els = part.get("elements") if isinstance(part, dict) else part
+            if isinstance(els, list):
+                holders.append(els)
+        charts = [el for _, el in elements_of(scene) if el.get("type") == "chart"]
+        for els in holders:
+            els += [
+                {"id": f"{el['id']}.ref", "type": "chart-ref", "chart": el["id"], **el["ref"]}
+                for el in charts
+                if "id" in el and "ref" in el and any(e is el for e in els)
+            ]

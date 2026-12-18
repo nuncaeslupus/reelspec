@@ -60,6 +60,7 @@ from reelspec.brand import BRAND_ELEMENTS  # noqa: E402
 from reelspec.elements_ai import AI_ELEMENTS, DATA_ELEMENTS  # noqa: E402
 from reelspec.elements_annotations import ANNOTATIONS  # noqa: E402
 from reelspec.elements_basic import BASIC_ELEMENTS  # noqa: E402  (entries need Element)
+from reelspec.elements_chart import CHART_ELEMENTS  # noqa: E402
 from reelspec.elements_connect import CONNECT_ELEMENTS  # noqa: E402
 from reelspec.elements_extra import EXTRA_ELEMENTS  # noqa: E402
 from reelspec.elements_flow import FLOW_ELEMENTS  # noqa: E402
@@ -72,3 +73,4 @@ ELEMENTS.update(
 )
 ELEMENTS.update((e.name, e) for e in [*EXTRA_ELEMENTS, *CONNECT_ELEMENTS, *FLOW_ELEMENTS])
 ELEMENTS.update((e.name, e) for e in BRAND_ELEMENTS)
+ELEMENTS.update((e.name, e) for e in CHART_ELEMENTS)

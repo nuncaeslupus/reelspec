@@ -21,6 +21,7 @@ from reelspec.backgrounds import slots
 from reelspec.boxes import resolve_boxes
 from reelspec.canvas import expand_board, to_source
 from reelspec.elements import elements_of
+from reelspec.elements_chart import chart_refs
 from reelspec.elements_extra import qr_matrices
 from reelspec.elements_flow import expand_flows
 from reelspec.elements_frames import resolve_skins, trim_sources
@@ -247,7 +248,7 @@ def resolve(
     picks (see `autostyle`), then canvas presets expanded (findings on their elements point at
     the template's fields), then the theme
     (names, files, `extends`, motion defaults), then `flow`s laid out (see `elements_flow`),
-    then frame skins,
+    then chart `ref`s made targets (see `elements_chart`), then frame skins,
     then `box:` targets (see `boxes`), then assets and fonts.
     With a `locales` header the board gets `_locale` and every finding its `locale`."""
     loc = locale or i18n.valid(raw)[0]
@@ -271,6 +272,7 @@ def resolve(
     if not theme_findings:
         theme_findings = brand.lock_checks(raw_theme, data, base, _file) + brand.fill_logos(data)
     data, flow_findings = expand_flows(data)
+    chart_refs(data)
     apply_style(data)
     apply_motion(data)
     stream_durs(data)
