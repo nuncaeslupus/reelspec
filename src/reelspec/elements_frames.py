@@ -3,7 +3,9 @@
 Each frame draws a skin from `skins/*.yaml` of its own kind: `frame-window` an OS window
 skin, `frame-browser` a browser skin over an OS window skin, `frame-device` a device shell,
 `frame-terminal` a terminal skin. Elements placed `in` a frame sit in its content box
-(below the title bar or toolbar, inside a device's screen).
+(below the title bar or toolbar, inside a device's screen). A device with `screen: call` draws
+a phone-call screen (R32) under them: the `caller`, a `timer` (seconds at t = 0) that
+counts with t as mm:ss, and mute, keypad, speaker and end buttons.
 
 A frame's `skin` defaults to the board's `defaults.skin` when that is of the frame's kind,
 else to the kind's default (`macos-light`, `chrome`, `iphone`, `terminal-dark`). A browser
@@ -65,8 +67,16 @@ FRAMES: list[Element] = [
     ),
     Element(
         "frame-device",
-        "A phone, tablet or laptop shell; its screen is the content box.",
-        obj([], **SHOT),
+        "A phone, tablet or laptop shell; its screen is the content box. `screen: call`"
+        " draws a phone-call screen: `caller`, a timer counting from `timer` s with t,"
+        " and call buttons.",
+        obj(
+            [],
+            screen={"enum": ["call"]},
+            caller=STR,
+            timer={"type": "number", "minimum": 0},
+            **SHOT,
+        ),
         COMMON,
         (280, 560),
         {"type": "frame-device", "skin": "iphone"},

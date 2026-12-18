@@ -1947,7 +1947,9 @@
             "connector",
             "group",
             "flow",
-            "brand-logo"
+            "brand-logo",
+            "waveform",
+            "ripple"
           ]
         },
         "id": {
@@ -2708,6 +2710,18 @@
           },
           "then": {
             "properties": {
+              "screen": {
+                "enum": [
+                  "call"
+                ]
+              },
+              "caller": {
+                "type": "string"
+              },
+              "timer": {
+                "type": "number",
+                "minimum": 0
+              },
               "src": {
                 "$ref": "#/$defs/asset"
               },
@@ -3792,6 +3806,63 @@
           },
           "then": {
             "properties": {}
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "waveform"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "bars": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 128
+              },
+              "level": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ripple"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "rings": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "period": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "color": {
+                "type": "string"
+              }
+            }
           }
         }
       ],
@@ -4901,6 +4972,11 @@
                   "scale": {
                     "type": "number",
                     "minimum": 0
+                  },
+                  "level": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
                   }
                 },
                 "additionalProperties": false,
@@ -5078,6 +5154,28 @@
             },
             "required": [
               "by"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "morph"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "to": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "to"
             ]
           }
         }

@@ -5,7 +5,8 @@
 // content box as `content`, so elements placed `in` a frame sit inside it, with the theme's
 // surface tokens (--bg, --panel, --ink, --dim, --line) set from the skin's content and ink
 // colours there (`surface`), so UI kit text contrasts with its own panel. Frames are
-// static: the engine's transforms on the node are their only per-frame change.
+// static: the engine's transforms on the node are their only per-frame change, except a
+// device's call screen (screen: call, R32), whose timer shows floor(timer + t) as mm:ss.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -155,6 +156,33 @@
     },
   });
 
+  // A phone-call screen on a device: caller initial and name, the timer (returned), and
+  // mute, keypad, speaker and end buttons; generic glyphs in a 12 px box.
+  const CALL_BUTTONS = [['mute', 'M6 2v5M4 5.5a2 2 0 0 0 4 0M6 9v1.5'], ['keypad', 'M3 3h.1M6 3h.1M9 3h.1M3 6h.1M6 6h.1M9 6h.1M3 9h.1M6 9h.1M9 9h.1'],
+    ['speaker', 'M2 5h2l3-2.5v7L4 7H2zM9 4.5a2.5 2.5 0 0 1 0 3']];
+  function call(screen, el) {
+    const pane = div('position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:18% 8% 10%;box-sizing:border-box;'
+      + 'background:linear-gradient(#2b3445,#11141a);color:#fff', screen);
+    const name = el.caller || '';
+    div('width:76px;height:76px;border-radius:50%;background:#5b6b86;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:600',
+      pane, Array.from(name)[0] || '').setAttribute('aria-hidden', 'true');
+    div('margin-top:14px;font-size:24px;font-weight:600;text-align:center', pane, name).dataset.call = 'caller';
+    const timer = div('margin-top:6px;font-size:16px;color:#c9d1dd;font-variant-numeric:tabular-nums', pane, '00:00');
+    timer.dataset.call = 'timer';
+    const row = div('margin-top:auto;display:flex;gap:16px;justify-content:center', pane);
+    const button = (bg, d, color, label) => {
+      const b = div('width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:' + bg, null);
+      b.appendChild(glyph(d, color, 24));
+      b.dataset.call = label;
+      return b;
+    };
+    for (const [label, d] of CALL_BUTTONS) row.appendChild(button('rgba(255,255,255,.18)', d, '#fff', label));
+    const end = button('#e5484d', 'M2 7.5c2.5-2.5 5.5-2.5 8 0l-1.2 1.2-1.6-1V6.2a5 5 0 0 0-2.4 0v1.5l-1.6 1z', '#fff', 'end');
+    end.style.marginTop = '20px';
+    pane.appendChild(end);
+    return timer;
+  }
+
   R.element('frame-device', {
     size: [280, 560],
     build(node, el) {
@@ -170,7 +198,10 @@
       if (s.camera === 'island') div(cam + 'top:' + (b + 8) + 'px;width:30%;height:22px;border-radius:11px;z-index:2', lid);
       if (s.camera === 'punch') div(cam + 'top:' + (b + 8) + 'px;width:12px;height:12px;border-radius:50%;z-index:2', lid);
       if (s.camera === 'dot') div(cam + 'top:' + (b / 2 - 2) + 'px;width:5px;height:5px;border-radius:50%;filter:brightness(2)', lid);
-      return { content: shot(screen, el) };
+      if (el.screen !== 'call') return { content: shot(screen, el) };
+      const timer = call(screen, el);
+      const clock = (n) => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+      return { content: shot(screen, el), update(st, t) { timer.textContent = clock(Math.max(0, Math.floor((el.timer || 0) + t))); } };
     },
   });
 })();
