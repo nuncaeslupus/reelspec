@@ -3,7 +3,7 @@
 //   reelspec.anims(board) -> [seconds] each scene's animation time, without building anything
 //   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
-//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, bold, color, bg, scale?, shrunk?, missing?, clamped?}] per marked text node
+//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, bold, color, bg, clipped?, scale?, shrunk?, missing?, clamped?}] per marked text node
 //                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //   reelspec.reads()      -> [{end, words, lines}] each scene's reading-paced reveal (reveal.js)
@@ -294,13 +294,14 @@
     return tops.size;
   }
 
-  // The visible area left by every clipping ancestor (overflow other than visible): the
-  // intersection of their padding boxes.
-  function clipRect(e) {
+  // The visible area left by every clipping ancestor (overflow other than visible), or only
+  // those matching `only`: the intersection of their padding boxes.
+  function clipRect(e, only) {
     let c = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity };
     for (let a = e.parentElement; a; a = a.parentElement) {
       const cs = getComputedStyle(a);
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      if (only && !a.matches(only)) continue;
       // client sizes are layout px: scale them to page px like the rect (a letterboxed canvas)
       const r = a.getBoundingClientRect(), sx = a.offsetWidth ? r.width / a.offsetWidth : 1, sy = a.offsetHeight ? r.height / a.offsetHeight : 1;
       const l = r.left + a.clientLeft * sx, t = r.top + a.clientTop * sy;
@@ -343,19 +344,41 @@
     return [r, g, b, a / 255];
   }
 
-  // The opaque colour behind e's text: its own and its ancestors' background colours,
-  // composited down to the first opaque one (white below all). null when a background
-  // image (gradient, picture) or an unparsed colour is in the way: not measurable.
-  function backdrop(e) {
+  // The opaque colour behind e's text: the background colours and filled SVG shapes painted
+  // under the centre of its glyphs, from e down (topmost first, within its scene), composited
+  // down to the first opaque one (white below all); e's own ancestors when nothing is hit
+  // there. A layer's alpha counts the opacity of its ancestors that are not e's (those fade
+  // text and backdrop alike). null when a picture, canvas, gradient or unparsed colour is in
+  // the way: not measurable.
+  const PICTURES = 'img, video, canvas, iframe, image, foreignObject';
+  function backdrop(e, scene) {
+    const g = textRect(e);
+    const hit = g.w > 0 ? document.elementsFromPoint(g.x + g.w / 2, g.y + g.h / 2) : [];
+    const from = hit.findIndex((n) => e.contains(n));
+    const stack = from < 0 ? [] : hit.slice(from).filter((n) => scene.contains(n) || n.contains(scene));
+    if (!stack.length) for (let n = e; n && n.nodeType === 1; n = n.parentElement) stack.push(n);
+    const fade = (n) => { let k = 1; for (let a = n; a && !a.contains(e); a = a.parentElement) k *= parseFloat(getComputedStyle(a).opacity); return k; };
     const layers = [];
-    for (let n = e; n && n.nodeType === 1; n = n.parentElement) {
+    for (const n of stack) {
       const cs = getComputedStyle(n);
-      const c = rgba(cs.backgroundColor);
-      if (cs.backgroundImage !== 'none' || !c) return null;
-      if (c[3] > 0) layers.push(c);
-      if (c[3] >= 1) break;
+      if (n.matches(PICTURES) || cs.backgroundImage !== 'none') return null;
+      const shape = n instanceof SVGGeometryElement;
+      if (shape && /^url\(/.test(cs.fill)) return null;
+      const c = shape ? (cs.fill === 'none' ? [0, 0, 0, 0] : rgba(cs.fill)) : rgba(cs.backgroundColor);
+      if (!c) return null;
+      const a = c[3] * (shape ? parseFloat(cs.fillOpacity) : 1) * fade(n);
+      if (a > 0) layers.push([c[0], c[1], c[2], a]);
+      if (a >= 1) break;
     }
     return layers.reduceRight((under, c) => under.map((u, i) => c[i] * c[3] + u * (1 - c[3])), [255, 255, 255]);
+  }
+
+  // The part of e's glyphs a `card` or `list` box ([data-clip]) cuts off, when more than a
+  // pixel: {w, h}; undefined when all of it shows.
+  function clipped(e) {
+    const g = textRect(e), vis = within(g, clipRect(e, '[data-clip]'));
+    const cut = { w: g.w - vis.w, h: g.h - vis.h };
+    return g.w > 0 && (cut.w > 1 || cut.h > 1) ? cut : undefined;
   }
 
   // Run fn(scales) with scene sc shown at rest (all text shown, untransformed, camera scale 1);
@@ -393,7 +416,7 @@
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z, bold: parseFloat(cs.fontWeight) >= 700,
-          color: rgba(cs.color), bg: backdrop(e), scale: scales ? scales.get(e) : undefined,
+          color: rgba(cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), scale: scales ? scales.get(e) : undefined,
           shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
           missing: window.reelspec.i18n.missing(e, board) || undefined,
           clamped: clamped(e),
