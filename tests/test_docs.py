@@ -1,13 +1,18 @@
 import argparse
+import hashlib
 import json
 import re
+import shutil
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
+import pytest
 import yaml
 
+import reelspec
 from reelspec import brand_import, render
 from reelspec.backgrounds import BACKGROUNDS
-from reelspec.build import input_hash
 from reelspec.canvas import registry_names
 from reelspec.cli import build_parser
 from reelspec.fonts import FontMode
@@ -73,6 +78,35 @@ V04_NAMES = [
 V04_EXAMPLES = ["examples/brand/board.yaml", "examples/capture/board.yaml"]
 README_BOARD = ROOT / "examples" / "readme" / "board.yaml"
 README_MANIFEST = ROOT / "examples" / "readme" / "manifest.json"
+README_SOURCES = ROOT / "examples" / "readme" / "sources.sha256"
+
+
+def _strings(node: Any) -> Iterator[str]:
+    if isinstance(node, dict):
+        for v in node.values():
+            yield from _strings(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _strings(v)
+    elif isinstance(node, str):
+        yield node
+
+
+def readme_sources_hash(board: Path) -> str:
+    """sha256 of `board` and every file in its folder that it names (a `box:` target adds the
+    image and its `.boxes.json`), without reelspec's version: what the README GIF shows."""
+    base = board.parent
+    files = {board}
+    for s in _strings(yaml.safe_load(board.read_text())):
+        ref = s.removeprefix("box:").split("#")[0]
+        if ref and (base / ref).is_file():
+            files.add(base / ref)
+            if s.startswith("box:"):
+                files.add((base / ref).with_suffix(".boxes.json"))
+    digest = hashlib.sha256()
+    for f in sorted(files):
+        digest.update(f.relative_to(base).as_posix().encode() + b"\0" + f.read_bytes())
+    return digest.hexdigest()
 
 
 def _style_names() -> list[str]:
@@ -199,16 +233,34 @@ def test_v04_examples_check_clean() -> None:
     assert dirty == {}
 
 
+def test_readme_sources_hash_ignores_version_and_tracks_assets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The README GIF's freshness hash covers the board and every file it references, and not
+    reelspec's version: a release does not force a GIF rebuild, a new screenshot does."""
+    board = tmp_path / "readme" / "board.yaml"
+    shutil.copytree(README_BOARD.parent, board.parent)
+    before = readme_sources_hash(board)
+    monkeypatch.setattr(reelspec, "__version__", "99.0.0")
+    assert readme_sources_hash(board) == before
+    (board.parent / "shots" / "home.png").write_bytes(b"changed")
+    assert readme_sources_hash(board) != before
+
+
 def test_readme_gif_is_built_by_build_within_budget() -> None:
-    """README.md shows the GIF that `reelspec build` wrote for the README board (run from the
-    repo root; the manifest records the board's input hash), within the readme-gif budget."""
+    """README.md shows the GIF that `reelspec build` wrote for the README board, and
+    `sources.sha256` matches the board and the files it names (not reelspec's version, so a
+    release needs no rebuild), within the readme-gif budget."""
     gif = "examples/readme/board.gif"
     assert f"]({gif})" in README.read_text()
     entry = json.loads(README_MANIFEST.read_text())["boards"]["examples/readme/board.yaml"]
     assert entry["outputs"] == [gif]
-    assert entry["hash"] == input_hash(README_BOARD, formats=["gif"]), (
-        "stale README GIF: run `uv run reelspec build examples/readme/board.yaml --format gif "
-        "--manifest examples/readme/manifest.json` from the repo root"
+    digest = readme_sources_hash(README_BOARD)
+    assert README_SOURCES.read_text().strip() == digest, (
+        "stale README GIF: the board or a file it names changed. From the repo root run "
+        "`uv run reelspec build examples/readme/board.yaml --format gif "
+        f"--manifest examples/readme/manifest.json`, then `echo {digest} > "
+        "examples/readme/sources.sha256`, and commit all three"
     )
     size = (ROOT / gif).stat().st_size
     print(f"readme_gif_bytes == {size}")
