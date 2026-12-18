@@ -62,7 +62,7 @@ host-gate = "none"
 # touches the repo's own files (a file count, a gate-coverage sweep): the
 # archive moves those out from under the real host gate.
 #   preflight-gate = 'make lint FILES="$ARSENAL_CHANGED_FILES" && make verify-gates'
-preflight-gate = ""
+preflight-gate = "bash scripts/preflight.sh"
 
 # Shell command that installs this repo's dependencies, run once in a fresh
 # worktree before the first gate (claude-arsenal/bin/host_setup.sh). Empty = no
