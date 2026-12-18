@@ -2,7 +2,7 @@
   "version": 1,
   "boards": {
     "examples/readme/board.yaml": {
-      "hash": "6c52724be81bd0c15f13b0505e88e795929d797b5ac3aac8d9b15c437f71e7c0",
+      "hash": "c06fa4169ec2fcc6d1709d39958462de51337364de5a8f8d9b89c85a831f04a9",
       "outputs": [
         "examples/readme/board.gif"
       ]
