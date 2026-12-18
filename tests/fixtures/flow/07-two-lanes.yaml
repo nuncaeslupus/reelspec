@@ -1,0 +1,9 @@
+# Two swimlanes with edges crossing between them.
+dir: lr
+lanes: [Ingest, Score]
+nodes:
+  - {id: in, lane: Ingest}
+  - {id: clean, lane: Ingest}
+  - {id: feat, lane: Score}
+  - {id: score, lane: Score}
+edges: [[in, clean], [clean, feat], [feat, score], [in, score]]

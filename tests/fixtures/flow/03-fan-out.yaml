@@ -1,0 +1,4 @@
+# One source feeding five sinks.
+dir: lr
+nodes: [{id: hub}, {id: s1}, {id: s2}, {id: s3}, {id: s4}, {id: s5}]
+edges: [[hub, s1], [hub, s2], [hub, s3], [hub, s4], [hub, s5]]
