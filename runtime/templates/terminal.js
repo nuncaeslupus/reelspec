@@ -1,4 +1,4 @@
-// terminal { lines: [{cmd, pause?} | {out}] | text, title?, file?, w?, h?, fontSize?, cps? }:
+// terminal { lines: [{cmd, pause?} | {out}] | text, title?, file?, w?, h?, width?, height?, scale?, fontSize?, cps? }:
 // a short shell session in large type; text lines starting "$ " are commands, the rest output.
 'use strict';
 (() => {
@@ -18,7 +18,8 @@
     anim: (s) => { const q = seq(s); return q.length ? q[q.length - 1].en : 0.3; },
     build(s, el, ctx) {
       heading(s, el, ctx);
-      const p = codePanel('', 'sh', s.file || 'terminal', s.w || 1000, s.h || 470); el.appendChild(p);
+      const { w, h } = reelspec.scale.box(s, ctx, 1000, 470, s.w, s.h);
+      const p = reelspec.scale.knob(s, codePanel('', 'sh', s.file || 'terminal', w, h)); el.appendChild(p);
       p._pre.style.fontSize = (s.fontSize || 24) + 'px';
       const q = seq(s);
       return (tt) => {

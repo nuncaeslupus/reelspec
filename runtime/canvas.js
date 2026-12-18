@@ -128,6 +128,7 @@
     // px); an overlay layer on a template scene shares the template's page px
     const [dw, dh] = s.size || (!tpl && ctx.design) || [ctx.W, ctx.H];
     const k = Math.min(ctx.W / dw, ctx.H / dh), ox = (ctx.W - dw * k) / 2, oy = (ctx.H - dh * k) / 2;
+    const kz = tpl && ctx.zoom ? k * ctx.zoom : k; // on-screen: a template scene's own zoom too
     const ov = overlaysOf(ctx.scene) || { elements: [], timeline: [], base: '' };
     const stage = document.createElement('div');
     stage.className = tpl ? 'overlay-stage' : 'canvas-stage';
@@ -199,7 +200,7 @@
     function layout() {
       if (tpl) { tpl.layout?.(); tpl(ctx.settle); } // the template's own layout, then at rest, so its field boxes are final
       const o = world.getBoundingClientRect();
-      const boxOf = (r) => ({ x: (r.left - o.left) / k, y: (r.top - o.top) / k, w: r.width / k, h: r.height / k });
+      const boxOf = (r) => ({ x: (r.left - o.left) / kz, y: (r.top - o.top) / kz, w: r.width / kz, h: r.height / kz });
       for (const it of items) {
         const parent = it.el.in ? byId[it.el.in].content : null;
         const pw = parent ? parent.clientWidth : dw, ph = parent ? parent.clientHeight : dh;
@@ -365,13 +366,13 @@
         } else {
           const j = items.indexOf(byId[x.key]), at = (f) => [f.st[j].home[0] + f.st[j].tx, f.st[j].home[1] + f.st[j].ty];
           const [p, q] = [at(a), at(b)];
-          px = Math.hypot(q[0] - p[0], q[1] - p[1]) * k * (items[j].def.fixed ? 1 : zoom);
+          px = Math.hypot(q[0] - p[0], q[1] - p[1]) * kz * (items[j].def.fixed ? 1 : zoom);
         }
         out.push({ pointer: ctx.scenePtr + x.ptr, action: x.e.action, cursor: !onCam, dur: x.end - x.start, px });
       }
       return out;
     }
-    Object.assign(update, { layout, items, textScales, motion, k, still: false, cam: null });
+    Object.assign(update, { layout, items, textScales, motion, k: kz, still: false, cam: null });
     return update;
   }
   const build = (s, sceneEl, ctx) => engine(s, sceneEl, ctx, null);

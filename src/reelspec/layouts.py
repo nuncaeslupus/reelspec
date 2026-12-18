@@ -5,6 +5,7 @@ The first variant of each template is its default and draws the v0.1 frame; the 
 to each template's schema fragment.
 """
 
+from reelspec import sizes
 from reelspec.templates import STR, TEMPLATES
 
 LAYOUTS: dict[str, tuple[str, ...]] = {
@@ -34,3 +35,4 @@ def _register() -> None:
 
 
 _register()
+sizes.register()
