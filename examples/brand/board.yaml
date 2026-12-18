@@ -1,0 +1,25 @@
+# A brand kit in use: themes/acme.yaml was imported from acme.css by `reelspec brand import`.
+# The kit locks palette, fonts and logo; `bg`, `transition`, `pace`, `layout` and `motion`
+# stay free. Overriding a locked field (say `theme: {extends: themes/acme.yaml, palette: …}`)
+# is E-BRAND-LOCK.
+version: 1
+title: Acme release notes
+description: Acme's release notes in its own colours, fonts and logo.
+preset: readme-gif
+theme: themes/acme.yaml
+defaults: { transition: fade, bg: { type: aurora, motion: none } }
+scenes:
+  - canvas:
+      elements:
+        - { id: logo, type: brand-logo, at: [280, 110, 240, 80] }
+        - { type: text, text: Release 2.0, at: [100, 220, 600, 70], size: 44, weight: 700, font: heading, align: center }
+        - { type: text, text: "Faster sync, offline drafts", at: [100, 300, 600, 40], size: 24, align: center, color: dim }
+      timeline:
+        - { at: 0, target: logo, action: pop-in, dur: 0.6 }
+  - steps:
+      title: What's new
+      items:
+        - Sync in half the time
+        - Drafts work offline
+        - Shared folders
+  - outro: { text: Update today, cmd: acme update, url: acme.example }

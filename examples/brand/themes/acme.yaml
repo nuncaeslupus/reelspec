@@ -1,0 +1,26 @@
+# Imported by `reelspec brand import acme.css -o themes/acme.yaml`; then `brand.logo` was
+# added and locked. A board that overrides a locked field gets E-BRAND-LOCK from check.
+name: acme
+extends: default
+palette:
+  bg: '#0b1b2b'
+  ink: '#f4f7fb'
+  accent: '#ff6a3d'
+  panel: '#13293f'
+  dim: '#9fb3c8'
+fonts:
+  heading: Georgia
+  body: Verdana
+  code: Courier New
+brand:
+  logo: acme.svg  # board-relative, like every asset
+  lock:
+  - palette
+  - fonts
+  - logo
+  allow:
+  - bg
+  - transition
+  - pace
+  - layout
+  - motion

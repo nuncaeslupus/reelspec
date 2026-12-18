@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Notes</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 16px system-ui, sans-serif; color: #1f2937; }
+  body { display: grid; grid-template-columns: 240px 1fr; background: #f8fafc; }
+  aside { background: #eef2f7; padding: 24px 16px; }
+  aside h1 { font-size: 20px; margin: 0 0 20px; }
+  aside li { list-style: none; padding: 10px 12px; border-radius: 8px; margin-bottom: 6px; }
+  aside li.on { background: #dbe4f0; font-weight: 600; }
+  aside ul { padding: 0; margin: 0; }
+  main { padding: 32px 40px; display: flex; flex-direction: column; gap: 20px; }
+  #new { align-self: flex-start; padding: 10px 18px; border: 0; border-radius: 8px;
+         background: #2563eb; color: #fff; font: 600 16px system-ui, sans-serif; }
+  #title { width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 8px;
+           font: 600 22px system-ui, sans-serif; }
+  #composer { display: none; flex-direction: column; gap: 12px; padding: 16px;
+              border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; }
+  #composer.open { display: flex; }
+  #composer p { margin: 0; color: #64748b; min-height: 120px; }
+  button[type=submit] { align-self: flex-end; padding: 10px 22px; border: 0; border-radius: 8px;
+                        background: #16a34a; color: #fff; font: 600 16px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+  <aside>
+    <h1>Notes</h1>
+    <ul><li class="on">Inbox</li><li>Ideas</li><li>Release plan</li><li>Archive</li></ul>
+  </aside>
+  <main>
+    <button id="new" onclick="document.getElementById('composer').classList.add('open')">New note</button>
+    <input id="title" placeholder="Title">
+    <div id="composer">
+      <p>Write the note here. Drafts save as you type.</p>
+      <button type="submit">Save</button>
+    </div>
+  </main>
+</body>
+</html>

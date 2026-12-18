@@ -6,13 +6,18 @@
 
 Promo videos from a JSON storyboard: scenes in, MP4 and GIF out.
 
+![reelspec demo: a title, a terminal session, callouts on a captured screenshot, an outro](examples/readme/board.gif)
+
+The GIF above is [`examples/readme/board.yaml`](examples/readme/board.yaml), rendered by
+`reelspec build examples/readme/board.yaml --format gif --manifest examples/readme/manifest.json`.
+
 reelspec turns a short `storyboard.json` (a title, a chat with an agent, code beside its
 result, a pile of cards, a zoom, a before/after wipe, a bar race, a task board, a closing
 line) into a polished promotional video. It is made to be written by an AI agent and run
 in CI, so a project's demo video is rebuilt from its own real output on every release.
 
-> Status: v0.1 in progress. The Python package (`reelspec`) checks, previews and renders
-> storyboards; see `status/specification.md` and `status/plan.md`. `promo.cjs` stays until
+> Status: v0.4 in progress. The Python package (`reelspec`) checks, previews and renders
+> storyboards; see `status/specification.md` and the plans in `status/`. `promo.cjs` stays until
 > v0.1 ships.
 
 ## How it works
@@ -40,7 +45,8 @@ environment if none is found) and needs `ffmpeg` on PATH for `render`.
 
 Verbs: `scenes`, `describe <template>`, `schema`, `example [template]`,
 `check <board> [--json]`, `still <board> --t <s> -o f.png`, `sheet <board> -o f.png`,
-`render <board> [-o base] [--format gif,mp4]`. Common flags: `--var k=v`, `--preset`.
+`render <board> [-o base] [--format gif,mp4]`, `styles`, `batch`, `build`, and in v0.4
+`capture`, `frame`, `brand` (below). Common flags: `--var k=v`, `--preset`.
 
 ```bash
 reelspec example > demo.yaml          # a full board to start from
@@ -89,6 +95,25 @@ Agents: start from [`skills/reelspec/SKILL.md`](skills/reelspec/SKILL.md) and
 - **Style**: 12 themes, 14 animated backgrounds, motion profiles, 11 transitions, layout
   variants, and `style: auto --seed N`; `reelspec styles` draws a board in every theme
   (`examples/styles/`).
+
+## v0.4
+
+- **Brand kits**: a theme with a `brand` block (`logo`, `lock`, `allow`); a board that
+  overrides a locked field gets `E-BRAND-LOCK`, and the `brand-logo` element draws the logo.
+  `reelspec brand import tokens.css -o themes/acme.yaml` reads CSS custom properties,
+  design-token JSON, a Tailwind theme or a CSV (each mapping is an `I-BRAND-MAP` info);
+  `reelspec brand template` prints a skeleton to fill from PDF or DOCX guidelines
+  (`examples/brand/board.yaml`).
+- **Captures**: `reelspec capture web steps.yaml -o shots/` runs Playwright steps and writes
+  `<shot>.png` plus `<shot>.boxes.json`; `reelspec capture android NAME -o shots/` (adb),
+  `reelspec capture ios NAME -o shots/` (Simulator), `reelspec capture desktop NAME -o shots/`
+  (screencapture, grim or import, ffmpeg gdigrab; `--window TITLE` for one Windows window).
+- **`box:` targets**: `target: "box:shots/home.png#save"` puts a callout, cursor or camera on
+  a captured box, wherever the image is drawn (`examples/capture/board.yaml`).
+- **`frame`**: `reelspec frame in.png -o out.png` trims a screenshot's title bar and borders;
+  `--skin macos-dark` re-frames it; frame elements take `src` with `trim: auto`.
+- **Template size**: templates scale to the preset's size; `window`, `terminal`, `chat`,
+  `compare`, `split` and `device` take `width`, `height` (px or `%`) and `scale`.
 
 ## Origin
 

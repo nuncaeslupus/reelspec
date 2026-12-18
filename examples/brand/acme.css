@@ -1,0 +1,15 @@
+/* Acme's web design tokens, as a site would ship them: custom properties and font rules.
+   `reelspec brand import acme.css -o themes/acme.yaml` (run in this folder) maps them to the
+   theme roles bg, ink, accent, panel and muted, and the fonts to heading, body and code. */
+:root {
+  --color-background: #0b1b2b;
+  --color-surface: #13293f;
+  --color-text: #f4f7fb;
+  --color-text-muted: rgb(159 179 200);
+  --brand-primary: #ff6a3d;
+  --brand-primary-hover: #ff8a63;
+  --on-primary: #ffffff;
+  --font-body: Verdana, system-ui, sans-serif;
+}
+h1, h2 { font-family: Georgia, serif; }
+code, pre { font-family: "Courier New", monospace; }
