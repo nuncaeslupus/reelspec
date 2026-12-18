@@ -36,7 +36,7 @@ THEME_COLORS = (
 )  # fmt: skip
 BRAND_LOCKS = ("palette", "fonts", "logo")  # a brand's `lock`: what a board may not override
 BRAND_ALLOWS = ("bg", "transition", "pace", "layout", "motion")  # what `style: auto` may vary
-ID_PATTERN = "^[A-Za-z][A-Za-z0-9_-]*$"
+ID_PATTERN = "^[A-Za-z][A-Za-z0-9_-]*$"  # no colon: `box:` stays a target prefix
 # Built-in stroke icons (24-unit grid); the page draws the same names.
 ICONS = (
     "check", "x", "plus", "minus", "arrow-right", "arrow-left", "arrow-up", "arrow-down",
@@ -53,7 +53,10 @@ ASSET: Json = {"$ref": "#/$defs/asset"}
 CODE: Json = {"$ref": "#/$defs/code"}
 XY: Json = {"type": "array", "items": NUM, "minItems": 2, "maxItems": 2}
 TARGET: Json = {
-    "description": "An element id, a field pointer such as /title/text, [x, y] or [x, y, w, h].",
+    "description": (
+        "An element id, a field pointer such as /title/text, [x, y], [x, y, w, h] or"
+        " box:<image>#<name> (a capture's box, scaled to where that image is drawn)."
+    ),
     "anyOf": [STR, {"type": "array", "items": NUM, "minItems": 2, "maxItems": 4}],
 }
 
@@ -431,7 +434,7 @@ def _canvas_defs() -> Json:
                     "anyOf": [{"type": "number", "minimum": 0}, {**STR, "pattern": RELATIVE_AT}]
                 },
                 "target": {
-                    "description": "Element id, camera, a field pointer or a region.",
+                    "description": "Element id, camera, field pointer, region or box:<img>#<name>.",
                     "anyOf": [STR, region],
                 },
                 "action": STR,
