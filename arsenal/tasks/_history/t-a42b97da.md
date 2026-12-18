@@ -5,6 +5,7 @@ label: "Fast and CI gates"
 priority: 10
 tags: [v0.5]
 touches: [arsenal/config.toml, scripts/preflight.sh, scripts/ci_duration.py, tests/selection.toml, tests/test_ci.py]
+status: merged
 ---
 
 ## Description

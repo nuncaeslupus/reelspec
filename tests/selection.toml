@@ -1,0 +1,46 @@
+# Change-scoped test selection for scripts/preflight.sh (the arsenal preflight-gate).
+#
+# A changed tests/test_*.py runs itself. A changed file that matches a glob under
+# [map] adds that entry's tests; one under `ignore` adds none. Any other changed
+# file — or an empty change list — runs the whole suite, so an unmapped file is
+# never a reason to skip tests. CI still runs everything before merge.
+# Globs are fnmatch patterns: `*` also matches `/`.
+
+ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "evals/*.md"]
+
+[map]
+"runtime/canvas.js" = [
+  "tests/test_canvas_runtime.py",
+  "tests/test_canvas_presets.py",
+  "tests/test_v01_compat.py",
+]
+"runtime/backgrounds.js" = ["tests/test_backgrounds.py", "tests/test_v01_compat.py"]
+"runtime/boxes.js" = ["tests/test_boxes.py", "tests/test_v01_compat.py"]
+"runtime/i18n.js" = ["tests/test_i18n_browser.py", "tests/test_i18n.py"]
+"runtime/layouts.*" = ["tests/test_layouts.py", "tests/test_v01_compat.py"]
+"runtime/scale.js" = ["tests/test_scale.py", "tests/test_v01_compat.py"]
+"runtime/styles.*" = ["tests/test_styles.py", "tests/test_skins.py", "tests/test_v01_compat.py"]
+"runtime/actions/ai.js" = ["tests/test_elements_ai.py"]
+"runtime/actions/camera.js" = ["tests/test_camera.py", "tests/test_v01_compat.py"]
+"runtime/actions/cursor.js" = ["tests/test_cursor.py", "tests/test_v01_compat.py"]
+"runtime/actions/genie.js" = ["tests/test_genie.py"]
+"runtime/elements/ai.js" = ["tests/test_elements_ai.py"]
+"runtime/elements/basic.js" = ["tests/test_elements_basic.py", "tests/test_v01_compat.py"]
+"runtime/elements/brand.js" = ["tests/test_brand.py"]
+"runtime/elements/extra.js" = ["tests/test_elements_extra.py"]
+"runtime/elements/uikit.js" = ["tests/test_uikit.py"]
+"runtime/templates/*" = [
+  "tests/test_templates_html.py",
+  "tests/test_template_anims.py",
+  "tests/test_v01_compat.py",
+]
+"src/reelspec/checks/static.py" = ["tests/test_checks_static.py"]
+"src/reelspec/checks/browser.py" = ["tests/test_checks_browser.py"]
+"src/reelspec/capture/*" = ["tests/test_capture_devices.py", "tests/test_capture_web.py"]
+"docs/*" = ["tests/test_docs.py"]
+"*.md" = ["tests/test_docs.py"]
+"llms.txt" = ["tests/test_docs.py"]
+"skills/*" = ["tests/test_docs.py"]
+".github/workflows/*" = ["tests/test_ci.py"]
+"scripts/*" = ["tests/test_ci.py"]
+"tests/selection.toml" = ["tests/test_ci.py"]
