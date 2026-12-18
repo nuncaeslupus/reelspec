@@ -18,4 +18,5 @@ reviews:
     - "!.claude/skills/session-end/**"
     - "!.claude/skills/ship/**"
     - "!.claude/skills/showcase/**"
+    - "!.claude/skills/skill-workshop/**"
     - "!.claude/skills/specify/**"
