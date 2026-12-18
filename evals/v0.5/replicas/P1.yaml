@@ -1,0 +1,101 @@
+version: 1
+title: Async tools timeline
+description: Two swimlane panels where bars grow while tests run, then an orders app answers a question.
+preset: blog-walkthrough
+theme: anth.yaml
+defaults: { loop: true, pace: hold }
+scenes:
+  - dur: 9
+    canvas:
+      bg: '#f7f6f1'
+      elements:
+        - { id: p1, type: shape, kind: rect, at: [40, 20, 1000, 200], fill: panel, stroke: '#c9c7bd', width: 1.5, radius: 8 }
+        - { id: p1t, type: text, at: [60, 34, 400, 20], text: Without async tools, size: 15, weight: 600 }
+        - { id: p1s, type: text, at: [880, 34, 140, 20], text: Waiting, size: 14, color: dim, align: right }
+        - { id: p2, type: shape, kind: rect, at: [40, 250, 1000, 200], fill: panel, stroke: '#c9c7bd', width: 1.5, radius: 8 }
+        - { id: p2t, type: text, at: [60, 264, 400, 20], text: With async tools, size: 15, weight: 600 }
+        - { id: p2s, type: text, at: [880, 264, 140, 20], text: Working, size: 14, color: dim, align: right }
+        - { id: lanes, type: text, at: [60, 80, 140, 120], text: "Agent\n\nFrontend tests\n\nBackend tests", size: 14 }
+        - { id: lanes2, type: text, at: [60, 310, 140, 120], text: "Agent\n\nFrontend tests\n\nBackend tests", size: 14 }
+        - { id: w1, type: shape, kind: rect, at: [200, 72, 6, 32], fill: '#e3e0d5', stroke: '#9b988c', dash: [4, 3], radius: 4 }
+        - { id: w1t, type: text, at: [212, 78, 300, 20], text: waiting for both results, size: 14 }
+        - { id: f1, type: shape, kind: rect, at: [200, 122, 4, 30], fill: ink, radius: 4 }
+        - { id: f2, type: shape, kind: rect, at: [200, 352, 4, 30], fill: ink, radius: 4 }
+        - { id: b1, type: shape, kind: rect, at: [200, 162, 4, 30], fill: panel, stroke: ink, radius: 4 }
+        - { id: b2, type: shape, kind: rect, at: [200, 392, 4, 30], fill: panel, stroke: ink, radius: 4 }
+        - { id: f1t, type: text, at: [210, 128, 140, 20], text: running, size: 14, color: '#ffffff' }
+        - { id: f2t, type: text, at: [210, 358, 140, 20], text: running, size: 14, color: '#ffffff' }
+        - { id: b1t, type: text, at: [210, 168, 200, 20], text: running, size: 14 }
+        - { id: b2t, type: text, at: [210, 398, 200, 20], text: running, size: 14 }
+        - { id: c1, type: button, kind: secondary, at: [730, 72, 110, 32], text: changelog }
+        - { id: a1, type: shape, kind: rect, at: [200, 302, 110, 32], fill: shimmer, stroke: ink, radius: 4 }
+        - { id: a1t, type: text, at: [212, 308, 100, 20], text: changelog, size: 14 }
+        - { id: a2, type: button, kind: secondary, at: [320, 302, 130, 32], text: release notes }
+        - { id: a3, type: button, kind: secondary, at: [460, 302, 50, 32], text: fix }
+        - { id: a4, type: button, kind: secondary, at: [520, 302, 220, 32], text: report }
+        - { id: lnk, type: connector, from: f2.right, to: a3.bottom, route: elbow, stroke: accent, stroke-width: 1.5 }
+        - { id: cap, type: text, at: [40, 480, 1000, 40], text: "Without async tools, the agent waits for tests to finish.", size: 26, font: heading }
+        - { id: sub, type: text, at: [40, 524, 1000, 20], text: Simplified from sample runs. Tools and timing simulated., size: 13, color: dim }
+      timeline:
+        - { at: 0.1, target: cap, action: fade-in }
+        - { at: 0.2, target: w1, action: fade-in, dur: 0.2 }
+        - { at: 0.2, target: f1, action: fade-in, dur: 0.2 }
+        - { at: 0.2, target: b1, action: fade-in, dur: 0.2 }
+        - { at: 0.2, target: f2, action: fade-in, dur: 0.2 }
+        - { at: 0.2, target: b2, action: fade-in, dur: 0.2 }
+        - { at: 0.2, target: w1, action: grow, axis: x, origin: left, to: 520, dur: 4.4, ease: linear }
+        - { at: 0.2, target: w1t, action: fade-in }
+        - { at: 0.2, target: a1, action: pop-in }
+        - { at: 0.2, target: a1t, action: fade-in }
+        - { at: 0.8, target: a1, action: set, fill: panel }
+        - { at: 0.8, target: a2, action: pop-in }
+        - { at: 0.4, target: f1, action: grow, axis: x, origin: left, to: 160, dur: 1.6 }
+        - { at: 0.4, target: f2, action: grow, axis: x, origin: left, to: 160, dur: 1.6 }
+        - { at: 0.4, target: b1, action: grow, axis: x, origin: left, to: 520, dur: 4.2, ease: linear }
+        - { at: 0.4, target: b2, action: grow, axis: x, origin: left, to: 520, dur: 4.2, ease: linear }
+        - { at: 0.4, target: f1t, action: fade-in }
+        - { at: 0.4, target: f2t, action: fade-in }
+        - { at: 0.4, target: b1t, action: fade-in }
+        - { at: 0.4, target: b2t, action: fade-in }
+        - { at: 2.0, target: f1t, action: set, text: 1 failed }
+        - { at: 2.0, target: f2t, action: set, text: 1 failed }
+        - { at: 2.2, target: cap, action: set, text: "With async tools, the agent keeps working while they run." }
+        - { at: 2.4, target: lnk, action: draw, dur: 0.4 }
+        - { at: 2.8, target: a3, action: pop-in }
+        - { at: 4.6, target: b1t, action: set, text: passed }
+        - { at: 4.6, target: b2t, action: set, text: passed }
+        - { at: 4.6, target: p1s, action: set, text: Done }
+        - { at: 5.0, target: c1, action: pop-in }
+        - { at: 5.0, target: a4, action: wipe-in, from: left, dur: 0.6 }
+        - { at: 5.6, target: p2s, action: set, text: Done }
+        - { at: 5.8, target: cap, action: set, text: "With async tools, only the report is left at the end." }
+  - dur: 9
+    transition: fade
+    canvas:
+      bg: '#dedbd0'
+      elements:
+        - { id: app, type: shape, kind: rect, at: [380, 20, 320, 560], fill: '#b8452a', radius: 22 }
+        - { id: h1, type: text, at: [404, 40, 200, 18], text: Orders today, size: 14, color: '#ffffff' }
+        - { id: h2, type: text, at: [404, 62, 60, 40], text: "12", size: 32, weight: 600, color: '#ffffff' }
+        - { id: h3, type: text, at: [450, 76, 160, 18], text: "$1.6K sales · 13 to ship", size: 13, color: '#ffffff' }
+        - { id: ask, type: button, at: [614, 46, 70, 30], text: Ask }
+        - { id: week, type: chart, kind: column, at: [404, 108, 272, 50], data: { series: [{ name: d, data: [3, 4, 5, 3, 2, 4, 7], color: '#f0b8a6' }] }, axes: false, highlight: 6, reveal: rise, start: 0.2, dur: 0.8 }
+        - { id: orders, type: list, at: [396, 170, 288, 300], color: '#d98b72', items: [{ text: "Waffle Towels", meta: "$178.20" }, { text: "Jute Door Mat x2", meta: "$254.88" }, { text: "Linen Throw", meta: "$169.56" }, { text: "Stoneware Mug Set", meta: "$135.00" }] }
+        - { id: clip, type: group, items: [orders], at: [380, 160, 320, 420], clip: true }
+        - { id: sheet, type: modal, scope: app, at: [395, 330, 290, 220], title: Store Orders, text: "\"Store Orders\" can send this text to the assistant.", buttons: [Send], dim: 0.35 }
+        - { id: field, type: composer, in: sheet, at: [12, 4, 260, 44], placeholder: "" }
+        - { id: ans, type: card, at: [396, 170, 288, 150], title: What sold best today, text: "Linen Throw Blanket sold best today with 7 units, followed by Wool Floor Cushion and Stoneware Mug Set at 4 each." }
+        - { id: ptr, type: cursor, kind: touch, at: [700, 520] }
+        - { id: fn, type: footnote, text: "Simulated, with sample data." }
+      timeline:
+        - { at: 0.3, target: orders, action: insert, index: 0, item: { text: "Cedar Cutting Board", meta: "$45.36" } }
+        - { at: 1.0, target: orders, action: insert, index: 0, item: { text: "Taper Candles", meta: "$111.24" } }
+        - { at: 1.6, target: ptr, action: move, to: ask, dur: 0.6 }
+        - { at: +0, target: ptr, action: tap }
+        - { at: +0.2, target: sheet, action: slide-in, from: bottom }
+        - { at: +0.4, target: field, action: type, text: What sold best today, cps: 14 }
+        - { at: +0.3, target: ptr, action: move, to: [540, 525], dur: 0.6 }
+        - { at: +0, target: ptr, action: tap }
+        - { at: +0.2, target: sheet, action: slide-out, from: bottom }
+        - { at: +0.1, target: ans, action: scale-in }
+        - { at: +0, target: orders, action: animate, to: { at: [396, 330, 288, 300] }, dur: 0.5 }

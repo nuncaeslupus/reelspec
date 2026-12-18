@@ -1,0 +1,64 @@
+version: 1
+title: Formal verification
+description: A maze fills with proved paths from the entry point; then a chat that connects an accounting app.
+preset: blog-walkthrough
+theme: anth.yaml
+defaults: { loop: true, pace: hold }
+scenes:
+  - dur: 8
+    canvas:
+      bg: '#ebe8df'
+      elements:
+        - { id: h, type: text, at: [40, 14, 1000, 34], text: Formal verification, size: 28, font: heading, weight: 600, align: center }
+        - { id: hs, type: text, at: [240, 54, 600, 20], text: "A test only a proof can pass: every path from this entry point, not the whole program", size: 14, align: center }
+        - { id: panel, type: shape, kind: rect, at: [30, 90, 1020, 420], fill: '#f7f6f2', radius: 8 }
+        - { id: mt, type: text, at: [340, 102, 600, 20], text: A potentially vulnerable program, size: 15, weight: 600 }
+        - { id: mbg, type: svg, at: [340, 130, 600, 264], src: maze_bg.svg }
+        - { id: m0, type: svg, at: [340, 130, 600, 264], src: maze_0.svg }
+        - { id: m1, type: svg, at: [340, 130, 600, 264], src: maze_1.svg }
+        - { id: m2, type: svg, at: [340, 130, 600, 264], src: maze_2.svg }
+        - { id: m3, type: svg, at: [340, 130, 600, 264], src: maze_3.svg }
+        - { id: ep, type: text, at: [60, 230, 200, 22], text: Entry point, size: 17, weight: 600 }
+        - { id: ea, type: arrow, from: [60, 262], to: [338, 262], color: '#141413', width: 1 }
+        - { id: lg, type: list, at: [60, 272, 250, 140], items: [{ text: Proved free of crashes, color: '#1f9d6b' }, { text: Bug surfaced in proving, color: '#d35d16' }, { text: "Patched, then proved", color: '#2f6fd1' }] }
+        - { id: nr, type: callout, text: Not reached from this entry point, target: [880, 330, 40, 40], side: left, color: '#141413' }
+        - { id: pv, type: text, at: [60, 130, 260, 60], text: "Proved and machine-checked: no input this entry point accepts can trigger a crash", size: 13, color: '#127049', weight: 600 }
+        - { id: fn, type: text, at: [50, 440, 980, 40], text: "The proof relies on the formal model of the chip and operating system being right; that model is provided and being open-sourced too.", size: 13 }
+      timeline:
+        - { at: 0.3, target: m0, action: draw, dur: 1.4, ease: linear }
+        - { at: 1.7, target: m1, action: draw, dur: 1.4, ease: linear }
+        - { at: 3.1, target: m2, action: draw, dur: 1.4, ease: linear }
+        - { at: 4.5, target: m3, action: draw, dur: 1.4, ease: linear }
+        - { at: 5.9, target: pv, action: fade-in }
+        - { at: 6.2, target: nr, action: fade-in }
+  - dur: 9.5
+    transition: fade
+    canvas:
+      bg: '#f3f1ea'
+      elements:
+        - { id: conn, type: connector-row, at: [340, 30, 400, 60], name: Ledger app, mark: L }
+        - { id: pb, type: prompt-box, at: [240, 110, 600, 90], placeholder: "Reply…" }
+        - id: feed
+          type: table
+          at: [220, 220, 560, 230]
+          columns: [Bank feed, Amount, Category]
+          rows: [[Plumcroft Orchard, "-$412.88", Supplies], [Flour Co, "-$286.40", Supplies], [Card sales, "+$1,240.15", Sales], [Hilltop Fuel, "-$54.20", Delivery]]
+          highlight: 3
+        - { id: u1, type: bubble, from: user, at: [560, 470, 360, 44], text: Hilltop Fuel is always delivery., color: '#e9e4d8' }
+        - { id: done, type: card, at: [340, 200, 400, 200], title: All caught up, text: "64 transactions added. 1 bank rule created." }
+        - { id: ok, type: icon, name: check, at: [520, 330, 40, 40], color: '#1f9d6b' }
+        - { id: hand, type: hand, at: [900, 300, 70, 90] }
+      timeline:
+        - { at: 0.2, target: conn, action: fade-in }
+        - { at: 0.6, target: conn, action: tick }
+        - { at: 1.2, target: pb, action: fade-in }
+        - { at: 1.3, target: pb, action: type, text: "I'm behind on bookkeeping for my pie shop. Can you help?", cps: 55 }
+        - { at: 2.4, target: hand, action: move, to: [810, 180], dur: 0.6 }
+        - { at: 3.0, target: hand, action: click }
+        - { at: 3.2, target: pb, action: send }
+        - { at: 3.5, target: feed, action: slide-in, from: bottom }
+        - { at: 4.8, target: u1, action: pop-in }
+        - { at: 6.6, target: feed, action: fade-out }
+        - { at: 6.6, target: u1, action: fade-out }
+        - { at: 6.8, target: done, action: scale-in }
+        - { at: 7.1, target: ok, action: draw, dur: 0.5 }

@@ -1,0 +1,89 @@
+version: 1
+title: What a run works with
+description: A strip of sleep and events scrolls past, a run fans out; then an event travels as a dot through an architecture diagram.
+preset: blog-walkthrough
+theme: anth.yaml
+defaults: { loop: true, pace: hold }
+scenes:
+  - dur: 6
+    canvas:
+      bg: '#ffffff'
+      elements:
+        - { id: bar, type: shape, kind: rect, at: [20, 100, 1040, 40], fill: '#e8e5dc' }
+        - { id: k1, type: shape, kind: rect, at: [120, 100, 40, 40], fill: '#f2b99f' }
+        - { id: k2, type: shape, kind: rect, at: [520, 100, 50, 40], fill: '#d35d16' }
+        - { id: k3, type: shape, kind: rect, at: [900, 100, 40, 40], fill: '#f2b99f' }
+        - { id: as1, type: text, at: [250, 112, 200, 18], text: "Asleep  no tokens spent", size: 14, color: "#5f5e58" }
+        - { id: as2, type: text, at: [640, 112, 200, 18], text: "Asleep  no tokens spent", size: 14, color: "#5f5e58" }
+        - { id: strip, type: group, items: [k1, k2, k3, as1, as2], at: [20, 100, 1040, 40], clip: true }
+        - { id: mark, type: shape, kind: rect, at: [520, 100, 50, 40], fill: '#d35d16' }
+        - { id: ev, type: callout, text: A webhook arrives, target: mark, side: top, color: accent }
+        - { id: fan, type: svg, at: [20, 140, 1040, 50], src: { html: "<svg viewBox='0 0 1040 50' preserveAspectRatio='none'><polygon points='500,0 550,0 1040,50 0,50' fill='#fbe6dc'/></svg>" } }
+        - { id: run, type: shape, kind: rect, at: [20, 190, 1040, 150], fill: '#fbe6dc', radius: 8 }
+        - { id: runt, type: text, at: [36, 200, 300, 20], text: "Run  awake briefly", size: 15, color: '#b8452a', weight: 600 }
+        - { id: c1, type: card, at: [36, 230, 240, 90], title: "1", text: An event arrives }
+        - { id: c2, type: card, at: [292, 230, 240, 90], title: "2", text: A session starts }
+        - { id: c3, type: card, at: [548, 230, 240, 90], title: "3", text: The agent loop runs }
+        - { id: c4, type: card, at: [804, 230, 240, 90], title: "4", text: The run writes back }
+        - { id: ring, type: shape, kind: rect, at: [32, 226, 248, 98], fill: none, stroke: accent, width: 2.5, radius: 10 }
+        - { id: rd, type: arrow, from: [300, 420], to: [300, 350], color: '#9b988c', width: 1 }
+        - { id: wr, type: arrow, from: [800, 350], to: [800, 420], color: '#9b988c', width: 1 }
+        - { id: ss, type: shape, kind: rect, at: [20, 430, 1040, 44], fill: '#eeece4', radius: 6 }
+        - { id: sst, type: text, at: [36, 443, 500, 18], text: "Stored state  Carries over between runs", size: 14, weight: 600 }
+      timeline:
+        - { at: 0, target: strip, action: marquee, by: -200, speed: 35 }
+        - { at: 0.6, target: ev, action: pop-in }
+        - { at: 0.9, target: fan, action: wipe-in, from: top, dur: 0.4 }
+        - { at: 0.9, target: run, action: fade-in }
+        - { at: 0.9, target: runt, action: animate, to: { color: '#b8452a' }, dur: 0.3 }
+        - { at: 1.2, target: ring, action: fade-in }
+        - { at: 1.4, target: ring, action: animate, to: { at: [544, 226, 248, 98] }, dur: 1.0, ease: in-out }
+        - { at: 3.4, target: ev, action: fade-out, dur: 0.3 }
+        - { at: 3.4, target: mark, action: fade-out, dur: 0.3 }
+        - { at: 3.6, target: ring, action: fade-out }
+        - { at: 3.6, target: fan, action: fade-out }
+        - { at: 3.6, target: run, action: fade-out }
+  - dur: 8
+    transition: fade
+    canvas:
+      bg: '#fafaf7'
+      elements:
+        - { id: z1, type: shape, kind: rect, at: [20, 20, 230, 500], fill: '#eeece4', radius: 6 }
+        - { id: z2, type: shape, kind: rect, at: [270, 20, 500, 500], fill: '#eeece4', radius: 6 }
+        - { id: z3, type: shape, kind: rect, at: [790, 20, 270, 500], fill: '#eeece4', radius: 6 }
+        - { id: zt1, type: text, at: [20, 30, 230, 18], text: What starts a run, size: 13, weight: 600, align: center }
+        - { id: zt2, type: text, at: [270, 30, 500, 18], text: What a run works with, size: 13, weight: 600, align: center }
+        - { id: zt3, type: text, at: [790, 30, 270, 18], text: What leaves a run, size: 13, weight: 600, align: center }
+        - type: flow
+          id: arch
+          at: [20, 20, 1040, 500]
+          nodes:
+            - { id: inb, text: Event inbox, at: [50, 300, 180, 56] }
+            - { id: run, text: A run, at: [420, 296, 220, 64] }
+            - { id: out, text: Outbox, at: [810, 300, 140, 56] }
+            - { id: tim, text: Timers, at: [60, 90, 150, 56] }
+            - { id: mem, text: Memory, at: [340, 420, 150, 56] }
+            - { id: per, text: Permissions, at: [570, 420, 160, 56] }
+          edges: [[inb, run, { label: starts }], [run, out, { label: sends }]]
+        - { id: usr, type: icon, name: user, at: [975, 303, 50, 50], color: ink }
+        - { id: usrt, type: text, at: [960, 356, 80, 18], text: The user, size: 12, weight: 600, align: center }
+        - { id: toU, type: connector, from: arch.out, to: usr, stroke: accent }
+        - { id: fu, type: connector, from: arch.run, to: arch.tim, route: elbow, label: Sets a follow-up }
+        - { id: rm, type: connector, from: arch.run, to: arch.mem }
+        - { id: rp, type: connector, from: arch.run, to: arch.per }
+        - { id: ret, type: connector, from: usr, to: arch.inb, route: elbow, via: [[1000, 500], [140, 500]], stroke: ink, label: The answer comes back as an event }
+        - { id: dot, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: accent }
+      timeline:
+        - { at: 0.2, target: ret, action: draw, dur: 1.0 }
+        - { at: 1.0, target: dot, action: fade-in, dur: 0.1 }
+        - { at: 1.0, target: dot, action: along, path: arch.e1, dur: 0.8, trail: 0.25 }
+        - { at: 1.8, target: arch.run, action: animate, to: { fill: '#fbe0d2' }, dur: 0.3 }
+        - { at: 2.0, target: dot, action: along, path: rm, dur: 0.6, trail: 0.25 }
+        - { at: 2.6, target: arch.mem, action: glow, dur: 0.8 }
+        - { at: 2.8, target: dot, action: along, path: arch.e2, dur: 0.8, trail: 0.25 }
+        - { at: 2.9, target: arch.run, action: animate, to: { fill: '#ffffff' }, dur: 0.3 }
+        - { at: 3.6, target: dot, action: along, path: toU, dur: 0.4 }
+        - { at: 4.0, target: usr, action: pulse }
+        - { at: 4.4, target: dot, action: along, path: ret, dur: 1.6, trail: 0.3 }
+        - { at: 6.0, target: dot, action: fade-out, dur: 0.2 }
+        - { at: 6.0, target: arch.inb, action: glow, dur: 1.2 }

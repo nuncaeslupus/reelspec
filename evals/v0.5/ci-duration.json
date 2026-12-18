@@ -1,0 +1,1 @@
+{"command": "python scripts/ci_duration.py --workflow ci.yml --job check --last 3", "date": "2026-12-18", "ci_check_job_minutes_median": 8.62}

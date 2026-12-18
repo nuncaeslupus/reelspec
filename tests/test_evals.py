@@ -83,3 +83,59 @@ def test_eval_v04_results_meet_threshold() -> None:
         proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, check=False)
         assert proc.returncode == 0, (t["id"], proc.stdout)
     assert sum(t["passed"] for t in trials) >= 4
+
+
+EVAL_V05 = ROOT / "evals" / "v0.5"
+REPLICAS = EVAL_V05 / "replicas"
+REPLICA_NAMES = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "G1", "G2"]
+
+
+def test_closeness_scores_meet_threshold() -> None:
+    closeness = json.loads((EVAL_V05 / "closeness.json").read_text())
+    assert closeness["cold"] is True, closeness["reviewer"]
+    boards = closeness["boards"]
+    assert sorted(boards) == sorted(REPLICA_NAMES)
+    scores = [b["score"] for b in boards.values()]
+    assert all(b["reason"] for b in boards.values())
+    assert sum(s >= 4 for s in scores) >= 8
+    assert min(scores) >= 3
+
+
+def test_replica_boards_total_lines_at_most_800() -> None:
+    lines = {n: len((REPLICAS / f"{n}.yaml").read_text().splitlines()) for n in REPLICA_NAMES}
+    assert max(lines.values()) <= 120, lines
+    assert sum(lines.values()) <= 800, lines
+
+
+def test_replica_boards_pass_check() -> None:
+    for n in REPLICA_NAMES:
+        cmd = [sys.executable, "-m", "reelspec", "check", str(REPLICAS / f"{n}.yaml"), "--json"]
+        proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, check=False)
+        assert proc.returncode == 0, (n, proc.stdout)
+
+
+def test_replica_boards_have_no_faked_motion() -> None:
+    boards = json.loads((EVAL_V05 / "closeness.json").read_text())["boards"]
+    for n in REPLICA_NAMES:
+        assert boards[n]["stepping_dots"] == 0, n
+        assert boards[n]["crossfaded_copies"] == 0, n
+
+
+def test_eval_v05_results_meet_threshold() -> None:
+    results = json.loads((EVAL_V05 / "results.json").read_text())
+    trials = results["trials"]
+    assert len(trials) == 5
+    for t in trials:
+        assert t["prompt"] and t["board"] and t["tries"] in (1, 2)
+        assert len(t["exit_codes"]) == t["tries"]
+        assert t["passed"] == (t["exit_codes"][-1] == 0)
+        if t["passed"]:
+            cmd = [sys.executable, "-m", "reelspec", "check", t["board"], "--json"]
+            proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, check=False)
+            assert proc.returncode == 0, (t["id"], proc.stdout)
+    assert sum(t["passed"] and t["score"] >= 3 for t in trials) >= 4
+
+
+def test_ci_check_job_median_at_most_15_min() -> None:
+    measured = json.loads((EVAL_V05 / "ci-duration.json").read_text())
+    assert measured["ci_check_job_minutes_median"] <= 15

@@ -1,0 +1,12 @@
+name: gstyle
+extends: corporate
+palette:
+  bg: '#ffffff'
+  ink: '#202124'
+  accent: '#1a73e8'
+  panel: '#ffffff'
+  dim: '#5f6368'
+fonts:
+  heading: "google:Inter:500,700"
+  body: "google:Inter:400,600"
+  ui: "google:Inter:400,600"

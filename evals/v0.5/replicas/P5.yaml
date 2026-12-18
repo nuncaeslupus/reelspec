@@ -1,0 +1,57 @@
+version: 1
+title: Auto model routing
+description: A prompt is tapped, the router picks a task type, a line routes to the chosen model card; three rounds.
+preset: blog-walkthrough
+theme: anth.yaml
+defaults: { loop: true, pace: hold }
+scenes:
+  - dur: 10
+    canvas:
+      bg: '#e3e0d2'
+      elements:
+        - { id: mL, type: card, at: [810, 70, 230, 80], title: Large model, text: Multi-step work }
+        - { id: mM, type: card, at: [810, 250, 230, 80], title: Medium model, text: Everyday writing }
+        - { id: mS, type: card, at: [810, 430, 230, 80], title: Small model, text: "Short, simple tasks" }
+        - { id: hub, type: shape, kind: ellipse, at: [752, 286, 8, 8], fill: '#9b988c' }
+        - { id: tL, type: connector, from: hub, to: mL.left, route: elbow, arrow: none, dash: [4, 4], stroke: '#9b988c' }
+        - { id: tM, type: connector, from: hub, to: mM.left, arrow: none, dash: [4, 4], stroke: '#9b988c' }
+        - { id: tS, type: connector, from: hub, to: mS.left, route: elbow, arrow: none, dash: [4, 4], stroke: '#9b988c' }
+        - { id: p, type: card, stack: 2, at: [60, 190, 260, 110], text: "Analyze Q3 sales data." }
+        - { id: menu, type: card, at: [430, 150, 280, 200], title: Auto }
+        - { id: items, type: list, in: menu, at: [0, 0, 240, 130], items: ['Slides', 'Data analysis', 'Documents'] }
+        - { id: mark, type: highlight, kind: marker, target: [442, 240, 238, 30], color: '#f0c7b3' }
+        - { id: pm, type: connector, from: p.right, to: menu.left, stroke: accent, stroke-width: 2 }
+        - { id: rL, type: connector, from: menu.right, to: mL.left, route: elbow, stroke: accent, stroke-width: 2 }
+        - { id: rS, type: connector, from: menu.right, to: mS.left, route: elbow, stroke: accent, stroke-width: 2 }
+        - { id: rM, type: connector, from: menu.right, to: mM.left, route: elbow, stroke: accent, stroke-width: 2 }
+        - { id: ckL, type: icon, name: check, at: [1006, 86, 22, 22], color: accent }
+        - { id: ckS, type: icon, name: check, at: [1006, 446, 22, 22], color: accent }
+        - { id: ckM, type: icon, name: check, at: [1006, 266, 22, 22], color: accent }
+        - { id: hand, type: hand, at: [300, 300, 60, 80] }
+      timeline:
+        - { at: 0.6, target: hand, action: tap }
+        - { at: 0.8, target: pm, action: draw, dur: 0.3 }
+        - { at: 0.9, target: mark, action: fade-in, dur: 0.3 }
+        - { at: 1.1, target: rL, action: draw, dur: 0.7 }
+        - { at: 1.8, target: ckL, action: pop-in }
+        - { at: 1.8, target: mL, action: glow, dur: 1.0 }
+        - { at: 3.0, target: rL, action: fade-out, dur: 0.2 }
+        - { at: 3.0, target: ckL, action: fade-out, dur: 0.2 }
+        - { at: 3.0, target: pm, action: fade-out, dur: 0.2 }
+        - { at: 3.2, target: p, action: set, text: "Summarize this thread." }
+        - { at: 3.2, target: items, action: set, props: { items: ['Typo fixes', 'Short summaries', 'Data analysis'] } }
+        - { at: 3.8, target: hand, action: tap }
+        - { at: 4.0, target: pm, action: draw, dur: 0.3 }
+        - { at: 4.1, target: rS, action: draw, dur: 0.9 }
+        - { at: 5.0, target: ckS, action: pop-in }
+        - { at: 5.0, target: mS, action: glow, dur: 1.0 }
+        - { at: 6.2, target: rS, action: fade-out, dur: 0.2 }
+        - { at: 6.2, target: ckS, action: fade-out, dur: 0.2 }
+        - { at: 6.2, target: pm, action: fade-out, dur: 0.2 }
+        - { at: 6.4, target: p, action: set, text: "Draft a project update." }
+        - { at: 6.4, target: items, action: set, props: { items: ['Slides', 'Documents', 'Web look-up'] } }
+        - { at: 7.0, target: hand, action: tap }
+        - { at: 7.2, target: pm, action: draw, dur: 0.3 }
+        - { at: 7.3, target: rM, action: draw, dur: 0.8 }
+        - { at: 8.2, target: ckM, action: pop-in }
+        - { at: 8.2, target: mM, action: glow, dur: 1.0 }

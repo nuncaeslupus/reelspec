@@ -1,0 +1,54 @@
+version: 1
+title: Talk to your phone
+description: A person speaks to an assistant on a phone; data flows along lines to three services that light up.
+preset: blog-walkthrough
+theme: gtheme.yaml
+defaults: { loop: true, pace: hold }
+scenes:
+  - dur: 8
+    canvas:
+      bg: '#ffffff'
+      elements:
+        - { id: who, type: person, pose: stand, palette: ['#f1c7a5', '#3c2a21', '#4285f4'], at: [40, 200, 220, 340] }
+        - { id: say, type: balloon, text: "Book a table for 4 tonight", target: [150, 210, 40, 10], side: top, color: '#e8f0fe' }
+        - { id: app, type: frame-device, skin: android-phone, at: [380, 90, 220, 440] }
+        - { id: ring, type: ripple, rings: 3, period: 1.4, color: '#1a73e8', at: [430, 170, 120, 120] }
+        - { id: tr, type: text, at: [410, 150, 160, 20], text: Assistant, size: 15, weight: 600, align: center }
+        - { id: wave, type: waveform, bars: 18, level: 0, color: '#1a73e8', at: [410, 210, 160, 50] }
+        - { id: tx, type: text, at: [400, 300, 180, 60], text: "Book a table for 4 tonight", size: 15, align: center }
+        - { id: cal, type: card, at: [820, 80, 220, 100], title: Calendar, text: Free at 7 pm }
+        - { id: maps, type: card, at: [820, 250, 220, 100], title: Maps, text: 3 places nearby }
+        - { id: mail, type: card, at: [820, 420, 220, 100], title: Mail, text: Invite to 3 guests }
+        - { id: cali, type: icon, name: calendar, at: [985, 95, 36, 36], color: '#34a853' }
+        - { id: mapsi, type: icon, name: map-pin, at: [985, 265, 36, 36], color: '#ea4335' }
+        - { id: maili, type: icon, name: mail, at: [985, 435, 36, 36], color: '#f9ab00' }
+        - { id: w0, type: connector, from: who.right, to: app.left, route: curve, arrow: none, dash: [6, 6], stroke: '#dadce0', stroke-width: 3 }
+        - { id: e1, type: connector, from: app.right, to: cal.left, route: elbow, arrow: none, stroke: '#dadce0', stroke-width: 3 }
+        - { id: e2, type: connector, from: app.right, to: maps.left, route: elbow, arrow: none, stroke: '#dadce0', stroke-width: 3 }
+        - { id: e3, type: connector, from: app.right, to: mail.left, route: elbow, arrow: none, stroke: '#dadce0', stroke-width: 3 }
+        - { id: g, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: '#34a853' }
+        - { id: r, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: '#ea4335' }
+        - { id: y, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: '#fbbc04' }
+        - { id: done, type: toast, kind: success, at: [380, 550], text: Table booked · invite sent }
+      timeline:
+        - { at: 0.2, target: who, action: pose, pose: phone-call, dur: 0.6 }
+        - { at: 0.6, target: who, action: set, talking: true }
+        - { at: 0.6, target: say, action: pop-in }
+        - { at: 0.8, target: w0, action: draw, dur: 0.6 }
+        - { at: 1.0, target: wave, action: animate, to: { level: 0.8 }, dur: 0.4 }
+        - { at: 1.4, target: tx, action: typewriter, dur: 1.0 }
+        - { at: 2.4, target: who, action: set, talking: false }
+        - { at: 2.4, target: wave, action: animate, to: { level: 0.15 }, dur: 0.4 }
+        - { at: 2.0, target: e1, action: draw, dur: 0.6 }
+        - { at: 2.0, target: e2, action: draw, dur: 0.6 }
+        - { at: 2.0, target: e3, action: draw, dur: 0.6 }
+        - { at: 2.7, target: g, action: fade-in, dur: 0.1 }
+        - { at: 2.7, target: g, action: along, path: e1, dur: 0.9, trail: 0.3 }
+        - { at: 3.3, target: r, action: fade-in, dur: 0.1 }
+        - { at: 3.3, target: r, action: along, path: e2, dur: 0.9, trail: 0.3 }
+        - { at: 3.9, target: y, action: fade-in, dur: 0.1 }
+        - { at: 3.9, target: y, action: along, path: e3, dur: 0.9, trail: 0.3 }
+        - { at: 3.6, target: cal, action: animate, to: { fill: '#ceead6' }, dur: 0.4 }
+        - { at: 4.2, target: maps, action: animate, to: { fill: '#fce8e6' }, dur: 0.4 }
+        - { at: 4.8, target: mail, action: animate, to: { fill: '#feefc3' }, dur: 0.4 }
+        - { at: 5.4, target: done, action: slide-in, from: bottom }

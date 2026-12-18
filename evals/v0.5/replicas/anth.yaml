@@ -1,0 +1,12 @@
+name: anth
+extends: calm
+palette:
+  bg: '#f0eee6'
+  ink: '#141413'
+  accent: '#d97757'
+  panel: '#ffffff'
+  dim: '#6b6a64'
+fonts:
+  heading: "google:Source Serif 4:500,600"
+  body: "google:Inter:400,600"
+  ui: "google:Inter:400,600"

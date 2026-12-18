@@ -1,0 +1,16 @@
+# Fixed trial prompts for the v0.5 agent eval (plan T16). Each trial: a fresh agent given
+# only skills/reelspec/SKILL.md writes a storyboard; success = `reelspec check` exits 0
+# within 2 tries, and the cold reviewer (rubric.md) scores the render >= 3.
+model: claude-sonnet-5-5
+max_tries: 2
+trials:
+  - id: 1
+    prompt: "Make a short explainer: requests flow from 'Inbox' through 'Check' and 'Run' to 'Reply', with small dots travelling along the lines between the steps, a few at a time."
+  - id: 2
+    prompt: "Make a short explainer of weekly sign-ups: a line chart that grows week by week from 10 to 90 over 8 weeks, crossing a dashed 'Goal' line, which then moves up."
+  - id: 3
+    prompt: "Make a short explainer of a support call: a person lifts a phone to their ear and talks, a phone shows the call screen, and a voice waveform moves while they speak, then goes quiet."
+  - id: 4
+    prompt: "Make a short explainer of a review process as a flowchart that grows step by step: Draft, Review, then either Approve or Revise (Revise goes back to Draft), then Publish."
+  - id: 5
+    prompt: "Make a short walkthrough of a settings dialog: a pointer clicks 'Add labels', a dialog with a search field and five checkboxes opens, two boxes get checked, and the button then reads 'Add 2 labels'."

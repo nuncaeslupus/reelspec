@@ -1,0 +1,43 @@
+version: 1
+title: A three-step pipeline
+description: Boxes appear as arrows grow between them, then data dots travel through every step.
+preset: blog-walkthrough
+theme: gtheme.yaml
+defaults: { loop: true, pace: hold }
+scenes:
+  - dur: 9
+    canvas:
+      bg: '#ffffff'
+      elements:
+        - { id: ttl, type: text, at: [40, 60, 1000, 40], text: From raw data to a decision in three steps, size: 30, weight: 700, align: center }
+        - type: flow
+          id: pipe
+          at: [20, 230, 1040, 140]
+          dir: lr
+          nodes:
+            - { id: in, text: Input }
+            - { id: s1, text: Clean }
+            - { id: s2, text: Enrich }
+            - { id: s3, text: Score }
+            - { id: out, text: Output }
+          edges: auto
+          reveal: grow
+          start: 0.3
+          step: 1.1
+        - { id: res, type: counter, at: [860, 400, 200, 120], value: 0, suffix: '%', label: accuracy }
+        - { id: r, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: '#ea4335' }
+        - { id: g, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: '#34a853' }
+        - { id: b, type: shape, kind: ellipse, at: [0, 0, 12, 12], fill: '#1a73e8' }
+      timeline:
+        - { at: 0.0, target: ttl, action: fade-in }
+        - { at: 5.2, target: r, action: fade-in, dur: 0.1 }
+        - { at: 5.35, target: g, action: fade-in, dur: 0.1 }
+        - { at: 5.5, target: b, action: fade-in, dur: 0.1 }
+        - { at: 5.2, target: [r, g, b], action: along, path: pipe.e1, dur: 0.4, stagger: 0.15, trail: 0.15 }
+        - { at: 5.7, target: pipe.s1, action: glow, dur: 0.6 }
+        - { at: 5.9, target: [r, g, b], action: along, path: pipe.e2, dur: 0.4, stagger: 0.15, trail: 0.15 }
+        - { at: 6.3, target: pipe.s2, action: glow, dur: 0.6 }
+        - { at: 6.6, target: [r, g, b], action: along, path: pipe.e3, dur: 0.4, stagger: 0.15, trail: 0.15 }
+        - { at: 7.0, target: pipe.s3, action: glow, dur: 0.6 }
+        - { at: 7.3, target: [r, g, b], action: along, path: pipe.e4, dur: 0.4, stagger: 0.15, trail: 0.15 }
+        - { at: 7.6, target: res, action: count, from: 0, to: 97, dur: 0.8 }

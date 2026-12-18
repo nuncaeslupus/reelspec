@@ -1,0 +1,75 @@
+version: 1
+title: Moving acceptance bar
+description: Left, the bar rises every time results reach it; right, it is fixed at design time.
+preset: blog-walkthrough
+theme: anth.yaml
+defaults: { loop: true, pace: hold }
+scenes:
+  - dur: 7
+    canvas:
+      bg: '#efece3'
+      elements:
+        - { id: card0, type: shape, kind: rect, at: [30, 20, 500, 520], fill: '#fbfaf7', stroke: '#e0ddd3', width: 1.5, radius: 10 }
+        - { id: ct0, type: text, at: [50, 36, 460, 30], text: Bar set after the results, size: 24, font: heading }
+        - { id: cs0, type: text, at: [50, 72, 300, 60], text: "Approvers see the results, then raise the bar or bring up edge cases nobody discussed.", size: 13 }
+        - { id: ax0, type: shape, kind: rect, at: [60, 490, 160, 2], fill: '#141413' }
+        - { id: al0, type: text, at: [60, 498, 160, 18], text: Agent results, size: 13, align: center }
+        - { id: card1, type: shape, kind: rect, at: [550, 20, 500, 520], fill: '#fbfaf7', stroke: '#e3b8a6', width: 1.5, radius: 10 }
+        - { id: ct1, type: text, at: [570, 36, 460, 30], text: Bar agreed at design time, size: 24, font: heading }
+        - { id: cs1, type: text, at: [570, 72, 300, 60], text: "Approvers set a bar based on well-defined requirements and workflow accuracy today.", size: 13 }
+        - { id: ax1, type: shape, kind: rect, at: [580, 490, 160, 2], fill: '#141413' }
+        - { id: al1, type: text, at: [580, 498, 160, 18], text: Agent results, size: 13, align: center }
+        - { id: bL, type: shape, kind: rect, at: [90, 410, 100, 80], fill: '#8e8a7e' }
+        - { id: bR, type: shape, kind: rect, at: [610, 410, 100, 80], fill: '#8e8a7e' }
+        - { id: abL, type: shape, kind: rect, at: [60, 370, 160, 2], fill: none, stroke: '#c2532f', width: 2, dash: [6, 4] }
+        - { id: abR, type: shape, kind: rect, at: [580, 270, 160, 2], fill: none, stroke: '#c2532f', width: 2, dash: [6, 4] }
+        - { id: abl0, type: text, at: [250, 150, 240, 18], text: '- - - Acceptance bar', size: 14, color: '#a63d22', weight: 600 }
+        - { id: abl1, type: text, at: [770, 150, 240, 18], text: '- - - Acceptance bar', size: 14, color: '#a63d22', weight: 600 }
+        - { id: kt, type: text, at: [250, 180, 260, 120], text: "The target keeps shifting. Each time the agent reaches the bar, the team is sent back to hillclimbing.", size: 14 }
+        - { id: st, type: text, at: [770, 180, 260, 200], text: "Step 2  Criteria agreed with the people who sign off. Step 3  Evidence gathered against that bar. Step 4  Should just be a go/no-go decision.", size: 14 }
+      timeline:
+        - { at: 0.3, target: abL, action: draw, dur: 0.4 }
+        - { at: 0.3, target: abR, action: draw, dur: 0.4 }
+        - { at: 0.6, target: bL, action: grow, axis: y, origin: bottom, to: 130, dur: 0.8 }
+        - { at: 0.6, target: bR, action: grow, axis: y, origin: bottom, to: 130, dur: 0.8 }
+        - { at: 1.5, target: abL, action: animate, to: { at: [60, 300, 160, 2] }, dur: 0.5 }
+        - { at: 1.8, target: bL, action: grow, axis: y, origin: bottom, to: 200, dur: 0.8 }
+        - { at: 1.8, target: bR, action: grow, axis: y, origin: bottom, to: 200, dur: 0.8 }
+        - { at: 2.7, target: abL, action: animate, to: { at: [60, 240, 160, 2] }, dur: 0.5 }
+        - { at: 3.0, target: bL, action: grow, axis: y, origin: bottom, to: 260, dur: 0.8 }
+        - { at: 3.0, target: bR, action: grow, axis: y, origin: bottom, to: 220, dur: 0.6 }
+        - { at: 3.9, target: abL, action: animate, to: { at: [60, 170, 160, 2] }, dur: 0.5 }
+        - { at: 4.2, target: bL, action: grow, axis: y, origin: bottom, to: 320, dur: 0.8 }
+        - { at: 5.1, target: abL, action: animate, to: { at: [60, 150, 160, 2] }, dur: 0.5 }
+  - dur: 9
+    transition: fade
+    canvas:
+      bg: '#e6e4da'
+      elements:
+        - { id: pg, type: shape, kind: rect, at: [190, 40, 700, 520], fill: '#ffffff', radius: 14 }
+        - { id: h, type: text, at: [230, 70, 500, 24], text: Sensitivity labels, size: 18, weight: 600 }
+        - { id: ten, type: text, at: [230, 110, 400, 18], text: "Tenant: Acme  ·  Connected", size: 14, color: dim }
+        - { id: bl, type: text, at: [230, 170, 300, 20], text: Blocked sensitivity labels, size: 15, weight: 600 }
+        - { id: add, type: button, at: [740, 164, 110, 34], text: Add labels }
+        - { id: tbl, type: table, at: [230, 214, 620, 200], columns: [Label, Added], rows: [[Highly Confidential, Nov 19]] }
+        - { id: pop, type: modal, at: [560, 90, 340, 420], title: Select labels to block, buttons: [Cancel, Add labels], dim: 0.2 }
+        - { id: q, type: search, in: pop, at: [0, 0, 300, 36], placeholder: Search labels }
+        - { id: ck, type: checklist, style: select, in: pop, at: [0, 44, 300, 220], items: [{ text: Public }, { text: General }, { text: Confidential }, { text: All Employees }, { text: Privileged }] }
+        - { id: ok, type: toast, kind: success, at: [700, 540], text: 2 labels added }
+        - { id: ptr, type: cursor, kind: pointer, at: [960, 560] }
+      timeline:
+        - { at: 0.4, target: ptr, action: move, to: add, dur: 0.8 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.2, target: pop, action: scale-in }
+        - { at: +0.3, target: ptr, action: move, to: [600, 316], dur: 0.7 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.05, target: ck, action: tick, index: 3 }
+        - { at: +0.3, target: ptr, action: move, to: [600, 350], dur: 0.5 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.05, target: ck, action: tick, index: 4 }
+        - { at: +0.2, target: pop, action: set, buttons: [Cancel, Add 2 labels] }
+        - { at: +0.2, target: ptr, action: move, to: [840, 430], dur: 0.6 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.2, target: pop, action: fade-out }
+        - { at: +0.2, target: tbl, action: set, props: { rows: [[Highly Confidential, Nov 19], [Confidential / All Employees, Just now], [Confidential / Privileged, Just now]] } }
+        - { at: +0.2, target: ok, action: slide-in, from: bottom }

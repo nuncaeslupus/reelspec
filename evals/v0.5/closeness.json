@@ -1,0 +1,78 @@
+{
+ "reviewer": "builder self-score, NOT cold: no fresh session could be started from the build session; a cold review with rubric.md is pending",
+ "cold": false,
+ "rubric": "evals/v0.5/rubric.md",
+ "sheets": "project files reelspec/v0.5/T16/<name>-side.png",
+ "boards": {
+  "P1": {
+   "score": 4,
+   "gap_score": 3,
+   "reason": "Bars grow from the left, statuses and caption change in place, an elbow connector links the failure to the fix chip, a scoped bottom sheet dims only the app; chips are pill buttons rather than flat tags.",
+   "stepping_dots": 0,
+   "crossfaded_copies": 0
+  },
+  "P2": {
+   "score": 4,
+   "gap_score": 3,
+   "reason": "Area chart sweeps with a tip dot through the sleep gaps and the compaction drop, columns rise to an acceptance line and the last is the accent; one outline glides between the loop cards.",
+   "stepping_dots": 0,
+   "crossfaded_copies": 0
+  },
+  "P3": {
+   "score": 4,
+   "gap_score": 3,
+   "reason": "The strip scrolls as a clipped marquee, the step ring glides, the dot runs along elbow connectors and the run box fills; the architecture has fewer boxes and labels than the reference.",
+   "stepping_dots": 0,
+   "crossfaded_copies": 0
+  },
+  "P4": {
+   "score": 4,
+   "gap_score": 3,
+   "reason": "Maze flood unchanged, legend rows carry coloured markers, the prompt is typed and sent, the bank feed is a table; the connected-app chip and result card are simpler than the reference.",
+   "stepping_dots": 0,
+   "crossfaded_copies": 0
+  },
+  "P5": {
+   "score": 4,
+   "gap_score": 4,
+   "reason": "Stacked prompt card, a hand tap, elbow connectors draw to the chosen model on a dashed tree, three rounds by set; the reference's first GIF (run diagram) is not replicated, as in the gap board.",
+   "stepping_dots": 0,
+   "crossfaded_copies": 0
+  },
+  "P6": {
+   "score": 4,
+   "gap_score": 3,
+   "reason": "One bar grows per card and the dashed acceptance line moves up with it; the dialog has a search field, select-style checkboxes, a relabelled button, table rows and a toast.",
+   "stepping_dots": 0,
+   "crossfaded_copies": 0
+  },
+  "P7": {
+   "score": 4,
+   "gap_score": 3,
+   "reason": "The dot orbits the ring with a trail along a circle path, phase labels pulse; the dashboard has a horizontal bar chart, tooltip, a scrolling list card and a detail dialog; no arrowheads on the ring.",
+   "stepping_dots": 0,
+   "crossfaded_copies": 0
+  },
+  "P8": {
+   "score": 4,
+   "gap_score": 3,
+   "reason": "Typed prompt, a Connect button on the plugin row, the popup morphs into the consent dialog, the result card has a stepper timeline, the closing line is on a plain background.",
+   "stepping_dots": 0,
+   "crossfaded_copies": 0
+  },
+  "G1": {
+   "score": 4,
+   "gap_score": 2,
+   "reason": "A drawn person lifts a phone and talks, the waveform level rises and falls, ripples ring, dots with trails run along elbow connectors and each service card's fill tweens; no phone-call UI on the device.",
+   "stepping_dots": 0,
+   "crossfaded_copies": 0
+  },
+  "G2": {
+   "score": 3.5,
+   "gap_score": 4,
+   "reason": "The flow lays out and grows step by step, three dots run along every edge, steps glow and the counter rolls; per-step colours were dropped because a set/animate on a flow node defeats reveal: grow (bug).",
+   "stepping_dots": 0,
+   "crossfaded_copies": 0
+  }
+ }
+}
