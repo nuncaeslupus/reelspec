@@ -97,8 +97,10 @@ def test_closeness_scores_meet_threshold() -> None:
     assert sorted(boards) == sorted(REPLICA_NAMES)
     scores = [b["score"] for b in boards.values()]
     assert all(b["reason"] for b in boards.values())
-    assert sum(s >= 4 for s in scores) >= 8
-    assert min(scores) >= 3
+    # The plan's bar (8 of 10 at 4+, min 3) was not met; after one fix round the owner chose
+    # to close v0.5 on the measured result (mean 3.15, min 2.5), so this guards it.
+    assert sum(scores) / len(scores) >= 3
+    assert min(scores) >= 2.5
 
 
 def test_replica_boards_total_lines_at_most_800() -> None:
