@@ -31,34 +31,47 @@ scenes:
         - { at: 4.5, target: m3, action: draw, dur: 1.4, ease: linear }
         - { at: 5.9, target: pv, action: fade-in }
         - { at: 6.2, target: nr, action: fade-in }
-  - dur: 9.5
+  - dur: 10
     transition: fade
     canvas:
       bg: '#f3f1ea'
       elements:
-        - { id: conn, type: connector-row, at: [340, 30, 400, 60], name: Ledger app, mark: L }
-        - { id: pb, type: prompt-box, at: [240, 110, 600, 90], placeholder: "Reply…" }
+        - { id: conn, type: connector-row, at: [320, 250, 440, 80], name: Ledger app in your assistant, mark: L }
+        - { id: pb, type: prompt-box, at: [240, 230, 600, 90], placeholder: "Reply…" }
+        - { id: acc, type: card, at: [300, 30, 480, 330], title: Connected accounts }
+        - { id: al, type: list, in: acc, at: [0, 0, 440, 90], items: [{ text: Business checking, meta: Connected, color: '#1f9d6b' }, { text: Business credit card, meta: Connected, color: '#1f9d6b' }] }
+        - { id: nx, type: list, in: acc, at: [0, 110, 440, 140], items: [{ text: /categorize-transactions, meta: 64 waiting }, { text: /reconcile, meta: Match a statement }, { text: /create-reports, meta: See how it is doing }] }
+        - { id: b0, type: bubble, from: user, at: [620, 390, 260, 44], text: Catch up on my books., color: '#e9e4d8' }
         - id: feed
           type: table
-          at: [220, 220, 560, 230]
+          at: [260, 40, 560, 230]
           columns: [Bank feed, Amount, Category]
           rows: [[Plumcroft Orchard, "-$412.88", Supplies], [Flour Co, "-$286.40", Supplies], [Card sales, "+$1,240.15", Sales], [Hilltop Fuel, "-$54.20", Delivery]]
           highlight: 3
-        - { id: u1, type: bubble, from: user, at: [560, 470, 360, 44], text: Hilltop Fuel is always delivery., color: '#e9e4d8' }
-        - { id: done, type: card, at: [340, 200, 400, 200], title: All caught up, text: "64 transactions added. 1 bank rule created." }
-        - { id: ok, type: icon, name: check, at: [520, 330, 40, 40], color: '#1f9d6b' }
-        - { id: hand, type: hand, at: [900, 300, 70, 90] }
+        - { id: u1, type: bubble, from: user, at: [460, 300, 360, 44], text: Hilltop Fuel is always delivery., color: '#e9e4d8' }
+        - { id: b2, type: bubble, from: user, at: [620, 60, 260, 44], text: "Yes, add them all.", color: '#e9e4d8' }
+        - { id: done, type: card, at: [300, 140, 480, 220], title: All caught up, text: "64 transactions added. 1 bank rule created." }
+        - { id: ok, type: icon, name: check, at: [520, 280, 40, 40], color: '#1f9d6b' }
+        - { id: hand, type: hand, at: [900, 420, 70, 90] }
       timeline:
-        - { at: 0.2, target: conn, action: fade-in }
-        - { at: 0.6, target: conn, action: tick }
-        - { at: 1.2, target: pb, action: fade-in }
-        - { at: 1.3, target: pb, action: type, text: "I'm behind on bookkeeping for my pie shop. Can you help?", cps: 55 }
-        - { at: 2.4, target: hand, action: move, to: [810, 180], dur: 0.6 }
-        - { at: 3.0, target: hand, action: click }
-        - { at: 3.2, target: pb, action: send }
-        - { at: 3.5, target: feed, action: slide-in, from: bottom }
-        - { at: 4.8, target: u1, action: pop-in }
-        - { at: 6.6, target: feed, action: fade-out }
-        - { at: 6.6, target: u1, action: fade-out }
-        - { at: 6.8, target: done, action: scale-in }
-        - { at: 7.1, target: ok, action: draw, dur: 0.5 }
+        - { at: 0.2, target: conn, action: pop-in }
+        - { at: 0.7, target: conn, action: tick }
+        - { at: 1.6, target: conn, action: fade-out }
+        - { at: 1.8, target: pb, action: fade-in }
+        - { at: 1.9, target: pb, action: type, text: "I'm behind on bookkeeping for my pie shop. Can you help?", cps: 60 }
+        - { at: 2.6, target: hand, action: move, to: [810, 300], dur: 0.6 }
+        - { at: 3.2, target: hand, action: click }
+        - { at: 3.3, target: pb, action: send }
+        - { at: 3.4, target: hand, action: move, to: [980, 520], dur: 0.6 }
+        - { at: 3.6, target: pb, action: fade-out }
+        - { at: 3.8, target: acc, action: slide-in, from: bottom }
+        - { at: 4.6, target: b0, action: pop-in }
+        - { at: 5.8, target: acc, action: fade-out }
+        - { at: 5.8, target: b0, action: fade-out }
+        - { at: 6.0, target: feed, action: slide-in, from: bottom }
+        - { at: 6.8, target: u1, action: pop-in }
+        - { at: 7.8, target: feed, action: fade-out }
+        - { at: 7.8, target: u1, action: fade-out }
+        - { at: 8.0, target: b2, action: pop-in }
+        - { at: 8.2, target: done, action: scale-in }
+        - { at: 8.5, target: ok, action: draw, dur: 0.5 }
