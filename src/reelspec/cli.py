@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 
-from reelspec import __version__, backgrounds, canvas, encode, resolvers
+from reelspec import __version__, backgrounds, canvas, capture, encode, resolvers
 from reelspec.actions import ACTIONS
 from reelspec.autostyle import seeded
 from reelspec.elements import ELEMENTS
@@ -558,6 +558,7 @@ def build_parser() -> argparse.ArgumentParser:
     build.add_argument("--json", action="store_true", help="one JSON line per board on stdout")
     _font_args(build)
     _seed_arg(build)
+    capture.add_parser(sub)
     return parser
 
 
@@ -576,6 +577,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.verb == "build":
         with seeded(args.seed):
             return _build(args)
+    if args.verb == "capture":
+        return capture.run(args)
     if args.verb == "scenes":
         _scenes(args.kind)
     elif args.verb == "describe":
