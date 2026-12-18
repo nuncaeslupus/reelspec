@@ -187,6 +187,20 @@ def test_flow_malformed_graph_gives_e_schema() -> None:
     assert "nowhere" in out.findings[0].message
 
 
+def test_flow_bad_edge_option_points_at_the_field() -> None:
+    """v0.5 eval: `dash: true` on a labelled back-edge reported the whole `edges` list."""
+    from reelspec.model import validate
+
+    edges = [["in", "clean", {"label": "ok"}], ["clean", "in", {"label": "again", "dash": True}]]
+    found = validate(_board([_flow(edges=edges)]))
+    assert [(f.pointer, f.code) for f in found] == [
+        ("/scenes/0/canvas/elements/0/edges/1/2/dash", "E-SCHEMA")
+    ]
+    assert "[6, 4]" in found[0].message
+    good = [["in", "clean", {"label": "ok"}], ["clean", "in", {"label": "again", "dash": [6, 4]}]]
+    assert validate(_board([_flow(edges=good)])) == []
+
+
 def test_flow_node_id_like_an_edge_id_gives_e_schema() -> None:
     bad = _flow(nodes=[{"id": "e1"}, {"id": "out"}], edges=[["e1", "out"]])
     out = resolve(_board([bad]), Path("."))

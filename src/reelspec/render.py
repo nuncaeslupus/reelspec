@@ -126,11 +126,13 @@ def page_board(board: dict[str, Any], preset: Preset) -> dict[str, Any]:
 
 
 def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -> bool:
-    """Load the page and run the checks; False if the page threw (finding recorded)."""
+    """Load the page and run the checks; False if the page threw (the static errors that
+    explain it recorded, else the page's finding)."""
     try:
         tl = timeline.load(session, page_board(resolved.board, preset))
     except PageError as exc:
-        out.findings.append(exc.finding)
+        static = [f for f in static_checks(resolved.board) if f.severity == "error"]
+        out.findings += static or [exc.finding]
         return False
     out.total = tl.total
     out.scenes = tl.scenes

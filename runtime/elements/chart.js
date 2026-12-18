@@ -41,7 +41,7 @@
 
   R.element('chart', {
     size: [640, 400],
-    build(node, el) {
+    build(node, el, ctx, ptr) {
       const svg = svgEl(node, 'svg', { width: '100%', height: '100%' });
       svg.style.cssText = 'position:absolute;inset:0;overflow:visible';
       const id = 'reelspec-chart-clip-' + (clips++);
@@ -87,6 +87,7 @@
               const label = svgEl(svg, 'text', flip ? { ...ink, x: plot.x - 10, y: cat(i) + 6, 'text-anchor': 'end' }
                 : { ...ink, x: cat(i), y: plot.y + plot.h + 26, 'text-anchor': 'middle' });
               label.textContent = text;
+              label.dataset.pointer = ptr + '/labels/' + i; // measured, like HTML text
             });
           }
 

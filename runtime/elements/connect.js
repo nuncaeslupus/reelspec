@@ -177,7 +177,7 @@
   R.element('group', {
     holds: 'items',
     build(node, el) {
-      if (el.clip) node.style.overflow = 'hidden';
+      if (el.clip) { node.style.overflow = 'hidden'; node.dataset.window = ''; } // measure(): `shown`
       const content = document.createElement('div');
       content.style.cssText = 'position:absolute;left:0;top:0';
       node.appendChild(content);
