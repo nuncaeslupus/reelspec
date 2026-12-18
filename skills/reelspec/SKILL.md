@@ -267,6 +267,7 @@ Actions:
 | In place | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send` |
 | Data | `count`, `grow` |
 | Tween | `animate` (`to`: `at`, `size`, `fill`, `stroke`, `color`, `opacity`, `rotate`, `scale`; colours mix in OKLab; any element; overlapping tweens of one key are `E-TIMELINE`) |
+| Path motion | `along` (`path`: a `connector` id, `<svg id>#<path id>`, `[[x, y], ...]` or `{circle: [cx, cy, r], from: 0, to: 360}`; `target` may be a list of ids with `stagger`; `repeat: n\|loop`, `dur` a pass; `trail` s; `rotate: auto`) |
 | Extras | `burst` (sparkle), `stick` (sticker) |
 | Cursor | `move`, `hover`, `click`, `tap`, `swipe`, `type`, `scroll` |
 | Camera (`target: camera`) | `zoom-to`, `pan`, `follow`, `shake` |

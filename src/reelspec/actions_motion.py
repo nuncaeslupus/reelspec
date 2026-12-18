@@ -7,7 +7,15 @@ element's own `at`, or [x, y, w, h]), `size` ([w, h]), `fill`, `stroke`, `color`
 mixed in OKLab, theme tokens or CSS colours), `opacity`, `rotate` (degrees, any value,
 about `origin`) and `scale`. Every key it tweens is a property it drives, so two
 `animate` entries overlapping on one key (or a `wiggle` over a `rotate`) are `E-TIMELINE`.
+
+`along` (R22) moves its target's centre along `path`: a `connector` id, `<svg id>#<path
+id>`, a polyline `[[x, y], ...]` or `{circle: [cx, cy, r], from, to}` (degrees, clockwise
+from 3 o'clock), each pass taking `dur`. A list of targets starts each `stagger` s after the
+one before; `repeat: n` runs n passes, `loop` until the scene ends. An entry spans
+`dur x repeat + stagger x (targets - 1)` (`along_span`).
 """
+
+from typing import Any
 
 from reelspec.actions import Action
 from reelspec.templates import NUM, POS, STR, XY, Json, obj
@@ -43,6 +51,27 @@ def animate_drives(entry: Json) -> set[str]:
     return {MOTION_DRIVES[k] for k in to if k in MOTION_DRIVES} | extra
 
 
+def along_span(entry: Json, dur: float) -> float:
+    """An `along` entry's seconds from one pass's `dur`: its passes, then its stagger."""
+    repeat = entry.get("repeat", 1)
+    passes = repeat if isinstance(repeat, int) else 1
+    targets: Any = entry["target"]
+    lag = entry.get("stagger", 0) * (len(targets) - 1) if isinstance(targets, list) else 0
+    return float(dur * passes + lag)
+
+
+PATH = {
+    "description": "A connector id, <svg id>#<path id>, [[x, y], ...] or {circle: [cx, cy, r]}.",
+    "anyOf": [
+        STR,
+        {"type": "array", "items": XY, "minItems": 2},
+        obj(
+            ["circle"],
+            circle={"type": "array", "items": NUM, "minItems": 3, "maxItems": 3},
+            **{"from": NUM, "to": NUM},
+        ),
+    ],
+}
 ORIGIN = {"enum": ["center", "left", "right", "top", "bottom"]}
 
 MOTION_ACTIONS: list[Action] = [
@@ -55,6 +84,26 @@ MOTION_ACTIONS: list[Action] = [
         0.4,
         example={"at": 1, "target": "box", "action": "animate", "to": {"rotate": 30}},
         drives=tuple(MOTION_DRIVES.values()),
+        every=True,
+    ),
+    Action(
+        "along",
+        "Motion along `path` (a connector id, `<svg id>#<path id>`, `[[x, y], ...]` or"
+        " `{circle: [cx, cy, r], from: 0, to: 360}`), `dur` a pass; `target` may be a list"
+        " of ids, each `stagger` s after the last; `repeat: n|loop`; `trail` (s) draws a"
+        " fading tail; `rotate: auto` turns it to the tangent.",
+        obj(
+            ["path"],
+            path=PATH,
+            stagger={"type": "number", "minimum": 0},
+            repeat={"anyOf": [{"type": "integer", "minimum": 1}, {"const": "loop"}]},
+            trail={"type": "number", "minimum": 0},
+            rotate={"const": "auto"},
+        ),
+        1.0,
+        ease="linear",
+        example={"at": 1, "target": "dot", "action": "along", "path": "wire1"},
+        drives=("position",),
         every=True,
     ),
 ]

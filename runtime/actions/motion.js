@@ -2,6 +2,9 @@
 // the earlier entries left this frame) at eased progress p. Numbers tween here; fill,
 // stroke, color and size become R.tween.mix values that tween.js draws after the element's
 // update (colours in OKLab, from the element's own value when nothing tweened it before).
+// along (R22): the element's centre at the share of its path's length that the pass's eased
+// progress gives, the path taken as it is at t (a connector's targets' final states this
+// frame: along is `late`); trail and rotate: auto are functions of the same t.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -24,5 +27,101 @@
       if (size) st.size = mix(st.size, size, p);
       if (e.origin) st.origin = e.origin;
     }),
+  });
+
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  let probe = null; // a hidden path that measures connector paths
+  function measure(d) {
+    if (!probe) {
+      const g = document.createElementNS(SVGNS, 'svg');
+      g.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden';
+      probe = g.appendChild(document.createElementNS(SVGNS, 'path'));
+      document.body.appendChild(g);
+    }
+    probe.setAttribute('d', d);
+    const L = probe.getTotalLength();
+    return (s) => { const q = probe.getPointAtLength(L * s); return { x: q.x, y: q.y }; };
+  }
+  // A polyline's point at share s of its length.
+  function polyline(pts) {
+    const legs = pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]));
+    const L = legs.reduce((a, b) => a + b, 0);
+    return (s) => {
+      let rest = L * s, i = 0;
+      while (i < legs.length - 1 && rest > legs[i]) rest -= legs[i++];
+      const k = legs[i] ? rest / legs[i] : 0, [a, b] = [pts[i], pts[i + 1]];
+      return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k };
+    };
+  }
+  // A path inside an svg element, in design px: its user space mapped through the svg's
+  // viewBox (xMidYMid meet) onto the element's box moved by its state this frame.
+  function svgPath(ref, ctx) {
+    const [id, pid] = ref.split('#'), node = document.querySelector('[data-el="' + CSS.escape(id) + '"]');
+    const path = node && node.querySelector('#' + CSS.escape(pid));
+    if (!path || !path.getTotalLength) throw new Error('along: no path ' + JSON.stringify(ref));
+    const root = node.querySelector('svg'), vb = root.viewBox.baseVal, box = ctx.box(id), st = ctx.state(id);
+    const m = root.getScreenCTM().inverse().multiply(path.getScreenCTM()); // path -> viewBox units
+    const k = vb && vb.width ? Math.min(box.w / vb.width, box.h / vb.height) : 1;
+    const ox = box.x + st.tx + (vb && vb.width ? (box.w - vb.width * k) / 2 - vb.x * k : 0);
+    const oy = box.y + st.ty + (vb && vb.width ? (box.h - vb.height * k) / 2 - vb.y * k : 0);
+    const L = path.getTotalLength();
+    return (s) => {
+      const q = path.getPointAtLength(L * s);
+      return { x: ox + k * (m.a * q.x + m.c * q.y + m.e), y: oy + k * (m.b * q.x + m.d * q.y + m.f) };
+    };
+  }
+  function pathOf(path, ctx) {
+    if (Array.isArray(path)) return polyline(path);
+    if (path.circle) {
+      const [cx, cy, r] = path.circle, a0 = path.from || 0, a1 = path.to != null ? path.to : 360;
+      return (s) => { const a = (a0 + (a1 - a0) * s) * Math.PI / 180; return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) }; };
+    }
+    if (path.includes('#')) return svgPath(path, ctx);
+    return measure(R.connectorPath(ctx.state(path).props, ctx).d);
+  }
+
+  const TRAIL = 8; // ghosts in a trail
+  R.action('along', {
+    dur: 1, ease: 'linear', late: true, many: true, warp: true,
+    span: (e, dur) => dur * (Number.isInteger(e.repeat) ? e.repeat : 1)
+      + (Array.isArray(e.target) ? (e.stagger || 0) * (e.target.length - 1) : 0),
+    apply(st, p, e, ctx, since) {
+      const dur = e.dur != null ? e.dur : 1, passes = e.repeat === 'loop' ? Infinity : e.repeat || 1;
+      const ease = R.tween.ease(e.ease || 'linear'), at = pathOf(e.path, ctx);
+      // the share of the path at s seconds into the entry
+      const share = (s) => { const u = dur > 0 ? Math.max(0, s) / dur : passes; return ease(u >= passes ? 1 : u - Math.floor(u)); };
+      const q = share(since), pt = at(q);
+      st.tx = pt.x - st.home[0];
+      st.ty = pt.y - st.home[1];
+      if (e.rotate === 'auto') {
+        const [u, v] = q < 1 ? [q, Math.min(1, q + 1e-3)] : [q - 1e-3, q], a = at(u), b = at(v);
+        st.rotate = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      }
+      if (e.trail > 0) {
+        const ghosts = [];
+        for (let i = 1; i <= TRAIL && since - e.trail * i / TRAIL >= 0; i++) {
+          const g = at(share(since - e.trail * i / TRAIL));
+          ghosts.push({ dx: g.x - pt.x, dy: g.y - pt.y, o: 0.6 * (1 - i / (TRAIL + 1)) });
+        }
+        st.warp = { name: 'trail', ghosts };
+      }
+    },
+  });
+  // A trail: fading, shrinking copies of the element at its earlier points, under a copy of it.
+  R.warp('trail', (node, S, st) => {
+    const layer = document.createElement('div');
+    layer.dataset.warp = 'trail';
+    layer.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
+    const op = Number(node.style.opacity || 1);
+    for (const g of [...st.warp.ghosts.reverse(), { dx: 0, dy: 0, o: 1 }]) {
+      const copy = node.cloneNode(true);
+      for (const n of [copy, ...copy.querySelectorAll('[data-el],[data-pointer],[data-tip]')]) {
+        for (const a of ['data-el', 'data-pointer', 'data-tip']) n.removeAttribute(a);
+      }
+      const f = g.o < 1 ? 0.5 + 0.5 * g.o : 1;
+      Object.assign(copy.style, { left: S.x + g.dx + 'px', top: S.y + g.dy + 'px', transform: 'scale(' + st.scale * f + ') rotate(' + st.rotate + 'deg)', opacity: String(op * g.o), clipPath: '' });
+      layer.appendChild(copy);
+    }
+    return layer;
   });
 })();
