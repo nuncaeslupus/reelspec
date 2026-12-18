@@ -1919,6 +1919,7 @@
             "model-badge",
             "sticker",
             "connector",
+            "group",
             "brand-logo"
           ]
         },
@@ -2903,6 +2904,9 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "scope": {
+                "type": "string"
               }
             }
           }
@@ -3582,6 +3586,35 @@
             "required": [
               "from",
               "to"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "group"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "clip": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "items"
             ]
           }
         },
@@ -4808,6 +4841,82 @@
             },
             "required": [
               "path"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "wipe-in"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "from": {
+                "enum": [
+                  "left",
+                  "right",
+                  "top",
+                  "bottom",
+                  "radial"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "wipe-out"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "from": {
+                "enum": [
+                  "left",
+                  "right",
+                  "top",
+                  "bottom",
+                  "radial"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "marquee"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "by": {
+                "type": "number"
+              },
+              "speed": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "by"
             ]
           }
         }

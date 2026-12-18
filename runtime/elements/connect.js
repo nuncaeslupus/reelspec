@@ -3,6 +3,9 @@
 // so it follows elements that move, grow or animate; nothing depends on an earlier frame.
 // Its node covers the design space; the path is drawn in design px. st.props.draw (0..1)
 // and st.props.drawFrom ('end' for `reverse`) come from actions/basic.js.
+// group (R30): its items are drawn in its content (canvas.js `holds`), which is offset by
+// minus the group's box, so they keep their design-space places; the group's state moves,
+// fades and clips them as one, and marquee's props._shift slides the content inside it.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -160,6 +163,30 @@
             label.style.visibility = dr == null || dr >= 0.5 ? '' : 'hidden';
           }
         },
+      };
+    },
+  });
+
+  R.element('group', {
+    holds: 'items',
+    build(node, el) {
+      if (el.clip) node.style.overflow = 'hidden';
+      const content = document.createElement('div');
+      content.style.cssText = 'position:absolute;left:0;top:0';
+      node.appendChild(content);
+      const at = el.at && el.at.length === 4 ? el.at.map(Number) : null;
+      const offset = (x, y) => { content.style.left = -x + 'px'; content.style.top = -y + 'px'; };
+      if (at) offset(at[0], at[1]); // before the items are measured: they keep their places
+      return {
+        content,
+        // its box: its own at, else the union of its items' boxes
+        fit(anchors) {
+          if (at) return null;
+          const bs = anchors.items, l = Math.min(...bs.map((b) => b.x)), t = Math.min(...bs.map((b) => b.y));
+          offset(l, t);
+          return [l, t, Math.max(...bs.map((b) => b.x + b.w)) - l, Math.max(...bs.map((b) => b.y + b.h)) - t];
+        },
+        update(st) { content.style.transform = st.props._shift ? 'translateX(' + st.props._shift + 'px)' : ''; },
       };
     },
   });

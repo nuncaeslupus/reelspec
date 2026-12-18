@@ -26,7 +26,10 @@
 //
 // An element's build may also return fit(anchors, {safe, at, W, H}) -> [x, y, w, h] | null:
 // its box from its targets' boxes (def `targets`: field names) or the safe area, and
-// home(box) -> [x, y]: its rest point (default the box centre; a cursor's tip).
+// home(box) -> [x, y]: its rest point (default the box centre; a cursor's tip). A def with
+// holds: <field> (a group) holds the elements that field names: they are built in its
+// content like `in` children (laid out in the design space, not its content box), and its
+// fit gets anchors[field]: their boxes.
 //
 // Each seek resets every element's state ({tx, ty, scale, rotate, opacity, blur, clip,
 // glow: null | {px, color}, spot: 0..1 dims the rest of the canvas, warp: null | {name, ...}, scroll: px its content
@@ -138,8 +141,8 @@
     const world = layer(), fixed = layer();
     sceneEl.appendChild(stage);
 
-    // Build parents before children (`in`); a missing parent or type is an error.
-    const items = [], byId = {};
+    // Build parents before children (`in`, or held by a group); a missing parent or type is an error.
+    const items = [], byId = {}, holder = {};
     const specs = [
       ...(s.elements || []).map((el, j) => ({ el, ptr: '/canvas/elements/' + j })),
       ...ov.elements.map((el, j) => ({ el, ptr: ov.base + '/' + j })),
@@ -151,20 +154,25 @@
       if (el.id) node.dataset.el = el.id;
       parent.appendChild(node);
       const made = def.build(node, el, ctx) || {};
-      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, homeOf: made.home, box: null, j: items.length, up: el.in ? byId[el.in] : null };
+      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, homeOf: made.home, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
       items.push(item);
       if (item.key != null) byId[item.key] = item;
       return item;
     };
+    for (const { el } of specs) {
+      const holds = (elements[el.type] || {}).holds;
+      if (holds) for (const id of el[holds]) holder[id] = el.id;
+    }
+    const inOf = (el) => el.in || holder[el.id];
     let pending = specs;
     while (pending.length) {
-      const next = pending.filter(({ el }) => el.in && !byId[el.in]);
+      const next = pending.filter(({ el }) => inOf(el) && !byId[inOf(el)]);
       const ready = pending.filter((x) => !next.includes(x));
-      if (!ready.length) throw new Error('canvas element "in" names no element: ' + JSON.stringify(next[0].el.in));
+      if (!ready.length) throw new Error('canvas element "in" (or group) names no element: ' + JSON.stringify(inOf(next[0].el)));
       for (const spec of ready) {
         const def = elements[spec.el.type];
         if (!def) throw new Error('unknown element type ' + JSON.stringify(spec.el.type));
-        add(spec, def, spec.el.in ? byId[spec.el.in].content : def.fixed ? fixed : world);
+        add(spec, def, inOf(spec.el) ? byId[inOf(spec.el)].content : def.fixed ? fixed : world);
       }
       pending = next;
     }
@@ -240,6 +248,7 @@
         placing.add(it);
         const anchors = {};
         for (const f of it.implicit ? ['target'] : it.def.targets || []) if (it.el[f] != null) anchors[f] = anchor(it.el[f]);
+        if (it.def.holds) anchors[it.def.holds] = it.el[it.def.holds].map((id) => place(byId[id]));
         const box = (it.fit && it.fit(anchors, { safe, at: it.at, W: dw, H: dh })) || (anchors.target && [anchors.target.x, anchors.target.y, anchors.target.w, anchors.target.h]);
         if (box) {
           const st = it.node.style;
@@ -288,7 +297,7 @@
           const a = actionOf(x.e.action), s = onCam ? cam : states.get(x.key);
           if (!onCam && !a.late !== (pass === 'element')) continue;
           // an entry after an exit starts from the state before that exit
-          if (a.exit && !s.gone) s.gone = { tx: s.tx, ty: s.ty, scale: s.scale, opacity: s.opacity, blur: s.blur };
+          if (a.exit && !s.gone) s.gone = { tx: s.tx, ty: s.ty, scale: s.scale, opacity: s.opacity, blur: s.blur, clip: s.clip };
           else if (a.enter && s.gone) { Object.assign(s, s.gone); s.gone = null; }
           a.apply(s, progress(x, t), x.e, actx, t - x.start);
         }

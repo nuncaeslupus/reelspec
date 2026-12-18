@@ -1,14 +1,19 @@
-"""The `connector` element (R23, drawn by `runtime/elements/connect.js`).
+"""The `connector` and `group` elements (R23, R30, drawn by `runtime/elements/connect.js`).
 
 `from` and `to` name an element id, optionally with a port (`inbox.right`); without one the
 page picks the side nearest the other end. The page recomputes both endpoints from the
 targets' boxes at t, so a connector follows elements that move, grow or animate. `draw`
 grows the stroke from its start (`reverse: true` from its end).
+
+A `group` holds its `items` (element ids, each in at most one group and not `in` another
+element): its box is their union, or its own `at` ([x, y, w, h] in px), and `clip: true`
+clips them to it. Its actions move, fade, wipe and turn the items as one; the items' own
+actions compose after the group's. `marquee` scrolls them inside the box.
 """
 
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
-from reelspec.templates import STR, Json, obj
+from reelspec.templates import BOOL, STR, Json, obj
 
 PORTS = ("top", "right", "bottom", "left", "center")
 PX: Json = {"type": "number", "minimum": 0}
@@ -24,6 +29,35 @@ def endpoint_error(target: str, ids: set[str]) -> str | None:
     if eid in ids:
         return None if port in PORTS else f"unknown port {port!r}; ports: {', '.join(PORTS)}"
     return f"{target!r} names no element of this scene"
+
+
+def group_errors(
+    group: str, items: list[str], ids: set[str], placed: dict[str, str]
+) -> list[tuple[int, str]]:
+    """(index, why) for each item of `group` that names no element, or one already in
+    another group or element (`placed`: id -> its holder, updated with these items)."""
+    out = []
+    for n, item in enumerate(items):
+        if item not in ids:
+            out.append((n, f"{item!r} names no element of this scene"))
+        elif item in placed:
+            out.append((n, f"{item!r} is already in {placed[item]!r}"))
+        elif item == group or _holds(placed, item, group):
+            out.append((n, f"{item!r} would hold {group!r}: groups cannot hold themselves"))
+        else:
+            placed[item] = group
+    return out
+
+
+def _holds(placed: dict[str, str], outer: str, inner: str) -> bool:
+    """True when `inner` already sits, at any depth, inside `outer`."""
+    seen: set[str] = set()
+    while inner in placed and inner not in seen:
+        seen.add(inner)
+        inner = placed[inner]
+        if inner == outer:
+            return True
+    return False
 
 
 CONNECT_ELEMENTS: list[Element] = [
@@ -46,5 +80,14 @@ CONNECT_ELEMENTS: list[Element] = [
         ),
         (*COMMON, "draw"),
         example={"type": "connector", "from": "inbox.right", "to": "run.left", "route": "elbow"},
+    ),
+    Element(
+        "group",
+        "Holds `items` (element ids) that move, fade, wipe and turn together; its box is"
+        " their union, or `at`; `clip: true` clips them to it. Items keep their own actions,"
+        " composed after the group's; `marquee` scrolls them, looping.",
+        obj(["items"], items={"type": "array", "items": STR, "minItems": 1}, clip=BOOL),
+        (*COMMON, "marquee"),
+        example={"type": "group", "id": "strip", "items": ["chip1", "chip2"], "clip": True},
     ),
 ]
