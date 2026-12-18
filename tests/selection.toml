@@ -60,3 +60,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 ".github/workflows/*" = ["tests/test_ci.py"]
 "scripts/*" = ["tests/test_ci.py"]
 "tests/selection.toml" = ["tests/test_ci.py"]
+"src/reelspec/elements_people.py" = ["tests/test_people_icons.py", "tests/test_docs.py"]
+"src/reelspec/assets/*" = ["tests/test_people_icons.py"]
+"runtime/elements/people.js" = ["tests/test_people_icons.py"]
+"LICENSES/*" = ["tests/test_people_icons.py"]

@@ -72,3 +72,11 @@ ELEMENTS.update(
 )
 ELEMENTS.update((e.name, e) for e in [*EXTRA_ELEMENTS, *CONNECT_ELEMENTS, *FLOW_ELEMENTS])
 ELEMENTS.update((e.name, e) for e in BRAND_ELEMENTS)
+
+# v0.5 T12: people, the illustrated hand, the `pose` action and the vendored icons
+from reelspec.actions import ACTIONS  # noqa: E402
+from reelspec.elements_people import PEOPLE_ELEMENTS, POSE_ACTION, with_icons  # noqa: E402
+
+ELEMENTS.update((e.name, e) for e in PEOPLE_ELEMENTS)
+ELEMENTS["icon"] = with_icons(ELEMENTS["icon"])
+ACTIONS[POSE_ACTION.name] = POSE_ACTION

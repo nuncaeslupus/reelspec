@@ -1,0 +1,48 @@
+# People and the illustrated hand as data (R28, X2-a), drawn by runtime/elements/people.js.
+# Own drawing, MIT like the rest of reelspec. Coordinates are in `view` units; a part's
+# `fill` names a colour role, given by `palette: [skin, hair, shirt]` or the defaults below
+# (theme tokens or CSS colours).
+roles: [skin, hair, shirt]
+defaults: { skin: "#f2c29b", hair: "#3b2a20", shirt: accent, legs: dim, face: "#2b1d1a" }
+
+person:
+  view: [200, 240]
+  parts:  # back to front; the arms and props are drawn after them
+    - [rect, { fill: legs, x: 82, y: 150, width: 16, height: 86, rx: 8 }]
+    - [rect, { fill: legs, x: 102, y: 150, width: 16, height: 86, rx: 8 }]
+    - [rect, { fill: skin, x: 93, y: 62, width: 14, height: 20, rx: 4 }]
+    - [path, { fill: shirt, d: "M76 96a18 18 0 0 1 18-16h12a18 18 0 0 1 18 16l4 64H72z" }]
+    - [circle, { fill: skin, cx: 100, cy: 46, r: 24 }]
+    - [path, { fill: hair, d: "M75 46a25 25 0 0 1 50 0c-7-7-15-10-25-10s-18 3-25 10z" }]
+    - [circle, { fill: face, cx: 91, cy: 47, r: 2.6 }]
+    - [circle, { fill: face, cx: 109, cy: 47, r: 2.6 }]
+  mouth: { cx: 100, cy: 58, rx: 6, closed: 1.2, open: 4.5, fill: face }
+  # an arm: upper arm then forearm, stroked `width` wide in a shade of the shirt colour, a skin hand
+  # at its end; angles in degrees from straight down, outwards positive (mirrored left)
+  arm: { left: [76, 90], right: [124, 90], upper: 36, fore: 32, width: 13, hand: 7.5 }
+  props:
+    phone: [rect, { x: -10, y: -16, width: 12, height: 24, rx: 3, fill: "#2b2f36", stroke: "#c9ced6", stroke-width: 1.5 }]
+    laptop:
+      - [rect, { x: 62, y: 120, width: 76, height: 48, rx: 4, fill: "#c9ced6" }]
+      - [rect, { x: 54, y: 166, width: 92, height: 6, rx: 3, fill: "#9aa1ab" }]
+      - [circle, { cx: 100, cy: 144, r: 4, fill: "#e8ebef" }]
+
+# Each pose: [shoulder, elbow] per arm; `swing`: the right forearm's sway in degrees (a
+# function of t); `phone`, `laptop`: 1 shows the prop. A pose change tweens every number.
+poses:
+  stand: { left: [14, -8], right: [14, -8], swing: 0, phone: 0, laptop: 0 }
+  phone-call: { left: [14, -8], right: [114, 123], swing: 0, phone: 1, laptop: 0 }
+  laptop: { left: [8, -62], right: [8, -62], swing: 0, phone: 0, laptop: 1 }
+  point: { left: [14, -8], right: [92, -4], swing: 0, phone: 0, laptop: 0 }
+  wave: { left: [14, -8], right: [150, 25], swing: 18, phone: 0, laptop: 0 }
+
+# The illustrated pointing hand (`hand`), its fingertip at `tip`; cuff in the shirt colour.
+hand:
+  view: [48, 64]
+  tip: [19, 3]
+  parts:
+    - [rect, { fill: shirt, x: 9, y: 50, width: 30, height: 14, rx: 3 }]
+    - [rect, { fill: skin, x: 13, y: 0, width: 12, height: 34, rx: 6 }]
+    - [path, { fill: skin, d: "M9 30a6 6 0 0 1 6-6h18a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8H17a8 8 0 0 1-8-8z" }]
+    - [ellipse, { fill: skin, cx: 9, cy: 36, rx: 5, ry: 8 }]
+    - [path, { fill: none, stroke: face, stroke-opacity: 0.35, stroke-width: 1.5, stroke-linecap: round, d: "M25 30v6M32 30v6" }]

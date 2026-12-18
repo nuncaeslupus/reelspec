@@ -170,13 +170,14 @@
   R.element('icon', {
     size: [48, 48],
     build(node, el) {
-      if (!ICONS[el.name]) throw new Error('unknown icon ' + JSON.stringify(el.name) + '; icons: ' + Object.keys(ICONS).join(', '));
+      const more = R.icons || {}; // vendored icons as [tag, attrs] nodes (elements/people.js)
+      if (!ICONS[el.name] && !more[el.name]) throw new Error('unknown icon ' + JSON.stringify(el.name) + '; icons: ' + [...Object.keys(ICONS), ...Object.keys(more)].join(', '));
       const g = svgEl('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
       g.style.cssText = FILL + ';overflow:visible';
       g.style.color = paint(el.color, 'var(--ink)');
-      const p = svgEl('path', { d: ICONS[el.name] });
-      g.appendChild(p); node.appendChild(g);
-      return { update(st) { drawn(g, st.props.draw, [p]); } };
+      const ps = ICONS[el.name] ? [svgEl('path', { d: ICONS[el.name] })] : more[el.name].map(([tag, a]) => svgEl(tag, a));
+      g.append(...ps); node.appendChild(g);
+      return { update(st) { drawn(g, st.props.draw, ps); } };
     },
   });
 
