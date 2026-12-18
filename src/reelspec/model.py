@@ -97,10 +97,14 @@ def _schema_finding(err: ValidationError) -> Finding | None:
         path.append(missing)
         message = f"required field {missing!r} is missing"
     elif err.validator in ("additionalProperties", "unevaluatedProperties"):
-        extra = sorted(k for k in inst if k not in props | _then_props(schema, inst))
+        extra = sorted((k for k in inst if k not in props | _then_props(schema, inst)), key=str)
+        if not extra:
+            return None  # a known field failed its own check, which is reported on its own
         path.append(extra[0])
         message = f"unknown field {extra[0]!r}"
-        if " " in extra[0]:  # prose split off a flow-style value at a comma
+        if isinstance(extra[0], bool):
+            message += "; YAML reads a bare on/off/yes/no key as a boolean: quote it ('on')"
+        elif " " in extra[0]:  # prose split off a flow-style value at a comma
             message += f"; {QUOTE_HINT}"
         if path[:1] == ["scenes"] and len(path) == 3:
             message += f"; templates: {', '.join(TEMPLATES)}"

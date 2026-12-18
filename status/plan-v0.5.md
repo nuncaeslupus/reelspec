@@ -181,6 +181,7 @@ registries in each task.
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
 | T1 | `preflight_selection_errors == 0` | 0 (6 of 6 selection/CI-time tests; gate block 40 passed; `ci_check_job_minutes_median=12.88` live) | `uv run pytest tests/test_ci.py tests/test_vars.py -q` | PR 141 | local | 2026-12-18 |
+| T2 | `gap_bug_repros_failing == 0` | 0 (7 of 7 in `tests/test_fixes_v05.py`; full suite 716 passed) | `uv run pytest tests/test_fixes_v05.py -q` | claude/v0.5-T2 | local | 2026-12-18 |
 
 ---
 

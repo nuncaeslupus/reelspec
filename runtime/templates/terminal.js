@@ -31,14 +31,23 @@
         }).join('\n');
       };
       // Without a set height, the window grows to its lines, at most to the safe area less
-      // the heading.
+      // the heading. On a tall room (a vertical preset) it also shrinks to them, and without
+      // a set fontSize the longest line fills the window's width (at most twice the size).
       if (s.h == null && s.height == null) {
         upd(Infinity);
-        const need = p.offsetHeight + p.scrollHeight - p.clientHeight;
+        const room = reelspec.scale.room(ctx), tall = room.h > room.w, pre = p._pre;
+        if (tall && s.fontSize == null) {
+          const r = document.createRange(); r.selectNodeContents(pre);
+          const pad = parseFloat(getComputedStyle(pre).paddingLeft) * 2;
+          const fill = (pre.getBoundingClientRect().width * (1 - pad / pre.clientWidth)) / r.getBoundingClientRect().width;
+          pre.style.fontSize = 24 * Math.min(2, Math.max(1, fill)) + 'px';
+        }
+        p.style.height = 'auto';
+        const need = p.offsetHeight;
         const hd = el.querySelector('h2'), cs = hd && getComputedStyle(hd);
         const head = hd ? hd.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom) : 0;
-        const room = reelspec.scale.room(ctx).h - head;
-        if (need > h) p.style.height = Math.max(h, Math.min(need, room)) + 'px';
+        const most = Math.min(need, room.h - head);
+        p.style.height = (tall ? most : Math.max(h, most)) + 'px';
       }
       return upd;
     },
