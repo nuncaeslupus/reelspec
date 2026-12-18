@@ -1,0 +1,8 @@
+<!doctype html>
+<!-- Tries to leave the steps' folder: a subframe outside it, then a top-level navigation. -->
+<body style="margin:0;background:#fff">
+  <iframe id="frame" src="../outside.html" style="position:absolute;left:0;top:0;width:200px;height:200px;border:0"></iframe>
+  <iframe id="passwd" src="file:///etc/passwd" style="position:absolute;left:300px;top:0;width:200px;height:200px;border:0"></iframe>
+  <button id="leave" style="position:absolute;left:0;top:300px" onclick="location.href='../outside.html'">leave</button>
+  <button id="data" style="position:absolute;left:100px;top:300px" onclick="location.href='data:text/html,<body style=background:red>'">data</button>
+</body>

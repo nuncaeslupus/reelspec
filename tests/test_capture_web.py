@@ -1,12 +1,13 @@
 """`reelspec capture web`: steps.yaml -> screenshots plus element boxes (spec section 5, R11)."""
 
 import json
+import socket
 from pathlib import Path
 
 import pytest
 from PIL import Image
 
-from reelspec.capture.web import StepsError, capture_web, load_steps
+from reelspec.capture.web import Steps, StepsError, capture_web, load_steps, permits
 from reelspec.cli import main
 
 FIXTURE = Path(__file__).parent / "fixtures" / "capture"
@@ -143,3 +144,56 @@ def test_missing_selector_exits_2(tmp_path: Path) -> None:
     )
     with pytest.raises(StepsError, match="#missing"):
         capture_web(load_steps(steps), tmp_path / "o", timeout_ms=1000)
+
+
+RED = (255, 0, 0)
+
+
+def test_page_cannot_frame_outside_the_folder(tmp_path: Path) -> None:
+    steps = _steps(tmp_path, "steps:\n  - {goto: escape.html}\n  - {wait: 300}\n  - {shot: a}\n")
+    out = tmp_path / "o"
+    capture_web(load_steps(steps), out, timeout_ms=5000)
+    assert _rgb(Image.open(out / "a.png").convert("RGB"), 100, 100) != RED
+
+
+@pytest.mark.parametrize("button", ["#leave", "#data"])
+def test_page_cannot_navigate_away(tmp_path: Path, button: str) -> None:
+    steps = _steps(
+        tmp_path,
+        f"steps:\n  - {{goto: escape.html}}\n  - {{click: '{button}'}}\n"
+        "  - {wait: 300}\n  - {shot: a}\n",
+    )
+    out = tmp_path / "o"
+    capture_web(load_steps(steps), out, timeout_ms=5000)
+    assert _rgb(Image.open(out / "a.png").convert("RGB"), 400, 400) != RED
+
+
+def test_guard_decisions(tmp_path: Path) -> None:
+    def steps(url: str) -> Steps:
+        path = tmp_path / "steps.yaml"
+        path.write_text(f"url: {url}\nsteps:\n  - {{shot: a}}\n", encoding="utf-8")
+        return load_steps(path)
+
+    web = steps("http://localhost:3000/")
+    assert permits(web, "http://localhost:3000/x", navigation=True, top=True)
+    assert not permits(web, "http://evil.test/", navigation=True, top=False)
+    assert not permits(web, "file:///etc/passwd", navigation=True, top=False)
+    assert permits(web, "https://cdn.test/app.js", navigation=False, top=True)
+    for url in ("data:text/html,x", "blob:http://localhost:3000/1"):
+        assert not permits(web, url, navigation=True, top=True)
+    files = steps((tmp_path / "site" / "index.html").as_uri())
+    assert permits(files, (tmp_path / "site" / "a.png").as_uri(), navigation=False, top=True)
+    assert not permits(files, "file:///etc/passwd", navigation=False, top=True)
+    assert not permits(files, "http://evil.test/x.png", navigation=False, top=True)
+    assert permits(files, "data:image/png;base64,AA==", navigation=False, top=True)
+    assert permits(files, "about:blank", navigation=True, top=False)
+    assert not permits(files, "data:text/html,x", navigation=True, top=True)
+
+
+def test_unreachable_url_exits_2(tmp_path: Path) -> None:
+    with socket.socket() as sock:  # a port nothing listens on: connection refused
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    path = tmp_path / "steps.yaml"
+    path.write_text(f"url: http://127.0.0.1:{port}/\nsteps:\n  - {{shot: a}}\n", encoding="utf-8")
+    assert main(["capture", "web", str(path), "-o", str(tmp_path / "o")]) == 2

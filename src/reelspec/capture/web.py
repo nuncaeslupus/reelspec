@@ -10,7 +10,8 @@
       - {shot: home, boxes: {composer: "#composer"}}
 
 Steps hold no secrets and reach no other host: `goto` stays on the user's origin (a `file:`
-url stays in its folder), and the page cannot navigate its main frame anywhere else.
+url stays in its folder), and no frame of the page can navigate anywhere else; a `file:`
+page loads nothing from outside its folder.
 """
 
 import json
@@ -62,6 +63,19 @@ class Steps:
         folder = os.path.normpath(unquote(base.path.rsplit("/", 1)[0]))
         target = os.path.normpath(unquote(other.path))
         return target == folder or target.startswith(folder.rstrip("/") + "/")
+
+
+def permits(steps: Steps, url: str, *, navigation: bool, top: bool) -> bool:
+    """May the page load `url`? Navigations (any frame) stay on the steps' origin or folder,
+    and a `file:` page loads nothing else but data:, about: and blob: resources."""
+    scheme = urlsplit(url).scheme
+    if scheme == "about":
+        return True
+    if scheme in ("data", "blob"):
+        return not (navigation and top)
+    if navigation or urlsplit(steps.url).scheme == "file":
+        return steps.allowed(url)
+    return True
 
 
 def _fill_env(text: str, where: str) -> str:
@@ -146,22 +160,28 @@ def capture_web(steps: Steps, out: Path, *, timeout_ms: int = TIMEOUT_MS) -> lis
 
     def guard(route: Route) -> None:
         req = route.request
-        top = req.is_navigation_request() and req.frame.parent_frame is None
-        if top and not req.url.startswith("about:") and not steps.allowed(req.url):
-            route.abort("blockedbyclient")
-        else:
+        nav, top = req.is_navigation_request(), req.frame.parent_frame is None
+        if permits(steps, req.url, navigation=nav, top=top):
             route.continue_()
+        else:
+            route.abort("blockedbyclient")
 
     written: list[Path] = []
     width, height = steps.size
     with sync_playwright() as pw:
-        browser = launch(pw)
+        try:
+            browser = launch(pw)
+        except PlaywrightError as exc:
+            raise StepsError(f"browser launch: {str(exc).splitlines()[0]}") from exc
         try:
             context = browser.new_context(viewport={"width": width, "height": height})
             context.route("**/*", guard)
             page = context.new_page()
             page.set_default_timeout(timeout_ms)
-            page.goto(steps.url)
+            try:
+                page.goto(steps.url)
+            except PlaywrightError as exc:
+                raise StepsError(f"url {steps.url}: {str(exc).splitlines()[0]}") from exc
             for i, step in enumerate(steps.steps):
                 try:
                     written += _run(page, step, out, steps.size)
