@@ -26,6 +26,11 @@ class Action:
     # what it drives on its target (`opacity`, `scale`, `position`, `camera`, ...): two
     # entries on one target sharing one at once are `E-TIMELINE`
     drives: tuple[str, ...] = ()
+    every: bool = False  # every element accepts it (beside each element's own actions)
+
+    def drives_of(self, entry: Json) -> set[str]:
+        """What this entry drives: `animate` drives only the keys of its `to`."""
+        return animate_drives(entry) if self.name == "animate" else set(self.drives)
 
 
 ACTIONS: dict[str, Action] = {}
@@ -39,6 +44,7 @@ from reelspec.actions_cursor import CURSOR_ACTIONS  # noqa: E402
 from reelspec.actions_extra import EXTRA_ACTIONS  # noqa: E402
 from reelspec.actions_genie import GENIE_ACTIONS  # noqa: E402
 from reelspec.actions_inplace import INPLACE_ACTIONS  # noqa: E402
+from reelspec.actions_motion import MOTION_ACTIONS, animate_drives  # noqa: E402
 
 ACTIONS.update(
     (a.name, a)
@@ -46,3 +52,4 @@ ACTIONS.update(
 )
 ACTIONS.update((a.name, a) for a in EXTRA_ACTIONS)
 ACTIONS.update((a.name, a) for a in GENIE_ACTIONS)
+ACTIONS.update((a.name, a) for a in MOTION_ACTIONS)

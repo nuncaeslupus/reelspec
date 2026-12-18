@@ -6,6 +6,7 @@ priority: 5
 deps: [t-37cb060a]
 tags: [v0.5]
 touches: [actions.py, actions_motion.py, runtime/tween.js, runtime/actions/motion.js, runtime/index.html, runtime/reelspec.js, schema/storyboard.schema.json]
+status: merged
 ---
 
 ## Description

@@ -143,7 +143,7 @@ def _accepts(kind: str, action: str) -> bool:
         return entry.camera
     if kind.startswith("element:"):
         element = ELEMENTS.get(kind.removeprefix("element:"))
-        return element is not None and action in element.actions
+        return element is not None and (entry.every or action in element.actions)
     return not entry.camera
 
 
@@ -264,9 +264,9 @@ def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
     )
     out: list[tuple[Parts, str]] = []
     for n, (start, _, at, entry) in enumerate(runs):
-        drives = set(ACTIONS[entry["action"]].drives)
+        drives = ACTIONS[entry["action"]].drives_of(entry)
         for s0, e0, _, prev in runs[:n]:
-            shared = drives & set(ACTIONS[prev["action"]].drives)
+            shared = drives & ACTIONS[prev["action"]].drives_of(prev)
             at_once = start < e0 - EPS or abs(start - s0) <= EPS
             if prev["target"] == entry["target"] and shared and at_once:
                 what = ", ".join(sorted(shared))

@@ -229,7 +229,8 @@ whole canvas in the GIF: UI kit text then fails `E-FONT-MIN`.
 
 - An element starts visible unless its first action is an enter action. Later elements
   draw on top: list a `modal` after the window it dims, the `cursor` last.
-- `ease`: `linear`, `in`, `out`, `in-out`, `soft`, `spring`. Without `ease`/`dur` an action
+- `ease`: `linear`, `in`, `out`, `in-out`, `soft`, `spring`, CSS's `ease`, `ease-in`,
+  `ease-out`, `ease-in-out`, a cubic-bezier list `[0.2, 0, 0, 1]` or `steps(4)`. Without `ease`/`dur` an action
   takes the theme's `motion` defaults.
 - Targets: an element id, `camera`, a field pointer (`/title/text`), `[x, y]` or `[x, y, w, h]`.
 - `set` changes the target's own fields from its start: write them beside `action`
@@ -264,6 +265,7 @@ Actions:
 | Emphasis | `pulse`, `wiggle`, `glow`, `spotlight` |
 | In place | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send` |
 | Data | `count`, `grow` |
+| Tween | `animate` (`to`: `at`, `size`, `fill`, `stroke`, `color`, `opacity`, `rotate`, `scale`; colours mix in OKLab; any element; overlapping tweens of one key are `E-TIMELINE`) |
 | Extras | `burst` (sparkle), `stick` (sticker) |
 | Cursor | `move`, `hover`, `click`, `tap`, `swipe`, `type`, `scroll` |
 | Camera (`target: camera`) | `zoom-to`, `pan`, `follow`, `shake` |

@@ -269,7 +269,11 @@
                 "out",
                 "in-out",
                 "soft",
-                "spring"
+                "spring",
+                "ease",
+                "ease-in",
+                "ease-out",
+                "ease-in-out"
               ]
             },
             "enter": {
@@ -3545,13 +3549,48 @@
           "minimum": 0
         },
         "ease": {
-          "enum": [
-            "linear",
-            "in",
-            "out",
-            "in-out",
-            "soft",
-            "spring"
+          "anyOf": [
+            {
+              "enum": [
+                "linear",
+                "in",
+                "out",
+                "in-out",
+                "soft",
+                "spring",
+                "ease",
+                "ease-in",
+                "ease-out",
+                "ease-in-out"
+              ]
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "items": false,
+              "minItems": 4
+            },
+            {
+              "type": "string",
+              "pattern": "^steps\\([1-9][0-9]*\\)$"
+            }
           ]
         }
       },
@@ -4456,6 +4495,91 @@
                     "minItems": 2,
                     "maxItems": 4
                   }
+                ]
+              }
+            },
+            "required": [
+              "to"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "animate"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "to": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 4,
+                        "maxItems": 4
+                      }
+                    ]
+                  },
+                  "size": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "fill": {
+                    "type": "string"
+                  },
+                  "stroke": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "opacity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "rotate": {
+                    "type": "number"
+                  },
+                  "scale": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              },
+              "origin": {
+                "enum": [
+                  "center",
+                  "left",
+                  "right",
+                  "top",
+                  "bottom"
                 ]
               }
             },
