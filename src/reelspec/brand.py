@@ -9,8 +9,8 @@ brand:
 
 - `E-BRAND-LOCK` (error), at the override: a board's inline theme that `extends` a kit and
   sets a locked colour (flat or under `palette`), font or logo, or the kit's `lock`/`allow`
-  themselves; with `palette` locked, a `bg` colour (defaults, scene or canvas, or one of a
-  background's `colors`) that is no theme token and no colour of the theme.
+  themselves; with `palette` locked, a `bg` string (defaults, scene or canvas, or one of a
+  background's `colors`) that is no theme token, no picture and no colour of the theme.
 - `style: auto` under a brand keeps the kit as the theme and picks only what `allow` names
   (`bg`, `transition`, `layout`); see `autostyle`.
 - `brand-logo` draws the kit's logo; without one it is `E-ASSET`.
@@ -30,7 +30,6 @@ from reelspec.theme import FileOf, resolve_theme
 Json = dict[str, Any]
 CODE = "E-BRAND-LOCK"
 COLORS = (*THEME_COLORS, *DRAWSPEC_COLORS)
-LITERAL = re.compile(r"^\s*(#|rgba?\(|hsla?\()", re.IGNORECASE)  # a colour, not a token
 
 BRAND_ELEMENTS: list[Element] = [
     Element(
@@ -79,12 +78,15 @@ def _norm(colour: str) -> str:
 
 
 def _off_palette(board: Json) -> list[str]:
-    """Pointers of `bg` colours that are no theme token and no colour of the theme."""
+    """Pointers of `bg` strings that are no theme token, no picture (`data:`) and no colour
+    of the theme: a named colour, `transparent`, any CSS function or gradient is off-palette."""
     theme = board["theme"]
     palette = {_norm(theme[k]) for k in COLORS if isinstance(theme.get(k), str)}
 
     def off(value: Any) -> bool:
-        return isinstance(value, str) and bool(LITERAL.match(value)) and _norm(value) not in palette
+        if not isinstance(value, str) or value in COLORS or value.startswith("data:"):
+            return False
+        return _norm(value) not in palette
 
     out: list[str] = []
     for parts, bg in slots(board):

@@ -747,9 +747,11 @@ brand:
 
 - A board uses it with `theme: themes/acme.yaml` or by name.
 - When a board overrides a locked field, `check` gives `E-BRAND-LOCK` (pointer to the
-  override). This covers `theme.palette`, `fonts`, a scene `bg` colour outside the
-  palette, and `style: auto` picking a theme.
-- `style: auto` under a brand varies only the `allow` fields.
+  override). This covers `theme.palette`, `fonts`, and, with `palette` locked, any `bg`
+  string (board, scene or canvas, or a background's `colors`) that is no theme token, no
+  picture and no palette colour: a named colour, `transparent` or a CSS gradient included.
+- `style: auto` under a brand keeps the kit's theme and varies only the `allow` fields;
+  this is by design and gives no finding.
 - New element `brand-logo`, which draws the kit's logo.
 - `reelspec brand import FILE [-o themes/NAME.yaml]` reads:
   - CSS custom properties, `font-family` and `@font-face`

@@ -1,0 +1,8 @@
+# expect: E-BRAND-LOCK /defaults/bg
+version: 1
+title: A board background named colour outside the brand palette
+theme: acme.theme.yml
+defaults:
+  bg: red
+scenes:
+  - title: { text: Hello }
