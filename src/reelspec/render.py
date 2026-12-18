@@ -12,7 +12,7 @@ import shutil
 import tempfile
 from collections.abc import Iterator, Sequence
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -77,13 +77,16 @@ def run_checks(
     session: Session, resolved: Resolved, tl: timeline.Timeline, preset: Preset
 ) -> list[Finding]:
     """The full `check`: resolve's findings, static checks (with the page's anims and total), the
-    timeline's W-READING-TIME, then the browser checks (and W-MOTION-FAST) on the loaded page."""
+    timeline's W-READING-TIME, then the browser checks (and W-MOTION-FAST) on the loaded page.
+    The page measures in a default locale, which a finding names only on a board with `locales`."""
     board = resolved.board
     if board.get("preset", DEFAULT_PRESET) != preset.name:  # --preset overrides the board's
         board = {**board, "preset": preset.name}
     anims = [sc.anim for sc in tl.scenes]
     measures = session.measure()
     browser = browser_checks(measures, preset) + fast_checks(session.motion(), preset.size[0])
+    if "_locale" not in board:
+        browser = [replace(f, locale=None) for f in browser]
     return [
         *resolved.findings,
         *static_checks(board, anims, tl.total),

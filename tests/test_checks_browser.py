@@ -76,10 +76,10 @@ def test_browser_checks_rules() -> None:
     assert FONT_MIN_PX == 12
 
 
-def test_browser_findings_carry_the_default_locale() -> None:
-    """v0.1 measures the board's first locale only (per-locale checks come in v0.3)."""
+def test_browser_findings_name_no_locale_without_locales() -> None:
+    """A board without `locales` is measured in the default locale, which findings omit (v0.4)."""
     (finding,) = render.check(DEFECTS / "overflow-title.yaml").findings
-    assert finding.locale == "en"
+    assert finding.locale is None
 
 
 def test_same_pointer_and_code_reported_once() -> None:

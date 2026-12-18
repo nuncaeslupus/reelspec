@@ -22,7 +22,7 @@
       const p = reelspec.scale.knob(s, codePanel('', 'sh', s.file || 'terminal', w, h)); el.appendChild(p);
       p._pre.style.fontSize = (s.fontSize || 24) + 'px';
       const q = seq(s);
-      return (tt) => {
+      const upd = (tt) => {
         p._pre.innerHTML = q.filter((l) => tt >= l.st).map((l) => {
           const mark = '<span data-pointer="' + esc(ctx.ptr + l.ptr) + '">';
           if (l.cmd === undefined) return mark + '<span class="c">' + esc(l.out) + '</span></span>';
@@ -30,6 +30,17 @@
           return mark + '<span class="p">$</span> ' + esc(l.cmd.slice(0, m)) + '</span>';
         }).join('\n');
       };
+      // Without a set height, the window grows to its lines, at most to the safe area less
+      // the heading.
+      if (s.h == null && s.height == null) {
+        upd(Infinity);
+        const need = p.offsetHeight + p.scrollHeight - p.clientHeight;
+        const hd = el.querySelector('h2'), cs = hd && getComputedStyle(hd);
+        const head = hd ? hd.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom) : 0;
+        const room = reelspec.scale.room(ctx).h - head;
+        if (need > h) p.style.height = Math.max(h, Math.min(need, room)) + 'px';
+      }
+      return upd;
     },
   });
 })();
