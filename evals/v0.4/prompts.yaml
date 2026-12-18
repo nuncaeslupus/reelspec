@@ -1,0 +1,16 @@
+# Fixed trial prompts for the v0.4 agent eval (plan T10). Each trial: a fresh agent
+# given only skills/reelspec/SKILL.md writes a storyboard; success = `reelspec check`
+# exits 0 within 2 tries. Inputs live in evals/v0.4/boards/.
+model: claude-sonnet-5-5
+max_tries: 2
+trials:
+  - id: 1
+    prompt: "The company Nimbus gave us its CSS (evals/v0.4/boards/nimbus.css). Turn it into a brand kit theme with reelspec, then make a short launch video for 'Nimbus Sync' (title, three features, outro) that uses that kit; pick any background the kit allows."
+  - id: 2
+    prompt: "Here is text extracted from the Fernwood brand-guideline PDF (evals/v0.4/boards/guidelines.txt) and their logo (logo.svg). Write a brand kit theme from it, locking colours, fonts and logo, then a 3-scene video for their app 'Fernwood Notes' that shows the logo."
+  - id: 3
+    prompt: "We captured our app's home screen as evals/v0.4/boards/shots/dash.png with its boxes file dash.boxes.json (boxes: composer, save, new). Make a blog walkthrough: show the shot in a window, the cursor moves to the 'save' button and clicks it, a callout points at the composer, and the camera zooms to the composer; then an outro."
+  - id: 4
+    prompt: "Make a vertical short (9:16 social preset) for the CLI 'zap': a terminal showing `zap deploy` with three output lines, then a chat window where a user asks 'did it ship?' and gets 'Yes, v2.1 is live'. Make the terminal a bit wider than the default and the chat larger, and keep everything readable."
+  - id: 5
+    prompt: "evals/v0.4/boards/raw-window.png is a raw macOS screenshot with its title bar. Use reelspec to trim its native chrome, then make a video that shows the app in a dark window frame (the content only, re-skinned) with a highlight on the top blue banner area, then an outro."

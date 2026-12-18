@@ -7,8 +7,8 @@
   reelspec.define('chat', {
     anim: (s) => typed(s) + (s.caption ? 2.8 : s.result ? 2.2 : 1.6),
     build(s, el, ctx) {
-      const c = reelspec.scale.knob(s, el.appendChild(node('div', 'chat')));
       const { w, h } = reelspec.scale.box(s, ctx, 900, null); // base.css: .chat is 900 px wide
+      const c = reelspec.scale.knob(s, el.appendChild(node('div', 'chat')), ctx, w, h);
       if (s.width != null || w < 900) c.style.width = w + 'px';
       if (h != null) { c.style.height = h + 'px'; c.style.justifyContent = 'center'; }
       const me = c.appendChild(node('div', 'bub me', null, ctx.ptr + '/user'));

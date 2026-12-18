@@ -16,10 +16,10 @@
       const h = heading(s, el, ctx);
       const row = el.appendChild(document.createElement('div'));
       row.style.cssText = 'display:flex;gap:36px;align-items:center;flex:1;width:100%;justify-content:center';
-      reelspec.scale.knob(s, row);
       const tall = ctx.H > ctx.W, sized = s.width != null || s.height != null;
       const room = sized || tall ? reelspec.scale.box(s, ctx, ctx.W - 112, ctx.H - (s.title ? 190 : 110) - (s.caption ? 60 : 0)) : null;
       if (sized) { row.style.flex = 'none'; row.style.width = room.w + 'px'; row.style.height = room.h + 'px'; }
+      reelspec.scale.knob(s, row, ctx, room ? room.w : ctx.W - 112, room ? room.h : null);
       if (tall) row.style.flexDirection = 'column';
       const avail = room ? (tall ? (room.h - 36) / 2 : room.h) : ctx.H - (s.title ? 190 : 110) - (s.caption ? 60 : 0);
       const cw = s.codeW || (tall ? room.w : room ? Math.min(540, (room.w - 36) / 2) : 540);

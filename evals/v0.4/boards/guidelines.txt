@@ -1,0 +1,7 @@
+FERNWOOD BRAND GUIDELINES (extracted from the PDF, page 4-6)
+Primary colour: Forest Green, HEX #1F5C3A. Secondary: Cream #F6F1E7 (backgrounds).
+Accent: Amber #E8A33D, use sparingly for calls to action. Body text: Charcoal #2B2B2B.
+Panels and cards: Sand #E9E1D0. Muted captions: Stone #8C8577.
+Typography: headings in "Fraunces" (serif); body in "Source Sans 3".
+Logo: use logo.svg only on cream backgrounds. Do not recolour the logo.
+Motion: calm, no flashing. Backgrounds may vary; colours and fonts may not.

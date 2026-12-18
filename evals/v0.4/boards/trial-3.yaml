@@ -1,0 +1,19 @@
+version: 1
+title: Saving from the home screen
+description: Walkthrough of the app home screen, saving a note from the composer.
+preset: blog-walkthrough
+defaults: { loop: true }
+scenes:
+  - dur: 12
+    canvas:
+      elements:
+        - { id: win, type: frame-window, skin: macos-light, at: [90, 20, 900, 540], title: Home, src: shots/dash.png }
+        - { id: tip, type: callout, text: Write your note here, target: "box:shots/dash.png#composer", side: top }
+        - { id: ptr, type: cursor, at: [1000, 580] }
+        - { type: footnote, text: "Simulated, with sample data" }
+      timeline:
+        - { at: 0.5, target: ptr, action: move, to: "box:shots/dash.png#save", dur: 1.5 }
+        - { at: +0, target: ptr, action: click }
+        - { at: +0.5, target: tip, action: pop-in }
+        - { at: +0.8, target: camera, action: zoom-to, to: "box:shots/dash.png#composer", scale: 1.6, dur: 1.5 }
+  - outro: { text: Try it yourself, url: example.com }

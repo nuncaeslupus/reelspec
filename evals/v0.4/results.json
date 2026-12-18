@@ -1,0 +1,68 @@
+{
+ "model": "claude-sonnet-5-5",
+ "date": "2026-12-18",
+ "runner": "orchestrator Agent tool, one fresh subagent per trial, given only skills/reelspec/SKILL.md and the named input files (see evals/v0.4/trial-instructions.md)",
+ "run": 2,
+ "previous_runs": [
+  {
+   "run": 1,
+   "passed": 3,
+   "of": 5,
+   "note": "Run 1 scored 3/5: trial 2's brand-logo SVG text was fit-checked and failed with E-OVERFLOW; trial 4's vertical chat scale left the safe area; trials 1 and 3 needed a 2nd try for unquoted YAML commas. Root causes fixed in this PR."
+  }
+ ],
+ "trials": [
+  {
+   "id": 1,
+   "tries": 2,
+   "passed": true,
+   "exit_codes": [
+    1,
+    0
+   ],
+   "prompt": "The company Nimbus gave us its CSS (evals/v0.4/boards/nimbus.css). Turn it into a brand kit theme with reelspec, then make a short launch video for 'Nimbus Sync' (title, three features, outro) that uses that kit; pick any background the kit allows.",
+   "board": "evals/v0.4/boards/trial-1.yaml"
+  },
+  {
+   "id": 2,
+   "tries": 1,
+   "passed": true,
+   "exit_codes": [
+    0
+   ],
+   "prompt": "Here is text extracted from the Fernwood brand-guideline PDF (evals/v0.4/boards/guidelines.txt) and their logo (logo.svg). Write a brand kit theme from it, locking colours, fonts and logo, then a 3-scene video for their app 'Fernwood Notes' that shows the logo.",
+   "board": "evals/v0.4/boards/trial-2.yaml"
+  },
+  {
+   "id": 3,
+   "tries": 2,
+   "passed": true,
+   "exit_codes": [
+    1,
+    0
+   ],
+   "prompt": "We captured our app's home screen as evals/v0.4/boards/shots/dash.png with its boxes file dash.boxes.json (boxes: composer, save, new). Make a blog walkthrough: show the shot in a window, the cursor moves to the 'save' button and clicks it, a callout points at the composer, and the camera zooms to the composer; then an outro.",
+   "board": "evals/v0.4/boards/trial-3.yaml"
+  },
+  {
+   "id": 4,
+   "tries": 1,
+   "passed": true,
+   "exit_codes": [
+    0
+   ],
+   "prompt": "Make a vertical short (9:16 social preset) for the CLI 'zap': a terminal showing `zap deploy` with three output lines, then a chat window where a user asks 'did it ship?' and gets 'Yes, v2.1 is live'. Make the terminal a bit wider than the default and the chat larger, and keep everything readable.",
+   "board": "evals/v0.4/boards/trial-4.yaml"
+  },
+  {
+   "id": 5,
+   "tries": 1,
+   "passed": true,
+   "exit_codes": [
+    0
+   ],
+   "prompt": "evals/v0.4/boards/raw-window.png is a raw macOS screenshot with its title bar. Use reelspec to trim its native chrome, then make a video that shows the app in a dark window frame (the content only, re-skinned) with a highlight on the top blue banner area, then an outro.",
+   "board": "evals/v0.4/boards/trial-5.yaml"
+  }
+ ]
+}

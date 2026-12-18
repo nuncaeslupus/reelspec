@@ -19,6 +19,9 @@ else `en`), and every finding carries it in `locale`.
   intersects the preset's safe-area margins (top, right, bottom, left).
 - `I-SHRUNK` (info): `fit: shrink` made the text smaller so it fits (`shrunk`: its size
   before). Text that does not fit even at the minimum is `E-OVERFLOW` instead.
+- `I-SCALE-CLAMPED` (info), at the knob: on a preset with a safe area, a template's `scale`
+  (or `width`/`height`) knob asked for a box larger than the safe area, so the box was
+  zoomed down to fit it (`clamped`: the zoom asked for and the zoom drawn).
 - `W-GLYPH-MISSING` (warning): no font draws some characters of the text (`missing`), in a
   board with `locales`.
 - `W-CONTRAST` (warning): the text colour against its measured background (the page's
@@ -142,10 +145,15 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
             found.append(("W-GLYPH-MISSING", f"no font draws {cps}; add a font that has it"))
         if (msg := _contrast(m)) is not None:
             found.append(("W-CONTRAST", msg))
+        found_at = [(ptr, code, msg) for code, msg in found]
+        if k := m.get("clamped"):
+            msg = f"the knob's zoom {k['asked']:g} would leave the {preset.name} safe area;"
+            msg += f" drawn at {k['zoom']:.2f}"
+            found_at.append((k["pointer"], "I-SCALE-CLAMPED", msg))
         locale = m.get("locale") or DEFAULT_LOCALE
-        for code, msg in found:
-            if (ptr, code) not in seen:
-                seen.add((ptr, code))
+        for at, code, msg in found_at:
+            if (at, code) not in seen:
+                seen.add((at, code))
                 sev: Severity = SEVERITY.get(code[0], "error")
-                out.append(Finding(ptr, code, sev, msg, locale=locale, scene=_scene(ptr)))
+                out.append(Finding(at, code, sev, msg, locale=locale, scene=_scene(at)))
     return out

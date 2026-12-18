@@ -1,0 +1,16 @@
+version: 1
+title: zap deploy
+description: A terminal runs zap deploy, then a chat confirms the release shipped.
+preset: tiktok
+scenes:
+  - terminal:
+      width: 100%
+      lines:
+        - cmd: zap deploy
+        - out: "building image"
+        - out: "pushing to prod"
+        - out: "deployed v2.1"
+  - chat:
+      scale: 1.3
+      user: did it ship?
+      agent: "Yes, v2.1 is live"

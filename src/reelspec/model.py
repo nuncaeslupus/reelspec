@@ -100,6 +100,8 @@ def _schema_finding(err: ValidationError) -> Finding | None:
         extra = sorted(k for k in inst if k not in props | _then_props(schema, inst))
         path.append(extra[0])
         message = f"unknown field {extra[0]!r}"
+        if " " in extra[0]:  # prose split off a flow-style value at a comma
+            message += f"; {QUOTE_HINT}"
         if path[:1] == ["scenes"] and len(path) == 3:
             message += f"; templates: {', '.join(TEMPLATES)}"
         elif path[:1] == ["scenes"] and len(path) == 4 and extra[0] in SCENE_KEYS:
@@ -195,6 +197,9 @@ def _settle(node: Any, path: tuple[Any, ...] = ()) -> Any:
     return node
 
 
+QUOTE_HINT = 'quote text that holds `,` `:` or `#` ("a, b: c"), or use a block scalar (|)'
+
+
 def parse(path: Path) -> Any:
     """Read a storyboard file (JSON by suffix, else YAML) without validating it."""
     text = path.read_text(encoding="utf-8")
@@ -202,7 +207,7 @@ def parse(path: Path) -> Any:
         return json.loads(text) if path.suffix == ".json" else _settle(yaml.load(text, _Loader))
     except (json.JSONDecodeError, yaml.YAMLError) as exc:
         raise BoardError(
-            [Finding("", "E-SCHEMA", "error", f"cannot parse {path.name}: {exc}")]
+            [Finding("", "E-SCHEMA", "error", f"cannot parse {path.name}: {exc}\n{QUOTE_HINT}")]
         ) from exc
 
 

@@ -108,7 +108,8 @@ Templates are laid out at 1280x720 and scaled to the preset: landscape by `min(W
 H/720)`, vertical presets by `min(W/720, H/1280)`, never below 1. `window`, `terminal`,
 `chat`, `compare`, `split` and `device` also take `width` and `height` (layout px, or `"N%"`
 of the safe area) and `scale` (the main box and its text): `window: {width: 70%, ...}` makes
-the window narrower without rewriting the scene as a canvas.
+the window narrower without rewriting the scene as a canvas. On a preset with a safe area
+the box is centred in it and never drawn larger than it (`I-SCALE-CLAMPED` says so).
 
 ### Batch, i18n, build
 
@@ -135,6 +136,7 @@ scenes:
 
 Scene = `{<template>: {...}, dur?, transition?, id?, pace?, fit?, bg?}`. Omit `dur`: it is
 computed from animation, reading and hold time. Asset paths are relative to the board file.
+In flow style (`{ ... }`) quote text that holds `,` `:` or `#`, or use block style.
 
 | Pacing | Values |
 |--------|--------|
@@ -276,7 +278,7 @@ Skins (`skin:` on a frame): OS windows `macos-light`, `macos-dark`, `windows-lig
 
 | Code | Fix |
 |------|-----|
-| `E-SCHEMA` | Unknown or missing field, or wrong type: match `reelspec describe`. |
+| `E-SCHEMA` | Unknown or missing field, or wrong type: match `reelspec describe`. A parse error or a field named like prose: quote text holding `,` `:` `#`. |
 | `E-VERSION` | Set `version: 1`. |
 | `E-ASSET` | File not found: fix the path (relative to the board) or create the file. |
 | `E-VAR` | `{{name}}` unresolved: pass `--var name=value` or remove it. |
@@ -309,6 +311,7 @@ Skins (`skin:` on a frame): OS windows `macos-light`, `macos-dark`, `windows-lig
 | `W-MOTION-CUTS` | More than one cut a second: merge scenes or use `fade`. |
 | `W-CONTRAST` | Text below 4.5:1 (3:1 at 24 px and up) on its background: change colours. |
 | `I-SHRUNK` | (`info`) `fit: shrink` (in `defaults` or on a scene) made text smaller to fit; it never goes below the preset's minimum, past that it is `E-OVERFLOW`. |
+| `I-SCALE-CLAMPED` | (`info`) a `scale`/`width`/`height` knob asked for more than the preset's safe area; the box is drawn at the largest zoom that fits. |
 | `I-STYLE` | (`info`) what `style: auto` picked for this seed; set a part yourself to keep it. |
 | `W-GLYPH-MISSING` | No font draws some characters in this locale (RTL locales get `dir="rtl"`; CJK, Arabic, Hebrew and emoji text gets a pinned Noto font): add a font that has them or drop them. |
 

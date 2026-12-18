@@ -1,0 +1,14 @@
+version: 1
+title: Nimbus Sync launch
+description: Launch video for Nimbus Sync.
+theme: t1-nimbus.yaml
+defaults: { transition: fade, bg: { type: dots, motion: none } }
+scenes:
+  - title: { text: Nimbus Sync, sub: "Your files, everywhere" }
+  - features:
+      title: Why Nimbus Sync
+      items:
+        - { title: Instant sync, text: Changes land in seconds, icon: send }
+        - { title: Private by default, text: End-to-end encrypted, icon: lock }
+        - { title: Works offline, text: Catches up when you return, icon: clock }
+  - outro: { text: Try Nimbus Sync, url: nimbus.example.com }

@@ -120,6 +120,7 @@ then use.
 | T8 | `capture_tool_fakes_failing == 0` | 0 (10 passed; 5 tool paths: adb, xcrun, screencapture, grim, ffmpeg gdigrab, plus import fallback and `--window` argv) | `uv run pytest tests/test_capture_devices.py -q` | [HERE] | local | 2026-12-18 |
 | T2 | `brand_import_role_errors == 0` | 0 (11 passed; 5 fixture kits: CSS, DTCG, Tokens Studio, Tailwind, CSV; each written theme checks clean) | `uv run pytest tests/test_brand_import.py -q` | [HERE] | local | 2026-12-18 |
 | T9 | `docs_names_missing == 0` | 0 (8 passed; README GIF 2,215,378 bytes, within the 5 MB `readme-gif` budget) | `uv run pytest tests/test_docs.py -q` | [HERE] | local | 2026-12-18 |
+| T10 | `eval_trials_passed_within_2_tries >= 4` | 5/5 run 2 (trials 2, 4, 5 on try 1; 1 and 3 on try 2; run 1 was 3/5, root causes fixed here) | `uv run pytest tests/test_evals.py -q` | [HERE] | local | 2026-12-18 |
 
 ---
 

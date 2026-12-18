@@ -331,7 +331,8 @@
       world.style.transform = 'translate(' + dw / 2 + 'px,' + dh / 2 + 'px) scale(' + cam.scale + ') translate(' + -cam.x + 'px,' + -cam.y + 'px)';
     }
     // For measure(): tags each element's text nodes with the element's pointer (at the
-    // settled frame) and returns Map(node -> its smallest on-screen scale): the letterbox
+    // settled frame; text drawn inside an SVG picture, such as a logo's wordmark, is part of
+    // the picture and never board text) and returns Map(node -> its smallest on-screen scale): the letterbox
     // times the smallest camera scale at 8 points over every entry, so an overshooting ease
     // counts (fixed elements: the letterbox only).
     function textScales() {
@@ -344,7 +345,7 @@
       for (const it of items) {
         if (it.implicit) continue;
         for (const n of [it.node, ...it.node.querySelectorAll('*')]) {
-          if (n.dataset.pointer || !texty(n) || ownerOf(n) !== it.node) continue;
+          if (n.dataset.pointer || !texty(n) || ownerOf(n) !== it.node || n.closest('svg')) continue;
           // the element's `text` field when the node shows exactly it, else the element
           n.dataset.pointer = ctx.scenePtr + it.ptr + (it.el.text != null && n.textContent === String(it.el.text) ? '/text' : '');
           out.set(n, it.def.fixed ? k : k * zoom);
