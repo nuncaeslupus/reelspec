@@ -1,0 +1,18 @@
+{
+  "theme": {
+    "extend": {
+      "colors": {
+        "brand": { "DEFAULT": "#16a34a", "50": "#f0fdf4", "900": "#14532d" },
+        "canvas": "#052e16",
+        "surface": "#0b3d22",
+        "ink": "#ecfdf5",
+        "subtle": "#86efac"
+      },
+      "fontFamily": {
+        "display": ["Space Grotesk", "sans-serif"],
+        "sans": ["Manrope", "ui-sans-serif"],
+        "mono": ["IBM Plex Mono", "monospace"]
+      }
+    }
+  }
+}

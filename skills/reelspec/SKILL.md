@@ -39,6 +39,8 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec build <glob…> [--manifest .reelspec/manifest.json]` | renders only boards whose input hash changed (below) |
 | `reelspec capture web steps.yaml -o shots/` | runs Playwright steps on the user's URL; each `shot` writes `<name>.png` + `<name>.boxes.json` (below) |
 | `reelspec frame in.png -o out.png [--skin macos-dark]` | trims a screenshot's native title bar and borders; `--skin` draws a window skin around the content. Frame elements take `src: shot.png` with `trim: auto` |
+| `reelspec brand import tokens.css -o themes/acme.yaml [--json]` | a brand kit theme from CSS custom properties and `font-family`/`@font-face`, design-token JSON (W3C DTCG, Tokens Studio), a Tailwind theme as JSON, or a `name,value` CSV. Colours map to bg, ink, accent, panel, muted (`dim`) by name, then by contrast; each mapping and each role left unset is an `I-BRAND-MAP` info finding |
+| `reelspec brand template [-o themes/NAME.yaml]` | a commented brand kit skeleton: for PDF or DOCX guidelines, read them yourself, fill it in, then `check` a board that uses it |
 
 Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--vars FILE`, `--preset <name>`,
 `--locale X|all`, `--seed N`, `--json`, `--offline` (Google Fonts and network resolver
@@ -266,6 +268,7 @@ Skins (`skin:` on a frame): OS windows `macos-light`, `macos-dark`, `windows-lig
 | `E-QR-OVERFLOW` | A `qr` element's `text` is too long for any QR code: shorten it or lower `error`. |
 | `E-THEME` | Unknown theme name or `extends`, or a theme file that does not load. |
 | `E-BRAND-LOCK` | The board overrides what its brand kit locks: a palette colour, a font, the logo, or a `bg` colour outside the palette. |
+| `I-BRAND-MAP` | Info from `brand import`: which token filled each palette role and font, and which were left unset (the `default` theme's value applies). |
 | `E-FONT` | A `google:`/`system:` font not found (or not cached with `--offline`): fix the name or go online once. |
 | `W-FONT-UNEMBEDDED` | (`info`, shown with `--info`) a bare family: use `google:`, `system:` or a file. |
 | `W-MOTION-FAST` | Cursor or camera too fast, or a cursor move under 0.25 s: raise `dur`. |
