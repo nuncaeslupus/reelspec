@@ -1,0 +1,15 @@
+version: 1
+title: "{{t.video_title}}"
+description: "{{t.alt}}"
+preset: readme-gif
+locales: [en, es, ja]
+defaults: { transition: fade, fit: shrink }
+scenes:
+  - title: { text: "{{t.title}}", sub: "{{t.tagline}}" }
+  - features:
+      title: "{{t.features_title}}"
+      items:
+        - { title: "{{t.f1_title}}", text: "{{t.f1_text}}", icon: file }
+        - { title: "{{t.f2_title}}", text: "{{t.f2_text}}", icon: search }
+        - { title: "{{t.f3_title}}", text: "{{t.f3_text}}", icon: link }
+  - outro: { text: "{{t.outro}}", url: inkwell.app }

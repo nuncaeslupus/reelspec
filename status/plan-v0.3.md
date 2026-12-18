@@ -187,6 +187,7 @@ one browser session.
 | T8 | `unchanged_boards_rerendered == 0` | 0 (2 boards, second build renders none; an edited board or a missing output renders that board alone; 3 tests pass) | `uv run pytest tests/test_build.py -q` | [HERE] | local | 2026-12-17 |
 | T7 | `locale_fit_misclassified == 0` | 0 of 20 board-locale pairs (5 boards in `examples/defects/i18n-fit/` × es, de, ja, ar; 4 tests pass) | `uv run pytest tests/test_i18n_browser.py -q` | [HERE] | local | 2026-12-17 |
 | T12 | `docs_names_missing == 0` | 0 (SKILL.md + llms.txt: every registered name, bg type, transition, profile, surface, layout; every finding code in SKILL.md; 14 v0.3 example boards check clean, 11 in `examples/styles/`; 6 tests pass) | `uv run pytest tests/test_docs.py -q` | [HERE] | local | 2026-12-17 |
+| T13 | `eval_trials_passed_within_2_tries >= 4` | 5 (all 5 trials pass within 2 tries; trials 4 and 5 needed the second try) | `uv run pytest tests/test_evals.py -q` | [HERE] | local | 2026-12-18 |
 
 ---
 

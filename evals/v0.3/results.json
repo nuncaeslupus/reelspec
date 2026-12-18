@@ -1,0 +1,67 @@
+{
+ "model": "claude-sonnet-5-5",
+ "date": "2026-12-18",
+ "runner": "orchestrator Agent tool, one fresh subagent per trial, given only skills/reelspec/SKILL.md (see evals/v0.3/trial-instructions.md)",
+ "trials": [
+  {
+   "id": 1,
+   "tries": 1,
+   "passed": true,
+   "exit_codes": [
+    0
+   ],
+   "prompt": "Make a README GIF for the repo owner/tabby that shows its live GitHub star count (formatted like 1.2k, with a fallback of 1000 when offline) and its latest PyPI version, in a title, then a terminal with `pip install tabby`, then an outro.",
+   "board": "evals/v0.3/boards/trial-1.yaml"
+  },
+  {
+   "id": 2,
+   "tries": 1,
+   "passed": true,
+   "exit_codes": [
+    0
+   ],
+   "prompt": "Make one board for a batch of personalised X clips: each CSV row has columns slug, name and plan; the clip greets the person by name and names their plan, then an outro. Also write the CSV (evals/v0.3/boards/trial-2.csv) with 3 rows. Check the board with the first row's values passed as --var.",
+   "board": "evals/v0.3/boards/trial-2.yaml",
+   "check_args": [
+    "--var",
+    "slug=ada",
+    "--var",
+    "name=Ada",
+    "--var",
+    "plan=Pro"
+   ]
+  },
+  {
+   "id": 3,
+   "tries": 1,
+   "passed": true,
+   "exit_codes": [
+    0
+   ],
+   "prompt": "Make a launch video for a notes app 'Inkwell' in English, Spanish and Japanese (locales en, es, ja), with all texts in i18n files beside the board (evals/v0.3/boards/i18n/<locale>.yaml); title, features with three items, and an outro. Long texts should shrink to fit.",
+   "board": "evals/v0.3/boards/trial-3.yaml"
+  },
+  {
+   "id": 4,
+   "tries": 2,
+   "passed": true,
+   "exit_codes": [
+    1,
+    0
+   ],
+   "prompt": "Make a launch video for a CLI 'zap' in a style clearly unlike the defaults: pick a non-default theme, a moving background, a non-default layout for the title, and a non-fade transition. Keep it within the readme-gif size budget.",
+   "board": "evals/v0.3/boards/trial-4.yaml"
+  },
+  {
+   "id": 5,
+   "tries": 2,
+   "passed": true,
+   "exit_codes": [
+    1,
+    0
+   ],
+   "prompt": "Make a blog walkthrough of a browser extension 'Snip': a browser frame with an extension popup that scales in, holds a QR code for snip.example.com and a model badge, then a sparkle burst on the popup and an outro.",
+   "board": "evals/v0.3/boards/trial-5.yaml"
+  }
+ ]
+}

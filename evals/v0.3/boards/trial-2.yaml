@@ -1,0 +1,7 @@
+version: 1
+title: Welcome {{name}}
+description: Personalised welcome clip for {{name}} on the {{plan}} plan.
+preset: x
+scenes:
+  - title: { text: "Hi {{name}}", sub: "You are on the {{plan}} plan" }
+  - outro: { text: "Thanks for joining, {{name}}" }
