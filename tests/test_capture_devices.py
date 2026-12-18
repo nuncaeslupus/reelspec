@@ -39,12 +39,16 @@ args = sys.argv[1:]
 """
 
 BODIES = {
-    # adb exec-out screencap -p  -> PNG on stdout; shell uiautomator dump F; exec-out cat F
+    # adb exec-out screencap -p  -> PNG on stdout; shell rm -f F; shell uiautomator dump F;
+    # exec-out cat F
     "adb": """
 if args[:2] == ["exec-out", "screencap"]:
     sys.stdout.buffer.write(png)
 elif "uiautomator" in args:
-    print("UI hierchary dumped to: " + args[-1])
+    if os.environ.get("FAKE_DUMP_ERROR"):
+        print("ERROR: null root node returned by UiTestAutomationBridge.")
+    else:
+        print("UI hierchary dumped to: " + args[-1])
 elif args[:2] == ["exec-out", "cat"]:
     sys.stdout.write(Path(os.environ["FAKE_DUMP"]).read_text())
 """,
@@ -118,7 +122,8 @@ def test_capture_tools_with_fakes(
         data = _shot(out, "home")
         if tool == "adb":
             assert data["boxes"] == {"composer": [10, 400, 300, 120], "send": [250, 540, 60, 40]}
-            assert any("uiautomator" in c for c in calls)
+            rm = calls.index(["adb", "shell", "rm", "-f", devices.DUMP])
+            assert calls[rm + 1] == ["adb", "shell", "uiautomator", "dump", devices.DUMP]
         else:
             assert data["boxes"] == {}
             assert calls[0][-1] == str(out / "home.png")
@@ -193,3 +198,30 @@ def test_bad_shot_name_and_failed_tool(
     assert not fakes.exists()
     monkeypatch.setenv("FAKE_PNG", str(tmp_path / "missing.png"))  # the fake tool crashes
     assert main(["capture", "ios", "home", "-o", str(tmp_path / "o")]) == 2
+
+
+def test_android_dump_null_root_exit_2(
+    fakes: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`uiautomator dump` exits 0 on "ERROR: null root node"; a stale dump must not be read."""
+    monkeypatch.setenv("FAKE_DUMP_ERROR", "1")
+    assert main(["capture", "android", "home", "-o", str(tmp_path / "out")]) == 2
+    assert not any(c[:2] == ["exec-out", "cat"] for c in (x[1:] for x in _calls(fakes)))
+    assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        '<!DOCTYPE hierarchy [<!ENTITY x "boom">]>',
+        "<!ENTITY x SYSTEM 'file:///etc/passwd'>",
+    ],
+)
+def test_android_dump_with_doctype_or_entity_exit_2(
+    fakes: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, head: str
+) -> None:
+    with pytest.raises(devices.CaptureError, match="DOCTYPE"):
+        devices.android_boxes(head + "<hierarchy/>")
+    (tmp_path / "dump.xml").write_text(head + DUMP.split("?>", 1)[1])
+    assert main(["capture", "android", "home", "-o", str(tmp_path / "out")]) == 2
+    assert not (tmp_path / "out").exists()

@@ -67,6 +67,8 @@ def png_size(data: bytes) -> tuple[int, int]:
 
 def android_boxes(xml: str) -> dict[str, list[int]]:
     """`uiautomator dump` nodes -> {id: [x, y, w, h]}, the id after `:id/`; first one wins."""
+    if "<!DOCTYPE" in xml or "<!ENTITY" in xml:  # app-controlled text: no entity expansion
+        raise CaptureError("uiautomator dump: DOCTYPE/ENTITY declarations are refused")
     try:
         root = ET.fromstring(xml)
     except ET.ParseError as exc:
@@ -109,7 +111,10 @@ def capture(target: str, name: str, out: Path, window: str | None = None) -> Pat
         adb = _tool("adb")
         data = _run([adb, "exec-out", "screencap", "-p"])
         size = png_size(data)
-        _run([adb, "shell", "uiautomator", "dump", DUMP])
+        _run([adb, "shell", "rm", "-f", DUMP])  # never read a stale dump
+        said = _run([adb, "shell", "uiautomator", "dump", DUMP]).decode(errors="replace")
+        if "dumped to" not in said:
+            raise CaptureError(f"uiautomator dump failed: {said.strip()}")
         boxes = android_boxes(_run([adb, "exec-out", "cat", DUMP]).decode(errors="replace"))
         out.mkdir(parents=True, exist_ok=True)
         png.write_bytes(data)
