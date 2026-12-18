@@ -1,7 +1,7 @@
 // reelspec canvas engine: a canvas scene is elements laid out in a design space plus a
 // timeline of actions, drawn as a pure function of t (no frame-to-frame state).
 //
-//   reelspec.element(name, {size?: [w, h], build(node, el, ctx) -> {content?, update?(st, t, actx)}?})
+//   reelspec.element(name, {size?: [w, h], build(node, el, ctx, ptr: its pointer) -> {content?, update?(st, t, actx)}?})
 //                          (update gets the action ctx below: state(id) reads another element this frame)
 //   reelspec.action(name, {dur, enter?, exit?, targets?: [params], apply(st, p, entry, ctx, s)})
 //                          (s: seconds since the entry started; span?(entry, dur) -> its
@@ -38,7 +38,7 @@
 // props}; props is a deep copy of the element, so in-place edits never outlive the seek)
 // and the camera's ({x, y, scale}: the design point at the frame centre), then
 // applies every entry that has started, at eased progress p, in start order. An element
-// whose first entry is an `enter` action gets that entry at p = 0 until it starts; an
+// whose first entry (`set` and `animate` aside) is an `enter` action gets that entry at p = 0 until it starts; an
 // `enter` entry after an `exit` one starts from the state the exit began from.
 'use strict';
 (() => {
@@ -46,6 +46,7 @@
   const { clamp } = R.util;
   const elements = {}, actions = {}, warps = {};
   const CAMERA = 'camera';
+  const TWEENS = ['set', 'animate']; // never an element's first entry for hiding it (below)
   const CURSOR_MOVES = ['move', 'swipe'], CAMERA_MOVES = ['zoom-to', 'pan', 'follow']; // checked by motion()
   const DEFAULT_EASE = 'out';
   // Theme colour tokens (as the theme accepts them), drawspec's aliases, and `card` (a
@@ -154,7 +155,7 @@
       node.style.position = 'absolute';
       if (el.id) node.dataset.el = el.id;
       parent.appendChild(node);
-      const made = def.build(node, el, ctx) || {};
+      const made = def.build(node, el, ctx, ctx.scenePtr + spec.ptr) || {};
       const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, homeOf: made.home, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
       items.push(item);
       if (item.key != null) byId[item.key] = item;
@@ -193,7 +194,10 @@
     for (const x of tl) if (actionOf(x.e.action).warp) byId[x.key].node.style.willChange = 'transform, opacity';
     const owners = new Set(items.map((it) => it.node));
     const firsts = new Set();
-    for (const x of tl) if (!firsts.has(x.key)) { firsts.add(x.key); if (actionOf(x.e.action).enter) x.first = true; }
+    for (const x of tl) {
+      if (firsts.has(x.key) || TWEENS.includes(x.e.action)) continue; // tweens keep it hidden
+      firsts.add(x.key); if (actionOf(x.e.action).enter) x.first = true;
+    }
 
     // The preset's safe area ([top, right, bottom, left] page px) in design space.
     const [sT, sR, sB, sL] = ctx.safe || [0, 0, 0, 0];
@@ -360,11 +364,13 @@
       const texty = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim());
       for (const it of items) {
         if (it.implicit) continue;
+        const z = it.def.fixed ? k : k * zoom;
+        out.set(it.node, z); // the element's own: for text it redraws (a chart's labels)
         for (const n of [it.node, ...it.node.querySelectorAll('*')]) {
           if (n.dataset.pointer || !texty(n) || ownerOf(n) !== it.node || n.closest('svg, [aria-hidden="true"]')) continue;
           // the element's `text` field when the node shows exactly it, else the element
           n.dataset.pointer = ctx.scenePtr + it.ptr + (it.el.text != null && n.textContent === String(it.el.text) ? '/text' : '');
-          out.set(n, it.def.fixed ? k : k * zoom);
+          out.set(n, z);
         }
       }
       return out;

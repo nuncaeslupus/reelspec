@@ -3,7 +3,7 @@
 //   reelspec.anims(board) -> [seconds] each scene's animation time, without building anything
 //   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
-//   reelspec.measure()    -> [{pointer, locale, box, needed, text, lines, fontPx, bold, color, bg, clipped?, scale?, shrunk?, missing?, clamped?}] per marked text node
+//   reelspec.measure()    -> [{pointer, locale, box, shown?, needed, text, lines, fontPx, bold, color, bg, clipped?, scale?, shrunk?, missing?, clamped?}] per marked text node
 //                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //   reelspec.reads()      -> [{end, words, lines}] each scene's reading-paced reveal (reveal.js)
@@ -401,6 +401,13 @@
     return k ? { pointer: k.dataset.knob, asked: parseFloat(k.dataset.clamped), zoom: parseFloat(k.style.zoom) } : undefined;
   }
 
+  // e's on-screen scale: its own, else its nearest ancestor's (text redrawn since it was taken)
+  function scaleOf(scales, e) {
+    let a = e;
+    while (a && !scales.has(a)) a = a.parentElement;
+    return a ? scales.get(a) : undefined;
+  }
+
   function measure() {
     const { board, scenes } = state;
     const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
@@ -409,14 +416,15 @@
       sc.el.querySelectorAll('[data-pointer]').forEach((e) => {
         const r = e.getBoundingClientRect(), cs = getComputedStyle(e), clip = clipRect(e);
         const whole = rect(r.left, r.top, r.right, r.bottom);
-        const inline = cs.display === 'inline', z = e.currentCSSZoom || 1; // client sizes: layout px
+        const inline = cs.display === 'inline' || e instanceof SVGElement, z = e.currentCSSZoom || 1; // client sizes: layout px
+        const box = inline ? within(whole, clip) : { x: r.left, y: r.top, w: e.clientWidth * z, h: e.clientHeight * z };
         out.push({
-          pointer: e.dataset.pointer, locale,
-          box: inline ? within(whole, clip) : { x: r.left, y: r.top, w: e.clientWidth * z, h: e.clientHeight * z },
+          pointer: e.dataset.pointer, locale, box,
+          shown: e.closest('[data-window]') ? within(box, clipRect(e, '[data-window]')) : undefined,
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z, bold: parseFloat(cs.fontWeight) >= 700,
-          color: rgba(cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), scale: scales ? scales.get(e) : undefined,
+          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), scale: scales ? scaleOf(scales, e) : undefined,
           shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
           missing: window.reelspec.i18n.missing(e, board) || undefined,
           clamped: clamped(e),

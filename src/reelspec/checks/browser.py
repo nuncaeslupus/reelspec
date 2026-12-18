@@ -10,6 +10,8 @@ else `en`), and every finding carries it in `locale`.
 - `E-OVERFLOW`: the text needs more room than its box (beyond `OVERFLOW_SLACK` of a line,
   which absorbs glyph overhang), or its box runs past the frame. An inline node's box is
   what its clipping ancestors leave visible, so a terminal line cut off by its panel counts.
+  Past the frame counts only for what a clipping `group` (`shown`: its window) leaves visible,
+  so marquee items scrolled out of the window are not reported.
   Text a `card` or `list` box cuts off (`clipped`: the hidden extent, beyond the slack)
   counts too, even a row hidden whole.
 - `E-FONT-MIN`: the font, scaled to the narrowest output (GIF width for GIF presets, else
@@ -73,8 +75,13 @@ def _overflow(m: dict[str, Any], frame: tuple[int, int]) -> str | None:
             f" box holds {box['w']:.0f}x{box['h']:.0f}"
         )
     w, h = frame
-    x0, y0, x1, y1 = box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]
-    if x0 < -FRAME_SLACK or y0 < -FRAME_SLACK or x1 > w + FRAME_SLACK or y1 > h + FRAME_SLACK:
+    view = m.get("shown") or box  # a clipping group's window hides the rest
+    x0, y0, x1, y1 = view["x"], view["y"], view["x"] + view["w"], view["y"] + view["h"]
+    if (
+        view["w"] > 0
+        and view["h"] > 0
+        and (x0 < -FRAME_SLACK or y0 < -FRAME_SLACK or x1 > w + FRAME_SLACK or y1 > h + FRAME_SLACK)
+    ):
         return (
             f"text box {box['w']:.0f}x{box['h']:.0f} px ({m['lines']} lines at {font:g}px)"
             f" runs past the {w}x{h} frame"

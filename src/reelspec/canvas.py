@@ -11,7 +11,7 @@
   A connector's `from` and `to` take an element id, optionally with a port (`id.right`).
   A `group`'s `items` name element ids, each in one group at most and not `in` another
   element; a `modal`'s `scope` names an element id.
-  An `along` entry may target a list of element ids; its string `path` names a connector
+  Only an `along` entry may target a list of element ids; its string `path` names a connector
   or `<svg id>#<path id>`.
 - `E-ACTION`: the action is not registered, or the target does not accept it (an
   element's accepted actions; camera actions only on `camera`), or a `set` entry's fields
@@ -255,7 +255,11 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
             at: Parts = [*parts, j]
             target, action = entry["target"], entry["action"]
             kind = _target(scene, overlay, target, types)
-            if kind is None:
+            ids = isinstance(target, list) and all(isinstance(t, str) for t in target)
+            if ids and action != "along":
+                kind = None
+                err([*at, "target"], "E-TARGET", f"{action!r} takes one target; only along a list")
+            elif kind is None:
                 where = (
                     "an element id, a field pointer or a region"
                     if overlay
