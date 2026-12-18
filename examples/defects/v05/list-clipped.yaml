@@ -1,0 +1,8 @@
+# expect: E-OVERFLOW /scenes/0/canvas/elements/0
+version: 1
+title: The third row of a list is cut off by the list's box
+preset: youtube
+scenes:
+  - canvas:
+      elements:
+        - { id: steps, type: list, items: [Install, Write a board, Render], at: [340, 240, 600, 110] }

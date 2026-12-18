@@ -1,0 +1,11 @@
+# expect: E-OVERFLOW /scenes/0/canvas/elements/3/text
+version: 1
+title: The third row of a card is cut off by the card's box
+preset: youtube
+scenes:
+  - canvas:
+      elements:
+        - { id: card, type: card, title: Steps, at: [340, 200, 600, 170] }
+        - { id: r1, type: text, in: card, text: Install, size: 28, at: [18, 10] }
+        - { id: r2, type: text, in: card, text: Write a board, size: 28, at: [18, 60] }
+        - { id: r3, type: text, in: card, text: Render, size: 28, at: [18, 110] }

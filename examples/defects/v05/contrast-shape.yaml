@@ -1,0 +1,10 @@
+# expect: W-CONTRAST /scenes/0/canvas/elements/1/text
+version: 1
+title: Light text on a light card over a dark background
+preset: youtube
+scenes:
+  - canvas:
+      bg: "#101218"
+      elements:
+        - { id: card, type: shape, fill: "#f2f2f2", radius: 16, at: [340, 240, 600, 200] }
+        - { id: label, type: text, text: Hard to read, color: "#ffffff", size: 48, at: [400, 300] }

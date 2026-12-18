@@ -31,7 +31,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "runtime/elements/basic.js" = ["tests/test_elements_basic.py", "tests/test_v01_compat.py"]
 "runtime/elements/brand.js" = ["tests/test_brand.py"]
 "runtime/elements/extra.js" = ["tests/test_elements_extra.py"]
-"runtime/elements/uikit.js" = ["tests/test_uikit.py"]
+"runtime/elements/uikit.js" = ["tests/test_uikit.py", "tests/test_checks_v05.py"]
 "runtime/templates/*" = [
   "tests/test_templates_html.py",
   "tests/test_template_anims.py",
@@ -40,7 +40,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "src/reelspec/checks/static.py" = ["tests/test_checks_static.py"]
 "src/reelspec/flow_layout.py" = ["tests/test_flow_layout.py", "tests/test_docs.py"]
 "tests/fixtures/flow/*" = ["tests/test_flow_layout.py"]
-"src/reelspec/checks/browser.py" = ["tests/test_checks_browser.py"]
+"src/reelspec/checks/browser.py" = ["tests/test_checks_browser.py", "tests/test_checks_v05.py"]
 "src/reelspec/capture/*" = ["tests/test_capture_devices.py", "tests/test_capture_web.py"]
 "docs/*" = ["tests/test_docs.py"]
 "*.md" = ["tests/test_docs.py"]
