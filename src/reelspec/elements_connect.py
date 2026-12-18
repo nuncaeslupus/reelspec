@@ -2,7 +2,8 @@
 
 `from` and `to` name an element id, optionally with a port (`inbox.right`); without one the
 page picks the side nearest the other end. The page recomputes both endpoints from the
-targets' boxes at t, so a connector follows elements that move, grow or animate. `draw`
+targets' boxes at t, so a connector follows elements that move, grow or animate; `via`
+bend points (design px, fixed) run between the ends, as `flow` routes its edges. `draw`
 grows the stroke from its start (`reverse: true` from its end).
 
 A `group` holds its `items` (element ids, each in at most one group and not `in` another
@@ -13,7 +14,7 @@ actions compose after the group's. `marquee` scrolls them inside the box.
 
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
-from reelspec.templates import BOOL, STR, Json, obj
+from reelspec.templates import BOOL, STR, XY, Json, obj
 
 PORTS = ("top", "right", "bottom", "left", "center")
 PX: Json = {"type": "number", "minimum": 0}
@@ -66,7 +67,8 @@ CONNECT_ELEMENTS: list[Element] = [
         "A line `from` one element (id, or `id.port`: top, right, bottom, left, center) `to`"
         " another, its ends on their boxes at t; `route` straight, elbow or curve, `arrow`"
         " none, start, end (default) or both, a `label` at the midpoint, `corner` px on"
-        " elbows, `dash`, `stroke`, `stroke-width`. `draw` grows it from its start.",
+        " elbows, `via` bend points (px), `dash`, `stroke`, `stroke-width`. `draw` grows it"
+        " from its start.",
         obj(
             ["from", "to"],
             **{"from": ENDPOINT, "to": ENDPOINT},
@@ -74,6 +76,7 @@ CONNECT_ELEMENTS: list[Element] = [
             arrow={"enum": ["none", "start", "end", "both"]},
             label=STR,
             corner=PX,
+            via={"type": "array", "items": XY, "description": "Bend points [x, y] in px."},
             dash=DASH,
             stroke=STR,
             **{"stroke-width": PX},

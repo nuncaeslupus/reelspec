@@ -8,6 +8,9 @@
   inside the picture (both coordinates in 0..1).
 - `E-LENGTH`: total seconds over the preset's `max_seconds`.
 - `E-SIZE-BUDGET`: estimated GIF bytes over the preset's `budget_bytes` (GIF presets only).
+- `E-LAYOUT`: two nodes of a `flow` overlap, or one of its edges crosses a node, after layout
+  and `at` overrides; at the node (`.../nodes/<k>`): of a pair, the one with `at` (else the
+  later); of a crossing, the edge's end with `at` (else the node crossed).
 
 Canvas scenes add `E-DUP-ID`, `E-TARGET`, `E-ACTION` and `E-TIMELINE` (see `canvas`);
 `W-MOTION-CUTS` comes from `checks.motion`.
@@ -21,7 +24,9 @@ from typing import Any
 from reelspec import canvas, i18n, timeline
 from reelspec.backgrounds import motion_cost
 from reelspec.checks.motion import cut_checks
+from reelspec.elements import elements_of
 from reelspec.estimate import estimate_gif_bytes
+from reelspec.flow_layout import Layout, edges_crossing_nodes, overlapping_nodes
 from reelspec.model import Finding, parse
 from reelspec.presets import DEFAULT_PRESET, load_presets
 from reelspec.resolve import load_board
@@ -74,6 +79,34 @@ def target_checks(board: Json) -> list[Finding]:
     return out
 
 
+def layout_checks(board: Json) -> list[Finding]:
+    """E-LAYOUT for each expanded `flow` (a group with `_flow`, at the flow's own index)."""
+    out: list[Finding] = []
+    for i, scene in enumerate(board["scenes"]):
+        for parts, el in elements_of(scene):
+            flow = el.get("_flow")
+            if flow is None:
+                continue
+            lay = Layout(flow["nodes"], flow["edges"])
+            moved = set(flow["moved"])
+            index = {n: k for k, n in enumerate(flow["nodes"])}
+            base = "/scenes/" + "/".join(str(p) for p in [i, *parts]) + "/nodes/"
+
+            found = [
+                (a if a in moved and b not in moved else b, f"nodes {a!r} and {b!r} overlap")
+                for a, b in overlapping_nodes(lay)
+            ]
+            for k, node in edges_crossing_nodes(lay):
+                u, v = flow["ends"][k]
+                end = v if v in moved else u if u in moved else node
+                found.append((end, f"edge {k + 1} ({u} -> {v}) crosses node {node!r}"))
+            out += [
+                _err(base + str(index[n]), "E-LAYOUT", f"{msg}; move a node with `at`", i)
+                for n, msg in found
+            ]
+    return out
+
+
 def default_anim(scene: Json) -> float:
     """Animation seconds without a page: the latest timeline entry end (canvas and overlays),
     and for a template at least the registry's."""
@@ -121,6 +154,7 @@ def static_checks(
     if anims is None:
         anims = [default_anim(s) for s in board["scenes"]]
     found = target_checks(board) + canvas.canvas_checks(board) + budget_checks(board, anims, total)
+    found += layout_checks(board)
     found += cut_checks(timeline.compute(board, anims))
     return [canvas.to_source(board, f) for f in found]
 
