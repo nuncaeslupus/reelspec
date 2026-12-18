@@ -39,7 +39,7 @@
   function ease(spec) {
     if (Array.isArray(spec)) return bezier(...spec);
     const steps = /^steps\((\d+)\)$/.exec(spec);
-    if (steps) { const n = Number(steps[1]); return (x) => (x >= 1 ? 1 : Math.floor(x * n) / n); }
+    if (steps) { const n = Math.max(1, Number(steps[1])); return (x) => (x >= 1 ? 1 : Math.floor(x * n) / n); }
     if (!Object.hasOwn(EASES, spec)) throw new Error('unknown ease ' + JSON.stringify(spec));
     return EASES[spec];
   }
@@ -48,7 +48,7 @@
   const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   function rgba(css, node) {
     const probe = node.appendChild(document.createElement('i'));
-    probe.style.cssText = 'display:none;color:' + css;
+    probe.style.cssText = 'display:none'; probe.style.color = css;  // property setter: no extra declarations
     const c = getComputedStyle(probe).color;
     probe.remove();
     pen.clearRect(0, 0, 1, 1);
