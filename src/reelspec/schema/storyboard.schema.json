@@ -2067,6 +2067,25 @@
             "properties": {
               "src": {
                 "$ref": "#/$defs/asset"
+              },
+              "fill": {
+                "type": "string"
+              },
+              "stroke": {
+                "type": "string"
+              },
+              "stroke-width": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dash": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
               }
             },
             "required": [
@@ -2118,9 +2137,6 @@
               "fill": {
                 "type": "string"
               },
-              "stroke": {
-                "type": "string"
-              },
               "width": {
                 "type": "number",
                 "minimum": 0
@@ -2128,6 +2144,22 @@
               "radius": {
                 "type": "number",
                 "minimum": 0
+              },
+              "stroke": {
+                "type": "string"
+              },
+              "stroke-width": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dash": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
               }
             }
           }
@@ -4090,7 +4122,36 @@
           "then": {
             "properties": {
               "to": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                ]
+              },
+              "axis": {
+                "enum": [
+                  "x",
+                  "y",
+                  "both"
+                ]
+              },
+              "origin": {
+                "enum": [
+                  "left",
+                  "right",
+                  "top",
+                  "bottom",
+                  "center"
+                ]
               },
               "from": {
                 "type": "number"

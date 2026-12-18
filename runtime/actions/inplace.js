@@ -10,7 +10,20 @@
   // set: the target's fields beside `action`, then `props` over them (actions_inplace.set_props)
   const ENTRY = ['at', 'target', 'action', 'dur', 'ease', 'props'];
   const setProps = (e) => ({ ...Object.fromEntries(Object.entries(e).filter(([k]) => !ENTRY.includes(k))), ...e.props });
-  R.action('set', { dur: 0, ease: 'linear', apply(st, p, e) { Object.assign(st.props, structuredClone(setProps(e))); } });
+  // its animate keys also apply as animate at p = 1 (R25); `none` and `shimmer` fills, a
+  // number `size` (a text's font size) and an `at` with non-numbers stay element fields only
+  const MOTION = ['at', 'size', 'fill', 'stroke', 'color', 'opacity', 'rotate', 'scale'];
+  const tweens = (k, v) => MOTION.includes(k) && v !== 'none' && v !== 'shimmer'
+    && (!['at', 'size'].includes(k) || (Array.isArray(v) && v.every((n) => typeof n === 'number')));
+  R.action('set', {
+    dur: 0, ease: 'linear',
+    apply(st, p, e, ctx) {
+      const props = setProps(e), to = Object.fromEntries(Object.entries(props).filter(([k, v]) => tweens(k, v)));
+      Object.assign(st.props, structuredClone(props));
+      for (const k of ['fill', 'stroke']) if (props[k] === 'none' || props[k] === 'shimmer') st[k] = undefined; // drop earlier tweens
+      if (Object.keys(to).length) R.animate(st, 1, { ...e, to }, ctx);
+    },
+  });
   R.action('insert', {
     dur: 0.35,
     apply(st, p, e) { const r = rows(st); r.splice(Math.min(e.index != null ? e.index : r.length, r.length), 0, { ...row(e.item), _k: p }); },

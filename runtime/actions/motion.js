@@ -8,9 +8,10 @@
   const { mix } = R.tween;
   const lerp = (a, b, p) => a + (b - a) * p;
 
+  // R.animate(st, p, entry, ctx): an animate entry's apply (set's animate keys use it at p = 1)
   R.action('animate', {
     dur: 0.4,
-    apply(st, p, e, ctx) {
+    apply: (R.animate = (st, p, e, ctx) => {
       const to = e.to;
       for (const k of ['opacity', 'rotate', 'scale']) if (to[k] != null) st[k] = lerp(st[k], to[k], p);
       for (const k of ['fill', 'stroke', 'color']) if (to[k] != null) st[k] = mix(st[k], R.paint(to[k]), p);
@@ -22,6 +23,6 @@
       const size = to.size || (to.at && to.at.length === 4 ? to.at.slice(2) : null);
       if (size) st.size = mix(st.size, size, p);
       if (e.origin) st.origin = e.origin;
-    },
+    }),
   });
 })();

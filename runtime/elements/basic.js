@@ -2,6 +2,8 @@
 // Each draws inside its node (the node itself carries the engine's transforms), and its
 // update(st) sets every style it touches from st alone, so a frame depends on t only.
 // st.props.text (typewriter) and st.props.draw (0..1, draw) come from actions/basic.js.
+// Shapes and svg take `dash`, `stroke`, `stroke-width` and `fill: none`; a shape's
+// `fill: shimmer` is a gradient band that sweeps across it every SHIMMER s, its phase from t.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -33,6 +35,8 @@
     clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 3',
     send: 'M4 12l16-8-6 16-3-7z',
   };
+  const SHIMMER = 1.5;
+  let shimmers = 0; // gradient ids, unique on the page
   const SVGNS = 'http://www.w3.org/2000/svg';
   const svgEl = (tag, attrs) => {
     const e = document.createElementNS(SVGNS, tag);
@@ -72,6 +76,30 @@
     }
   }
 
+  // A dashed stroke [on, off] on shapes once any draw has finished (a draw dashes them itself).
+  function dashed(shapes, dash, d) {
+    if (!dash || d < 1) return;
+    for (const g of shapes) {
+      g.removeAttribute('pathLength');
+      g.style.strokeDasharray = dash.join(' ');
+      g.style.strokeDashoffset = '';
+    }
+  }
+
+  // The shimmer fill inside svg g: a paint url whose band sits at phase (t / SHIMMER) mod 1.
+  function shimmer(g) {
+    const grad = svgEl('linearGradient', { id: 'rs-shimmer-' + ++shimmers });
+    for (const [offset, c] of [[0.3, '--line'], [0.5, '--panel'], [0.7, '--line']]) {
+      const stop = grad.appendChild(svgEl('stop', { offset }));
+      stop.style.stopColor = 'var(' + c + ')';
+    }
+    g.appendChild(svgEl('defs', {})).appendChild(grad);
+    return (t) => {
+      grad.setAttribute('gradientTransform', 'translate(' + (2 * ((t / SHIMMER) % 1) - 1) + ' 0)');
+      return 'url(#' + grad.id + ')';
+    };
+  }
+
   R.element('text', {
     build(node, el) {
       const x = document.createElement('div'), boxed = el.at && el.at.length === 4;
@@ -100,7 +128,12 @@
       // a block, so a box only a few px tall is not pushed down out of it by the line's strut
       for (const g of a.querySelectorAll(':scope > svg')) g.style.display = 'block';
       const shapes = [...a.querySelectorAll(GEOMETRY)];
-      return { update(st) { drawn(a, st.props.draw, shapes); } };
+      for (const s of shapes) {
+        if (el.fill != null) s.style.fill = paint(el.fill);
+        if (el.stroke != null) s.style.stroke = paint(el.stroke);
+        if (el['stroke-width'] != null) s.style.strokeWidth = String(el['stroke-width']);
+      }
+      return { update(st) { drawn(a, st.props.draw, shapes); dashed(shapes, el.dash, st.props.draw); } };
     },
   });
 
@@ -118,14 +151,17 @@
         ? svgEl('ellipse', { cx: '50%', cy: '50%', rx: '50%', ry: '50%' })
         : svgEl('rect', { width: '100%', height: '100%', rx: el.radius || 0 });
       g.appendChild(s); node.appendChild(g);
-      const fill = paint(el.fill, 'var(--ac)'), stroke = paint(el.stroke, null);
+      let glint = null; // the shimmer gradient, made when the fill first is `shimmer`
       return {
-        update(st) {
-          const d = st.props.draw, line = stroke || (d != null ? fill : null);
+        update(st, t) {
+          const { fill: f, draw: d, dash } = st.props, width = st.props['stroke-width'] ?? st.props.width;
+          const fill = f === 'shimmer' ? (glint ||= shimmer(g))(t) : paint(f, 'var(--ac)');
+          const stroke = paint(st.props.stroke, null), line = stroke || (d != null ? fill : null);
           s.style.fill = fill;
           s.style.stroke = line || 'none';
-          s.style.strokeWidth = line ? String(el.width != null ? el.width : 2) : '';
+          s.style.strokeWidth = line ? String(width != null ? width : 2) : '';
           drawn(g, d, [s]);
+          dashed([s], dash, d);
         },
       };
     },

@@ -48,7 +48,7 @@ UIKIT: list[Element] = [
         "card",
         "A panel with an optional `title` and `text`; its content box holds `in` elements.",
         obj([], title=STR, text=STR),
-        (*SET, "scroll"),
+        (*SET, "scroll", "grow"),
         (320, 200),
         {"type": "card", "title": "Connectors", "text": "Tools the assistant can use"},
     ),

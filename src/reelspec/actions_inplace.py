@@ -3,9 +3,10 @@ cutting (R19 r4).
 
 `set` replaces props at its start: the target's fields given beside `action`
 (`text: Saved`), or under `props` (also for a field named like an entry key, such as
-`at`); `insert` and `remove` slide list rows open or shut over dur; `tick` checks a
-checklist row (or switches a connector row) with a drawn check; `show-tooltip` brings a
-tooltip in.
+`at`); its `animate` keys (`opacity`, `rotate`, `fill`, ...) also apply as `animate` at its
+end, with no tween (R25), and need not be fields of the target; `insert` and `remove`
+slide list rows open or shut over dur; `tick` checks a checklist row (or switches a
+connector row) with a drawn check; `show-tooltip` brings a tooltip in.
 """
 
 from reelspec.actions import Action
@@ -26,7 +27,8 @@ INPLACE_ACTIONS: list[Action] = [
     Action(
         "set",
         "In place: from its start, the target's fields given here replace its own:"
-        " `text: Saved` beside `action`, or `props: {text: Saved}`.",
+        " `text: Saved` beside `action`, or `props: {text: Saved}`; `animate` keys"
+        " (`opacity: 0.5`, `fill: accent`, ...) apply with no tween.",
         {  # open: the target's own fields, checked against its schema by the canvas checks
             "type": "object",
             "properties": {"props": {"type": "object", "minProperties": 1}},

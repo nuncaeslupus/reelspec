@@ -30,7 +30,8 @@ DRAWING = (
 CARD = '<div style="background:#fff;color:#111;padding:12px;font:20px sans-serif">Card</div>'
 
 Pair = tuple[str, str]
-PAIRS: list[Pair] = [(e, a) for e in BASIC for a in ELEMENTS[e].actions]
+# `set` and `grow` need params; tests/test_shapes_v05.py covers them on these elements
+PAIRS: list[Pair] = [(e, a) for e in BASIC for a in ELEMENTS[e].actions if a not in ("set", "grow")]
 
 
 def _assets(base: Path) -> None:

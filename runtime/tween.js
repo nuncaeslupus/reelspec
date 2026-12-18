@@ -8,6 +8,8 @@
 //                                st.stroke, st.color (mixed in OKLab), st.size and st.origin
 //                                on its node (owners: every element's node, so a nested
 //                                element keeps its own paint)
+//   reelspec.tween.size(v, [w, h]) -> [w, h]: a tweened st.size at this frame, numerically
+//                                (base [w, h]: the element's own size)
 //   reelspec.tween.unpaint(node): before the element's update, puts back every style paint
 //                                wrote on the last frame, so a frame depends on t only
 'use strict';
@@ -127,5 +129,5 @@
     if (st.origin) put(node, 'transformOrigin', ORIGINS[st.origin]);
   }
 
-  R.tween = { ease, mix, paint, unpaint, eases: EASES };
+  R.tween = { ease, mix, paint, unpaint, eases: EASES, size: (v, base) => value(v, base, sized) };
 })();

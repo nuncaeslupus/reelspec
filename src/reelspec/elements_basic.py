@@ -2,11 +2,13 @@
 
 Colours take a theme token (`accent`, `ink`, `panel`, ...) or a CSS colour. File fields
 (`src`) are assets: a path relative to the storyboard, inlined before `load`, or
-`{html: ...}`.
+`{html: ...}`. Shapes and svg take stroke styles (R25): `dash: [on, off]`, `stroke`,
+`stroke-width` and `fill: none`; a shape's `fill: shimmer` is a loading gradient whose phase
+is a function of t.
 """
 
 from reelspec.elements import Element
-from reelspec.templates import ASSET, POS, STR, obj
+from reelspec.templates import ASSET, NUM, POS, STR, obj
 from reelspec.templates import ICONS as ICONS  # re-exported: defined beside the templates
 
 ENTER_EXIT = tuple(
@@ -18,6 +20,9 @@ FONT_ROLES = {"enum": ["heading", "body", "ui", "code"]}
 ALIGN = {"enum": ["left", "center", "right"]}
 WEIGHT = {"type": "integer", "minimum": 100, "maximum": 900}
 RADIUS = {"type": "number", "minimum": 0}
+DASH = {"type": "array", "items": {**NUM, "minimum": 0}, "minItems": 2, "maxItems": 2}
+STROKE = {"stroke": STR, "stroke-width": RADIUS, "dash": DASH}
+GROW = (*COMMON, "grow")
 
 BASIC_ELEMENTS: list[Element] = [
     Element(
@@ -32,22 +37,23 @@ BASIC_ELEMENTS: list[Element] = [
             font=FONT_ROLES,
             align=ALIGN,
         ),
-        (*COMMON, "typewriter"),
+        (*COMMON, "typewriter", "set"),
         example={"type": "text", "text": "Ship it", "size": 40, "weight": 700},
     ),
     Element(
         "image",
         "A picture file, fitted to its box (`fit`: cover or contain).",
         obj(["src"], src=ASSET, fit={"enum": ["cover", "contain"]}, radius=RADIUS),
-        COMMON,
+        GROW,
         (320, 200),
         {"type": "image", "src": "shot.png", "radius": 12},
     ),
     Element(
         "svg",
-        "An SVG file drawn inline, scaled to its box; `draw` traces its strokes.",
-        obj(["src"], src=ASSET),
-        (*COMMON, "draw"),
+        "An SVG file drawn inline, scaled to its box; `draw` traces its strokes. `fill`,"
+        " `stroke`, `stroke-width` and `dash` restyle every path in it.",
+        obj(["src"], src=ASSET, fill=STR, **STROKE),
+        (*GROW, "draw"),
         (200, 200),
         {"type": "svg", "src": "diagram.svg"},
     ),
@@ -61,16 +67,17 @@ BASIC_ELEMENTS: list[Element] = [
     ),
     Element(
         "shape",
-        "A rectangle or ellipse with a fill and an optional stroke.",
+        "A rectangle or ellipse with a `fill` (default accent; `none`, or `shimmer`: a moving"
+        " loading gradient) and an optional `stroke` (`stroke-width` or `width`, `dash`).",
         obj(
             [],
             kind={"enum": ["rect", "ellipse"]},
             fill=STR,
-            stroke=STR,
             width={"type": "number", "minimum": 0},
             radius=RADIUS,
+            **STROKE,
         ),
-        (*COMMON, "draw"),
+        (*GROW, "draw", "set"),
         (160, 100),
         {"type": "shape", "kind": "rect", "fill": "accent", "radius": 16},
     ),

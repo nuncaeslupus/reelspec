@@ -185,6 +185,7 @@ registries in each task.
 | T9 | `node_overlaps == 0` | 0 on all 12 fixtures (`edges_through_nodes == 0`; 16-node layout 0.2 ms; gate block 25 passed) | `uv run pytest tests/test_flow_layout.py -q` | PR 142 | local | 2026-12-18 |
 | T3 | `check_gap_recall >= 1.0` | 1.0 (3 of 3 boards in `examples/defects/v05/`; `false_positives == 0` on `examples/clean`; 6 of 6 in `tests/test_checks_v05.py`; full suite 723 passed) | `uv run pytest tests/test_checks_v05.py -q` | claude/v0.5-T3 | local | 2026-12-18 |
 | T4 | `reverse_seek_diffs == 0` | 0 of 27 frames (rotate end 30.000°; OKLab fill midpoint (140, 83, 162) vs reference within 1; bezier worst error 0.00000; gate block 7 passed; full suite 749 passed) | `uv run pytest tests/test_motion_v05.py -q` | claude/v0.5-T4 | local | 2026-12-18 |
+| T5 | `baseline_frame_hash_diffs == 0` | 0 (346 frames of 3 v0.2–v0.4 boards vs `tests/baselines/v04_frame_hashes.json` from the T4 head; `v01_frame_hash_diffs = 0`; shimmer/grow/set `reverse_seek_diffs = 0` of 27; grow x/left left edge 100.00 → 100.00 px; gate block 7 passed; full suite 762 passed) | `uv run pytest tests/test_shapes_v05.py -q` | claude/v0.5-T5 | local | 2026-12-18 |
 
 ---
 
