@@ -42,9 +42,22 @@ def group_errors(
             out.append((n, f"{item!r} names no element of this scene"))
         elif item in placed:
             out.append((n, f"{item!r} is already in {placed[item]!r}"))
+        elif item == group or _holds(placed, item, group):
+            out.append((n, f"{item!r} would hold {group!r}: groups cannot hold themselves"))
         else:
             placed[item] = group
     return out
+
+
+def _holds(placed: dict[str, str], outer: str, inner: str) -> bool:
+    """True when `inner` already sits, at any depth, inside `outer`."""
+    seen: set[str] = set()
+    while inner in placed and inner not in seen:
+        seen.add(inner)
+        inner = placed[inner]
+        if inner == outer:
+            return True
+    return False
 
 
 CONNECT_ELEMENTS: list[Element] = [
