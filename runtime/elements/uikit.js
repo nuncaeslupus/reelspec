@@ -29,7 +29,8 @@
     + 'stroke="' + color + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="' + (1 - t) + '"/></svg>';
   const rowOf = (x) => (typeof x === 'string' ? { text: x } : x);
 
-  // An element whose parts redraw from props: build(node, el) -> {draw(props), content?}.
+  // An element whose parts redraw from props: build(node, el) -> {draw(props), content?,
+  // follow?(st, ctx): every frame, for parts placed from other elements' state}.
   function kit(name, size, build, extra) {
     R.element(name, {
       size,
@@ -39,7 +40,7 @@
         let key = null;
         const draw = (p) => { const k = JSON.stringify(p); if (k !== key) { key = k; made.draw(p); } };
         draw(el); // a real layout box before the first seek
-        return { ...made, update(st) { draw(st.props); } };
+        return { ...made, update(st, t, ctx) { draw(st.props); if (made.follow) made.follow(st, ctx); } };
       },
     });
   }
@@ -98,10 +99,13 @@
     return { content, draw(p) { head.innerHTML = heading(p); } };
   });
 
+  // A modal dims all behind it, or with `scope` only that element's box at t (a layer under
+  // it, placed from both boxes this frame).
   kit('modal', [480, 280], (node, el) => {
-    const dim = el.dim != null ? el.dim : 0.45;
+    const dim = el.dim != null ? el.dim : 0.45, veil = 'rgba(0,0,0,' + dim + ')';
+    const scrim = el.scope ? div('position:absolute;background:' + veil, node) : null;
     const box = div(VIEW + ';display:flex;flex-direction:column;' + PANEL + ';border-radius:16px;'
-      + 'box-shadow:0 0 0 4000px rgba(0,0,0,' + dim + '),' + SHADOW, node);
+      + 'box-shadow:' + (scrim ? '' : '0 0 0 4000px ' + veil + ',') + SHADOW, node);
     const head = div('flex:none;padding:22px 24px 0', box);
     const content = div('position:relative;flex:1;margin:0 24px;overflow:hidden', box);
     const foot = div('flex:none;display:flex;justify-content:flex-end;gap:10px;padding:0 24px 20px', box);
@@ -112,6 +116,11 @@
         const bs = p.buttons || [];
         foot.innerHTML = bs.map((b, i) => button(b, i === bs.length - 1 ? 'primary' : 'secondary')).join('');
       },
+      follow: scrim && ((st, ctx) => {
+        const b = ctx.box(el.scope), s = ctx.state(el.scope);
+        const x = st.home[0] - node.offsetWidth / 2 + st.tx, y = st.home[1] - node.offsetHeight / 2 + st.ty;
+        Object.assign(scrim.style, { left: b.x + s.tx - x + 'px', top: b.y + s.ty - y + 'px', width: b.w + 'px', height: b.h + 'px' });
+      }),
     };
   });
 

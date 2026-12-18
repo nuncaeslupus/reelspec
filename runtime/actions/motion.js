@@ -5,6 +5,8 @@
 // along (R22): the element's centre at the share of its path's length that the pass's eased
 // progress gives, the path taken as it is at t (a connector's targets' final states this
 // frame: along is `late`); trail and rotate: auto are functions of the same t.
+// wipe-in / wipe-out (R29): st.clip at share k shown, from a side or radial. marquee (R30):
+// a group's content offset (props._shift) = (speed x seconds since) mod |by|, signed as by.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -123,5 +125,27 @@
       layer.appendChild(copy);
     }
     return layer;
+  });
+
+  // The clip showing share k of the box, its visible part anchored at side `from`.
+  const WIPES = {
+    left: (k) => 'inset(0 ' + (1 - k) * 100 + '% 0 0)',
+    right: (k) => 'inset(0 0 0 ' + (1 - k) * 100 + '%)',
+    top: (k) => 'inset(0 0 ' + (1 - k) * 100 + '% 0)',
+    bottom: (k) => 'inset(' + (1 - k) * 100 + '% 0 0 0)',
+    radial: (k) => 'circle(' + k * 70.72 + '% at 50% 50%)', // 70.72% of the box's diagonal/sqrt2 reaches the corners
+  };
+  const OPPOSITE = { left: 'right', right: 'left', top: 'bottom', bottom: 'top', radial: 'radial' };
+  const wipe = (st, k, side) => { st.clip = k >= 1 ? st.clip : WIPES[side](k); };
+  R.action('wipe-in', { dur: 0.6, enter: true, apply: (st, p, e) => wipe(st, p, e.from || 'left') });
+  // out: the hidden part grows from side `from`, so what shows is anchored at the other side
+  R.action('wipe-out', { dur: 0.6, exit: true, apply: (st, p, e) => wipe(st, 1 - p, OPPOSITE[e.from || 'left']) });
+
+  R.action('marquee', {
+    dur: 0, ease: 'linear',
+    apply(st, p, e, ctx, since) {
+      const span = Math.abs(e.by), run = (e.speed != null ? e.speed : 40) * Math.max(0, since);
+      st.props._shift = span > 0 ? Math.sign(e.by) * (run % span) : 0;
+    },
   });
 })();

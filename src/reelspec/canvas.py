@@ -9,6 +9,8 @@
   pointer must lie in an element (`/canvas/elements/<i>...`); the page draws no other field.
   An action's target params (`Action.targets`, a `move`'s `to`) take the same as those.
   A connector's `from` and `to` take an element id, optionally with a port (`id.right`).
+  A `group`'s `items` name element ids, each in one group at most and not `in` another
+  element; a `modal`'s `scope` names an element id.
   An `along` entry may target a list of element ids; its string `path` names a connector
   or `<svg id>#<path id>`.
 - `E-ACTION`: the action is not registered, or the target does not accept it (an
@@ -34,7 +36,7 @@ from reelspec.actions import ACTIONS
 from reelspec.actions_inplace import set_props
 from reelspec.actions_motion import TO, along_span
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
-from reelspec.elements_connect import endpoint_error
+from reelspec.elements_connect import endpoint_error, group_errors
 from reelspec.model import Finding, _pointer
 from reelspec.presets import DEFAULT_PRESET, design_size, load_presets
 from reelspec.resolvers import RESOLVERS
@@ -224,6 +226,7 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
             err([*parts, "id"], "E-DUP-ID", f"duplicate element id {eid!r} in this scene")
         elif eid is not None:
             types[eid] = el["type"]
+    placed = {el["id"]: el["in"] for _, el in elements_of(scene) if "id" in el and "in" in el}
     for parts, el in elements_of(scene):
         entry = ELEMENTS.get(el["type"])
         for key in entry.targets if entry else ():
@@ -236,6 +239,11 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                 why = endpoint_error(el[key], set(types))
                 if why:
                     err([*parts, key], "E-TARGET", f"{key}: {why}")
+        if el["type"] == "group":
+            for n, why in group_errors(el.get("id", "a group"), el["items"], set(types), placed):
+                err([*parts, "items", n], "E-TARGET", f"items: {why}")
+        if el["type"] == "modal" and "scope" in el and el["scope"] not in types:
+            err([*parts, "scope"], "E-TARGET", f"scope {el['scope']!r} names no element")
     fixed = scene.get("dur")
     for parts, entries in timelines_of(scene):
         overlay = parts[0] == "overlays"
@@ -290,7 +298,14 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
 
 def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
     """(entry path, message) for each entry driving a property of its target while an
-    earlier-starting entry on that target still drives it (or both start at once)."""
+    earlier-starting entry on that target still drives it (or both start at once); a list
+    target counts for each of its ids."""
+
+    def ids(target: Any) -> set[str]:
+        if isinstance(target, list):
+            return set(target) if all(isinstance(t, str) for t in target) else {repr(target)}
+        return {target}
+
     runs = sorted(
         (start, end, [*parts, j], entry)
         for parts, entries in timelines_of(scene)
@@ -303,7 +318,7 @@ def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
         for s0, e0, _, prev in runs[:n]:
             shared = drives & ACTIONS[prev["action"]].drives_of(prev)
             at_once = start < e0 - EPS or abs(start - s0) <= EPS
-            if prev["target"] == entry["target"] and shared and at_once:
+            if ids(prev["target"]) & ids(entry["target"]) and shared and at_once:
                 what = ", ".join(sorted(shared))
                 msg = f"{entry['action']!r} drives {what} of {entry['target']!r} while"
                 out.append((at, f"{msg} {prev['action']!r} (at {s0:g} s) still does"))

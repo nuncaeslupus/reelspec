@@ -13,6 +13,11 @@ id>`, a polyline `[[x, y], ...]` or `{circle: [cx, cy, r], from, to}` (degrees, 
 from 3 o'clock), each pass taking `dur`. A list of targets starts each `stagger` s after the
 one before; `repeat: n` runs n passes, `loop` until the scene ends. An entry spans
 `dur x repeat + stagger x (targets - 1)` (`along_span`).
+
+`wipe-in` / `wipe-out` (R29) reveal or hide an element by a clip that moves with t, from a
+side or `radial` (a circle from the centre). `marquee` (R30) scrolls a `group`'s items by
+`(speed x (t - at)) mod |by|` px along x, in the sign of `by`, until the scene ends, so a
+strip whose items repeat every `|by|` px loops.
 """
 
 from typing import Any
@@ -54,8 +59,8 @@ def animate_drives(entry: Json) -> set[str]:
 def along_span(entry: Json, dur: float) -> float:
     """An `along` entry's seconds from one pass's `dur`: its passes, then its stagger."""
     repeat = entry.get("repeat", 1)
-    passes = repeat if isinstance(repeat, int) else 1
-    targets: Any = entry["target"]
+    passes = repeat if isinstance(repeat, int) and not isinstance(repeat, bool) else 1
+    targets: Any = entry.get("target")
     lag = entry.get("stagger", 0) * (len(targets) - 1) if isinstance(targets, list) else 0
     return float(dur * passes + lag)
 
@@ -73,6 +78,15 @@ PATH = {
     ],
 }
 ORIGIN = {"enum": ["center", "left", "right", "top", "bottom"]}
+WIPE = {"from": {"enum": ["left", "right", "top", "bottom", "radial"]}}
+
+
+def _wipe(name: str, doc: str, **kw: Any) -> Action:
+    example = {"at": 1, "target": "hero", "action": name, "from": "left"}
+    return Action(
+        name, doc, obj([], **WIPE), 0.6, example=example, drives=("clip",), every=True, **kw
+    )
+
 
 MOTION_ACTIONS: list[Action] = [
     Action(
@@ -105,5 +119,22 @@ MOTION_ACTIONS: list[Action] = [
         example={"at": 1, "target": "dot", "action": "along", "path": "wire1"},
         drives=("position",),
         every=True,
+    ),
+    _wipe(
+        "wipe-in",
+        "Enter: a clip reveals the element from side `from` (left default, right, top,"
+        " bottom) or `radial` from its centre.",
+        enter=True,
+    ),
+    _wipe("wipe-out", "Exit: a clip hides the element from side `from` onward, or `radial`."),
+    Action(
+        "marquee",
+        "On a `group`: scrolls its items `by` px along x (negative: left) at `speed` px/s"
+        " (default 40) and wraps every `|by|` px, until the scene ends.",
+        obj(["by"], by=NUM, speed={"type": "number", "exclusiveMinimum": 0}),
+        0,
+        ease="linear",
+        example={"at": 0, "target": "strip", "action": "marquee", "by": -200, "speed": 40},
+        drives=("marquee",),
     ),
 ]

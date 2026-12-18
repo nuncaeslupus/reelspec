@@ -255,6 +255,7 @@ Elements (`reelspec describe <name>` for props and accepted actions):
 | AI | `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |
 | Annotations | `arrow`, `callout`, `balloon`, `highlight`, `badge`, `footnote`, `cursor` |
 | Connectors | `connector`: `from: inbox.right`, `to: run.left` (an id, optionally a port `top`/`right`/`bottom`/`left`/`center`; none: the nearest side), `route: straight\|elbow\|curve`, `arrow: none\|start\|end\|both`, `label`, `corner`, `dash`; its ends follow their targets at t; `draw` grows it (`reverse: true` from the end); an unknown id or port is `E-TARGET` |
+| Groups and masks | `group`: `items: [chip1, chip2]` move, fade, wipe and turn as one (their own actions compose after), box their union or `at`, `clip: true` clips them to it; `marquee` (`by: -200`, `speed: 40` px/s) scrolls them and wraps every `\|by\|` px; `wipe-in` / `wipe-out` `from: left\|right\|top\|bottom\|radial` on any element; `card`, `popup` and `frame-device` clip their `in` children; `modal` `scope: <id>` dims only that element's box; an unknown or twice-held item is `E-TARGET` |
 | Data | `counter`, `bar` |
 | Extras | `qr` (QR code of `text`), `extension-popup` (browser skin, holds elements `in` it), `sparkle`, `model-badge`, `sticker` |
 

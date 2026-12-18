@@ -2,9 +2,9 @@
 
 Clean vector components in the theme's colours and `ui` font. `card`, `modal` and `popup`
 have a content box, so other elements can sit `in` them. A `modal` dims everything behind
-it (inside its parent) by `dim`. List-like rows (`list`, `checklist`) are strings or
-objects (`{text, meta}`, `{text, done}`), one fixed-height row each, so `insert` and
-`remove` slide them deterministically.
+it (inside its parent) by `dim`, or only the box of the element `scope` names. List-like
+rows (`list`, `checklist`) are strings or objects (`{text, meta}`, `{text, done}`), one
+fixed-height row each, so `insert` and `remove` slide them deterministically.
 """
 
 from reelspec.elements import Element
@@ -61,9 +61,10 @@ UIKIT: list[Element] = [
     ),
     Element(
         "modal",
-        "A dialog over a dimmed backdrop (`dim`, default 0.45): `title`, `text`, `buttons`"
-        " (the last is primary); its content box holds `in` elements.",
-        obj([], title=STR, text=STR, buttons=LABELS, dim=UNIT),
+        "A dialog over a dimmed backdrop (`dim`, default 0.45; `scope`: an element id, to dim"
+        " only its box): `title`, `text`, `buttons` (the last is primary); its content box"
+        " holds `in` elements.",
+        obj([], title=STR, text=STR, buttons=LABELS, dim=UNIT, scope=STR),
         (*SET, "scroll"),
         (480, 280),
         {

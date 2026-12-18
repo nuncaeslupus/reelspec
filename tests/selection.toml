@@ -12,6 +12,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "runtime/canvas.js" = [
   "tests/test_canvas_runtime.py",
   "tests/test_along.py",
+  "tests/test_groups_masks.py",
   "tests/test_canvas_presets.py",
   "tests/test_v01_compat.py",
 ]
@@ -25,9 +26,9 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "runtime/actions/camera.js" = ["tests/test_camera.py", "tests/test_v01_compat.py"]
 "runtime/actions/cursor.js" = ["tests/test_cursor.py", "tests/test_v01_compat.py"]
 "runtime/actions/genie.js" = ["tests/test_genie.py"]
-"runtime/actions/motion.js" = ["tests/test_motion_v05.py", "tests/test_shapes_v05.py", "tests/test_along.py"]
+"runtime/actions/motion.js" = ["tests/test_motion_v05.py", "tests/test_shapes_v05.py", "tests/test_along.py", "tests/test_groups_masks.py"]
 "runtime/tween.js" = ["tests/test_motion_v05.py", "tests/test_canvas_runtime.py", "tests/test_v01_compat.py"]
-"src/reelspec/actions_motion.py" = ["tests/test_motion_v05.py", "tests/test_motion.py", "tests/test_docs.py", "tests/test_along.py"]
+"src/reelspec/actions_motion.py" = ["tests/test_motion_v05.py", "tests/test_motion.py", "tests/test_docs.py", "tests/test_along.py", "tests/test_groups_masks.py"]
 "runtime/elements/ai.js" = ["tests/test_elements_ai.py"]
 "runtime/elements/basic.js" = [
   "tests/test_elements_basic.py",
@@ -36,11 +37,11 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 ]
 "runtime/actions/inplace.js" = ["tests/test_uikit.py", "tests/test_shapes_v05.py"]
 "tests/fixtures/shapes/*" = ["tests/test_shapes_v05.py"]
-"runtime/elements/connect.js" = ["tests/test_connector.py", "tests/test_along.py"]
-"src/reelspec/elements_connect.py" = ["tests/test_connector.py", "tests/test_docs.py"]
+"runtime/elements/connect.js" = ["tests/test_connector.py", "tests/test_along.py", "tests/test_groups_masks.py"]
+"src/reelspec/elements_connect.py" = ["tests/test_connector.py", "tests/test_docs.py", "tests/test_groups_masks.py"]
 "runtime/elements/brand.js" = ["tests/test_brand.py"]
 "runtime/elements/extra.js" = ["tests/test_elements_extra.py"]
-"runtime/elements/uikit.js" = ["tests/test_uikit.py", "tests/test_checks_v05.py"]
+"runtime/elements/uikit.js" = ["tests/test_uikit.py", "tests/test_checks_v05.py", "tests/test_groups_masks.py"]
 "runtime/templates/*" = [
   "tests/test_templates_html.py",
   "tests/test_template_anims.py",
