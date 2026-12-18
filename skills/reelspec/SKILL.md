@@ -271,6 +271,7 @@ Actions:
 | Data | `count`, `grow` |
 | Tween | `animate` (`to`: `at`, `size`, `fill`, `stroke`, `color`, `opacity`, `rotate`, `scale`; colours mix in OKLab; any element; overlapping tweens of one key are `E-TIMELINE`) |
 | Path motion | `along` (`path`: a `connector` id, `<svg id>#<path id>`, `[[x, y], ...]` or `{circle: [cx, cy, r], from: 0, to: 360}`; `target` may be a list of ids with `stagger`; `repeat: n\|loop`, `dur` a pass; `trail` s; `rotate: auto`) |
+| Voice and morph | `waveform` (`bars: 24`, `level: 0.6`; `level: 0` draws flat bars; `animate` `to: {level: 0}` tweens it), `ripple` (`rings: 3`, `period: 1.5` s); `frame-device` `screen: call`, `caller`, `timer` (s at t = 0, counts with t); `morph` (`{ target: pop, action: morph, to: consent, dur: 0.5 }`): box, radius and fill tween while the contents crossfade, `to` hidden until the end |
 | Extras | `burst` (sparkle), `stick` (sticker) |
 | Cursor | `move`, `hover`, `click`, `tap`, `swipe`, `type`, `scroll` |
 | Camera (`target: camera`) | `zoom-to`, `pan`, `follow`, `shake` |

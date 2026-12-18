@@ -65,6 +65,7 @@ from reelspec.elements_connect import CONNECT_ELEMENTS  # noqa: E402
 from reelspec.elements_extra import EXTRA_ELEMENTS  # noqa: E402
 from reelspec.elements_flow import FLOW_ELEMENTS  # noqa: E402
 from reelspec.elements_frames import FRAMES  # noqa: E402
+from reelspec.elements_people import VOICE_ELEMENTS  # noqa: E402
 from reelspec.elements_uikit import UIKIT  # noqa: E402
 
 ELEMENTS.update(
@@ -73,4 +74,5 @@ ELEMENTS.update(
 )
 ELEMENTS.update((e.name, e) for e in [*EXTRA_ELEMENTS, *CONNECT_ELEMENTS, *FLOW_ELEMENTS])
 ELEMENTS.update((e.name, e) for e in BRAND_ELEMENTS)
+ELEMENTS.update((e.name, e) for e in VOICE_ELEMENTS)
 ELEMENTS.update((e.name, e) for e in CHART_ELEMENTS)

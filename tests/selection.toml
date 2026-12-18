@@ -15,6 +15,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
   "tests/test_groups_masks.py",
   "tests/test_canvas_presets.py",
   "tests/test_v01_compat.py",
+  "tests/test_voice_morph.py",
 ]
 "runtime/backgrounds.js" = ["tests/test_backgrounds.py", "tests/test_v01_compat.py"]
 "runtime/boxes.js" = ["tests/test_boxes.py", "tests/test_v01_compat.py"]
@@ -26,9 +27,11 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "runtime/actions/camera.js" = ["tests/test_camera.py", "tests/test_v01_compat.py"]
 "runtime/actions/cursor.js" = ["tests/test_cursor.py", "tests/test_v01_compat.py"]
 "runtime/actions/genie.js" = ["tests/test_genie.py"]
-"runtime/actions/motion.js" = ["tests/test_motion_v05.py", "tests/test_shapes_v05.py", "tests/test_along.py", "tests/test_groups_masks.py"]
+"runtime/actions/motion.js" = ["tests/test_motion_v05.py", "tests/test_shapes_v05.py", "tests/test_along.py", "tests/test_groups_masks.py", "tests/test_voice_morph.py"]
 "runtime/tween.js" = ["tests/test_motion_v05.py", "tests/test_canvas_runtime.py", "tests/test_v01_compat.py"]
-"src/reelspec/actions_motion.py" = ["tests/test_motion_v05.py", "tests/test_motion.py", "tests/test_docs.py", "tests/test_along.py", "tests/test_groups_masks.py"]
+"src/reelspec/actions_motion.py" = ["tests/test_motion_v05.py", "tests/test_motion.py", "tests/test_docs.py", "tests/test_along.py", "tests/test_groups_masks.py", "tests/test_voice_morph.py"]
+"src/reelspec/elements_people.py" = ["tests/test_voice_morph.py", "tests/test_docs.py"]
+"runtime/elements/people.js" = ["tests/test_voice_morph.py"]
 "runtime/elements/ai.js" = ["tests/test_elements_ai.py"]
 "runtime/elements/basic.js" = [
   "tests/test_elements_basic.py",
