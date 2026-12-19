@@ -128,7 +128,7 @@ def _expand(fid: str, el: Json, box: tuple[float, ...], theme: Json) -> tuple[li
         )
     cards = [
         {"id": f"{fid}.{n['id']}", "type": "card", "title": n.get("text", n["id"]),
-         "at": out.nodes[str(n["id"])]}
+         "at": out.nodes[str(n["id"])], "_node": True}
         for n in el["nodes"]
     ]  # fmt: skip
     group: Json = {k: el[k] for k in ("in", "skin") if k in el}

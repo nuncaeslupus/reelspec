@@ -1,0 +1,8 @@
+# One frame of the README GIF's theme scene, in the brutalist theme.
+# Rebuild: uv run reelspec still examples/readme/themes/brutalist.yaml --t 2.6 -o examples/readme/themes/brutalist.png
+version: 1
+title: reelspec theme tile
+preset: readme-gif
+theme: brutalist
+scenes:
+  - title: { text: "Choose your theme and effects", sub: "theme: brutalist  ·  slide-in" }
