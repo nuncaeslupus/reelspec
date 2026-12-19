@@ -8,7 +8,8 @@
     "Does my README have a why-this-not-that section and a demo GIF?",
     "Add context7.json and CITATION.cff so AI tools and researchers can find my project",
     "/showcase audit --repo-path .",
-    "Add a demo GIF to my README that regenerates on every release"
+    "Add a demo GIF to my README that regenerates on every release",
+    "Write the README for this repo, in the right section order for people and LLMs"
   ],
   "no_load_prompts": [
     "Turn on secret scanning and push protection for my repo",

@@ -16,6 +16,7 @@ Exit: 0 ok, 1 gaps with --fail-on-gaps, 2 usage error.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import re
 import subprocess
@@ -131,6 +132,36 @@ def record_demo_on(root: Path) -> None:
         text = "\n".join(lines) + "\n"
     cfg.parent.mkdir(parents=True, exist_ok=True)
     cfg.write_text(text, encoding="utf-8")
+
+
+README_SECTIONS = (
+    (
+        "Quick start",
+        r"quick ?start|getting started|install(ation)?\b|inicio r[aá]pido|instalaci[oó]n",
+    ),
+    ("Example", r"examples?\b|ejemplos?\b"),
+    (
+        "Use with AI agents",
+        r"(use|using) (it )?(with|from) (ai )?(agents?|an? (agent|llm))|from an agent"
+        r"|uso con agentes",
+    ),
+    ("How it works", r"how it works|c[oó]mo funciona"),
+    ("Why this, not X", r"why\b.*\bnot\b|por qu[eé]"),
+)
+
+
+def readme_order_problem(readme: str) -> str | None:
+    """Name the first pair of layout sections that appear out of order, else None."""
+    found = []
+    for rank, (name, pat) in enumerate(README_SECTIONS):
+        m = re.search(rf"^##\s+(?:{pat})", readme, re.I | re.M)
+        if m:
+            found.append((m.start(), rank, name))
+    found.sort()
+    for (_, ra, a), (_, rb, b) in itertools.pairwise(found):
+        if ra > rb:
+            return f"'{a}' comes before '{b}'"
+    return None
 
 
 def audit(root: Path) -> list[Result]:
@@ -297,6 +328,14 @@ def audit(root: Path) -> list[Result]:
         "no 'Why this, not X' or alternatives heading in the README",
     )
 
+    order = readme_order_problem(readme)
+    add(
+        order is None,
+        "readme order",
+        "sections in the layout order",
+        f"{order}; see references/readme-layout.md",
+    )
+
     imgs = [
         u
         for u in re.findall(r"!\[[^\]]*\]\(([^)\s]+)", readme)
@@ -344,6 +383,16 @@ def audit(root: Path) -> list[Result]:
             "demo = on but the README does not embed "
             "raw.githubusercontent.com/OWNER/REPO/demo/demo.gif",
         )
+        gif_at = readme.find("/demo/demo.gif")
+        heading = re.search(r"^## ", readme, re.M)
+        if gif_at >= 0:
+            add(
+                heading is None or gif_at < heading.start(),
+                "demo placement",
+                "the demo GIF sits above the first ## section",
+                "move the demo GIF up, right under the title, badges and one-line pitch, "
+                "above the first ## section, so a visitor sees it without scrolling",
+            )
 
     rel = [
         n
