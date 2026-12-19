@@ -3,7 +3,7 @@
 
     audit_showcase.py audit    --repo-path . [--json] [--fail-on-gaps]
     audit_showcase.py scaffold --repo-path . [--repo OWNER/REPO] [--description S]
-                               [--license ID] [--demo]
+                               [--license ID] [--demo [reelspec|promo]]
 
 `audit` prints one line per check: PASS, GAP (a missing file or signal) or NOTE
 (a judgement the script cannot make). `scaffold` writes the missing files from
@@ -102,6 +102,15 @@ def demo_setting(root: Path) -> str | None:
     if not v or not v.group(1):
         return None
     return "on" if v.group(1).lower() in ("on", "true", "yes") else "off"
+
+
+def demo_engine(root: Path) -> str | None:
+    """Which demo storyboard the repo has: the reelspec board first, promo.cjs the fallback."""
+    if (root / "demo/board.yaml").is_file():
+        return "demo/board.yaml (reelspec)"
+    if (root / "demo/storyboard.json").is_file() and (root / "demo/promo.cjs").is_file():
+        return "demo/storyboard.json + demo/promo.cjs"
+    return None
 
 
 def record_demo_on(root: Path) -> None:
@@ -314,12 +323,13 @@ def audit(root: Path) -> list[Result]:
             ".github/workflows/demo.yml",
             "demo = on but no .github/workflows/demo.yml running `make demo`",
         )
+        engine = demo_engine(root)
         add(
-            (root / "demo/storyboard.json").is_file() and (root / "demo/promo.cjs").is_file(),
+            engine is not None,
             "demo storyboard",
-            "demo/storyboard.json + demo/promo.cjs",
-            "demo = on but demo/storyboard.json or demo/promo.cjs is missing "
-            "(scaffold --demo writes both)",
+            engine or "",
+            "demo = on but neither demo/board.yaml (reelspec) nor demo/storyboard.json + "
+            "demo/promo.cjs is present (scaffold --demo writes the reelspec board)",
         )
         add(
             bool(re.search(r"^demo\s*:", mk, re.M)),
@@ -467,7 +477,7 @@ def scaffold(
             ("glama.json", first_existing(root, ["glama.json"]), "glama.json", "glama.json")
         )
     if demo is None and demo_setting(root) == "on":
-        demo = "promo"
+        demo = "promo" if (root / "demo/promo.cjs").is_file() else "reelspec"
     if demo:
         plan.append(
             (
@@ -477,8 +487,11 @@ def scaffold(
                 ".github/workflows/demo.yml",
             )
         )
-        for src in ("promo.cjs", "storyboard.json"):
-            plan.append((f"demo/{src}", None, src, f"demo/{src}"))
+        if demo == "promo":
+            for src in ("promo.cjs", "storyboard.json"):
+                plan.append((f"demo/{src}", None, src, f"demo/{src}"))
+        else:
+            plan.append(("demo/board.yaml", None, "board.yaml", "demo/board.yaml"))
     out: list[str] = []
     for label, existing, asset, dest in plan:
         if existing or (root / dest).exists():
@@ -494,12 +507,24 @@ def scaffold(
         if demo_setting(root) != "on":
             record_demo_on(root)
             out.append('wrote  arsenal/config.toml: demo = "on"')
+        if demo == "promo":
+            out += [
+                "todo   demo/storyboard.json: replace the placeholder scenes with your tool's "
+                "real outputs (SKILL.md Step 4), and keep demo/promo.cjs as shipped",
+                "todo   Makefile: a `demo:` target that writes real outputs into demo/build/ "
+                "from committed inputs, then runs: node demo/promo.cjs demo/storyboard.json "
+                "--out demo/demo --gif-width 800",
+            ]
+        else:
+            out += [
+                "todo   demo/board.yaml: replace the placeholder scenes with your tool's real "
+                "outputs (references/storyboard.md), until `reelspec check` is clean",
+                "todo   Makefile: a `demo:` target that writes real outputs into demo/build/ "
+                'from committed inputs, then runs: uvx --from "$(REELSPEC)" reelspec render '
+                "demo/board.yaml -o demo/demo --format gif,mp4 "
+                "(REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec, pinned to a tag)",
+            ]
         out += [
-            "todo   demo/storyboard.json: replace the placeholder scenes with your tool's real "
-            "outputs (SKILL.md Step 4), and keep demo/promo.cjs as shipped",
-            "todo   Makefile: a `demo:` target that writes real outputs into demo/build/ from "
-            "committed inputs, then runs: node demo/promo.cjs demo/storyboard.json "
-            "--out demo/demo --gif-width 800",
             "todo   release workflow: a release created with GITHUB_TOKEN fires no `release` "
             "event; end that job with `gh workflow run demo.yml` (and `actions: write`)",
             "todo   .gitignore: demo/demo.gif, demo/demo.mp4, demo/build/ (they live only on the "
@@ -528,10 +553,11 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument(
         "--demo",
         nargs="?",
-        const="promo",
-        choices=["promo"],
-        help="also scaffold the promo-video demo (storyboard + promo.cjs engine + workflow) "
-        'and set demo = "on" in arsenal/config.toml',
+        const="reelspec",
+        choices=["reelspec", "promo"],
+        help='also scaffold the promo-video demo and its workflow, and set demo = "on" in '
+        "arsenal/config.toml: a reelspec demo/board.yaml (default), or `promo` for the "
+        "bundled promo.cjs engine and demo/storyboard.json when reelspec cannot run",
     )
     args = p.parse_args(argv)
     root = Path(args.repo_path)

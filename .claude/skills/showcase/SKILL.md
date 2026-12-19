@@ -2,7 +2,7 @@
 name: showcase
 description: Audits and scaffolds a public repo's visible craft — badges, Scorecard, pinned actions, community files, llms.txt, CITATION.cff, a why-this README section, a promo video GIF kept current. Use when the user wants a repo to look well built or be found. Not for security settings (public-ready).
 allowed-tools: Bash(python3 *audit_showcase.py *)
-argument-hint: "audit|scaffold --repo-path . [--demo]"
+argument-hint: "audit|scaffold --repo-path . [--demo [reelspec|promo]]"
 user-invocable: true
 effort: low
 metadata:
@@ -98,34 +98,34 @@ prints it as a NOTE. Turn it on with
 python3 "${CLAUDE_SKILL_DIR}/scripts/audit_showcase.py" scaffold --repo-path . --demo
 ```
 
-It writes `.github/workflows/demo.yml`, `demo/promo.cjs` (the engine: keep it as
-shipped) and a starter `demo/storyboard.json`, sets the key, and prints the todos.
-The recommended demo is a short promo video, not a terminal recording: large type,
-the result shown as what it is, how a person or an agent uses the tool.
+It writes `.github/workflows/demo.yml` and a starter `demo/board.yaml`, sets the
+key, and prints the todos. The recommended engine is
+[reelspec](https://github.com/nuncaeslupus/reelspec), which renders a YAML
+storyboard to GIF and MP4 (`uvx --from git+https://github.com/nuncaeslupus/reelspec
+reelspec render demo/board.yaml -o demo/demo --format gif,mp4`). The bundle does
+not install it: use it when the host can run uv, Chromium and ffmpeg; otherwise
+`--demo promo` writes the bundled engine `demo/promo.cjs` (Node + Playwright)
+and `demo/storyboard.json`. `audit` accepts either. The demo is a short promo
+video, not a terminal recording: large type, the result shown as what it is.
 
-- **Write the storyboard** (30–50 s): a question the tool answers, a chat where an
-  agent uses it and gets the real result, the tool's breadth, source beside
-  result, a closing line with the install command. When writing
-  the storyboard, read `references/storyboard.md` for the scene types, `--var` for
-  live numbers and the story order.
+- **Write the storyboard** (≤30 s). When writing it, read
+  `references/storyboard.md` for the taste rules, the scenes and `--var`.
 - **Real outputs only.** The `make demo` target runs the tool on committed inputs
-  (fixtures, public-domain or invented data) into `demo/build/`, then runs
-  `node demo/promo.cjs demo/storyboard.json --out demo/demo --gif-width 800`.
+  (fixtures, public-domain or invented data) into `demo/build/`, then renders.
   Scripted chat lines are fine; a made-up result is not. No real personal data,
   live third-party sites or secrets: it runs on a clean runner. Gitignore
   `demo/demo.gif`, `demo/demo.mp4` and `demo/build/`.
-- **Look at the stills** before pushing: one `ffmpeg -ss T -i demo/demo.mp4
-  -frames:v 1` per scene, as a contact sheet. Fix overflow, tiny drawings, low
-  contrast. Keep the GIF under about 6 MB (lower `--gif-width` or `--gif-fps`).
+- **Look before pushing**: `reelspec sheet` (or one `ffmpeg` still per scene).
+  Fix overflow, tiny drawings, low contrast. Keep the GIF under about 6 MB.
 - **The files live on a `demo` branch, never the default branch.** The workflow
   (release published + manual dispatch) force-pushes `demo.gif` and `demo.mp4` as
   one commit, and the README embeds
   `https://raw.githubusercontent.com/OWNER/REPO/demo/demo.gif`, so releases add no
   binary history. Push the first render yourself so the image works at merge.
-- **CI needs** Node, Playwright (installed by the workflow into `$RUNNER_TEMP`),
-  ffmpeg and fonts; add the repo's own setup (a build, a lockfile install) to
-  `demo.yml` when `make demo` needs it. `audit` checks the workflow runs
-  `make demo`, the target and storyboard exist and the README embeds the GIF.
+- **CI** sets up each engine only when its file exists; pin `REELSPEC` in
+  `demo.yml` to a release, and add the repo's own setup when `make demo` needs it.
+  `audit` checks the workflow runs `make demo`, the target and storyboard exist
+  and the README embeds the GIF.
 - **A release made with `GITHUB_TOKEN` fires no `release` event**, so in a repo
   whose release workflow creates it, end that job with `gh workflow run demo.yml
   --repo "$GITHUB_REPOSITORY" --ref main` and grant it `actions: write`.

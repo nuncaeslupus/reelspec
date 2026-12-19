@@ -1,0 +1,24 @@
+# The README demo, rendered by reelspec (github.com/nuncaeslupus/reelspec):
+#   reelspec check demo/board.yaml && reelspec sheet demo/board.yaml -o demo/build/sheet.png
+#   reelspec render demo/board.yaml -o demo/demo --format gif,mp4
+# Replace every placeholder result with a real output that `make demo` writes into
+# demo/build/ (point `result:` at that file). `reelspec describe <template>` lists fields.
+version: 1
+title: "{{name}} in 20 seconds"
+description: What {{name}} does, one input beside its real result, and how to install it.
+preset: readme-gif
+defaults: { transition: fade, pace: hold }
+scenes:
+  # 1. Say what the tool does, in one line.
+  - title: { text: "{{name}}", sub: "Replace with one line on what {{name}} does" }
+  # 2. One idea: the input on the left, its result on the same row on the right.
+  #    A fixed dur lets the result stay on screen long enough to read.
+  - dur: 8
+    split:
+      file: input.txt
+      code: |
+        replace with a real input
+      cmd: "{{name}} input.txt"
+      result: { html: "<div style='padding:32px;font:600 32px sans-serif'>Replace with demo/build/result.svg</div>" }
+  # 3. Close with the install command.
+  - outro: { text: "Try {{name}}", cmd: "pipx install {{name}}", url: "github.com/{{repo}}" }
