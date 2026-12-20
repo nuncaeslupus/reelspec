@@ -1,0 +1,42 @@
+# The README hero. Rebuild from the repo root with
+#   uv run reelspec still docs/hero/hero.yaml --t 7.9 -o docs/hero/hero.png
+version: 1
+title: reelspec hero
+preset: readme-gif
+scenes:
+  - dur: 8
+    canvas:
+      elements:
+        - { id: wm, type: text, text: reelspec, font: heading, size: 40, weight: 800, align: center, at: [0, 18, 800, 48] }
+        - { id: tg, type: text, text: "Demo videos as code: write YAML, get a GIF", size: 18, align: center, at: [0, 66, 800, 24] }
+        - { id: ed, type: frame-window, skin: macos-dark, title: demo.yaml, at: [16, 104, 330, 336] }
+        - { id: pv, type: frame-window, skin: macos-dark, title: preview, at: [356, 104, 428, 336] }
+        - { id: c1, type: text, font: code, size: 14, color: "#c4b5fd", text: "- type: chart", at: [34, 156, 300, 18] }
+        - { id: c2, type: text, font: code, size: 14, color: "#e5e7eb", text: "  data: [3, 5, 8, 13, 21]", at: [34, 176, 300, 18] }
+        - { id: c3, type: text, font: code, size: 14, color: "#e5e7eb", text: "  reveal: rise", at: [34, 196, 300, 18] }
+        - { id: c4, type: text, font: code, size: 14, color: "#c4b5fd", text: "- type: flow", at: [34, 260, 300, 18] }
+        - { id: c5, type: text, font: code, size: 14, color: "#e5e7eb", text: "  nodes: [write, check, render]", at: [34, 280, 300, 18] }
+        - { id: c6, type: text, font: code, size: 14, color: "#e5e7eb", text: "  reveal: grow", at: [34, 300, 300, 18] }
+        - { id: c7, type: text, font: code, size: 14, color: "#c4b5fd", text: "- type: sticker", at: [34, 364, 300, 18] }
+        - { id: c8, type: text, font: code, size: 14, color: "#e5e7eb", text: "  text: Ship it!", at: [34, 384, 300, 18] }
+        - { id: ch, type: chart, kind: column, data: [3, 5, 8, 13, 21], axes: false, reveal: rise, start: 1.6, dur: 1, stagger: 0.1, at: [400, 140, 340, 90] }
+        - id: fl
+          type: flow
+          dir: lr
+          nodes: [{ id: write, text: Write }, { id: check, text: Check }, { id: render, text: Render }]
+          reveal: grow
+          start: 4.2
+          step: 0.5
+          at: [392, 244, 356, 90]
+        - { id: st, type: sticker, text: "Ship it!", at: [490, 360, 160, 48] }
+      timeline:
+        - { at: 0.3, target: c1, action: typewriter, dur: 0.4 }
+        - { at: +0, target: c2, action: typewriter, dur: 0.6 }
+        - { at: +0, target: c3, action: typewriter, dur: 0.3 }
+        - { at: 2.9, target: c4, action: typewriter, dur: 0.4 }
+        - { at: +0, target: c5, action: typewriter, dur: 0.6 }
+        - { at: +0, target: c6, action: typewriter, dur: 0.3 }
+        - { at: 4.2, target: fl, action: fade-in, dur: 0.01 }
+        - { at: 5.8, target: c7, action: typewriter, dur: 0.4 }
+        - { at: +0, target: c8, action: typewriter, dur: 0.4 }
+        - { at: +0.1, target: st, action: stick, dur: 0.6 }
