@@ -343,6 +343,31 @@ def audit(root: Path) -> list[Result]:
         if not re.search(r"badge|shields\.io|scorecard|deepwiki|codecov|/workflows/", u, re.I)
     ]
     add(bool(imgs), "demo image", imgs[0] if imgs else "", "no demo image or GIF in the README")
+    top = readme[: m.start()] if (m := re.search(r"^## ", readme, re.M)) else readme
+    hero = [u for u in imgs if u in top and not re.search(r"\.(gif|mp4|webm)(\?|$)", u, re.I)]
+    add(
+        bool(hero),
+        "hero image",
+        hero[0] if hero else "",
+        "no still hero image above the first ## section (title, badges, hero, pitch, demo GIF;"
+        " references/readme-layout.md): a wide PNG/SVG that shows the result at a glance",
+    )
+    dep = first_existing(
+        root,
+        [
+            ".github/dependabot.yml",
+            ".github/dependabot.yaml",
+            "renovate.json",
+            ".github/renovate.json",
+        ],
+    )
+    add(
+        bool(dep),
+        "dependency updates",
+        dep or "",
+        "no .github/dependabot.yml or renovate.json: pinned actions and locked deps never move"
+        " (Scorecard Dependency-Update-Tool; scaffold writes one)",
+    )
 
     demo = demo_setting(root)
     if demo is None:
@@ -467,7 +492,7 @@ def json_str(s: str) -> str:
 
 
 # Copied byte for byte: promo.cjs documents its own {{name}} placeholders.
-VERBATIM = {"CODE_OF_CONDUCT.md", "promo.cjs"}
+VERBATIM = {"CODE_OF_CONDUCT.md", "promo.cjs", "codeql.yml", "dependabot.yml"}
 
 
 def scaffold(
@@ -505,6 +530,26 @@ def scaffold(
             "context7.json",
         ),
         ("CITATION.cff", first_existing(root, ["CITATION.cff"]), "CITATION.cff", "CITATION.cff"),
+        (
+            ".github/workflows/codeql.yml",
+            ".github/workflows" if any("github/codeql-action" in t for t in wfs.values()) else None,
+            "codeql.yml",
+            ".github/workflows/codeql.yml",
+        ),
+        (
+            ".github/dependabot.yml",
+            first_existing(
+                root,
+                [
+                    ".github/dependabot.yml",
+                    ".github/dependabot.yaml",
+                    "renovate.json",
+                    ".github/renovate.json",
+                ],
+            ),
+            "dependabot.yml",
+            ".github/dependabot.yml",
+        ),
     ]
     releases = any(
         re.search(r"release|publish", n, re.I)
