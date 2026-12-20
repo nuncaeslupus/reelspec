@@ -304,6 +304,8 @@ person on a call), use one `canvas` scene and let actions carry the motion:
      `reroute`, ghosted `ends`); it times itself, so give it no timeline entries
    - sessions or PRs in parallel: `sessions` (`slots`, `events` with `status`; a `label`
      reuses a slot); it times itself too
+   - a file edited as a diff: `edit-list` (`lines`, `edits` that `strike`, `remove`,
+     `reword` or `add` a line); it times itself too
 3. `reelspec describe <name>` before writing each element or action not used before.
 4. `check`, then `still --t` at the middle of each beat: frames are a function of t, so
    a still shows exactly what the video will.
@@ -312,7 +314,8 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
 `examples/explainers/chart.yaml` (a line growing past a moving target),
 `examples/explainers/call.yaml` (a person on a call with a waveform),
 `examples/explainers/run.yaml` (an agent run: permissions, a detour, a reroute),
-`examples/explainers/sessions.yaml` (six sessions in parallel, slots reused).
+`examples/explainers/sessions.yaml` (six sessions in parallel, slots reused),
+`examples/explainers/edit-list.yaml` (rules pruned from a CLAUDE.md).
 
 ## Findings
 

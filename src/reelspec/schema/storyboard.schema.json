@@ -1957,6 +1957,7 @@
             "chart-ref",
             "run",
             "sessions",
+            "edit-list",
             "person",
             "hand"
           ]
@@ -4613,6 +4614,71 @@
                 }
               }
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "edit-list"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "title": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "edits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "line": {
+                      "type": "integer",
+                      "minimum": -1
+                    },
+                    "op": {
+                      "enum": [
+                        "strike",
+                        "remove",
+                        "reword",
+                        "add"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "at",
+                    "line",
+                    "op"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "lines"
+            ]
           }
         },
         {

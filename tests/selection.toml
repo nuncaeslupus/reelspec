@@ -35,6 +35,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "runtime/elements/ai.js" = ["tests/test_elements_ai.py"]
 "runtime/elements/run.js" = ["tests/test_run.py"]
 "runtime/elements/sessions.js" = ["tests/test_run.py"]
+"runtime/elements/editlist.js" = ["tests/test_run.py"]
 "src/reelspec/elements_run.py" = ["tests/test_run.py", "tests/test_docs.py"]
 "runtime/elements/basic.js" = [
   "tests/test_elements_basic.py",

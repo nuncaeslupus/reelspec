@@ -1,5 +1,5 @@
-"""The `run` and `sessions` elements (issue #166), drawn by `runtime/elements/run.js` and
-`runtime/elements/sessions.js`.
+"""The `run`, `sessions` and `edit-list` elements (issue #166), drawn by
+`runtime/elements/run.js`, `sessions.js` and `editlist.js`.
 
 An agent run as a line from a start square (`from`) to a goal (`to`) with its tool calls as
 `stops` on it. The element times itself from `start`: the head moves between nodes at
@@ -15,6 +15,10 @@ out from the start. The page reports the run's end as scene animation, so a scen
 each with a status that `events` ({at, slot, status, label}) change over time; an event
 with a `label` reuses the slot for the next session. It also times itself, to its last
 event.
+
+`edit-list` shows the lines of a file edited over time: `edits` ({at, line, op, text})
+strike a line, remove it (the list closes up), reword it or add one after it. It times
+itself, to its last edit.
 """
 
 from reelspec.elements import Element
@@ -107,6 +111,35 @@ RUN_ELEMENTS: list[Element] = [
             "type": "sessions",
             "slots": ["#12", "#13", "#14"],
             "events": [{"at": 0.5, "slot": 0, "status": "running"}],
+        },
+    ),
+    Element(
+        "edit-list",
+        "The lines of a file edited over time, as a diff: `lines`, `title`, `size` px;"
+        " `edits` [{at, line (0-based), op: strike, remove (the list closes up), reword"
+        " (`text` replaces it) or add (`text` after `line`, -1 for the top)}]. It times itself.",
+        obj(
+            ["lines"],
+            lines={"type": "array", "items": STR},
+            title=STR,
+            size=POS,
+            edits={
+                "type": "array",
+                "items": obj(
+                    ["at", "line", "op"],
+                    at={"type": "number", "minimum": 0},
+                    line={"type": "integer", "minimum": -1},
+                    op={"enum": ["strike", "remove", "reword", "add"]},
+                    text=STR,
+                ),
+            },
+        ),
+        COMMON,
+        size=(560, 300),
+        example={
+            "type": "edit-list",
+            "lines": ["Use tabs", "Run tests"],
+            "edits": [{"at": 1, "line": 0, "op": "reword", "text": "Use spaces"}],
         },
     ),
 ]

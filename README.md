@@ -158,6 +158,9 @@ Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
 - **Sessions in parallel**: `sessions` is a grid of sessions or PRs whose status (`idle`,
   `running`, `done`, `merged`, `failed`, `sent-back`) `events` set over time; an event with a
   `label` reuses the slot. Example: `examples/explainers/sessions.yaml`.
+- **File edits as a diff**: `edit-list` shows a file's `lines` and `edits` that strike,
+  remove (the list closes up), reword or add a line. Example:
+  `examples/explainers/edit-list.yaml`.
 
 ## Origin
 

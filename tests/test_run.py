@@ -127,3 +127,30 @@ def test_sessions_statuses_follow_events_and_slots_are_reused(session: Session) 
         "running",
         "next",
     )
+
+
+ROWS = (
+    "() => [...document.querySelectorAll(`[data-el='d'] [data-h]`)]"
+    ".map((r) => [r.textContent, +r.dataset.h])"
+)
+
+
+def test_edit_list_removes_rewords_and_adds_lines(session: Session) -> None:
+    edits = [
+        {"at": 0.5, "line": 0, "op": "remove"},
+        {"at": 1.0, "line": 1, "op": "reword", "text": "B2"},
+        {"at": 1.5, "line": 1, "op": "add", "text": "C"},
+    ]
+    doc = {"id": "d", "type": "edit-list", "at": [100, 100, 500, 300], "lines": ["A", "B"]}
+    canvas = {"size": list(SIZE), "elements": [doc | {"edits": edits}], "timeline": []}
+    board = {"version": 1, "title": "doc", "scenes": [{"canvas": canvas}]}
+    resolved = resolve(board, Path("."))
+    assert resolved.ok, resolved.findings
+    tl = timeline.load(session, resolved.board)
+    assert tl.scenes[0].anim == pytest.approx(2.0, abs=0.01)
+    session.seek(0.2)
+    assert [h for _, h in session.page.evaluate(ROWS)] == [1, 1, 0]
+    session.seek(2.0)
+    rows = session.page.evaluate(ROWS)
+    assert [h for _, h in rows] == [0, 1, 1]  # A closed up, C opened
+    assert rows[1][0].endswith("B2") and rows[2][0] == "C"
