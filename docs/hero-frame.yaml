@@ -1,5 +1,4 @@
-# The README hero. Rebuild from the repo root with
-#   uv run reelspec still docs/hero/hero.yaml --t 7.9 -o docs/hero/hero.png
+# One frame of the README hero (tools/hero.py renders it at t=7.9 s).
 version: 1
 title: reelspec hero
 preset: readme-gif
