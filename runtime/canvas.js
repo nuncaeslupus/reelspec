@@ -2,6 +2,7 @@
 // timeline of actions, drawn as a pure function of t (no frame-to-frame state).
 //
 //   reelspec.element(name, {size?: [w, h], build(node, el, ctx, ptr: its pointer) -> {content?, update?(st, t, actx)}?})
+//                          (span?(el) -> seconds: an element that times itself counts toward the scene's anim)
 //                          (update gets the action ctx below: state(id) reads another element this frame)
 //   reelspec.action(name, {dur, enter?, exit?, targets?: [params], apply(st, p, entry, ctx, s)})
 //                          (s: seconds since the entry started; span?(entry, dur) -> its
@@ -78,7 +79,10 @@
       return { e, start, end: prev };
     });
   }
-  const anim = (s) => times(s.timeline).reduce((m, x) => Math.max(m, x.end), 0);
+  // A part's animation end: its timeline's, or later for an element that times itself (a
+  // type registered with span(el) -> seconds, such as run).
+  const anim = (s) => Math.max(times(s.timeline).reduce((m, x) => Math.max(m, x.end), 0),
+    ...(s.elements || []).map((el) => (elements[el.type] && elements[el.type].span ? elements[el.type].span(el) : 0)));
 
   function progress(x, t) {
     if (t < x.start) return 0;

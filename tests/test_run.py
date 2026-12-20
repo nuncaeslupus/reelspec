@@ -1,0 +1,98 @@
+"""`run` (issue #166, `runtime/elements/run.js`): a line from start to goal whose head pauses
+at each stop, with outcomes (allow, ask, block, pass, fail), detours, reroutes and ghosted
+ends. The element times itself, so a scene with no `dur` lasts until the run is over.
+"""
+
+import math
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from reelspec import timeline
+from reelspec.canvas import canvas_checks
+from reelspec.model import validate
+from reelspec.resolve import resolve
+from reelspec.runtime import Session
+
+SIZE = (1280, 720)
+SPEED = 200.0
+PART = "(p) => document.querySelector(`[data-el='r'] [data-part='${p}']`)"
+HEAD = (
+    f"() => {{ const h = ({PART})('head'); return ['cx', 'cy'].map((k) => +h.getAttribute(k)); }}"
+)
+SCALE = f"(p) => ({PART})(p).getAttribute('transform') || ''"
+FILL = f"(p) => getComputedStyle(({PART})(p)).fill"
+
+
+def _run(**fields: Any) -> dict[str, Any]:
+    base = {"id": "r", "type": "run", "from": [100, 300], "to": [700, 300], "speed": SPEED}
+    return base | fields
+
+
+def _board(run: dict[str, Any]) -> dict[str, Any]:
+    canvas = {"size": list(SIZE), "elements": [run], "timeline": []}
+    return {"version": 1, "title": "run", "scenes": [{"canvas": canvas}]}
+
+
+def _load(session: Session, run: dict[str, Any]) -> timeline.Timeline:
+    board = _board(run)
+    assert canvas_checks(board) == []
+    resolved = resolve(board, Path("."))
+    assert resolved.ok, resolved.findings
+    return timeline.load(session, resolved.board)
+
+
+@pytest.fixture(scope="module")
+def session() -> Iterator[Session]:
+    with Session(SIZE) as s:
+        yield s
+
+
+def test_run_schema_takes_outcomes_and_rejects_unknown() -> None:
+    stop = {"label": "Read", "icon": "file", "outcome": "allow"}
+    assert validate(_board(_run(stops=[stop]))) == []
+    bad = validate(_board(_run(stops=[{**stop, "outcome": "maybe"}])))
+    assert bad and bad[0].code == "E-SCHEMA"
+
+
+def test_run_times_itself_and_pauses_at_stops(session: Session) -> None:
+    # stops at 300 and 500; allow waits 0.8 s; legs of 200 px take 1 s at 200 px/s
+    stops = [{"at": [300, 300], "outcome": "allow"}, {"at": [500, 300], "outcome": "allow"}]
+    tl = _load(session, _run(start=0.5, stops=stops))
+    end = 0.5 + 1 + 0.8 + 1 + 0.8 + 1 + 0.6
+    assert tl.scenes[0].anim == pytest.approx(end, abs=0.01)
+    session.seek(0.5 + 1 + 0.4)  # waiting at the first stop
+    assert math.dist(session.page.evaluate(HEAD), (300, 300)) < 1
+    session.seek(0.5 + 1 + 0.8 + 0.5)  # halfway along the second leg (eased: the midpoint)
+    assert math.dist(session.page.evaluate(HEAD), (400, 300)) < 1
+    session.seek(end)
+    assert "scale(1)" in session.page.evaluate(SCALE, "badge0")
+
+
+def test_run_block_ends_it_and_ask_lights_its_choice(session: Session) -> None:
+    stops = [
+        {"at": [300, 300], "outcome": "ask", "choice": "allow"},
+        {"at": [500, 300], "outcome": "block"},
+    ]
+    tl = _load(session, _run(stops=stops))
+    assert tl.scenes[0].anim == pytest.approx(1 + 1.6 + 1 + 1, abs=0.01)  # no last leg
+    session.seek(1 + 1.2)
+    assert session.page.evaluate(FILL, "allow") != session.page.evaluate(FILL, "deny")
+    session.seek(tl.scenes[0].anim)
+    assert math.dist(session.page.evaluate(HEAD), (500, 300)) < 1
+    assert "scale(0)" not in session.page.evaluate(SCALE, "badge1")  # the shield shows
+
+
+def test_run_fail_reroutes_then_passes(session: Session) -> None:
+    stop = {"at": [300, 300], "outcome": "fail", "reroute": [[100, 400], [300, 400]]}
+    tl = _load(session, _run(stops=[stop]))
+    # leg 1 s, fail 1 s, back 1 s, reroute 100+200+100 px = 2 s, pass 0.8 s, last leg 2 s
+    assert tl.scenes[0].anim == pytest.approx(1 + 1 + 1 + 2 + 0.8 + 2 + 0.6, abs=0.01)
+    session.seek(1 + 1 + 1 + 1)  # halfway through the reroute
+    x, y = session.page.evaluate(HEAD)
+    assert y == pytest.approx(400, abs=1)
+    session.seek(tl.scenes[0].anim)
+    assert "scale(0)" in session.page.evaluate(SCALE, "badge0")
+    assert "scale(1)" in session.page.evaluate(SCALE, "pass0")

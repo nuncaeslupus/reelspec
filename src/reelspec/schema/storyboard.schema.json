@@ -1955,6 +1955,7 @@
             "ripple",
             "chart",
             "chart-ref",
+            "run",
             "person",
             "hand"
           ]
@@ -4323,6 +4324,220 @@
             "required": [
               "chart",
               "y"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "run"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "from": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "to": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "stops": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                    },
+                    "at": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "icon": {
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "enum": [
+                        "none",
+                        "allow",
+                        "ask",
+                        "block",
+                        "pass",
+                        "fail"
+                      ]
+                    },
+                    "choice": {
+                      "enum": [
+                        "allow",
+                        "deny"
+                      ]
+                    },
+                    "prompt": {
+                      "type": "string"
+                    },
+                    "beat": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "via": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "description": "Bend points [x, y] in px."
+                    },
+                    "reroute": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "description": "Bend points [x, y] in px."
+                    },
+                    "detour": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "beat": {
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "at"
+                        ]
+                      },
+                      "minItems": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "ends": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "via": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "description": "Bend points [x, y] in px."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "at"
+                  ]
+                }
+              },
+              "via": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "description": "Bend points [x, y] in px."
+              },
+              "route": {
+                "enum": [
+                  "straight",
+                  "elbow"
+                ]
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "speed": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "label": {
+                "type": "string"
+              },
+              "goal": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              },
+              "accent": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to"
             ]
           }
         },

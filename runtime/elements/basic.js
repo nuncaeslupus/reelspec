@@ -167,6 +167,14 @@
     },
   });
 
+  // An icon's SVG nodes (24-unit viewBox) by name, for elements that draw icons inside their
+  // own SVG (run.js): the built-in paths, else the vendored ones; null when unknown.
+  R.iconNodes = (name) => {
+    const more = R.icons || {};
+    if (ICONS[name]) return [svgEl('path', { d: ICONS[name] })];
+    return more[name] ? more[name].map(([tag, a]) => svgEl(tag, a)) : null;
+  };
+
   R.element('icon', {
     size: [48, 48],
     build(node, el) {

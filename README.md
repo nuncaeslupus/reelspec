@@ -148,6 +148,14 @@ function of t.
 Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
 `examples/explainers/call.yaml`.
 
+## v0.6 (in progress)
+
+- **Agent runs**: `run` draws a line from a start to a goal with tool calls as `stops`; the
+  head pauses at each, and its `outcome` (`allow`, `ask` with an allow/deny prompt, `block`,
+  `pass`, `fail`) decides what follows: a `detour` through named files and back, a `reroute`
+  after a failed check, or the end of the run. `ends` ghost alternative endings. It times
+  itself, so a scene lasts until the run is over. Example: `examples/explainers/run.yaml`.
+
 ## Origin
 
 reelspec grew out of the showcase skill of

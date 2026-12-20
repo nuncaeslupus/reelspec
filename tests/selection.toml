@@ -33,6 +33,8 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "src/reelspec/elements_people.py" = ["tests/test_voice_morph.py", "tests/test_people_icons.py", "tests/test_docs.py"]
 "runtime/elements/people.js" = ["tests/test_voice_morph.py", "tests/test_people_icons.py"]
 "runtime/elements/ai.js" = ["tests/test_elements_ai.py"]
+"runtime/elements/run.js" = ["tests/test_run.py"]
+"src/reelspec/elements_run.py" = ["tests/test_run.py", "tests/test_docs.py"]
 "runtime/elements/basic.js" = [
   "tests/test_elements_basic.py",
   "tests/test_shapes_v05.py",
