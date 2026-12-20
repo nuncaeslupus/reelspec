@@ -9,6 +9,10 @@
 [![Built with claude-arsenal](https://img.shields.io/badge/built%20with-claude--arsenal-d97756)](https://github.com/nuncaeslupus/claude-arsenal)
 <!-- /claude-arsenal:attribution -->
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/docs/hero/hero.png" width="100%" alt="reelspec: the wordmark over two windows, YAML for a chart, a flow and a sticker on the left, and the chart, the Write, Check, Render flow and a Ship it! sticker that reelspec draws from it on the right">
+</p>
+
 Promo videos from a JSON storyboard: scenes in, MP4 and GIF out.
 
 ![reelspec demo: an agent asked for a demo, YAML typed on the left coming alive on the right, window, button, zoom and click, four themes with their effects](examples/readme/board.gif)

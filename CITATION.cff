@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use reelspec, please cite it as below."
+type: software
+title: reelspec
+abstract: "Promo videos from a JSON or YAML storyboard, written by an AI agent and rendered in CI."
+authors:
+  - alias: nuncaeslupus
+repository-code: "https://github.com/nuncaeslupus/reelspec"
+license: MIT
