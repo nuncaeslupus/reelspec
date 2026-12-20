@@ -1956,6 +1956,7 @@
             "chart",
             "chart-ref",
             "run",
+            "sessions",
             "person",
             "hand"
           ]
@@ -4539,6 +4540,79 @@
               "from",
               "to"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "sessions"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "cols": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "gap": {
+                "type": "number",
+                "minimum": 0
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "slot": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "status": {
+                      "enum": [
+                        "idle",
+                        "running",
+                        "done",
+                        "merged",
+                        "failed",
+                        "sent-back"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "at",
+                    "slot"
+                  ]
+                }
+              }
+            }
           }
         },
         {

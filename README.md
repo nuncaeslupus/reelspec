@@ -155,6 +155,9 @@ Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
   `pass`, `fail`) decides what follows: a `detour` through named files and back, a `reroute`
   after a failed check, or the end of the run. `ends` ghost alternative endings. It times
   itself, so a scene lasts until the run is over. Example: `examples/explainers/run.yaml`.
+- **Sessions in parallel**: `sessions` is a grid of sessions or PRs whose status (`idle`,
+  `running`, `done`, `merged`, `failed`, `sent-back`) `events` set over time; an event with a
+  `label` reuses the slot. Example: `examples/explainers/sessions.yaml`.
 
 ## Origin
 

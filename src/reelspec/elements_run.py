@@ -1,4 +1,5 @@
-"""The `run` element (issue #166), drawn by `runtime/elements/run.js`.
+"""The `run` and `sessions` elements (issue #166), drawn by `runtime/elements/run.js` and
+`runtime/elements/sessions.js`.
 
 An agent run as a line from a start square (`from`) to a goal (`to`) with its tool calls as
 `stops` on it. The element times itself from `start`: the head moves between nodes at
@@ -9,11 +10,18 @@ previous node and comes back through the reroute's points, then passes). A stop'
 leaves it through named waypoints and returns. `ends` are ghosted alternative endings fanning
 out from the start. The page reports the run's end as scene animation, so a scene with no
 `dur` lasts until the run is over.
+
+`sessions` is a grid of parallel sessions (or PRs): `slots` (a count, or the first labels),
+each with a status that `events` ({at, slot, status, label}) change over time; an event
+with a `label` reuses the slot for the next session. It also times itself, to its last
+event.
 """
 
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
 from reelspec.templates import ID_PATTERN, POS, STR, XY, Json, obj
+
+STATUSES = ["idle", "running", "done", "merged", "failed", "sent-back"]
 
 POINTS: Json = {"type": "array", "items": XY, "description": "Bend points [x, y] in px."}
 BEAT: Json = {"type": "number", "minimum": 0}
@@ -64,6 +72,41 @@ RUN_ELEMENTS: list[Element] = [
             "to": [1160, 360],
             "stops": [{"label": "Read", "icon": "file", "outcome": "allow"}],
             "goal": "Done",
+        },
+    ),
+    Element(
+        "sessions",
+        "A grid of parallel sessions or PRs: `slots` (a count, or the first labels), `cols`,"
+        " `gap`; `events` [{at, slot (0-based), status: idle, running, done, merged, failed"
+        " or sent-back, label}] set each slot's status from `at` s (a `label` reuses the slot"
+        " for the next session); `running` shows a moving bar. It times itself.",
+        obj(
+            [],
+            slots={
+                "anyOf": [
+                    {"type": "integer", "minimum": 1},
+                    {"type": "array", "items": STR, "minItems": 1},
+                ]
+            },
+            cols={"type": "integer", "minimum": 1},
+            gap={"type": "number", "minimum": 0},
+            events={
+                "type": "array",
+                "items": obj(
+                    ["at", "slot"],
+                    at={"type": "number", "minimum": 0},
+                    slot={"type": "integer", "minimum": 0},
+                    status={"enum": STATUSES},
+                    label=STR,
+                ),
+            },
+        ),
+        COMMON,
+        size=(640, 280),
+        example={
+            "type": "sessions",
+            "slots": ["#12", "#13", "#14"],
+            "events": [{"at": 0.5, "slot": 0, "status": "running"}],
         },
     ),
 ]

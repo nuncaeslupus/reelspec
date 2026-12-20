@@ -96,3 +96,34 @@ def test_run_fail_reroutes_then_passes(session: Session) -> None:
     session.seek(tl.scenes[0].anim)
     assert "scale(0)" in session.page.evaluate(SCALE, "badge0")
     assert "scale(1)" in session.page.evaluate(SCALE, "pass0")
+
+
+STATUS = "(i) => document.querySelectorAll(`[data-el='g'] [data-status]`)[i].dataset.status"
+LABEL = "(i) => document.querySelectorAll(`[data-el='g'] [data-status]`)[i].firstChild.textContent"
+
+
+def test_sessions_statuses_follow_events_and_slots_are_reused(session: Session) -> None:
+    events = [
+        {"at": 0.5, "slot": 0, "status": "running"},
+        {"at": 1.0, "slot": 1, "status": "failed"},
+        {"at": 2.0, "slot": 0, "status": "merged"},
+        {"at": 3.0, "slot": 0, "status": "running", "label": "next"},
+    ]
+    grid = {"id": "g", "type": "sessions", "at": [100, 100, 600, 300], "slots": ["a", "b"]}
+    canvas = {"size": list(SIZE), "elements": [grid | {"events": events}], "timeline": []}
+    board = {"version": 1, "title": "grid", "scenes": [{"canvas": canvas}]}
+    resolved = resolve(board, Path("."))
+    assert resolved.ok, resolved.findings
+    tl = timeline.load(session, resolved.board)
+    assert tl.scenes[0].anim == pytest.approx(3.3, abs=0.01)
+    session.seek(0.2)
+    assert session.page.evaluate(STATUS, 0) == "idle"
+    session.seek(1.5)
+    assert [session.page.evaluate(STATUS, i) for i in (0, 1)] == ["running", "failed"]
+    session.seek(2.5)
+    assert (session.page.evaluate(STATUS, 0), session.page.evaluate(LABEL, 0)) == ("merged", "a")
+    session.seek(3.3)
+    assert (session.page.evaluate(STATUS, 0), session.page.evaluate(LABEL, 0)) == (
+        "running",
+        "next",
+    )
