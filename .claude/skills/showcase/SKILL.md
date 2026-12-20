@@ -37,8 +37,9 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/audit_showcase.py" scaffold --repo-path . -
 ```
 
 Writes the missing `CODE_OF_CONDUCT.md`, `.github/workflows/scorecard.yml`
-(SHA-pinned), `context7.json`, `CITATION.cff` and, when `server.json` exists,
-`glama.json`. It never overwrites. `--repo` defaults to the `origin` remote;
+and `codeql.yml` (SHA-pinned), `.github/dependabot.yml`, `context7.json`,
+`CITATION.cff` and, when `server.json` exists, `glama.json`. Set codeql's
+`language` list and add dependabot's package managers. It never overwrites. `--repo` defaults to the `origin` remote;
 `--license` to `MIT`. Read each file before committing: edit the context7
 `folders` to the docs that matter, and add `version` and `date-released` to the
 citation once a release exists. Then re-run the audit from Step 1: each
@@ -68,6 +69,8 @@ Do these by hand; the audit only checks they exist.
   XML from users refuse `<!DOCTYPE`/`<!ENTITY` before ElementTree runs.
 - **CodeQL** (`github/codeql-action`, pinned, `build-mode: none`) on push and
   pull request: Scorecard's SAST check scores 0 without it.
+- **Hero image**: one wide still (PNG/SVG) under the badges that shows the
+  result at a glance, rendered from the tool's own output where it can be.
 - **A first tagged release**: Best Practices `version_tags` stays unmet until one
   exists.
 - **"Why this, not X"** section: a table of the real alternatives, what each
