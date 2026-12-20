@@ -10,7 +10,7 @@
 <!-- /claude-arsenal:attribution -->
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/docs/hero/hero.png" width="100%" alt="reelspec: the wordmark over two windows, YAML for a chart, a flow and a sticker on the left, and the chart, the Write, Check, Render flow and a Ship it! sticker that reelspec draws from it on the right">
+  <img src="https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/docs/hero.png" width="100%" alt="reelspec engineering sheet: the logo and wordmark, a YAML storyboard in a code window, and on a film strip the frames reelspec renders from it, in the default, paper and retro-terminal themes">
 </p>
 
 Promo videos from a JSON storyboard: scenes in, MP4 and GIF out.
