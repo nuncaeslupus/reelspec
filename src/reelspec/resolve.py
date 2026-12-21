@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import brand, i18n, plugins, resolvers
+from reelspec import brand, i18n, media, plugins, resolvers
 from reelspec.actions import stream_durs
 from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import named, slots
@@ -283,7 +283,7 @@ def resolve(
     the template's fields), then the theme
     (names, files, `extends`, motion defaults), then `flow`s laid out (see `elements_flow`),
     then chart `ref`s made targets (see `elements_chart`), then `styles:` (see `styles`),
-    then frame skins,
+    then frame skins, then video clips (see `media`),
     then `box:` targets (see `boxes`), then assets and fonts, then plugin checks.
     With a `locales` header the board gets `_locale` and every finding its `locale`."""
     loc = locale or i18n.valid(raw)[0]
@@ -316,6 +316,7 @@ def resolve(
     stream_durs(data)
     qr_findings = qr_matrices(data)
     skin_findings = resolve_skins(data, base) + trim_sources(data, base, _file)
+    skin_findings += media.resolve_media(data, base, _file)
     resolve_boxes(data, base, _file)
     board, asset_findings = inline_assets(data, base, font_mode)
     if localised:

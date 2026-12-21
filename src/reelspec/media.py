@@ -1,0 +1,264 @@
+"""Video clips (v0.7, R48): find the file, probe it, extract its frames once into a cache.
+
+```yaml
+- { type: video, src: demo.mp4, trim: [2.5, 8], speed: 1.25 }
+background: { type: video, src: loop.mp4 }
+```
+
+- `src` is a local path, looked up in the board's folder, then in `<project>/media/` (the
+  folder that holds `reelspec.toml`, see `parts.find_config`), each confined to its folder.
+  A URL (`https:`, `data:`, `//host`, any `scheme:`) is refused without a process.
+- ffprobe reads the clip first (duration, size); only a clip it reads goes to ffmpeg.
+- ffmpeg writes JPEG frames at the preset's fps, `trim` cut and `speed` applied, scaled to at
+  most 2x the drawn box (never up), audio dropped (D-3), into
+  `$XDG_CACHE_HOME/reelspec/media/<key>/` with key = sha256 of the file bytes + trim + speed
+  + fps + size. A key's folder is complete or absent (written aside, then renamed), so a
+  second resolve reuses it with no ffmpeg run.
+- Processes run from fixed argument lists, `shell=False`, with timeouts.
+- The element's (or background's) `src` becomes `{video: {dir, count, fps, size,
+  duration}}`, or `{video: None}` with `E-MEDIA`: file missing or unreadable, outside its
+  folder, a format ffprobe cannot read, `trim` past the clip's end or backwards, a URL.
+- `media_cost` gives the clips' GIF bytes for `E-SIZE-BUDGET`, and `W-MEDIA-SIZE` per clip
+  (`checks.static.budget_checks`).
+"""
+
+import hashlib
+import json
+import math
+import os
+import shutil
+import subprocess
+import tempfile
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from reelspec.backgrounds import slots
+from reelspec.elements import ELEMENTS, elements_of
+from reelspec.encode import INSTALL_HINT
+from reelspec.model import Finding, _pointer
+from reelspec.parts import find_config
+from reelspec.presets import Preset, design_size, of_board
+
+Json = dict[str, Any]
+FileFn = Callable[[Path, str], tuple[Path | None, str]]
+
+PROBE_TIMEOUT_S = 30
+EXTRACT_TIMEOUT_S = 300
+TRIM_SLACK_S = 0.05  # container durations round; a trim end this close to it is the end
+# GIF bytes per pixel-frame of a playing clip: every pixel changes every frame, like the
+# costliest measured background (`mesh`, 0.46); a starting value until measured on footage.
+VIDEO_COST = 0.46
+WARN_SHARE = 0.5  # W-MEDIA-SIZE when one clip is estimated at half the GIF budget or more
+
+
+class MediaError(Exception):
+    """A clip that cannot be used; the message says why."""
+
+
+@dataclass(frozen=True)
+class Clip:
+    duration: float
+    size: tuple[int, int]
+
+
+def is_url(ref: str) -> bool:
+    parts = urlsplit(ref)
+    return bool(parts.netloc) or len(parts.scheme) > 1  # one letter is a Windows drive
+
+
+def locate(ref: str, base: Path, file: FileFn) -> tuple[Path | None, str]:
+    """The clip `ref` names: in `base`, else in the project's `media/` folder."""
+    if is_url(ref):
+        return None, f"{ref}: a URL; reelspec reads local files only (use `capture` for web)"
+    path, why = file(base, ref)
+    config = find_config(base)
+    if path is None and config is not None and (config.parent / "media").is_dir():
+        path, _ = file(config.parent / "media", ref)
+    return path, why if path is None else ""
+
+
+def _tool(name: str) -> str:
+    exe = shutil.which(name)
+    if exe is None:
+        raise MediaError(f"{name} not found; {INSTALL_HINT}")
+    return exe
+
+
+def _run(args: list[str], timeout: int) -> str:
+    try:
+        proc = subprocess.run(
+            args, capture_output=True, text=True, shell=False, timeout=timeout, check=False
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise MediaError(f"{Path(args[0]).name} took over {timeout} s") from exc
+    if proc.returncode != 0:
+        tail = proc.stderr.strip().splitlines()[-1:] or ["no output"]
+        raise MediaError(f"{Path(args[0]).name} cannot read it: {tail[0]}")
+    return proc.stdout
+
+
+def probe(path: Path) -> Clip:
+    """Duration and size of the first video stream; MediaError when ffprobe cannot read one."""
+    args = [_tool("ffprobe"), "-v", "error", "-select_streams", "v:0"]
+    args += ["-show_entries", "stream=width,height:format=duration", "-of", "json", str(path)]
+    out = json.loads(_run(args, PROBE_TIMEOUT_S) or "{}")
+    streams = out.get("streams") or []
+    try:
+        w, h = int(streams[0]["width"]), int(streams[0]["height"])
+        duration = float(out["format"]["duration"])
+    except (IndexError, KeyError, TypeError, ValueError) as exc:
+        raise MediaError("no video stream ffprobe can read") from exc
+    return Clip(duration, (w, h))
+
+
+def frame_size(clip: tuple[int, int], box: tuple[float, float]) -> tuple[int, int]:
+    """The clip scaled to cover 2x `box` at most, never up; aspect kept."""
+    w, h = clip
+    scale = min(1.0, 2 * max(box[0] / w, box[1] / h))
+    return max(1, round(w * scale)), max(1, round(h * scale))
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def cache_dir() -> Path:
+    root = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
+    return Path(root) / "reelspec" / "media"
+
+
+def extract(
+    path: Path, trim: tuple[float, float], speed: float, fps: int, size: tuple[int, int]
+) -> Path:
+    """The cache folder of `path`'s frames for these settings, extracted when absent."""
+    key = json.dumps([_sha256(path), list(trim), speed, fps, list(size)])
+    out = cache_dir() / hashlib.sha256(key.encode()).hexdigest()[:32]
+    if out.is_dir():
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(dir=out.parent, prefix=".part-"))
+    start, end = trim
+    vf = f"setpts=(PTS-STARTPTS)/{speed},fps={fps},scale={size[0]}:{size[1]}"
+    args = [_tool("ffmpeg"), "-nostdin", "-v", "error", "-ss", f"{start:g}", "-t"]
+    args += [f"{end - start:g}", "-i", str(path), "-an", "-vf", vf, "-q:v", "3"]
+    try:
+        _run([*args, str(tmp / "%05d.jpg")], EXTRACT_TIMEOUT_S)
+        tmp.rename(out)
+    except (MediaError, OSError):
+        shutil.rmtree(tmp, ignore_errors=True)
+        if out.is_dir():  # another process finished the same key first
+            return out
+        raise
+    return out
+
+
+def _trim(value: Any, clip: Clip) -> tuple[float, float]:
+    try:
+        start, end = (float(v) for v in value) if value is not None else (0.0, clip.duration)
+    except (TypeError, ValueError) as exc:
+        raise MediaError(f"trim {value} is not [start, end] in seconds") from exc
+    if start >= end:
+        raise MediaError(f"trim {value} ends before it starts")
+    if start >= clip.duration or end > clip.duration + TRIM_SLACK_S:
+        raise MediaError(f"trim {value} runs past the clip's end ({clip.duration:g} s)")
+    return start, min(end, clip.duration)
+
+
+def _box(el: Json, p: Preset, canvas: Any) -> tuple[float, float]:
+    """The drawn box in output px: `at`'s size, else the element's default, else the frame."""
+    at, entry = el.get("at"), ELEMENTS.get(el.get("type", ""))
+    dw = (canvas.get("size") if isinstance(canvas, dict) else None) or design_size(p)
+    size = at[2:] if isinstance(at, list) and len(at) == 4 else entry.size if entry else None
+    if not size or not all(isinstance(v, int | float) for v in size):
+        return p.size
+    k = p.size[0] / dw[0]
+    return size[0] * k, size[1] * k
+
+
+Video = tuple[list[str | int], Json, int | None, bool]
+
+
+def videos(board: Json) -> list[Video]:
+    """(path, object, scene index or None for the board's, is a background) of every video
+    element and video background."""
+    out: list[Video] = []
+    for i, scene in enumerate(board["scenes"]):
+        out += [
+            (["scenes", i, *parts], el, i, False)
+            for parts, el in elements_of(scene)
+            if isinstance(el, dict) and el.get("type") == "video"
+        ]
+    for parts, bg in slots(board):
+        if isinstance(bg, dict) and bg.get("type") == "video":
+            scene = parts[1] if isinstance(parts[1], int) else None
+            out.append((parts, bg, scene, True))
+    return out
+
+
+def resolve_media(board: Json, base: Path, file: FileFn) -> list[Finding]:
+    """Each video's `src` replaced by its extracted frames (see the module doc); E-MEDIA for
+    each that cannot be used. Changes `board` in place."""
+    p = of_board(board)
+    if p is None:
+        return []  # an unknown preset is E-SCHEMA from budget_checks
+    found: list[Finding] = []
+    for parts, obj, scene, is_bg in videos(board):
+        ref = obj.get("src")
+        if not isinstance(ref, str):
+            continue
+        canvas = board["scenes"][scene].get("canvas") if scene is not None else None
+        box = p.size if is_bg else _box(obj, p, canvas)
+        try:
+            path, why = locate(ref, base, file)
+            if path is None:
+                raise MediaError(why)
+            clip = probe(path)
+            trim = _trim(obj.get("trim"), clip)
+            size = frame_size(clip.size, box)
+            speed = obj.get("speed", 1)
+            if not isinstance(speed, int | float) or speed <= 0:
+                raise MediaError(f"speed {speed!r} must be a number above 0")
+            frames = extract(path, trim, speed, p.fps, size)
+        except MediaError as exc:
+            msg = str(exc) if str(exc).startswith(ref) else f"{ref}: {exc}"
+            found.append(Finding(_pointer([*parts, "src"]), "E-MEDIA", "error", msg, scene=scene))
+            obj["src"] = {"video": None}
+            continue
+        count = len(list(frames.glob("*.jpg")))
+        duration = (trim[1] - trim[0]) / speed
+        obj["src"] = {
+            "video": {
+                "dir": str(frames),
+                "count": count,
+                "fps": p.fps,
+                "size": list(size),
+                "duration": duration,
+                "box": [round(box[0]), round(box[1])],
+            }
+        }
+    return found
+
+
+def media_cost(board: Json, p: Preset, durs: list[float]) -> list[tuple[str, int | None, int]]:
+    """(pointer, scene, estimated GIF bytes) per resolved clip: on screen for its scene (a
+    board background for every scene), at the GIF's width."""
+    gif_scale = p.gif_width / p.size[0]
+    out: list[tuple[str, int | None, int]] = []
+    for parts, obj, scene, _ in videos(board):
+        src = obj.get("src")
+        video = src.get("video") if isinstance(src, dict) else None
+        if not video:
+            continue
+        secs = durs[scene] if scene is not None else sum(durs)
+        w, h = video["box"]
+        pixels = w * h * gif_scale * gif_scale
+        bytes_ = math.ceil(secs * p.fps * pixels * VIDEO_COST)
+        out.append((_pointer([*parts, "src"]), scene, bytes_))
+    return out
