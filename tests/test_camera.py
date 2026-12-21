@@ -181,7 +181,11 @@ def test_zoomed_out_small_text_reports_font_min(session: Session) -> None:
     # 24 px shows at 15 px in the 800 px GIF: readable at camera scale 1 ...
     codes, measures = _font_min(session, [])
     assert "E-FONT-MIN" not in codes
-    assert [m["scale"] for m in measures if m["pointer"].startswith("/scenes/0/canvas")] == [1]
+    assert [
+        m["scale"]
+        for m in measures
+        if "frozen" not in m and m["pointer"].startswith("/scenes/0/canvas")
+    ] == [1]
     # ... but at 7.5 px while the camera is zoomed out to 0.5, even if it zooms back in later
     tl = [
         {"at": 0, "target": "camera", "action": "zoom-to", "to": "small", "scale": 0.5},

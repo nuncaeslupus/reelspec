@@ -1,0 +1,8 @@
+{
+  "overflow": [
+    ["E-OVERFLOW", "/scenes/0/canvas/elements/0"],
+    ["E-OVERFLOW", "/scenes/0/canvas/elements/2"]
+  ],
+  "overlap": [["W-OVERLAP", "/scenes/0/canvas/elements/2"]],
+  "crowded": [["W-CROWDED", "/scenes/0/canvas/elements/0"]]
+}

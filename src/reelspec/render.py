@@ -18,7 +18,7 @@ from typing import Any
 
 from reelspec import encode, i18n, timeline
 from reelspec.canvas import to_source
-from reelspec.checks.browser import FONT_MIN_PX, browser_checks
+from reelspec.checks.browser import FONT_MIN_PX, box_lines, browser_checks
 from reelspec.checks.motion import fast_checks
 from reelspec.checks.static import static_checks
 from reelspec.fonts import FontMode
@@ -68,6 +68,7 @@ class Outcome:
     scenes: list[timeline.SceneTime] = field(default_factory=list)  # set once the page loads
     frames_dir: Path = Path()
     page_requests: int = 0  # requests the page made beyond its runtime files (render only)
+    boxes: list[str] = field(default_factory=list)  # `scene/id x y w h` per element (check --boxes)
 
     @property
     def errors(self) -> list[Finding]:
@@ -93,16 +94,23 @@ def pick_preset(board: Any, name: str | None, base: Path | None = None) -> Prese
 
 
 def run_checks(
-    session: Session, resolved: Resolved, tl: timeline.Timeline, preset: Preset
+    session: Session,
+    resolved: Resolved,
+    tl: timeline.Timeline,
+    preset: Preset,
+    out: Outcome | None = None,
 ) -> list[Finding]:
     """The full `check`: resolve's findings, static checks (with the page's anims and total), the
     timeline's W-READING-TIME, then the browser checks (and W-MOTION-FAST) on the loaded page.
-    The page measures in a default locale, which a finding names only on a board with `locales`."""
+    The page measures in a default locale, which a finding names only on a board with `locales`.
+    With `out`, its `boxes` get where every element landed."""
     board = resolved.board
     if board.get("preset", DEFAULT_PRESET) != preset.name:  # --preset overrides the board's
         board = {**board, "preset": preset.name, OWN: as_entry(preset)}
     anims = [sc.anim for sc in tl.scenes]
     measures = session.measure()
+    if out is not None:
+        out.boxes = box_lines(measures, board)
     browser = browser_checks(measures, preset) + fast_checks(session.motion(), preset.size[0])
     if "_locale" not in board:
         browser = [replace(f, locale=None) for f in browser]
@@ -155,7 +163,7 @@ def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -
         return False
     out.total = tl.total
     out.scenes = tl.scenes
-    out.findings = run_checks(session, resolved, tl, preset)
+    out.findings = run_checks(session, resolved, tl, preset, out)
     return True
 
 

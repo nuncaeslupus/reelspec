@@ -183,6 +183,7 @@
     const flowed = new Set(items.filter((it) => flows(it, it.up, s.layout)));
     const related = items.filter((it) => relOf(it) && !it.implicit);
     for (const it of items) if (!flowed.has(it)) sized(it, dw, dh);
+    for (const it of items) it.laid = related.includes(it) ? 'rel' : flowed.has(it) ? 'flow' : false; // measure() reports it
     if (!flowed.size && !related.length) return flowed;
     env.settle(new Set([...flowed, ...related])); // final content (full text, every inserted item), so boxes never grow with t
     for (const it of items) it.node.style.transform = ''; // boxes are read at rest
