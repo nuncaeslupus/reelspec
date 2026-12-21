@@ -13,6 +13,10 @@
 // `layout:`. Flowed nodes are laid out by CSS flex and grid, their boxes read back, then
 // frozen as absolute boxes, so actions (transforms and opacity only) never move a box and
 // frame = f(t) holds. An item with `at` stays absolute in its parent: `at` wins.
+// Relations (`_rel` from layout.py: below, above, beside, near, align) come after the
+// freeze, in dependency order (a target, and every container above either end, first): a
+// related item leaves the flow and is moved, by whole px deltas in its parent, to sit
+// from its target's box; `align` alone moves a flowed or absolute item on one axis.
 // Every knob reaches CSS only through the maps below or as a finite number (layout.py's
 // schema refuses anything else; this is the second lock).
 'use strict';
@@ -74,7 +78,10 @@
     const v = it.el.size;
     return box(v) || v === 'fill' || v === 'fit' ? v : it.el.type === 'center' ? 'fill' : 'fit';
   };
-  const flows = (it, up, root) => !it.implicit && !it.el.at && !it.def.fixed && !it.def.holds && !(it.def.targets || []).length && !it.fit
+  const KINDS = ['below', 'above', 'beside', 'near'];
+  const relOf = (it) => (it.el._rel && typeof it.el._rel === 'object' ? it.el._rel : null);
+  const leaves = (it) => KINDS.includes((relOf(it) || {}).kind);
+  const flows = (it, up, root) => !leaves(it) && !it.implicit && !it.el.at && !it.def.fixed && !it.def.holds && !(it.def.targets || []).length && !it.fit
     && (up ? !!up.def.container : !!root);
 
   // A flowed node's style before the read: in flow, with its own size.
@@ -123,14 +130,71 @@
     return { root, slot: (el) => state.slots[Object.hasOwn(SLOT_JUSTIFY, el.slot) ? el.slot : 'main'], slots };
   }
 
+  // Each related item moved from its target's box (design px in the world), targets first.
+  function relate(env, related) {
+    const { items, world, kz, safe } = env, o = world.getBoundingClientRect();
+    const boxOf = (it) => { const r = it.node.getBoundingClientRect(); return { x: (r.left - o.left) / kz, y: (r.top - o.top) / kz, w: r.width / kz, h: r.height / kz }; };
+    const byId = new Map(items.filter((it) => it.key != null).map((it) => [it.key, it]));
+    const done = new Set(), busy = new Set();
+    const target = (id) => { const t = byId.get(id); if (!t) throw new Error('layout relation names no element: ' + JSON.stringify(id)); return t; };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+    function place(it) {
+      if (!it || done.has(it)) return;
+      if (busy.has(it)) throw new Error('layout relations form a cycle at ' + JSON.stringify(it.key));
+      busy.add(it);
+      place(it.up); // its parent sits where it ends up first
+      const r = relOf(it);
+      if (r) {
+        const t = KINDS.includes(r.kind) ? target(r.to) : null, a = r.align ? target(r.align.to) : null;
+        for (const x of [t, a]) for (let u = x; u; u = u.up) place(u);
+        const me = boxOf(it), g = num(r.gap, 0, 4000) ? r.gap : BASE;
+        let { x, y } = me;
+        if (t) {
+          const b = boxOf(t), cx = b.x + (b.w - me.w) / 2, cy = b.y + (b.h - me.h) / 2;
+          const at = {
+            below: [cx, b.y + b.h + g], above: [cx, b.y - g - me.h],
+            right: [b.x + b.w + g, cy], left: [b.x - g - me.w, cy],
+          };
+          if (r.kind === 'near') {
+            // the first side that fits the safe area (cross axis kept inside it), else the least spill
+            const inX = (v) => clamp(v, safe.x, safe.x + safe.w - me.w), inY = (v) => clamp(v, safe.y, safe.y + safe.h - me.h);
+            const spill = ([px, py]) => Math.max(0, safe.x - px, px + me.w - safe.x - safe.w) + Math.max(0, safe.y - py, py + me.h - safe.y - safe.h);
+            const tries = ['right', 'below', 'left', 'above'].map((k) => (k === 'right' || k === 'left' ? [at[k][0], inY(at[k][1])] : [inX(at[k][0]), at[k][1]]));
+            const best = tries.find((p) => spill(p) === 0) || tries.reduce((m, p) => (spill(p) < spill(m) ? p : m));
+            [x, y] = [inX(best[0]), inY(best[1])];
+          } else [x, y] = at[r.kind === 'beside' ? (r.side === 'left' ? 'left' : 'right') : r.kind];
+        }
+        if (a) {
+          const b = boxOf(a), e = r.align.edge;
+          if (e === 'left') x = b.x; else if (e === 'center') x = b.x + (b.w - me.w) / 2; else if (e === 'right') x = b.x + b.w - me.w;
+          else if (e === 'top') y = b.y; else if (e === 'middle') y = b.y + (b.h - me.h) / 2; else if (e === 'bottom') y = b.y + b.h - me.h;
+        }
+        const st = it.node.style, left = (parseFloat(st.left) || 0) + x - me.x, top = (parseFloat(st.top) || 0) + y - me.y;
+        Object.assign(st, { position: 'absolute', margin: '0', left: left + 'px', top: top + 'px' });
+        it.at = [left, top];
+      }
+      busy.delete(it); done.add(it);
+    }
+    for (const it of related) place(it);
+  }
+
   function pass(env) {
     const { items, s, kz, dw, dh, state } = env;
     const flowed = new Set(items.filter((it) => flows(it, it.up, s.layout)));
+    const related = items.filter((it) => relOf(it) && !it.implicit);
     for (const it of items) if (!flowed.has(it)) sized(it, dw, dh);
-    if (!flowed.size) return flowed;
-    env.settle(flowed); // final content (full text, every inserted item), so boxes never grow with t
+    if (!flowed.size && !related.length) return flowed;
+    env.settle(new Set([...flowed, ...related])); // final content (full text, every inserted item), so boxes never grow with t
     for (const it of items) it.node.style.transform = ''; // boxes are read at rest
     env.world.style.transform = '';
+    if (flowed.size) flow(env, flowed);
+    relate(env, related);
+    return flowed;
+  }
+
+  // Flowed items laid out by CSS, read back and frozen as absolute boxes.
+  function flow(env, flowed) {
+    const { items, s, kz } = env;
     const tops = [...flowed].filter((it) => !it.up);
     const root = tops.length ? rootOf(env, new Set(tops.map((it) => (Object.hasOwn(SLOT_JUSTIFY, it.el.slot) ? it.el.slot : 'main')))) : null;
     const marks = new Map(); // a top-level node's place among the world's children (its z-order)
@@ -160,7 +224,6 @@
       });
     }
     for (const it of flowed) it.at = [parseFloat(it.node.style.left), parseFloat(it.node.style.top)];
-    return flowed;
   }
 
   R.layout = { pass, CONTAINERS };
