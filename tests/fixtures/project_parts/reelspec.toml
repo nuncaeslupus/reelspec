@@ -1,0 +1,6 @@
+# A project folder (v0.6): the parts live beside this file (`dir = "."`).
+[parts]
+dir = "."
+
+[plugins]
+paths = []  # nothing is listed, so no Python file here is ever imported

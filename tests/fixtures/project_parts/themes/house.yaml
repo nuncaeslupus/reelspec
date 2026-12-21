@@ -1,0 +1,4 @@
+house:
+  doc: The project's own theme, a calm look with a wider radius.
+  extends: calm
+  radius: 22

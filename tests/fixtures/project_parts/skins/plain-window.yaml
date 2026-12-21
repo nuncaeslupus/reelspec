@@ -1,0 +1,7 @@
+plain-window:
+  doc: A plain light window with square corners and no controls.
+  kind: window
+  titlebar: { height: 24, align: left, controls: { side: right, shape: glyph } }
+  colors: { chrome: "#eeeeee", content: "#ffffff", ink: "#111111", line: "#cccccc" }
+  radius: 0
+  font: ui

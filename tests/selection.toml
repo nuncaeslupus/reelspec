@@ -37,8 +37,10 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "runtime/elements/sessions.js" = ["tests/test_run.py"]
 "runtime/elements/editlist.js" = ["tests/test_run.py"]
 "src/reelspec/palettes.py" = ["tests/test_palettes.py", "tests/test_docs.py"]
-"src/reelspec/look.py" = ["tests/test_look.py", "tests/test_themes.py", "tests/test_brand.py", "tests/test_docs.py"]
+"src/reelspec/parts.py" = ["tests/test_parts.py", "tests/test_look.py", "tests/test_docs.py"]
+"src/reelspec/look.py" = ["tests/test_look.py", "tests/test_parts.py", "tests/test_themes.py", "tests/test_brand.py", "tests/test_docs.py"]
 "src/reelspec/palettes/*" = ["tests/test_palettes.py"]
+"tests/fixtures/project_parts/*" = ["tests/test_parts.py"]
 "src/reelspec/elements_run.py" = ["tests/test_run.py", "tests/test_docs.py"]
 "runtime/elements/basic.js" = [
   "tests/test_elements_basic.py",

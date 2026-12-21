@@ -1,0 +1,9 @@
+square-post:
+  doc: A square social post.
+  size: [1080, 1080]
+  fps: 30
+  gif_width: 600
+  max_seconds: 30
+  budget_bytes: 8000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [mp4]

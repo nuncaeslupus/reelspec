@@ -350,7 +350,8 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
 | `E-THEME` | Unknown theme name or `extends`, or a theme file that does not load. |
 | `E-BRAND-LOCK` | The board overrides what its brand kit locks: a palette colour, a font, the logo, or a `bg` colour outside the palette. |
 | `E-PALETTE` | A palette source colour that does not parse, or a role that cannot reach its contrast on `bg`. |
-| `E-PART` | An unknown palette, a knob a look part does not take (the message lists those it takes), or `surface`/`motion` in a scene's `theme:`. |
+| `E-PART` | An unknown palette, a knob a look part does not take (the message lists those it takes), `surface`/`motion` in a scene's `theme:`, or a project folder problem: a bad `reelspec.toml`, a part file that is not safe YAML, or a name given twice. |
+| `I-SHADOW` | Info: a part in the project folder (`reelspec.toml`'s `[parts] dir`) has the name of a built-in and replaces it. |
 | `I-LOOK` | Info for a look (`theme: {name, palette, tone, ...}`): the theme, its dials and each part with its source. |
 | `I-BRAND-MAP` | Info from `brand import`: which token filled each palette role and font, and which were left unset (the `default` theme's value applies). |
 | `E-FONT` | A `google:`/`system:` font not found (or not cached with `--offline`): fix the name or go online once. |

@@ -25,6 +25,8 @@ theme:
 - Parts: `palette` (a built-in name, a palette file, or an object with `primary`; see
   `palettes`) sets the colour roles; `type` sets fonts by role; `shape` sets `radius`. A
   v0.4 `palette: {bg, ink, ...}` stays a kit's own colours (see `theme`).
+- Project parts (see `parts`): a theme or palette name from the board's project folder wins
+  over a built-in of that name; a project theme may `extends` another project theme.
 - A scene's `theme:` is a look over the board's: its keys, dials and parts win there. The
   scene keeps the colours, `radius` and `fonts` that differ (the page sets them on the scene),
   its `background` and `transition` unless it sets `bg` or `transition`; with its own
@@ -36,6 +38,7 @@ theme:
 """
 
 import copy
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +47,7 @@ import yaml
 from reelspec import palettes
 from reelspec.canvas import registry_names
 from reelspec.model import Finding
+from reelspec.parts import Project, load_project
 from reelspec.templates import DIALS, DRAWSPEC_COLORS, THEME_COLORS
 from reelspec.theme import FILE_SUFFIXES, MERGED, FileOf, ThemeError, aliases, expand
 
@@ -63,12 +67,14 @@ def _is_look(obj: Json) -> bool:
     return any(k in obj for k in (*DIALS, *PART_KNOBS)) or _palette_part(obj.get("palette"))
 
 
-def selector(obj: Json) -> str | None:
-    """The key that names the theme: `extends`, else `name` in a look or naming a built-in."""
+def selector(obj: Json, project_themes: Collection[str] = ()) -> str | None:
+    """The key that names the theme: `extends`, else `name` in a look or naming a built-in
+    or project theme."""
     if "extends" in obj:
         return "extends"
     name = obj.get("name")
-    if isinstance(name, str) and (_is_look(obj) or name in registry_names()["theme"]):
+    themes = (*registry_names()["theme"], *project_themes)
+    if isinstance(name, str) and (_is_look(obj) or name in themes):
         return "name"
     return None
 
@@ -101,12 +107,38 @@ def _tone(flat: Json, dials: Json) -> str:
     return "dark" if bg and palettes.to_oklch(bg)[0] < 0.5 else "light"
 
 
+def _merge(parent: Json, theme: Json) -> Json:
+    out = parent | theme
+    for key in MERGED:
+        if key in parent and key in theme:
+            out[key] = parent[key] | theme[key]
+    return out
+
+
+def _expand(
+    ref: str, base: Path, file_of: FileOf, project: Project, seen: tuple[str, ...] = ()
+) -> Json:
+    """The theme `ref` names, expanded: a project theme (see `parts`) over what it extends,
+    else a built-in or a theme file (see `theme`)."""
+    part = project.get("theme", ref)
+    if part is None:
+        return expand({"extends": ref}, base, file_of)
+    if ref in seen:
+        raise ThemeError(f"theme {ref!r} extends itself: {' -> '.join((*seen, ref))}")
+    own = aliases({k: v for k, v in part.entry.items() if k not in ("doc", "tags")})
+    parent = own.pop("extends", None)
+    return _merge(_expand(parent, base, file_of, project, (*seen, ref)), own) if parent else own
+
+
 def _palette(
-    value: Any, base: Path, file_of: FileOf, at: str
+    value: Any, base: Path, file_of: FileOf, at: str, project: Project
 ) -> tuple[Json | None, str, list[Finding]]:
     """The palette entry a part names, its source, and E-PART or E-PALETTE."""
+    part = project.get("palette", value)
     if isinstance(value, dict):
         entry, source = value, "inline"
+    elif part is not None:
+        entry, source = part.entry, f"{value} ({part.source})"
     elif value.endswith(FILE_SUFFIXES) or "/" in value:
         path, why = file_of(base, value)
         try:
@@ -128,7 +160,14 @@ def _palette(
 
 
 def _layer(
-    under: Json, own: Json, dial_map: Json, dials: Json, base: Path, file_of: FileOf, at: str
+    under: Json,
+    own: Json,
+    dial_map: Json,
+    dials: Json,
+    base: Path,
+    file_of: FileOf,
+    at: str,
+    project: Project,
 ) -> tuple[Json, Json, list[Finding], list[Finding]]:
     """`own` (dials, parts, knobs) over the flat theme `under`: the flat theme, the dials in
     force, the errors and the I-LOOK lines of the parts."""
@@ -145,7 +184,7 @@ def _layer(
     errors: list[Finding] = []
     info: list[Finding] = []
     if "palette" in parts:
-        entry, source, found = _palette(parts["palette"], base, file_of, f"{at}/palette")
+        entry, source, found = _palette(parts["palette"], base, file_of, f"{at}/palette", project)
         errors += found
         if entry is not None:
             tone = _tone(flat, dials)
@@ -183,11 +222,14 @@ def resolve_look(
     file_of: FileOf,
     at: str = "/theme",
     over: tuple[Json, Json, Json] | None = None,
+    project: Project | None = None,
 ) -> tuple[Json, Json, Json, list[Finding]]:
     """The flat theme of a theme or look `raw`, the theme's dial map, the dials in force, and
-    findings. `over` is the board's (flat, dial map, dials) a scene's look sits on."""
+    findings. `over` is the board's (flat, dial map, dials) a scene's look sits on; `project`
+    the board's project parts (see `parts`)."""
+    project = project or Project()
     obj: Json = {"name": raw} if isinstance(raw, str) else dict(raw)
-    key = "name" if isinstance(raw, str) else selector(obj)
+    key = "name" if isinstance(raw, str) else selector(obj, project.names("theme"))
     ref = obj.get(key) if key else None
     own = aliases({k: v for k, v in obj.items() if k != key})
     found: list[Finding] = []
@@ -195,7 +237,7 @@ def resolve_look(
         under, dial_map, dials = over
     else:
         try:
-            under = expand({"extends": ref}, base, file_of) if ref else {}
+            under = _expand(ref, base, file_of, project) if ref else {}
         except ThemeError as exc:
             found.append(
                 Finding(at if isinstance(raw, str) else f"{at}/{key}", "E-THEME", "error", str(exc))
@@ -205,11 +247,11 @@ def resolve_look(
             under = {}
         dial_map = under.pop("dial_map", {})
         dials = {**under.pop("dials", {}), **{d: under.pop(d) for d in DIALS if d in under}}
-    flat, dials, errors, info = _layer(under, own, dial_map, dials, base, file_of, at)
+    flat, dials, errors, info = _layer(under, own, dial_map, dials, base, file_of, at, project)
     if _is_look(obj) and not found:
-        source = (
-            "built-in" if ref in registry_names()["theme"] else f"file {ref}" if ref else "inline"
-        )
+        part = project.get("theme", ref)
+        builtin = "built-in" if ref in registry_names()["theme"] else f"file {ref}"
+        source = (part.source if part else builtin) if ref else "inline"
         head = f"theme {ref} ({source})" if ref else f"theme ({'board' if over else 'inline'})"
         moved = [
             f"{d} {dials[d]} -> {', '.join(dial_map[d]) if d in dial_map else 'no knob'}"
@@ -238,11 +280,17 @@ def _tokens(bg: Any, flat: Json) -> Any:
 
 
 def _scene(
-    scene: Json, i: int, board: Json, look: tuple[Json, Json, Json], base: Path, file_of: FileOf
+    scene: Json,
+    i: int,
+    board: Json,
+    look: tuple[Json, Json, Json],
+    base: Path,
+    file_of: FileOf,
+    project: Project,
 ) -> tuple[Json, list[Finding]]:
     at = f"/scenes/{i}/theme"
     raw = scene["theme"]
-    flat, _, _, found = resolve_look(raw, base, file_of, at, look)
+    flat, _, _, found = resolve_look(raw, base, file_of, at, look, project)
     top = look[0]
     out = {k: v for k, v in scene.items() if k != "theme"}
     if isinstance(raw, dict):
@@ -271,15 +319,18 @@ def _scene(
 
 def resolve_theme(board: Json, base: Path, file_of: FileOf) -> tuple[Json, list[Finding]]:
     """The board with its theme as one flat object, each scene's `theme:` resolved over it,
-    and the findings (E-THEME, E-PART, E-PALETTE, I-LOOK)."""
+    and the findings (E-THEME, E-PART, E-PALETTE, I-LOOK, and the project's E-PART and
+    I-SHADOW)."""
+    project = load_project(base)
     raw = board.get("theme")
     if raw is None and not any("theme" in s for s in board.get("scenes", [])):
-        return board, []
-    flat, dial_map, dials, found = resolve_look(raw or {}, base, file_of)
+        return board, project.findings
+    flat, dial_map, dials, found = resolve_look(raw or {}, base, file_of, project=project)
+    found = project.findings + found
     scenes = []
     for i, scene in enumerate(board.get("scenes", [])):
         if "theme" in scene:
-            scene, more = _scene(scene, i, board, (flat, dial_map, dials), base, file_of)
+            scene, more = _scene(scene, i, board, (flat, dial_map, dials), base, file_of, project)
             found += more
         scenes.append(scene)
     return {**board, "theme": flat, "scenes": scenes}, found
