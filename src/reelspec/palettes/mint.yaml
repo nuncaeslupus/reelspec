@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+mint:
+  doc: Mint and teal greens; clean, light, optimistic.
+  tags: [fresh, optimistic]
+  primary: "#10b981"
+  secondary: "#0ea5e9"
+  neutral: "#5c6863"
+  accents: ["#f97316"]

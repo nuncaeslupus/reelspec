@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+berry:
+  doc: Raspberry and plum; lively, expressive, warm.
+  tags: [expressive, warm]
+  primary: "#c2185b"
+  secondary: "#7b1fa2"
+  neutral: "#6b5e66"
+  accents: ["#ff8f00"]

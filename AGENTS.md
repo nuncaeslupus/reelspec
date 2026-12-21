@@ -7,7 +7,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 
 | Path | Holds |
 |------|-------|
-| `src/reelspec/cli.py`, `__main__.py` | the CLI verbs (`scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet`, `styles`, `render`, `batch`, `build`; `capture`, `frame` and `brand` register from their own modules) |
+| `src/reelspec/cli.py`, `__main__.py` | the CLI verbs (`scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet`, `styles`, `render`, `batch`, `build`; `capture`, `frame`, `brand` and `palette` register from their own modules) |
 | `src/reelspec/templates.py` | template registry: schema fragment, docs line, example per template; builds the JSON Schema |
 | `src/reelspec/layouts.py`, `runtime/layouts.js`, `runtime/layouts.css` | template `layout:` variants (first is the default, v0.1 frame); the page sets `data-layout` and places the parts |
 | `src/reelspec/sizes.py`, `runtime/scale.js` | template scale to the preset (1 at 1280x720; landscape `min(W/1280, H/720)`, vertical `min(W/720, H/1280)`, never below 1) and size knobs `width`/`height` (px or `%` of the safe area), `scale` |
@@ -17,6 +17,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/resolvers/` | `from:` resolver registry and `.reelspec/cache.json` (`__init__.py`); `count:`, `json:`, `env:` in `local.py` (paths kept inside the board's directory); `gh:*`, `npm:*`, `pypi:version` in `net.py` (one HTTPS helper: host allowlist, 10 s timeout, 1 MB cap, `GITHUB_TOKEN` redacted) |
 | `src/reelspec/brand.py` | brand kits: the theme `brand` block, `E-BRAND-LOCK`, the `brand-logo` element |
 | `src/reelspec/brand_import.py` | `brand import` (CSS via tinycss2, DTCG/Tokens Studio JSON, Tailwind JSON, CSV -> theme YAML; roles by keyword then contrast; `I-BRAND-MAP`) and `brand template` |
+| `src/reelspec/palettes.py`, `src/reelspec/palettes/*.yaml` | palettes (R37): OKLCH maths, roles per tone and ramps (`primary.50`–`900`) from a few source colours, contrast fixes (ink 7, dim 4.5, accent 3), colour references (role, ramp step, CSS), `E-PALETTE`, `palette from`; the built-in palettes |
 | `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`, `palette`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
 | `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`, the v0.3 looks in `styles.yaml`; OS, browser, device, terminal skins) |
 | `src/reelspec/styles.py`, `runtime/styles.js`, `runtime/styles.css` | motion profiles, theme `surface`, the v0.3 transitions; a theme's `transition`/`background` fill the board defaults |

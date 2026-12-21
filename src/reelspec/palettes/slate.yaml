@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+slate:
+  doc: Blue-grey slate with an indigo accent; quiet and technical.
+  tags: [technical, neutral]
+  primary: "#4f5d75"
+  secondary: "#5a67d8"
+  neutral: "#5d6470"
+  accents: ["#38b2ac"]

@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+citrus:
+  doc: Lime and orange; sunny and energetic.
+  tags: [energetic, optimistic]
+  primary: "#65a30d"
+  secondary: "#ea580c"
+  neutral: "#636756"
+  accents: ["#eab308"]

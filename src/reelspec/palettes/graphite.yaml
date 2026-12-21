@@ -1,0 +1,6 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+graphite:
+  doc: Neutral greys with one cool accent; lets content lead.
+  tags: [neutral, minimal]
+  primary: "#3b82f6"
+  neutral: "#6b6b6b"
