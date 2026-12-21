@@ -101,26 +101,6 @@ glass:
   background: { type: mesh, colors: [bg, "#7a3cff", "#00a6c7", "#ff4fa0"], seed: 5, motion: none }
   fonts: { heading: "google:Plus Jakarta Sans:700,800", body: "google:Plus Jakarta Sans:400,600", ui: "google:Plus Jakarta Sans:400,600", code: "google:JetBrains Mono:400" }
   motion: { profile: soft }
-playful:
-  doc: Bubblegum pastels, round friendly type, chunky cards, bouncy entrances, iris wipes.
-  bg: "#ffb3d3"
-  panel: "#ffffff"
-  ink: "#2b1650"
-  dim: "#5c3f82"
-  accent: "#c8104f"
-  accent2: "#6a4cff"
-  userBubble: "#6a4cff"
-  line: "#f2a9c9"
-  shadow: "rgba(120, 40, 90, .18)"
-  k: "#d01f64"
-  s: "#16804f"
-  n: "#6a2fe0"
-  radius: 24
-  surface: pop
-  transition: iris
-  background: { type: blobs, colors: [bg, "#ff9e7a", "#b49cff", "#7fe8c8"], seed: 4, motion: none }
-  fonts: { heading: "google:Fredoka:600,700", body: "google:Nunito:400,700", ui: "google:Nunito:400,700", code: "google:JetBrains Mono:400" }
-  motion: { profile: bouncy }
 corporate:
   doc: Crisp light blue-grey, IBM Plex type, flat cards, short fades and slides.
   bg: "#cbdaf2"

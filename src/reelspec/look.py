@@ -45,6 +45,11 @@ theme:
 - `I-LOOK` (info), for a look: the theme and dials at `/theme`, then one line per part with
   its source. `E-PART`: an unknown palette or a knob a part does not take, with the knobs it
   takes. `E-THEME` as in `theme`, at `/theme/name` or `/theme/extends`.
+- The page writes the flat theme into CSS, so every value passes one check (`check_flat`)
+  before it is returned, and a theme's `dial_map` values when the theme loads: colour roles
+  a strict CSS colour, numbers finite within their bounds, enums in their enum, any other
+  string free of `; { } < >` and quotes. A bad value is `E-PART` at where it came from (the
+  `dial_map` entry when known) and dropped.
 """
 
 import copy
@@ -57,11 +62,12 @@ from typing import Any
 import yaml
 
 from reelspec import palettes, typesets
+from reelspec.backgrounds import BACKGROUNDS
 from reelspec.canvas import registry_names
 from reelspec.model import Finding
 from reelspec.parts import Project, load_project
-from reelspec.styles import CORNERS, SURFACES
-from reelspec.templates import DIALS, DRAWSPEC_COLORS, THEME_COLORS
+from reelspec.styles import CORNERS, MOTION_PROFILES, SURFACES
+from reelspec.templates import DIALS, DRAWSPEC_COLORS, EASES, THEME_COLORS, TRANSITIONS
 from reelspec.theme import FILE_SUFFIXES, MERGED, FileOf, ThemeError, aliases, expand
 
 Json = dict[str, Any]
@@ -107,6 +113,12 @@ DIAL_MAP: Json = {
 }
 DEFAULT_COLORS = ("bg", "accent", "accent2", "panel")  # backgrounds.js, for colors not given
 TOKENS = {**{c: c for c in THEME_COLORS}, **DRAWSPEC_COLORS, "card": "panel"}
+# A string the page may write into CSS where no stricter check applies (fonts, background
+# knobs, other keys): nothing that can end a declaration, a rule or the style element.
+CSS_SAFE = re.compile(r"[^;{}<>\"'\\\n\r]*")
+BG_WORD = re.compile(r"[A-Za-z0-9_. -]*")
+MOTION_NUMBERS = {"speed": 0.0, "scale_in": 0.0, "cursor_speed": 0.0, "stagger": None}
+ACTION_DUR = re.compile(r"[a-z][a-z0-9-]*( \d+(\.\d+)?)?")
 
 
 def _palette_part(value: Any) -> bool:
@@ -170,6 +182,182 @@ def _set(flat: Json, path: str, value: Any) -> None:
         flat.pop(last, None)
     else:
         flat[last] = value
+
+
+def _number(value: Any, low: float, high: float | None = None, strict: bool = False) -> bool:
+    if not isinstance(value, int | float) or isinstance(value, bool) or not math.isfinite(value):
+        return False
+    return (value > low if strict else value >= low) and (high is None or value <= high)
+
+
+def _colour(value: Any) -> bool:
+    return isinstance(value, str) and bool(
+        CSS_COLOUR.fullmatch(value) and palettes.parse_css(value)
+    )
+
+
+def _value_error(path: str, value: Any) -> str | None:
+    """Why `value` may not sit at the flat theme's knob `path` (`bg`, `radius`,
+    `surface.blur`, `background.colors`, ...), else None. The page writes these into CSS, so
+    this is the one check every value a theme, a dial map or a knob gives passes."""
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        for key, sub in value.items():
+            if (bad := _value_error(f"{path}.{key}", sub)) is not None:
+                return bad
+        return None
+    head, _, rest = path.partition(".")
+    if head in THEME_COLORS and not rest:
+        if not _colour(value):
+            return f"{path} {value!r} is not a hex, rgb()/rgba() or named CSS colour"
+    elif path == "radius":
+        if not _number(value, 0):
+            return f"radius {value!r} is not a number >= 0"
+    elif path in ("transition", "motion.transition"):
+        if value not in TRANSITIONS:
+            return f"{path} {value!r} is not one of: {', '.join(TRANSITIONS)}"
+    elif head in PART_KNOBS and head != "type":
+        if not rest:
+            if head == "surface" and value in SURFACES:
+                return None
+            return f"{head} {value!r} is not knobs ({', '.join(PART_KNOBS[head])})"
+        enum = KNOB_ENUMS.get((head, rest))
+        if rest not in PART_KNOBS[head]:
+            return f"{head} takes no knob {rest!r}; knobs: {', '.join(PART_KNOBS[head])}"
+        if enum is not None and value not in enum:
+            return f"{head} {rest} {value!r} is not one of: {', '.join(enum)}"
+        return _knob_error(head, rest, value)
+    elif head == "motion" and rest:
+        return _motion_error(rest, value)
+    elif head == "background":
+        return _background_error(path, rest, value)
+    elif isinstance(value, list):
+        for item in value:
+            if (bad := _value_error(path, item)) is not None:
+                return bad
+    elif isinstance(value, float) and not math.isfinite(value):
+        return f"{path} {value!r} is not a finite number"
+    elif isinstance(value, str) and not CSS_SAFE.fullmatch(value):
+        return f"{path} {value!r} holds a character CSS cannot take (; {{ }} < > quotes)"
+    return None
+
+
+def _motion_error(knob: str, value: Any) -> str | None:
+    if knob == "profile" and value not in MOTION_PROFILES:
+        return f"motion profile {value!r} is not one of: {', '.join(MOTION_PROFILES)}"
+    if knob == "ease" and value not in EASES:
+        return f"motion ease {value!r} is not one of: {', '.join(EASES)}"
+    if knob in ("enter", "exit") and not (isinstance(value, str) and ACTION_DUR.fullmatch(value)):
+        return f"motion {knob} {value!r} is not an action and its seconds ('fade-in 0.3')"
+    if knob in MOTION_NUMBERS and not _number(value, 0, strict=MOTION_NUMBERS[knob] == 0.0):
+        return f"motion {knob} {value!r} is not a number > 0" + (
+            "" if MOTION_NUMBERS[knob] == 0.0 else " (or 0)"
+        )
+    return None
+
+
+def _background_error(path: str, knob: str, value: Any) -> str | None:
+    if not knob:  # a plain background: a colour, a token or a background name
+        ok = isinstance(value, str) and (
+            value in TOKENS or value in BACKGROUNDS or _colour(value) or RAMP_STEP.fullmatch(value)
+        )
+        return None if ok else f"background {value!r} is not a colour or a background name"
+    if knob == "colors":
+        items = value if isinstance(value, list) else [value]
+        for c in items:
+            if not (isinstance(c, str) and (c in TOKENS or RAMP_STEP.fullmatch(c) or _colour(c))):
+                return (
+                    f"background colour {c!r} is not a theme colour role, a palette ramp step"
+                    " or a hex, rgb() or named CSS colour"
+                )
+        return None
+    if knob == "type" and value not in BACKGROUNDS:
+        return f"background type {value!r} is not one of: {', '.join(BACKGROUNDS)}"
+    if isinstance(value, list):
+        bad = next((v for v in value if _background_error(path, knob, v)), None)
+        return None if bad is None else _background_error(path, knob, bad)
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int | float):
+        return None if math.isfinite(value) else f"{path} {value!r} is not a finite number"
+    if not (isinstance(value, str) and (BG_WORD.fullmatch(value) or _colour(value))):
+        return f"{path} {value!r} is not a number, a word or a CSS colour"
+    return None
+
+
+def _leaves(path: str, value: Any) -> list[tuple[str, Any]]:
+    if isinstance(value, dict) and path.partition(".")[0] in (
+        *PART_KNOBS,
+        "motion",
+        "fonts",
+        "background",
+    ):
+        return [leaf for k, v in value.items() for leaf in _leaves(f"{path}.{k}", v)]
+    return [(path, value)]
+
+
+def _drop(flat: Json, path: str) -> None:
+    *heads, last = path.split(".")
+    for head in heads:
+        flat = flat.get(head)  # type: ignore[assignment]
+        if not isinstance(flat, dict):
+            return
+    flat.pop(last, None)
+
+
+def _check_dial_map(dial_map: Any, at: str, ref: Any = None) -> tuple[Json, list[Finding]]:
+    """A theme's `dial_map` without the knob paths whose values the page could not take,
+    and an E-PART per dropped path (checked when the theme loads)."""
+    if not isinstance(dial_map, dict):
+        return {}, [Finding(f"{at}/dial_map", "E-PART", "error", "dial_map is not an object")]
+    out: Json = {}
+    found: list[Finding] = []
+    for dial, knobs in dial_map.items():
+        if not isinstance(knobs, dict):
+            msg = f"dial_map {dial} is not an object of knob paths"
+            found.append(Finding(f"{at}/dial_map/{dial}", "E-PART", "error", msg))
+            continue
+        kept: Json = {}
+        for path, values in knobs.items():
+            where = f"{at}/dial_map/{dial}/{path}"
+            if not isinstance(values, list) or not values:
+                msg = f"dial_map {dial} {path}: not a list of values from dial 0 to 1"
+                found.append(Finding(where, "E-PART", "error", msg))
+                continue
+            bad = next((b for v in values if (b := _value_error(str(path), v))), None)
+            if bad is not None:
+                msg = f"theme {ref} dial_map {dial}: {bad}; dropped"
+                found.append(Finding(where, "E-PART", "error", msg))
+                continue
+            kept[path] = values
+        out[dial] = kept
+    return out, found
+
+
+def check_flat(flat: Json, at: str, origins: dict[str, str] | None = None) -> list[Finding]:
+    """The choke point: drop from the resolved flat theme every value the page could not
+    write into CSS as is, with an E-PART at where it came from (`origins`: knob path -> the
+    dial map entry that set it)."""
+    origins = origins or {}
+    found: list[Finding] = []
+    for key, value in list(flat.items()):
+        for path, leaf in _leaves(key, value):
+            bad = _value_error(path, leaf)
+            if bad is None:
+                continue
+            where = next(
+                (origins[p] for p in (path, *_prefixes(path)) if p in origins),
+                f"{at}/{path.replace('.', '/')}",
+            )
+            found.append(Finding(where, "E-PART", "error", f"{bad}; dropped"))
+            _drop(flat, path)
+    return found
+
+
+def _prefixes(path: str) -> list[str]:
+    parts = path.split(".")
+    return [".".join(parts[:i]) for i in range(len(parts) - 1, 0, -1)]
 
 
 def _tone(flat: Json, dials: Json) -> str:
@@ -248,10 +436,13 @@ def _layer(
     theme_parts = {p: flat.pop(p) for p in PART_KNOBS if isinstance(flat.get(p), dict)}
     errors, _ = _apply_parts(flat, theme_parts, at)  # the theme's own parts sit under the dials
     dials = {**dials, **{d: own[d] for d in DIALS if d in own and _is_dial(d, own[d])}}
+    origins: dict[str, str] = {}
     for dial, knobs in {**DIAL_MAP, **dial_map}.items():
         if dial in dials:
             for path, values in knobs.items():
                 _set(flat, path, _at(values, _position(dial, dials[dial])))
+                if dial in dial_map:
+                    origins[path] = f"{at}/dial_map/{dial}/{path}"
     if _palette_part(own.get("palette")):
         palette = own["palette"]
     info: list[Finding] = []
@@ -283,6 +474,7 @@ def _layer(
         flat[key] = flat[key] | value if both else value
     if isinstance(flat.get("motion"), dict) and "transition" in flat["motion"]:
         flat["transition"] = flat["motion"].pop("transition")
+    errors += check_flat(flat, at, origins)
     return flat, dials, errors, info
 
 
@@ -370,6 +562,7 @@ def resolve_look(
     ref = obj.get(key) if key else None
     own = aliases({k: v for k, v in obj.items() if k != key})
     found: list[Finding] = []
+    map_errors: list[Finding] = []
     if ref is None and over is not None:
         under, dial_map, dials = over
     else:
@@ -382,12 +575,13 @@ def resolve_look(
             if isinstance(raw, str):
                 return {}, {}, {}, found
             under = {}
-        dial_map = under.pop("dial_map", {})
+        dial_map, map_errors = _check_dial_map(under.pop("dial_map", {}), at, ref)
         dials = {
             **under.pop("dials", {}),
             **{d: under.pop(d) for d in DIALS if d in under and _is_dial(d, under[d])},
         }
     flat, dials, errors, info = _layer(under, own, dial_map, dials, base, file_of, at, project)
+    errors = map_errors + errors
     if _is_look(obj) and not found:
         part = project.get("theme", ref)
         builtin = "built-in" if ref in registry_names()["theme"] else f"file {ref}"

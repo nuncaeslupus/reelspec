@@ -157,7 +157,7 @@ board.yaml -o sheet.png` shows the board in every theme: compare before choosing
 
 | Part | Values |
 |------|--------|
-| `theme:` | `default`, `calm`, `neon`, `paper`, `brutalist`, `retro-terminal`, `glass`, `playful`, `corporate`, `mono`, `sunset`, `blueprint`, a theme file, or an inline object; any may `extends` one. A brand kit is a theme file with `palette` and a `brand: {logo, lock: [palette, fonts, logo], allow: [bg, transition, pace, layout, motion]}` block: a board may not override what it locks, and `style: auto` varies only what it allows |
+| `theme:` | a mood (`clean`, `calm`, `bold`, `warm`, `optimistic`, `technical`, `elegant`, `gentle`, `playful`, `editorial`, `night`, `retro`, `minimal`, `natural`, `cinematic`, `futuristic`; each takes dials `tone`, `contrast`, `energy`, `roundness`, `density`, `depth`, `texture` and swappable parts: `{name: warm, tone: dark, palette: forest}`), `default`, `neon`, `paper`, `brutalist`, `retro-terminal`, `glass`, `playful`, `corporate`, `mono`, `sunset`, `blueprint`, a theme file, or an inline object; any may `extends` one. A brand kit is a theme file with `palette` and a `brand: {logo, lock: [palette, fonts, logo], allow: [bg, transition, pace, layout, motion]}` block: a board may not override what it locks, and `style: auto` varies only what it allows |
 | `theme.motion.profile` | `soft`, `snappy`, `bouncy`, `typewriter`, `minimal`: entrance easing, speed and reveal mode of every template |
 | `theme.surface` | `soft`, `flat`, `hard`, `glass`, `glow`, `outline`, `pop`: how panels are drawn |
 | `transition` | `cut`, `fade`, `slide`, `zoom`, `wipe`, `push`, `iris`, `blinds`, `flip`, `zoom-blur`, `pixelate` |
