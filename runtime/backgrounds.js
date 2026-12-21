@@ -1,5 +1,8 @@
-// Animated backgrounds: bg {type, colors, speed, seed, motion, src} drawn on a <canvas>
-// as a pure function of (t, seed). Board-level (defaults.bg) draws one layer under every
+// Animated backgrounds: bg {type, colors, speed, seed, motion, src, ...knobs} drawn on a
+// <canvas> as a pure function of (t, seed). Knobs (v0.6): every type takes `cycle`,
+// `intensity`, `grain`, `vignette` and `scale` (applied around its draw); `stops`, `angle`,
+// `center`, `radius` and `drift` reach the types that place things; a type may have its own.
+// A colour is a theme role, a ramp step (`primary.300`, `secondary.N`, `neutral.N`) or CSS. Board-level (defaults.bg) draws one layer under every
 // scene; a scene's or canvas's bg draws inside that scene, below its content. Every motion
 // is periodic (integer cycles of one period), so a looping board's background loops too.
 //
@@ -15,9 +18,46 @@
   const DEFAULT_COLORS = ['bg', 'accent', 'accent2', 'panel'];
   const TAU = Math.PI * 2;
 
-  // A colour (theme token or CSS colour) as [r, g, b].
+  // OKLCH -> sRGB [r, g, b] 0-255, out-of-gamut chroma bisected away (as palettes.py).
+  const STEP_L = { 50: 0.97, 100: 0.93, 200: 0.87, 300: 0.79, 400: 0.71, 500: 0.62, 600: 0.53, 700: 0.45, 800: 0.37, 900: 0.29 };
+  const RAMP_OF = { primary: 'accent', secondary: 'accent2', neutral: 'dim' };
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const gam = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  function toLch(c) {
+    const [r, g, b] = c.map((v) => lin(v / 255));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+    const B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    return [Math.hypot(A, B), Math.atan2(B, A)];
+  }
+  function srgb(L, C, h) {
+    const a = C * Math.cos(h), b = C * Math.sin(h);
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  }
+  function fromLch(L, C, h) {
+    const ok = (v) => v.every((c) => c >= -1e-4 && c <= 1 + 1e-4);
+    let v = srgb(L, C, h);
+    if (!ok(v)) {
+      let lo = 0, hi = C;
+      for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (ok(srgb(L, mid, h))) lo = mid; else hi = mid; }
+      v = srgb(L, lo, h);
+    }
+    return v.map((c) => Math.round(Math.min(Math.max(gam(Math.max(c, 0)), 0), 1) * 255));
+  }
+  // `primary.300`: the step's lightness at the hue and chroma of the role behind the source.
+  function ramp(name, step) {
+    const [C, h] = toLch(rgb(RAMP_OF[name])), L = STEP_L[step];
+    return fromLch(L, C * (1 - Math.abs(L - 0.6) * 0.8), h);
+  }
+
+  // A colour (theme token, ramp step or CSS colour) as [r, g, b].
   let probe = null;
   function rgb(c) {
+    const step = /^(primary|secondary|neutral)\.(\d+)$/.exec(c);
+    if (step && STEP_L[step[2]]) return ramp(step[1], step[2]);
     if (Object.hasOwn(TOKENS, c)) c = getComputedStyle(document.documentElement).getPropertyValue(TOKENS[c]).trim() || '#000';
     probe = probe || document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     probe.clearRect(0, 0, 1, 1);
@@ -50,6 +90,17 @@
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
   const fill = (g, W, H, c) => { g.fillStyle = css(c); g.fillRect(0, 0, W, H); };
+  // `angle` in degrees, else the seeded default (radians).
+  const angle = (o, dflt) => (typeof o.angle === 'number' ? o.angle * Math.PI / 180 : dflt);
+  // `center` (or the type's default), moved along a closed path of size `drift`.
+  function centre(o, ph, k, dflt) {
+    const [x, y] = o.center || dflt, d = (o.drift || 0) * 0.25, p = TAU * (ph + (k.p || 0));
+    return [x + d * Math.sin(p), y + d * Math.sin(2 * p) / 2];
+  }
+  // Colour stops: `stops` positions, else evenly spaced.
+  function ramped(gr, list, stops) {
+    list.forEach((c, i) => gr.addColorStop(Math.min(1, Math.max(0, stops?.[i] ?? i / (list.length - 1))), css(c)));
+  }
 
   // Each type: init(r, ctx) -> per-layer constants from the seeded r(); draw(g, W, H, ph, C, k)
   // with ph the phase in periods (ph = 1 is one period), C the colours [base, a1, a2, a3]
@@ -58,13 +109,13 @@
     solid: { draw(g, W, H, ph, C) { fill(g, W, H, C[0]); } },
     gradient: {
       init: (r) => ({ a: r() * TAU, o: r() }),
-      draw(g, W, H, ph, C, k) {
-        const a = k.a + 0.6 * Math.sin(TAU * (ph + k.o)), d = Math.hypot(W, H) / 2;
+      draw(g, W, H, ph, C, k, img, o) {
+        const a = angle(o, k.a) + 0.6 * Math.sin(TAU * (ph + k.o)), d = Math.hypot(W, H) / 2, st = o.stops || [0, 0.55, 1];
         const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
         const gr = g.createLinearGradient(W / 2 - dx, H / 2 - dy, W / 2 + dx, H / 2 + dy);
-        gr.addColorStop(0, css(mix(C[0], C[1], 0.38)));
-        gr.addColorStop(0.55, css(C[0]));
-        gr.addColorStop(1, css(mix(C[0], C[2], 0.3)));
+        gr.addColorStop(st[0] ?? 0, css(mix(C[0], C[1], 0.38)));
+        gr.addColorStop(st[1] ?? 0.55, css(C[0]));
+        gr.addColorStop(st[2] ?? 1, css(mix(C[0], C[2], 0.3)));
         g.fillStyle = gr; g.fillRect(0, 0, W, H);
       },
     },
@@ -103,9 +154,10 @@
     },
     grid: {
       init: (r) => ({ dx: r() < 0.5 ? 1 : -1, dy: r() < 0.5 ? 1 : -1, x: 0.3 + 0.4 * r(), y: 0.3 + 0.4 * r() }),
-      draw(g, W, H, ph, C, k) {
+      draw(g, W, H, ph, C, k, img, o) {
         fill(g, W, H, C[0]);
-        glow(g, k.x * W, k.y * H, Math.max(W, H) * 0.6, C[1], 0.22);
+        const [gx, gy] = o.center || [k.x, k.y];
+        glow(g, gx * W, gy * H, Math.max(W, H) * 0.6, C[1], 0.22);
         const cell = Math.min(W, H) / 9, ox = wrap(ph * 2 * k.dx) * cell, oy = wrap(ph * 2 * k.dy) * cell;
         g.strokeStyle = css(mix(C[0], C[1], 0.5), 0.22); g.lineWidth = Math.max(1, Math.min(W, H) / 720);
         g.beginPath();
@@ -117,9 +169,9 @@
     },
     dots: {
       init: (r) => ({ x: r(), y: r(), l: 6 + Math.floor(r() * 4) }),
-      draw(g, W, H, ph, C, k) {
+      draw(g, W, H, ph, C, k, img, o) {
         fill(g, W, H, C[0]);
-        const cell = Math.min(W, H) / 20, cx = k.x * W, cy = k.y * H;
+        const [px, py] = o.center || [k.x, k.y], cell = Math.min(W, H) / 20, cx = px * W, cy = py * H;
         for (let y = cell / 2; y < H; y += cell) {
           for (let x = cell / 2; x < W; x += cell) {
             const w = 0.5 + 0.5 * Math.sin(TAU * (Math.hypot(x - cx, y - cy) / cell / k.l - ph * 2));
@@ -186,10 +238,10 @@
     },
     stripes: {
       init: (r) => ({ a: (r() < 0.5 ? -1 : 1) * (0.45 + 0.35 * r()), k: r() < 0.5 ? 1 : -1, x: r() }),
-      draw(g, W, H, ph, C, k) {
+      draw(g, W, H, ph, C, k, img, o) {
         fill(g, W, H, C[0]);
         const w = Math.min(W, H) / 14, d = Math.hypot(W, H);
-        g.save(); g.translate(W / 2, H / 2); g.rotate(k.a);
+        g.save(); g.translate(W / 2, H / 2); g.rotate(angle(o, k.a));
         g.fillStyle = css(mix(C[0], C[1], 0.08));
         for (let x = -d + wrap(ph * 2 * k.k) * 2 * w; x < d; x += 2 * w) g.fillRect(x, -d, w, 2 * d);
         g.restore();
@@ -235,10 +287,10 @@
     },
     spotlight: {
       init: (r) => ({ o: r(), p: r(), k: r() < 0.5 ? 1 : -1 }),
-      draw(g, W, H, ph, C, k) {
+      draw(g, W, H, ph, C, k, img, o) {
         fill(g, W, H, mix(C[0], [0, 0, 0], 0.35));
-        const a = TAU * (k.k * ph + k.o), m = Math.max(W, H);
-        glow(g, (0.5 + 0.3 * Math.sin(a)) * W, (0.4 + 0.18 * Math.cos(a)) * H, m * 0.55, mix(C[0], C[1], 0.5), 0.55);
+        const a = TAU * (k.k * ph + k.o), m = Math.max(W, H), [sx, sy] = o.center || [0.5, 0.4];
+        glow(g, (sx + 0.3 * Math.sin(a)) * W, (sy + 0.18 * Math.cos(a)) * H, m * (o.radius ?? 0.55), mix(C[0], C[1], 0.5), 0.55);
         glow(g, (0.5 - 0.28 * Math.sin(a + TAU * k.p)) * W, (0.6 - 0.15 * Math.cos(2 * a)) * H, m * 0.35, C[2], 0.16);
         vignette(g, W, H, [0, 0, 0], 0.55);
       },
@@ -256,6 +308,136 @@
         g.fillStyle = css(C[0], 0.45); g.fillRect(0, 0, W, H); // tint: text keeps its contrast
       },
     },
+    radial: {
+      dc: (C) => [mix(C[0], C[1], 0.45), C[0]],
+      base: (L) => L[L.length - 1],
+      init: (r) => ({ o: r(), p: r() }),
+      draw(g, W, H, ph, C, k, img, o) {
+        const [x, y] = centre(o, ph, k, [0.5, 0.5]);
+        const R0 = (o.radius ?? 0.9) * (Math.hypot(W, H) / 2) * (1 + 0.06 * Math.sin(TAU * (ph + k.o)));
+        const gr = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, R0);
+        ramped(gr, o.list, o.stops);
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      },
+    },
+    conic: {
+      dc: (C) => [C[0], mix(C[0], C[1], 0.35), mix(C[0], C[2], 0.35)],
+      init: (r) => ({ a: r() * TAU, o: r(), p: r() }),
+      draw(g, W, H, ph, C, k, img, o) {
+        const [x, y] = centre(o, ph, k, [0.5, 0.5]), n = Math.max(1, Math.round(o.repeat || 1));
+        const gr = g.createConicGradient(angle(o, k.a) + TAU * ph, x * W, y * H);
+        const L = [];
+        for (let i = 0; i < n; i++) L.push(...o.list);
+        ramped(gr, [...L, o.list[0]], null);
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      },
+    },
+    duotone: {
+      dc: (C) => [mix(C[0], C[1], 0.3), mix(C[0], C[2], 0.3)],
+      init: (r) => ({ a: r() * TAU, o: r() }),
+      draw(g, W, H, ph, C, k, img, o) {
+        const a = angle(o, k.a), d = Math.hypot(W, H) / 2, dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+        const b = 0.5 + 0.15 * Math.sin(TAU * (ph + k.o)), w = (o.softness ?? 0.35) / 2;
+        const gr = g.createLinearGradient(W / 2 - dx, H / 2 - dy, W / 2 + dx, H / 2 + dy);
+        gr.addColorStop(0, css(o.list[0])); gr.addColorStop(Math.max(0, b - w), css(o.list[0]));
+        gr.addColorStop(Math.min(1, b + w), css(o.list[1])); gr.addColorStop(1, css(o.list[1]));
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      },
+    },
+    halftone: {
+      init: (r) => ({ a: (r() - 0.5) * 0.8 + Math.PI / 4, o: r(), l: 5 + Math.floor(r() * 4) }),
+      draw(g, W, H, ph, C, k, img, o) {
+        fill(g, W, H, C[0]);
+        const cell = Math.min(W, H) / 22, d = Math.hypot(W, H) / 2, dot = o.dot || 'circle';
+        const [cx, cy] = centre(o, ph, k, [0.5, 0.5]);
+        g.save(); g.translate(cx * W, cy * H); g.rotate(angle(o, k.a));
+        g.fillStyle = css(mix(C[0], C[1], 0.4)); g.strokeStyle = g.fillStyle;
+        g.lineWidth = cell * 0.25;
+        for (let y = -d - cell; y < d + cell; y += cell) {
+          for (let x = -d - cell; x < d + cell; x += cell) {
+            const w = 0.5 + 0.5 * Math.sin(TAU * (Math.hypot(x, y) / cell / k.l - ph * 2 + k.o));
+            const s = cell * (0.08 + 0.36 * w * (0.4 + 0.6 * (x + d) / (2 * d)));
+            g.beginPath();
+            if (dot === 'square') g.rect(x - s, y - s, 2 * s, 2 * s);
+            else if (dot === 'line') { g.moveTo(x - cell / 2, y); g.lineTo(x + cell / 2, y); g.lineWidth = s * 0.7; g.stroke(); continue; }
+            else g.arc(x, y, s, 0, TAU);
+            g.fill();
+          }
+        }
+        g.restore();
+      },
+    },
+    contours: {
+      init: (r) => [0, 1, 2].map(() => ({ fx: 1 + r() * 3, fy: 1 + r() * 3, k: r() < 0.5 ? 1 : -1, o: r() })),
+      draw(g, W, H, ph, C, k, img, o) {
+        const w = Math.max(16, Math.round(W / 3)), h = Math.max(1, Math.round(w * H / W));
+        const lo = this.lo || (this.lo = document.createElement('canvas'));
+        lo.width = w; lo.height = h;
+        const lg = lo.getContext('2d'), im = lg.createImageData(w, h);
+        const n = o.lines || 12, lw = 0.06 * (o.width || 1), ink = [mix(C[0], C[1], 0.45), mix(C[0], C[2], 0.45)];
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            let v = 0;
+            for (const q of k) v += Math.sin(TAU * (q.fx * x / w + q.o) + Math.cos(TAU * (q.fy * y / h + q.k * ph)));
+            const f = (v / 6 + 0.5) * n, band = Math.floor(f), e = Math.abs(f - band - 0.5);
+            const c = mix(C[0], ink[band & 1], Math.max(0, Math.min(1, (e - (0.5 - lw)) / lw * 2)));
+            const j = (y * w + x) * 4;
+            im.data[j] = c[0]; im.data[j + 1] = c[1]; im.data[j + 2] = c[2]; im.data[j + 3] = 255;
+          }
+        }
+        lg.putImageData(im, 0, 0);
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        g.drawImage(lo, 0, 0, W, H);
+      },
+    },
+    rays: {
+      init: (r) => ({ a: r() * TAU, o: r(), p: r() }),
+      draw(g, W, H, ph, C, k, img, o) {
+        fill(g, W, H, C[0]);
+        const n = 2 * Math.max(2, Math.round((o.count || 16) / 2)), [x, y] = centre(o, ph, k, [0.5, 0.6]);
+        const cx = x * W, cy = y * H, R0 = Math.hypot(W, H), a0 = angle(o, k.a) + TAU * ph * 2 / n;
+        g.fillStyle = css(mix(C[0], C[1], 0.12));
+        for (let i = 0; i < n; i += 2) {
+          const a = a0 + TAU * i / n;
+          g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R0, a, a + TAU / n); g.closePath(); g.fill();
+        }
+        glow(g, cx, cy, Math.min(W, H) * 0.6, C[2], 0.25);
+      },
+    },
+    shapes: {
+      init: (r) => Array.from({ length: 64 }, () => ({ x: r(), y: r(), s: 0.03 + 0.06 * r(), k: 1 + Math.floor(r() * 2), r: r() < 0.5 ? 1 : -1, o: r(), c: 1 + Math.floor(r() * 3), q: r() })),
+      draw(g, W, H, ph, C, k, img, o) {
+        fill(g, W, H, C[0]);
+        const kinds = o.kinds && o.kinds.length ? o.kinds : ['circle', 'square', 'triangle', 'ring'];
+        const m = Math.min(W, H);
+        g.lineWidth = Math.max(1, m / 180);
+        for (const p of k.slice(0, o.count || 14)) {
+          const kind = kinds[Math.floor(p.q * kinds.length)], s = p.s * m;
+          const x = (p.x + 0.03 * Math.sin(TAU * (ph + p.o))) * W, y = (wrap(p.y - p.k * ph) * 1.2 - 0.1) * H;
+          g.save(); g.translate(x, y); g.rotate(TAU * (p.r * ph + p.o));
+          g.fillStyle = css(C[p.c], 0.2); g.strokeStyle = css(C[p.c], 0.35);
+          g.beginPath();
+          if (kind === 'square') g.rect(-s / 2, -s / 2, s, s);
+          else if (kind === 'triangle') { g.moveTo(0, -s / 1.6); g.lineTo(s / 1.8, s / 3); g.lineTo(-s / 1.8, s / 3); g.closePath(); }
+          else if (kind === 'cross') { g.rect(-s / 2, -s / 8, s, s / 4); g.rect(-s / 8, -s / 2, s / 4, s); }
+          else g.arc(0, 0, s / 2, 0, TAU);
+          if (kind === 'ring') g.stroke(); else g.fill();
+          g.restore();
+        }
+      },
+    },
+    split: {
+      dc: (C) => [C[0], mix(C[0], C[1], 0.25)],
+      init: (r) => ({ a: (r() - 0.5) * 0.5, o: r() }),
+      draw(g, W, H, ph, C, k, img, o) {
+        const a = angle(o, k.a), d = Math.hypot(W, H) / 2, dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+        const b = (o.at ?? 0.5) + 0.05 * Math.sin(TAU * (ph + k.o)), w = (o.softness ?? 0.01) / 2;
+        const gr = g.createLinearGradient(W / 2 - dx, H / 2 - dy, W / 2 + dx, H / 2 + dy);
+        gr.addColorStop(0, css(o.list[0])); gr.addColorStop(Math.min(1, Math.max(0, b - w)), css(o.list[0]));
+        gr.addColorStop(Math.min(1, Math.max(0, b + w)), css(o.list[1])); gr.addColorStop(1, css(o.list[1]));
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      },
+    },
   };
 
   let layers = [];
@@ -268,6 +450,7 @@
     if (!type) throw new Error('bg type ' + JSON.stringify(spec.type) + ' is unknown; types: ' + Object.keys(TYPES).join(', '));
     const given = spec.colors || [];
     const C = DEFAULT_COLORS.map((d, i) => rgb(given[i] || d));
+    const list = given.length >= 2 ? given.map(rgb) : type.dc ? type.dc(C) : C.slice(0, 2);
     const speed = typeof spec.speed === 'number' ? spec.speed : SPEEDS[spec.speed || 'slow'];
     let P = CYCLE / speed;
     if (period) P = period / Math.max(1, Math.round(period / P)); // whole cycles over a loop
@@ -281,14 +464,59 @@
     if (spec.type === 'image' && spec.src) { img = new Image(); img.src = spec.src; await img.decode().catch(() => {}); }
     const k = type.init ? type.init(rng(spec.seed || 0)) : null;
     const still = spec.motion === 'none' || spec.type === 'solid';
+    const base = type.base ? type.base(list) : C[0];
+    const grain = spec.grain ? noiseTile(spec.seed || 0) : null;
     return {
-      cv, base: C[0],
+      cv, base,
       draw(t) {
-        const g = cv.getContext('2d');
+        const g = cv.getContext('2d'), W = cv.width, H = cv.height, ph = still ? 0 : t / P;
         g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.filter = 'none';
-        type.draw.call(type, g, cv.width, cv.height, still ? 0 : t / P, C, k, img);
+        const cyc = spec.cycle ? (0.5 - 0.5 * Math.cos(TAU * ph)) * spec.cycle : 0;
+        const shift = (L, from) => (cyc ? L.map((c, i) => (i < from ? c : mix(c, L[from + ((i - from + 1) % (L.length - from))], cyc))) : L);
+        const o = { ...spec, list: shift(list, 0) };
+        const s = spec.scale || 1, draw = (gg, w, h) => type.draw.call(type, gg, w, h, ph, shift(C, 1), k, img, o);
+        if (s > 1) { g.translate(W / 2, H / 2); g.scale(s, s); g.translate(-W / 2, -H / 2); draw(g, W, H); g.setTransform(1, 0, 0, 1, 0, 0); }
+        else if (s < 1) tiled(g, W, H, s, draw);
+        else draw(g, W, H);
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.filter = 'none';
+        if (spec.intensity !== undefined && spec.intensity < 1) { g.fillStyle = css(base, 1 - spec.intensity); g.fillRect(0, 0, W, H); }
+        if (spec.vignette) vignette(g, W, H, [0, 0, 0], Math.min(1, spec.vignette) * 0.8);
+        if (grain) {
+          g.globalCompositeOperation = 'overlay'; g.globalAlpha = Math.min(1, spec.grain) * 0.6;
+          g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H);
+          g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+        }
       },
     };
+  }
+
+  // scale < 1: the pattern drawn small and repeated, mirrored so the tiles meet without seams.
+  let tile = null;
+  function tiled(g, W, H, s, draw) {
+    const w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round(H * s));
+    tile = tile || document.createElement('canvas');
+    tile.width = w; tile.height = h;
+    draw(tile.getContext('2d'), w, h);
+    for (let j = 0; j * h < H; j++) {
+      for (let i = 0; i * w < W; i++) {
+        g.setTransform(i % 2 ? -1 : 1, 0, 0, j % 2 ? -1 : 1, (i + (i % 2)) * w, (j + (j % 2)) * h);
+        g.drawImage(tile, 0, 0);
+      }
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  // Film grain: a seeded grey noise tile, the same on every frame.
+  function noiseTile(seed) {
+    const n = 128, cv = document.createElement('canvas');
+    cv.width = n; cv.height = n;
+    const x = cv.getContext('2d'), im = x.createImageData(n, n), r = rng(seed + 7919);
+    for (let i = 0; i < n * n * 4; i += 4) {
+      const v = 128 + (r() - 0.5) * 160;
+      im.data[i] = v; im.data[i + 1] = v; im.data[i + 2] = v; im.data[i + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    return cv;
   }
 
   async function mount(board, scenes, total) {
