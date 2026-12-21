@@ -7,7 +7,9 @@
   (unique) and the columns a card's `stages` name, and a zoom `focus` point, which must lie
   inside the picture (both coordinates in 0..1).
 - `E-LENGTH`: total seconds over the preset's `max_seconds`.
-- `E-SIZE-BUDGET`: estimated GIF bytes over the preset's `budget_bytes` (GIF presets only).
+- `E-SIZE-BUDGET`: estimated GIF bytes over the preset's `budget_bytes` (GIF presets only),
+  video clips included (`media.media_cost`).
+- `W-MEDIA-SIZE`: one video clip estimated at `media.WARN_SHARE` of that budget or more.
 - `E-LAYOUT`: two nodes of a `flow` overlap, or one of its edges crosses a node, after layout
   and `at` overrides; at the node (`.../nodes/<k>`): of a pair, the one with `at` (else the
   later); of a crossing, the edge's end with `at` (else the node crossed).
@@ -21,7 +23,7 @@ Timing uses the page's animation seconds when given, else the registry defaults.
 from pathlib import Path
 from typing import Any
 
-from reelspec import canvas, i18n, timeline
+from reelspec import canvas, i18n, media, timeline
 from reelspec.backgrounds import motion_cost
 from reelspec.checks.motion import cut_checks
 from reelspec.elements import elements_of
@@ -135,8 +137,16 @@ def budget_checks(
         msg = f"{total:.1f} s is longer than {p.max_seconds} s, the {name} limit"
         out.append(_err("/scenes", "E-LENGTH", msg))
     if "gif" in p.outputs:
-        bg_cost = motion_cost(board, [s.dur for s in times.scenes])
-        size = estimate_gif_bytes(p, total, bg_cost)
+        durs = [s.dur for s in times.scenes]
+        clips = media.media_cost(board, p, durs)
+        for ptr, scene, clip_bytes in clips:
+            share = clip_bytes / p.budget_bytes
+            if share >= media.WARN_SHARE:
+                msg = f"this clip alone is about {clip_bytes / 1e6:.1f} MB of GIF ({share:.0%}"
+                msg += f" of the {name} budget); trim it, shrink its box, or render MP4"
+                out.append(Finding(ptr, "W-MEDIA-SIZE", "warning", msg, scene=scene))
+        size = estimate_gif_bytes(p, total, motion_cost(board, durs))
+        size += sum(b for _, _, b in clips)
         if size > p.budget_bytes:
             msg = f"estimated GIF {size / 1e6:.1f} MB is over the {name} budget of"
             out.append(_err(pointer, "E-SIZE-BUDGET", f"{msg} {p.budget_bytes / 1e6:g} MB"))

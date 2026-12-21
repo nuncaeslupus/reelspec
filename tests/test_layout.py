@@ -116,6 +116,10 @@ def test_layout_boxes_equal_at_t0_and_end(session: Session) -> None:
     assert set(start) == {"h", "l", "s"}
     assert _error(end, start) <= 0.01
     assert start["s"][1] > start["l"][1] + 3 * 20  # the list was laid out with all its items
+    # reverse seek on one loaded session: end, then back to 0
+    rows = [session.boxes(t) for t in (2.9, 0.0)]
+    back = {r["target"]: [r["box"][k] for k in ("x", "y", "w", "h")] for r in rows[1]}
+    assert _error(back, start) <= 0.01
 
 
 def test_flatten_moves_items_after_their_container_and_points_back() -> None:
