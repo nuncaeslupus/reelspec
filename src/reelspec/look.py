@@ -23,7 +23,8 @@ theme:
   `density`) sits at its index. `dials` holds the theme's defaults. `tone` also picks the
   palette's derivation; without one it follows the theme's `bg` (dark below L 0.5).
 - Parts: `palette` (a built-in name, a palette file, or an object with `primary`; see
-  `palettes`) sets the colour roles; `type` sets fonts by role; `shape` sets `radius`. A
+  `palettes`) sets the colour roles; `type` a type set, scale, weight and fonts by role
+  (see `typesets`); `shape` sets `radius`. A
   v0.4 `palette: {bg, ink, ...}` stays a kit's own colours (see `theme`).
 - A scene's `theme:` is a look over the board's: its keys, dials and parts win there. The
   scene keeps the colours, `radius` and `fonts` that differ (the page sets them on the scene),
@@ -41,15 +42,16 @@ from typing import Any
 
 import yaml
 
-from reelspec import palettes
+from reelspec import palettes, typesets
 from reelspec.canvas import registry_names
 from reelspec.model import Finding
 from reelspec.templates import DIALS, DRAWSPEC_COLORS, THEME_COLORS
 from reelspec.theme import FILE_SUFFIXES, MERGED, FileOf, ThemeError, aliases, expand
 
 Json = dict[str, Any]
-PART_KNOBS = {"type": ("heading", "body", "ui", "code"), "shape": ("radius",)}
-SCENE_KEYS = (*THEME_COLORS, "radius", "fonts")  # what the page sets on a scene's element
+PART_KNOBS = {"type": typesets.KNOBS, "shape": ("radius",)}
+# what the page sets on a scene's element
+SCENE_KEYS = (*THEME_COLORS, "radius", "fonts", "type_scale", "type_weights")
 PER_BOARD = ("surface", "motion")
 DEFAULT_COLORS = ("bg", "accent", "accent2", "panel")  # backgrounds.js, for colors not given
 TOKENS = {**{c: c for c in THEME_COLORS}, **DRAWSPEC_COLORS, "card": "panel"}
@@ -161,14 +163,17 @@ def _layer(
                 msg = f"{part} takes no knob {key!r}; knobs: {', '.join(allowed)}"
                 errors.append(Finding(f"{at}/{part}/{key}", "E-PART", "error", msg))
         known = {k: v for k, v in knobs.items() if k in allowed}
+        line = f"{part} inline: {', '.join(known)}"
         if part == "type" and known:
-            flat["fonts"] = {**flat.get("fonts", {}), **known}
+            keys, whole, found, line = typesets.apply(known, f"{at}/type")
+            errors += found
+            fonts_of = keys.pop("fonts", {})
+            flat["fonts"] = fonts_of if whole else {**flat.get("fonts", {}), **fonts_of}
+            flat |= keys
         elif known:
             flat |= known
         if known:
-            info.append(
-                Finding(f"{at}/{part}", "I-LOOK", "info", f"{part} inline: {', '.join(known)}")
-            )
+            info.append(Finding(f"{at}/{part}", "I-LOOK", "info", line))
     for key, value in own.items():
         if key in DIALS or key in PART_KNOBS or (key == "palette" and _palette_part(value)):
             continue

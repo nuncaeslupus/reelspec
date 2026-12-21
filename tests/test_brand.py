@@ -85,6 +85,13 @@ def test_brand_kit_themes_resolve_clean(tmp_path: Path) -> None:
     assert [f for f in resolve(board, tmp_path).findings if f.severity != "info"] == []
 
 
+def test_fonts_lock_covers_the_type_part(tmp_path: Path) -> None:
+    look = {"extends": _kit(tmp_path), "type": {"set": "slab", "code": "Mono", "scale": 1.2}}
+    out = resolve(_board(look), tmp_path, font_mode="offline")  # E-FONT here: no cache
+    found = [(f.code, f.pointer) for f in out.findings if f.code == "E-BRAND-LOCK"]
+    assert found == [("E-BRAND-LOCK", "/theme/type/set"), ("E-BRAND-LOCK", "/theme/type/code")]
+
+
 def test_palette_lock_flags_every_bg_string_but_tokens_and_kit_colours(tmp_path: Path) -> None:
     def codes(bg: str) -> list[str]:
         out = resolve(_board(_kit(tmp_path), defaults={"bg": bg}), tmp_path)

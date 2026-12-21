@@ -39,6 +39,9 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "src/reelspec/palettes.py" = ["tests/test_palettes.py", "tests/test_docs.py"]
 "src/reelspec/look.py" = ["tests/test_look.py", "tests/test_themes.py", "tests/test_brand.py", "tests/test_docs.py"]
 "src/reelspec/palettes/*" = ["tests/test_palettes.py"]
+"src/reelspec/typesets.py" = ["tests/test_typesets.py", "tests/test_look.py", "tests/test_docs.py"]
+"src/reelspec/typesets.yaml" = ["tests/test_typesets.py"]
+"src/reelspec/reelspec.fonts.lock" = ["tests/test_typesets.py"]
 "src/reelspec/elements_run.py" = ["tests/test_run.py", "tests/test_docs.py"]
 "runtime/elements/basic.js" = [
   "tests/test_elements_basic.py",

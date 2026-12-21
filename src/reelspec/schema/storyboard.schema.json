@@ -509,7 +509,7 @@
         },
         "type": {
           "type": "object",
-          "description": "Fonts by role: heading, body, ui, code."
+          "description": "Type part: set (a type set), scale (0.8-1.4), weight (light, regular, bold), and fonts by role: heading, body, ui, code."
         },
         "shape": {
           "type": "object",
