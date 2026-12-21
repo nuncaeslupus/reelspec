@@ -31,16 +31,45 @@
     g.appendChild(p);
     return g;
   };
-  const font = (skin) => 'font-family:var(--font-' + (skin.font || 'ui') + ')';
+  const font = (skin) => 'font-family:var(--font-' + pick(skin.font, ['ui', 'heading', 'body', 'code'], 'ui') + ')';
+
+  // The second lock on skin knobs (Python checks them first): colours are hex, rgb() or a
+  // bare name, numbers finite and clamped, styles from a list; anything else is left out.
+  const COLOUR = /^(#[0-9a-f]{3,8}|rgba?\([0-9.,%\s/]+\)|[a-z]+)$/i;
+  const col = (c, d) => (typeof c === 'string' && COLOUR.test(c) ? c : d);
+  const num = (v, d, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(v, lo), hi) : d);
+  const pick = (v, list, d) => (list.includes(v) ? v : d);
+  // A skin's colours, each checked (a bad one is grey).
+  const paints = (c) => {
+    const out = {};
+    for (const k of Object.keys(c || {})) if (Object.hasOwn(c, k)) out[k] = col(c[k], '#808080');
+    return out;
+  };
+  // Raised edges: light top and left, dark bottom and right.
+  const lights = (c) => [col(c.highlight, 'color-mix(in srgb, ' + c.content + ' 35%, #fff)'),
+    col(c.shade, 'color-mix(in srgb, ' + c.content + ' 45%, #000)')];
+  const bevel = (c) => { const [hi, lo] = lights(c); return 'box-shadow:inset 1px 1px 0 ' + hi + ',inset -1px -1px 0 ' + lo; };
+  // `shadow` unset keeps the skin kind's own shadow; a depth 0-1 scales it; none or 0 drops it.
+  const drop = (v, own) => {
+    if (v == null) return own;
+    const d = v === 'none' ? 0 : num(v, 0, 0, 1);
+    return d ? '0 ' + Math.round(4 + 10 * d) + 'px ' + Math.round(8 + 28 * d) + 'px rgba(0,0,0,' + (0.12 + 0.24 * d).toFixed(2) + ')' : 'none';
+  };
 
   // Window controls: circles in the skin's colours, or min / max / close glyphs (bare or in
   // round buttons) in its ink colour.
   function controls(c, colors, h) {
-    const box = div('display:flex;align-items:center;flex:none;gap:' + (c.shape === 'circle' ? 8 : 4) + 'px;padding:0 ' + (c.shape === 'glyph' ? 4 : 12) + 'px');
+    const gap = c.shape === 'circle' ? 8 : c.shape === 'square' ? 2 : 4;
+    const box = div('display:flex;align-items:center;flex:none;gap:' + gap + 'px;padding:0 ' + (c.shape === 'glyph' || c.shape === 'square' ? 4 : 12) + 'px');
     ['min', 'max', 'close'].forEach((k, i) => {
       if (c.shape === 'circle') {
         const order = c.side === 'left' ? [2, 0, 1][i] : i; // close first on the left
-        div('width:12px;height:12px;border-radius:50%;background:' + c.colors[order], box);
+        div('width:12px;height:12px;border-radius:50%;background:' + col((c.colors || [])[order], '#808080'), box);
+        return;
+      }
+      if (c.shape === 'square') { // bevelled buttons in the content colour
+        const b = div('display:flex;align-items:center;justify-content:center;width:16px;height:14px;background:' + colors.content + ';' + bevel(colors), box);
+        b.appendChild(glyph(GLYPHS[k], colors.ink, 9));
         return;
       }
       const round = c.shape === 'round';
@@ -62,17 +91,31 @@
   }
 
   // The window body: rounded, bordered, a title row of `h` px, a content box below it.
+  // Knobs: radius, shadow, border {width, color, style: solid | bevel}.
   function shell(node, skin) {
-    const c = skin.colors;
+    const c = skin.colors, b = skin.border;
+    let border = 'border:1px solid ' + c.line;
+    if (b && typeof b === 'object') {
+      const w = num(b.width, 1, 0, 12);
+      const [hi, lo] = lights(c);
+      border = b.style === 'bevel' ? 'border:' + w + 'px solid;border-color:' + hi + ' ' + lo + ' ' + lo + ' ' + hi
+        : 'border:' + w + 'px solid ' + col(b.color, c.line);
+    }
     const win = div('position:absolute;inset:0;overflow:hidden;box-sizing:border-box;' + font(skin) + ';'
-      + 'border-radius:' + (skin.radius || 0) + 'px;border:1px solid ' + c.line + ';background:' + c.content + ';color:' + c.ink + ';'
-      + 'box-shadow:0 12px 32px rgba(0,0,0,.28)', node);
+      + 'border-radius:' + num(skin.radius, 0, 0, 64) + 'px;' + border + ';background:' + c.content + ';color:' + c.ink + ';'
+      + 'box-shadow:' + drop(skin.shadow, '0 12px 32px rgba(0,0,0,.28)'), node);
     return win;
   }
   function titlebar(win, skin, title, h) {
     const tb = skin.titlebar, c = skin.colors;
-    const bar = div('position:relative;display:flex;align-items:center;flex:none;height:' + h + 'px;background:' + c.chrome + ';'
-      + 'border-bottom:1px solid ' + c.line, win);
+    // style: flat (chrome), gradient (chrome to chrome2 at `angle`), bevel (raised chrome)
+    let fill = 'background:' + c.chrome;
+    if (tb.style === 'gradient') {
+      fill = 'background:linear-gradient(' + num(tb.angle, 90, 0, 360) + 'deg,' + c.chrome + ','
+        + col(c.chrome2, 'color-mix(in srgb, ' + c.chrome + ' 55%, ' + c.content + ')') + ')';
+    } else if (tb.style === 'bevel') fill += ';' + bevel(c);
+    const bar = div('position:relative;display:flex;align-items:center;flex:none;height:' + h + 'px;' + fill + ';'
+      + (c.title_ink ? 'color:' + c.title_ink + ';' : '') + 'border-bottom:1px solid ' + c.line, win);
     if (tb.status) { status(bar, c.ink); return bar; }
     const ctl = tb.controls ? controls(tb.controls, c, h) : null;
     const center = tb.align === 'center';
@@ -99,10 +142,13 @@
     return box;
   };
 
+  // A window or terminal skin with its colours and title bar height checked.
+  const safe = (skin) => ({ ...skin, colors: paints(skin.colors), titlebar: { ...skin.titlebar, height: num(skin.titlebar.height, 28, 0, 96) } });
+
   R.element('frame-window', {
     size: [640, 400],
     build(node, el) {
-      const skin = el._skin, h = skin.titlebar.height;
+      const skin = safe(el._skin), h = skin.titlebar.height;
       const win = shell(node, skin);
       titlebar(win, skin, el.title, h);
       return { content: shot(content(win, skin, h + 1), el) };
@@ -112,7 +158,7 @@
   R.element('frame-terminal', {
     size: [640, 360],
     build(node, el) {
-      const skin = el._skin, h = skin.titlebar.height, c = skin.colors;
+      const skin = safe(el._skin), h = skin.titlebar.height, c = skin.colors;
       const win = shell(node, skin);
       titlebar(win, skin, el.title, h);
       const box = content(win, skin, h + 1);
@@ -128,7 +174,8 @@
   R.element('frame-browser', {
     size: [720, 450],
     build(node, el) {
-      const skin = el._skin, os = skin.window, c = os.colors;
+      const skin = el._skin, os = safe(skin.window), c = os.colors;
+      const toolbar = num(skin.toolbar, 38, 20, 96), address = skin.address || {};
       const win = shell(node, os);
       const tabs = skin.tabs !== 'none', tb = os.titlebar, tbh = tb.status ? tb.height : Math.max(tb.height, 34);
       const ctl = tb.controls ? controls(tb.controls, c, 28) : null;
@@ -142,17 +189,17 @@
           if (ctl) { ctl.style.cssText += ';margin-left:auto;align-self:center'; bar.appendChild(ctl); }
         }
       }
-      const row = div('display:flex;align-items:center;gap:8px;padding:0 10px;height:' + skin.toolbar + 'px;background:' + (tabs ? c.content : c.chrome) + ';'
+      const row = div('display:flex;align-items:center;gap:8px;padding:0 10px;height:' + toolbar + 'px;background:' + (tabs ? c.content : c.chrome) + ';'
         + 'border-bottom:1px solid ' + c.line, win);
       if (!tabs && ctl && tb.controls.side === 'left') row.appendChild(ctl);
       const nav = div('display:flex;gap:6px;flex:none', row);
       for (const d of ['M8 2L4 6l4 4', 'M4 2l4 4-4 4', 'M9.5 6a3.5 3.5 0 1 1-1-2.5M9 2v2H7']) nav.appendChild(glyph(d, c.ink, 14));
-      const field = div('flex:1;height:' + Math.round(skin.toolbar * 0.66) + 'px;display:flex;align-items:center;padding:0 12px;font-size:13px;'
-        + 'border-radius:' + skin.address.radius + 'px;background:' + (tabs ? c.chrome : c.content) + ';border:1px solid ' + c.line + ';'
-        + 'justify-content:' + (skin.address.align === 'center' ? 'center' : 'flex-start') + ';white-space:nowrap;overflow:hidden', row, el.url || '');
+      const field = div('flex:1;height:' + Math.round(toolbar * 0.66) + 'px;display:flex;align-items:center;padding:0 12px;font-size:13px;'
+        + 'border-radius:' + num(address.radius, 8, 0, 48) + 'px;background:' + (tabs ? c.chrome : c.content) + ';border:1px solid ' + c.line + ';'
+        + 'justify-content:' + (address.align === 'center' ? 'center' : 'flex-start') + ';white-space:nowrap;overflow:hidden', row, el.url || '');
       field.dataset.field = 'url';
       if (!tabs && ctl && tb.controls.side !== 'left') row.appendChild(ctl);
-      return { content: shot(content(win, os, (tabs ? tbh : 0) + skin.toolbar + 1), el) };
+      return { content: shot(content(win, os, (tabs ? tbh : 0) + toolbar + 1), el) };
     },
   });
 
@@ -186,14 +233,14 @@
   R.element('frame-device', {
     size: [280, 560],
     build(node, el) {
-      const s = el._skin, b = s.bezel, base = s.base || 0;
+      const s = el._skin, b = num(s.bezel, 10, 0, 60), base = num(s.base, 0, 0, 80), body = col(s.color, '#1c1c1e');
       const lid = div('position:absolute;left:' + (base ? '7%' : '0') + ';right:' + (base ? '7%' : '0') + ';top:0;bottom:' + base + 'px;'
-        + 'border-radius:' + s.radius + 'px;background:' + s.color + ';box-shadow:0 14px 34px rgba(0,0,0,.3)', node);
+        + 'border-radius:' + num(s.radius, 0, 0, 96) + 'px;background:' + body + ';box-shadow:' + drop(s.shadow, '0 14px 34px rgba(0,0,0,.3)'), node);
       if (base) {
-        div('position:absolute;left:0;right:0;bottom:0;height:' + base + 'px;background:' + s.color + ';'
+        div('position:absolute;left:0;right:0;bottom:0;height:' + base + 'px;background:' + body + ';'
           + 'border-radius:2px 2px ' + base + 'px ' + base + 'px;filter:brightness(1.35)', node);
       }
-      const screen = div('position:absolute;inset:' + b + 'px;overflow:hidden;border-radius:' + s.screen_radius + 'px;' + surface(s.screen, '#111') + ';' + font(s), lid);
+      const screen = div('position:absolute;inset:' + b + 'px;overflow:hidden;border-radius:' + num(s.screen_radius, 0, 0, 96) + 'px;' + surface(col(s.screen, '#ffffff'), '#111') + ';' + font(s), lid);
       const cam = 'position:absolute;left:50%;transform:translateX(-50%);background:#000;';
       if (s.camera === 'island') div(cam + 'top:' + (b + 8) + 'px;width:30%;height:22px;border-radius:11px;z-index:2', lid);
       if (s.camera === 'punch') div(cam + 'top:' + (b + 8) + 'px;width:12px;height:12px;border-radius:50%;z-index:2', lid);

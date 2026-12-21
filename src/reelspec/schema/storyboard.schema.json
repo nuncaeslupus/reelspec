@@ -2409,7 +2409,15 @@
           "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
         },
         "skin": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object"
+            }
+          ],
+          "description": "A skin name, or {extends: name, ...knobs} to tune one."
         },
         "class": {
           "anyOf": [

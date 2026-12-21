@@ -285,7 +285,7 @@ def resolve(
     apply_motion(data)
     stream_durs(data)
     qr_findings = qr_matrices(data)
-    skin_findings = resolve_skins(data) + trim_sources(data, base, _file)
+    skin_findings = resolve_skins(data, base) + trim_sources(data, base, _file)
     resolve_boxes(data, base, _file)
     board, asset_findings = inline_assets(data, base, font_mode)
     if localised:

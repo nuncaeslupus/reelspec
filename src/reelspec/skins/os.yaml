@@ -3,6 +3,7 @@
 # titlebar: height px, title align, controls {side, shape: circle | glyph | round, colors},
 # or status: true (a phone status bar: time left, signal and battery right).
 # colors: chrome (title bar), content, ink (text), line (borders). font: a theme font role.
+# More knobs (radius, shadow, border, titlebar style, ...): SKIN_KNOBS in elements_frames.py.
 macos-light:
   doc: Desktop window, light; three coloured circle controls on the left.
   kind: window
