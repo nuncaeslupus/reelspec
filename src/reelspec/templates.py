@@ -15,7 +15,7 @@ from typing import Any
 
 from reelspec import pacing
 from reelspec.backgrounds import bg_schema
-from reelspec.styles import MOTION_PROFILES, NEW_TRANSITIONS, SURFACES
+from reelspec.styles import CORNERS, MOTION_PROFILES, NEW_TRANSITIONS, SURFACES
 
 Json = dict[str, Any]
 # A canvas preset: template fields -> (canvas, sources); sources[j] maps the j-th element's
@@ -71,13 +71,39 @@ DIALS: dict[str, list[str] | None] = {
     "density": ["compact", "normal", "airy"],
     **dict.fromkeys(("energy", "roundness", "depth", "texture")),
 }
+
+
+def _range(low: float, high: float | None = None) -> Json:
+    return {"type": "number", "minimum": low, **({"maximum": high} if high is not None else {})}
+
+
+# typed part knobs; look.py checks the same bounds (E-PART), the page writes them into CSS
+SURFACE_KNOBS: Json = {
+    "type": "object",
+    "properties": {
+        "style": {"enum": SURFACES},
+        "blur": _range(0),
+        "opacity": _range(0, 1),
+        "elevation": _range(0, 1),
+        "border": {
+            **STR,
+            "pattern": r"^(#[0-9a-fA-F]{3,8}|rgba?\([0-9.,%\s/]+\)|[a-zA-Z]+(\.[0-9]+)?)$",
+            "description": "A theme colour role, a palette ramp step (primary.300) or a hex,"
+            " rgb() or named CSS colour.",
+        },
+    },
+}
+DENSITY_KNOBS: Json = {
+    "type": "object",
+    "properties": {"gap": _range(0), "padding": _range(0), "text_scale": _range(0.5, 2)},
+}
 LOOK_SCHEMA: Json = {
     **{
         d: {"enum": v} if v else {"type": "number", "minimum": 0, "maximum": 1}
         for d, v in DIALS.items()
     },  # fmt: skip
     "density": {
-        "anyOf": [{"enum": DIALS["density"]}, {"type": "object"}],
+        "anyOf": [{"enum": DIALS["density"]}, DENSITY_KNOBS],
         "description": "A density dial value, or knobs: gap, padding, text_scale.",
     },
     "type": {
@@ -85,7 +111,15 @@ LOOK_SCHEMA: Json = {
         "description": "Type part: set (a type set), scale (0.8-1.4), weight (light, regular,"
         " bold), and fonts by role: heading, body, ui, code.",
     },
-    "shape": {"type": "object", "description": "Shape knobs: radius, stroke, corner."},
+    "shape": {
+        "type": "object",
+        "properties": {
+            "radius": _range(0),
+            "stroke": _range(0),
+            "corner": {"enum": CORNERS},
+        },
+        "description": "Shape knobs: radius, stroke, corner.",
+    },
     "dials": {"type": "object", "description": "A theme's dial defaults."},
     "dial_map": {
         "type": "object",
@@ -578,7 +612,7 @@ def build_schema() -> Json:
         background={"$ref": "#/$defs/bg", "description": "defaults.bg unless the board sets one."},
         transition={"enum": TRANSITIONS, "description": "defaults.transition unless set."},
         surface={
-            "anyOf": [{"enum": SURFACES}, {"type": "object"}],
+            "anyOf": [{"enum": SURFACES}, SURFACE_KNOBS],
             "description": "How panels are drawn, or knobs: style, blur, opacity, border,"
             " elevation.",
         },

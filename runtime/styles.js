@@ -25,8 +25,11 @@
 
   const PANELS = 'html[data-knobs] :is(.panel, .result, .compare, .ai, .pill)';
   const TEXT = 'html[data-knobs] :is(h1, h2, .sub, .url, .cap, .bub, .pill)';
-  const colour = (c) => (R.util.THEME_VARS[c] ? 'var(' + R.util.THEME_VARS[c] + ')' : c);
-  const set = (v) => v != null;
+  // Knob values go into CSS text: only finite numbers and strict colours get through
+  // (look.py already refuses anything else with E-PART; this is the second lock).
+  const COLOUR = /^(#[0-9a-f]{3,8}|rgba?\([0-9.,%\s/]+\)|[a-z]+)$/i;
+  const colour = (c) => (R.util.THEME_VARS[c] ? 'var(' + R.util.THEME_VARS[c] + ')' : COLOUR.test(c) ? c : null);
+  const set = (v) => typeof v === 'number' && Number.isFinite(v);
 
   // The CSS of the surface, shape and density knobs given (rules joined, '' for none).
   function knobRules(theme) {
@@ -34,8 +37,9 @@
     const sh = theme.shape || {}, d = theme.density || {}, panel = [], rules = [];
     if (set(s.blur)) panel.push('backdrop-filter:blur(' + s.blur + 'px)');
     if (set(s.opacity)) panel.push('background:color-mix(in srgb,var(--panel) ' + s.opacity * 100 + '%,transparent)');
-    if (set(sh.stroke) || set(s.border)) {
-      panel.push('border:' + (set(sh.stroke) ? sh.stroke : 1) + 'px solid ' + colour(s.border || 'line'));
+    const border = typeof s.border === 'string' ? colour(s.border) : null;
+    if (set(sh.stroke) || border) {
+      panel.push('border:' + (set(sh.stroke) ? sh.stroke : 1) + 'px solid ' + (border || colour('line')));
     }
     if (set(s.elevation)) {
       const e = s.elevation;

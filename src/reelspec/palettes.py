@@ -27,7 +27,7 @@ Json = dict[str, Any]
 TONES = ("light", "dark")
 ROLES: tuple[str, ...] = ("bg", "panel", "ink", "dim", "accent", "accent2", "userBubble")
 ROLES += ("line", "shadow", "k", "s", "n")
-SOURCES = ("primary", "secondary", "neutral")
+SOURCES: tuple[str, ...] = ("primary", "secondary", "neutral")
 KEYS = {"doc", "tags", "accents", "roles", *SOURCES}
 STEPS = (50, 100, 200, 300, 400, 500, 600, 700, 800, 900)
 STEP_L = dict(zip(STEPS, (0.97, 0.93, 0.87, 0.79, 0.71, 0.62, 0.53, 0.45, 0.37, 0.29), strict=True))

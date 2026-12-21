@@ -48,6 +48,8 @@ theme:
 """
 
 import copy
+import math
+import re
 from collections.abc import Collection
 from pathlib import Path
 from typing import Any
@@ -70,6 +72,21 @@ PART_KNOBS = {
     "density": ("gap", "padding", "text_scale"),
 }
 KNOB_ENUMS = {("surface", "style"): SURFACES, ("shape", "corner"): CORNERS}
+# Numeric knobs and their (low, high) bounds, None for open; the page writes them into CSS,
+# so anything else is E-PART here (and dropped again by styles.js).
+KNOB_BOUNDS: dict[tuple[str, str], tuple[float, float | None]] = {
+    ("surface", "blur"): (0, None),
+    ("surface", "opacity"): (0, 1),
+    ("surface", "elevation"): (0, 1),
+    ("shape", "radius"): (0, None),
+    ("shape", "stroke"): (0, None),
+    ("density", "gap"): (0, None),
+    ("density", "padding"): (0, None),
+    ("density", "text_scale"): (0.5, 2),
+}
+# a CSS colour the page may write as is: hex, rgb()/rgba() of numbers, or a bare name
+CSS_COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}|rgba?\([0-9.,%\s/]+\)|[a-zA-Z]+")
+RAMP_STEP = re.compile(rf"(?:{'|'.join(palettes.SOURCES)})\.\d+")
 # what the page sets on a scene's element
 SCENE_KEYS = (*THEME_COLORS, "radius", "fonts", "type_scale", "type_weights")
 PER_BOARD = ("surface", "motion", "density")
@@ -238,6 +255,7 @@ def _layer(
     if _palette_part(own.get("palette")):
         palette = own["palette"]
     info: list[Finding] = []
+    entry: Json | None = None
     if palette is not None:
         entry, source, found = _palette(palette, base, file_of, f"{at}/palette", project)
         errors += found
@@ -251,6 +269,9 @@ def _layer(
     found, more = _apply_parts(flat, {p: v for p, v in own.items() if _is_part(p, v)}, at)
     errors += found
     info += more
+    border = flat["surface"].get("border") if isinstance(flat.get("surface"), dict) else None
+    if entry is not None and isinstance(border, str) and RAMP_STEP.fullmatch(border):
+        flat["surface"] = {**flat["surface"], "border": palettes.resolve_color(border, entry, tone)}
     for key, value in own.items():
         if _is_dial(key, value) or _is_part(key, value):
             continue
@@ -280,6 +301,8 @@ def _apply_parts(flat: Json, parts: Json, at: str) -> tuple[list[Finding], list[
                 msg = f"{part} takes no knob {key!r}; knobs: {', '.join(allowed)}"
             elif enum is not None and value not in enum:
                 msg = f"{part} {key} {value!r} is not one of: {', '.join(enum)}"
+            elif (bad := _knob_error(part, key, value)) is not None:
+                msg = bad
             else:
                 known[key] = value
                 continue
@@ -304,6 +327,30 @@ def _apply_parts(flat: Json, parts: Json, at: str) -> tuple[list[Finding], list[
             flat[part] = {**under, **known}
         info.append(Finding(f"{at}/{part}", "I-LOOK", "info", line))
     return errors, info
+
+
+def _knob_error(part: str, key: str, value: Any) -> str | None:
+    """Why `value` is no good for a numeric knob or `surface.border`, else None."""
+    bounds = KNOB_BOUNDS.get((part, key))
+    if bounds is not None:
+        low, high = bounds
+        number = isinstance(value, int | float) and not isinstance(value, bool)
+        if number and math.isfinite(value) and low <= value and (high is None or value <= high):
+            return None
+        span = f"{low}-{high}" if high is not None else f">= {low}"
+        return f"{part} {key} {value!r} is not a number {span}"
+    if (part, key) == ("surface", "border"):
+        ok = isinstance(value, str) and (
+            value in THEME_COLORS
+            or RAMP_STEP.fullmatch(value)
+            or (CSS_COLOUR.fullmatch(value) and palettes.parse_css(value))
+        )
+        if not ok:
+            return (
+                f"surface border {value!r} is not a theme colour role, a palette ramp step"
+                " (primary.300) or a hex, rgb() or named CSS colour"
+            )
+    return None
 
 
 def resolve_look(
