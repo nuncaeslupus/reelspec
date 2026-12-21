@@ -1,12 +1,13 @@
 """Element registry: name -> docs line, schema fragment, default size, accepted actions.
 
-Same shape as the template registry, so the v0.5 plugin API only opens it up. Each
+Built-ins register through the plugin API (`plugins.Api`), as a plugin's elements do. Each
 group's entries live in their own module (`elements_basic.py`, ...), registered below, and
 are drawn by `runtime/elements/*.js`; each name also exists in the page's JS registry.
 Element names share one name space with templates, actions, skins and themes, so an
 element that would clash with a template is `frame-<name>`.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -22,6 +23,8 @@ class Element:
     size: tuple[float, float] | None = None  # default [w, h] in design-space px
     example: Json = field(default_factory=dict)
     targets: tuple[str, ...] = ()  # fields naming an element id, a field pointer or a region
+    style_keys: tuple[str, ...] = ()  # keys a `styles:` rule may set on it (v0.6 R43)
+    measure: Callable[[Json], tuple[float, float]] | None = None  # el -> (w, h); v0.7 layout
 
 
 ELEMENTS: dict[str, Element] = {}
@@ -65,24 +68,24 @@ from reelspec.elements_connect import CONNECT_ELEMENTS  # noqa: E402
 from reelspec.elements_extra import EXTRA_ELEMENTS  # noqa: E402
 from reelspec.elements_flow import FLOW_ELEMENTS  # noqa: E402
 from reelspec.elements_frames import FRAMES  # noqa: E402
-from reelspec.elements_people import VOICE_ELEMENTS  # noqa: E402
-from reelspec.elements_run import RUN_ELEMENTS  # noqa: E402
-from reelspec.elements_uikit import UIKIT  # noqa: E402
-
-ELEMENTS.update(
-    (e.name, e)
-    for e in [*BASIC_ELEMENTS, *ANNOTATIONS, *FRAMES, *UIKIT, *AI_ELEMENTS, *DATA_ELEMENTS]
-)
-ELEMENTS.update((e.name, e) for e in [*EXTRA_ELEMENTS, *CONNECT_ELEMENTS, *FLOW_ELEMENTS])
-ELEMENTS.update((e.name, e) for e in BRAND_ELEMENTS)
-ELEMENTS.update((e.name, e) for e in VOICE_ELEMENTS)
-ELEMENTS.update((e.name, e) for e in CHART_ELEMENTS)
-ELEMENTS.update((e.name, e) for e in RUN_ELEMENTS)
 
 # v0.5 T12: people, the illustrated hand, the `pose` action and the vendored icons
-from reelspec.actions import ACTIONS  # noqa: E402
-from reelspec.elements_people import PEOPLE_ELEMENTS, POSE_ACTION, with_icons  # noqa: E402
+from reelspec.elements_people import (  # noqa: E402
+    PEOPLE_ELEMENTS,
+    POSE_ACTION,
+    VOICE_ELEMENTS,  # noqa: E402
+    with_icons,
+)
+from reelspec.elements_run import RUN_ELEMENTS  # noqa: E402
+from reelspec.elements_uikit import UIKIT  # noqa: E402
+from reelspec.plugins import BUILTIN, Api  # noqa: E402
 
-ELEMENTS.update((e.name, e) for e in PEOPLE_ELEMENTS)
-ELEMENTS["icon"] = with_icons(ELEMENTS["icon"])
-ACTIONS[POSE_ACTION.name] = POSE_ACTION
+_api = Api(BUILTIN)
+for _e in [
+    *BASIC_ELEMENTS, *ANNOTATIONS, *FRAMES, *UIKIT, *AI_ELEMENTS, *DATA_ELEMENTS,
+    *EXTRA_ELEMENTS, *CONNECT_ELEMENTS, *FLOW_ELEMENTS, *BRAND_ELEMENTS, *VOICE_ELEMENTS,
+    *CHART_ELEMENTS, *RUN_ELEMENTS, *PEOPLE_ELEMENTS,
+]:  # fmt: skip
+    _api.element(with_icons(_e) if _e.name == "icon" else _e)
+_api.action(POSE_ACTION)
+_api.commit()

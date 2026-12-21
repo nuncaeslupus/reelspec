@@ -20,6 +20,7 @@ from reelspec import (
     encode,
     framing,
     palettes,
+    plugins,
     resolvers,
 )
 from reelspec.actions import ACTIONS
@@ -600,6 +601,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return brand_import.run(args)
     if args.verb == "palette":
         return palettes.run(args)
+    if args.verb in ("scenes", "describe", "schema"):  # installed and listed plugins too
+        for f in plugins.load(Path.cwd()):
+            print(f"reelspec: {f.code} {f.message}", file=sys.stderr)
     if args.verb == "scenes":
         _scenes(args.kind)
     elif args.verb == "describe":

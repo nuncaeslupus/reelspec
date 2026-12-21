@@ -442,8 +442,14 @@
   }
 
   const define = (name, tpl) => { templates[name] = tpl; };
+  // Plugin JS (added after the built-in scripts) registers through these, as built-ins do.
+  const register = {
+    element: (name, def) => window.reelspec.element(name, def),
+    action: (name, def) => window.reelspec.action(name, def),
+    transition: (name, style) => { window.reelspec.styles.transitions[name] = style; },
+  };
   window.reelspec = {
-    anims, load, seek, measure, define, templates,
+    anims, load, seek, measure, define, templates, register,
     scenes: () => state.scenes, now: () => state.t,
     util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, read, heading, caption, textRect },
   };

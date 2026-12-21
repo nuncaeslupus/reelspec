@@ -7,6 +7,7 @@
 
 The page loads nothing but its own runtime files: every other request (http, file, ws) is
 aborted, so inlined HTML or SVG cannot reach the network or the disk. Assets arrive as data.
+Loaded plugins' JS (`plugins.SCRIPTS`) is added inline after the built-in scripts.
 """
 
 import os
@@ -26,6 +27,7 @@ from playwright.sync_api import (
 )
 from playwright.sync_api import Error as PlaywrightError
 
+from reelspec import plugins
 from reelspec.model import Finding
 
 TIMEOUT_MS = 30_000
@@ -111,6 +113,7 @@ class Session:
         self._browser: Browser | None = None
         self._context: BrowserContext | None = None
         self._page: Page | None = None
+        self._scripts = 0  # how many of plugins.SCRIPTS this page holds
 
     def __enter__(self) -> Self:
         self.open()
@@ -151,6 +154,14 @@ class Session:
             self.page.set_content(page_html(), wait_until="load")
         else:
             self.page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
+        self._scripts = 0
+        self._raise_page_errors()
+
+    def _plugin_scripts(self) -> None:
+        """Add the plugin JS loaded since this page opened, after the built-ins."""
+        for text in plugins.SCRIPTS[self._scripts :]:
+            self.page.add_script_tag(content=text)
+        self._scripts = len(plugins.SCRIPTS)
         self._raise_page_errors()
 
     def reset(self, size: tuple[int, int]) -> None:
@@ -181,11 +192,13 @@ class Session:
 
     def anims(self, board: dict[str, Any]) -> list[float]:
         """Each scene's animation seconds, from the templates' own timing."""
+        self._plugin_scripts()
         result: list[float] = self._call("b => reelspec.anims(b)", board)
         return result
 
     def load(self, board: dict[str, Any]) -> dict[str, Any]:
         """Build every scene; returns {scenes: [{id, start, dur, anim}], total}."""
+        self._plugin_scripts()
         result: dict[str, Any] = self._call("b => reelspec.load(b)", board)
         self._call("() => document.fonts.ready.then(() => true)")
         return result

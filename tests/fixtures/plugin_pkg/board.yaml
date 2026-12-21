@@ -1,0 +1,10 @@
+version: 1
+title: plugin fixture
+scenes:
+  - dur: 2
+    transition: curtain
+    canvas:
+      elements:
+        - {type: ticket, id: t, at: [200, 150, 320, 120], text: "ADMIT ONE", fill: "#e4572e"}
+      timeline:
+        - {at: 0.2, target: t, action: stamp}

@@ -1,0 +1,3 @@
+# A project with one code plugin (v0.6 R42): only the listed path is imported.
+[plugins]
+paths = ["ticketing"]
