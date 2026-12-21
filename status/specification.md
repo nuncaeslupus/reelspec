@@ -4,7 +4,7 @@
 **Ticket / PR**: #1
 **Author**: project owner (decisions), Claude (draft)
 **Revision**: 8
-**Status**: draft (revision 8, v0.6/v0.7 sections awaiting the owner); revision 7 approved 2026-12-18
+**Status**: approved (2026-12-21, revision 8) — without annotations (the owner: "Ok to your preferences and questions. Let's go!"), taking every recommended option
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
@@ -696,10 +696,10 @@ v0.7 = R47–R51. Audio later.
 **Immediate next action**: the owner reviews this spec (reader HTML) and answers the open
 questions. After approval, `design` writes `status/plan-v0.6.md`.
 
-**Open questions (v0.6)**:
+**Open questions (v0.6)** — all resolved at approval (2026-12-21):
 - [x] Split: Option A (v0.6 look and openness, v0.7 layout, media and stories), chosen by the owner 2026-12-21.
-- [ ] Theme names: the owner's "generic female" ask is covered by the mood names `gentle` and `elegant`, not by an audience name. Is that OK, or should there be other mood names?
-- [ ] Should code plugins from a project folder run only when `reelspec.toml` lists them (recommended), or always?
+- [x] Theme names (agreed 2026-12-21): the owner's "generic female" ask is covered by the mood names `gentle` and `elegant`, not by an audience name. Is that OK, or should there be other mood names?
+- [x] Code plugins from a project folder run only when `reelspec.toml` lists them (agreed 2026-12-21).
 
 **Decisions (r8)**:
 
@@ -710,7 +710,7 @@ questions. After approval, `design` writes `status/plan-v0.6.md`.
 | D-18 | An LLM must know the options and tell the user, including easy-to-add parts that aren't built in | agreed (owner message) | 2026-12-21 |
 | D-19 | Layout without coordinates, user images and videos | agreed (owner message); v0.7 (D-20) | 2026-12-21 |
 | D-20 | Scope split Option A: v0.6 looks, plugins, discovery, MCP; v0.7 layout, media, stories, drawspec | agreed | 2026-12-21 |
-| D-21 | Choices Y1–Y5 | proposed | 2026-12-21 |
+| D-21 | Choices Y1-a, Y2-a, Y3-a, Y4-a, Y5-a; mood names `gentle` and `elegant`; folder code plugins only when listed | agreed | 2026-12-21 |
 
 ## 5. Contracts
 
