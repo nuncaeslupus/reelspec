@@ -160,6 +160,7 @@
       if (el.id) node.dataset.el = el.id;
       parent.appendChild(node);
       const made = def.build(node, el, ctx, ctx.scenePtr + spec.ptr) || {};
+      if (el._style) R.styles.element(node, el._style);
       const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, homeOf: made.home, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
       items.push(item);
       if (item.key != null) byId[item.key] = item;

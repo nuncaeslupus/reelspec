@@ -4,6 +4,8 @@
 //                                    and the part knobs' CSS (surface, shape, density; styles.py)
 //   reelspec.styles.transitions   -> {kind: (e, incoming, W, H, zoom) -> {opacity, transform, clip, filter}}
 //   reelspec.profile              -> the loaded theme's profile (null: the v0.1 easing)
+//   reelspec.styles.element(node, style) -> draws an element's resolved `_style` (styles.py)
+//                                    on its box: the child marked data-box, else its first child
 //
 // A profile maps a template's entrance window [a, b] to its own curve and speed: x is the
 // share of (b - a) * k / motion.speed elapsed since a (no profile but a speed: the v0.1 curve,
@@ -74,6 +76,25 @@
     return R.profile;
   }
 
+  // An element's `styles:` keys (already checked against its style_keys) as CSS on its box,
+  // after its own build, so they win over the element's defaults.
+  const FONTS = ['heading', 'body', 'ui', 'code'];
+  function element(node, style) {
+    const box = node.querySelector('[data-box]') || node.firstElementChild || node, css = box.style;
+    if (set(style.radius)) css.borderRadius = style.radius + 'px';
+    if (set(style.stroke)) css.border = style.stroke ? style.stroke + 'px solid var(--line, rgba(127,127,127,.28))' : 'none';
+    if (set(style.shadow)) {
+      const e = style.shadow;
+      css.boxShadow = e === 'none' || e === 0 ? 'none'
+        : '0 ' + Math.round(2 + 22 * e) + 'px ' + Math.round(6 + 50 * e) + 'px var(--shadow,rgba(0,0,0,.3))';
+    }
+    if (set(style.fill)) css.background = R.paint(style.fill);
+    if (set(style.color)) css.color = R.paint(style.color);
+    if (set(style.font)) css.fontFamily = FONTS.includes(style.font) ? 'var(--font-' + style.font + ')' : style.font;
+    if (set(style.padding)) { css.padding = style.padding + 'px'; css.boxSizing = 'border-box'; }
+    if (set(style.opacity) && box !== node) css.opacity = style.opacity; // the node's is the actions'
+  }
+
   // pixelate: one SVG mosaic filter per block size, made on first use (same output every time)
   let defs = null;
   function pixelFilter(n) {
@@ -132,5 +153,5 @@
   };
 
   R.profile = null;
-  R.styles = { apply, transitions, profiles: Object.keys(PROFILES) };
+  R.styles = { apply, element, transitions, profiles: Object.keys(PROFILES) };
 })();

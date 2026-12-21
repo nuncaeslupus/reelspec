@@ -21,8 +21,15 @@ sets on the board.
   stay small); a board's own `defaults.bg` can make them move.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
-from typing import Any
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:  # model and parts import templates, which imports this module
+    from reelspec.model import Finding
+    from reelspec.parts import Project
 
 Json = dict[str, Any]
 
@@ -66,3 +73,184 @@ def apply_style(board: Json) -> None:
                 for entry in entries:
                     if isinstance(entry.get("target"), list):
                         entry.setdefault("stagger", stagger)
+
+
+# `styles:` and `class:` (v0.6 R43). A rule set maps style keys to values; `styles:` (board,
+# scene, or a `styles/` part named by a string) maps selectors to rule sets: an element type,
+# `.class`, `#id`, and `variants: {name: rules}` (used as `variant: name`). An element gets
+# type < class (in its `class` order) < id < variant < its own `style:` mapping, a scene's
+# selector over the board's key by key, as `_style`, which `runtime/styles.js` draws on its
+# box. `checklist` and `hand` keep `style:` as their own enum field.
+COLOR_VALUE: Json = {"type": "string", "description": "A theme colour role or a CSS colour."}
+PX: Json = {"type": "number", "minimum": 0}
+STYLE_KEYS: dict[str, Json] = {
+    "radius": {**PX, "description": "Corner radius in px."},
+    "stroke": {**PX, "description": "Border width in px (the `line` colour); 0 none."},
+    "shadow": {
+        "anyOf": [{"const": "none"}, {"type": "number", "minimum": 0, "maximum": 1}],
+        "description": "Shadow depth 0-1, or none.",
+    },
+    "fill": {**COLOR_VALUE, "description": "Background: a theme colour role or a CSS colour."},
+    "color": {**COLOR_VALUE, "description": "Text colour: a theme colour role or a CSS colour."},
+    "font": {"type": "string", "description": "heading, body, ui, code or a font family."},
+    "padding": {**PX, "description": "Inner padding in px."},
+    "opacity": {"type": "number", "minimum": 0, "maximum": 1, "description": "0-1."},
+}
+TEXT_KEYS = ("color", "font", "opacity")
+MEDIA_KEYS = ("radius", "stroke", "shadow", "opacity")
+MARK_KEYS = ("opacity",)
+BOX_KEYS = tuple(STYLE_KEYS)
+_KEYS_BY_NAME = {
+    **dict.fromkeys(("text", "footnote", "counter", "model-badge"), TEXT_KEYS),
+    **dict.fromkeys(("image", "svg", "html", "logo", "brand-logo", "qr", "chart"), MEDIA_KEYS),
+    **dict.fromkeys(
+        (
+            "cursor",
+            "hand",
+            "arrow",
+            "connector",
+            "highlight",
+            "sparkle",
+            "ripple",
+            "group",
+            "flow",
+            "chart-ref",
+            "waveform",
+            "icon",
+            "person",
+            "shape",
+            "sticker",
+        ),
+        MARK_KEYS,
+    ),  # fmt: skip
+}
+
+
+def builtin_style_keys(name: str) -> tuple[str, ...]:
+    """The style keys a built-in element takes: panels and widgets all, text its colour and
+    font, media their frame, marks (drawn in SVG) their opacity."""
+    return _KEYS_BY_NAME.get(name, BOX_KEYS)
+
+
+def _bad_value(key: str, value: Any) -> bool:
+    from jsonschema import Draft202012Validator
+
+    return not Draft202012Validator(STYLE_KEYS[key]).is_valid(value)
+
+
+class _Styles:
+    def __init__(self, found: list[Finding]) -> None:
+        self.found = found
+
+    def err(self, pointer: str, message: str) -> None:
+        from reelspec.model import Finding
+
+        self.found.append(Finding(pointer, "E-STYLE", "error", message))
+
+    def rules(self, value: Any, at: str, allowed: tuple[str, ...] | None = None) -> Json:
+        """The valid keys of one rule set (E-STYLE for the others)."""
+        if not isinstance(value, dict):
+            self.err(at, "a style rule set is a mapping of style keys")
+            return {}
+        out: Json = {}
+        keys = allowed if allowed is not None else BOX_KEYS
+        for key, v in value.items():
+            if key not in keys:
+                self.err(f"{at}/{key}", f"unknown style key {key!r}; allowed: {', '.join(keys)}")
+            elif _bad_value(key, v):
+                self.err(f"{at}/{key}", f"bad {key} {v!r}: {STYLE_KEYS[key]['description']}")
+            else:
+                out[key] = v
+        return out
+
+    def block(self, value: Any, at: str, project: Project) -> dict[str, tuple[Json, str]]:
+        """A `styles:` block: selector -> (valid rules, pointer of the selector)."""
+        from reelspec.elements import ELEMENTS
+
+        if isinstance(value, str):
+            part = project.get("style", value)
+            if part is None:
+                names = ", ".join(project.names("style")) or "none"
+                self.err(at, f"no style part {value!r} in the project folder (has: {names})")
+                return {}
+            value = part.entry
+        if not isinstance(value, dict):
+            self.err(at, "styles: a mapping of selectors, or a style part name")
+            return {}
+        out: dict[str, tuple[Json, str]] = {}
+        for sel, rules in value.items():
+            here = f"{at}/{sel}"
+            if sel == "variants":
+                if not isinstance(rules, dict):
+                    self.err(here, "variants: a mapping of variant names to rule sets")
+                    continue
+                for name, r in rules.items():
+                    out["variant:" + name] = (self.rules(r, f"{here}/{name}"), f"{here}/{name}")
+            elif sel.startswith((".", "#")):
+                out[sel] = (self.rules(rules, here), here)
+            elif sel in ELEMENTS:
+                out[sel] = (self.rules(rules, here, ELEMENTS[sel].style_keys), here)
+            else:
+                self.err(
+                    here, f"unknown selector {sel!r}: an element type, .class, #id or variants"
+                )
+        return out
+
+
+def _merged(board: dict[str, tuple[Json, str]], scene: dict[str, tuple[Json, str]]) -> Any:
+    """A scene's rules over the board's, key by key; the pointer of the nearer one."""
+    out = dict(board)
+    for sel, (rules, where) in scene.items():
+        out[sel] = ({**board.get(sel, ({}, ""))[0], **rules}, where)
+    return out
+
+
+def apply_styles(board: Json, base: Path) -> list[Finding]:
+    """Resolve `styles:`, `class:`, `variant:` and an element's own `style:` mapping into its
+    `_style` (only when some rule applies). E-STYLE for an unknown selector, key or variant,
+    a bad value, a missing style part, or a rule key the element it reaches does not take."""
+    from reelspec.elements import ELEMENTS, elements_of
+    from reelspec.parts import load_project
+
+    found: list[Finding] = []
+    st = _Styles(found)
+    project = load_project(base)
+    top = st.block(board["styles"], "/styles", project) if "styles" in board else {}
+    for i, scene in enumerate(board["scenes"]):
+        at = f"/scenes/{i}"
+        own = st.block(scene["styles"], f"{at}/styles", project) if "styles" in scene else {}
+        rules = _merged(top, own)
+        for parts, el in elements_of(scene):
+            if not isinstance(el, dict) or el.get("type") not in ELEMENTS:
+                continue
+            ptr = at + "".join(f"/{p}" for p in parts)
+            keys = ELEMENTS[el["type"]].style_keys
+            classes = el.get("class", [])
+            sels = [
+                el["type"],
+                *("." + c for c in ([classes] if isinstance(classes, str) else classes)),
+            ]
+            if "id" in el:
+                sels.append("#" + el["id"])
+            variant = el.get("variant")
+            if variant is not None:
+                if "variant:" + variant in rules:
+                    sels.append("variant:" + variant)
+                else:
+                    names = ", ".join(s[8:] for s in rules if s.startswith("variant:")) or "none"
+                    st.err(f"{ptr}/variant", f"unknown variant {variant!r}; defined: {names}")
+            style: Json = {}
+            for sel in sels:
+                got, where = rules.get(sel, ({}, ""))
+                for key, value in got.items():
+                    if key in keys:
+                        style[key] = value
+                    else:
+                        allowed = ", ".join(keys)
+                        msg = f"{el['type']} takes no style key {key!r}; allowed: {allowed}"
+                        st.err(f"{where}/{key}", msg)
+            if el["type"] not in ("checklist", "hand") and "style" in el:
+                style |= st.rules(el["style"], f"{ptr}/style", keys)
+            if style:
+                el["_style"] = style
+    return list({(f.pointer, f.message): f for f in found}.values())
