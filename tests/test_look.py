@@ -14,6 +14,7 @@ from typing import Any
 from PIL import Image
 
 from reelspec import palettes
+from reelspec.canvas import data_entry, registry_names
 from reelspec.look import resolve_theme
 from reelspec.resolve import _file, resolve
 from reelspec.runtime import Session
@@ -142,3 +143,69 @@ def test_look_scene_theme_draws_its_own_colours(tmp_path: Path) -> None:
             img = Image.open(io.BytesIO(session.screenshot("png"))).convert("RGB")
             pixels.append(img.getpixel((4, 4)))
     assert pixels[0][0] < 64 and pixels[1] == (255, 0, 0)  # default's navy, then the scene's red
+
+
+INJECTION_THEME = """\
+bg: "#fff"
+dials: {tone: dark}
+dial_map:
+  tone:
+    bg: ["#fff", "red;} </style><script>alert(1)</script>"]
+    radius: [3, "9px;x"]
+    background.colors: [["#fff"], ["url(http://e/x)"]]
+"""
+
+
+def test_look_dial_map_injection_gives_e_part(tmp_path: Path) -> None:
+    (tmp_path / "t.yaml").write_text(INJECTION_THEME)
+    out = resolve(_board("t.yaml"), tmp_path)
+    bad = {f.pointer: f.message for f in out.findings if f.code == "E-PART"}
+    assert set(bad) == {
+        "/theme/dial_map/tone/bg",
+        "/theme/dial_map/tone/radius",
+        "/theme/dial_map/tone/background.colors",
+    }, out.findings
+    theme = out.board["theme"]
+    assert theme["bg"] == "#fff"
+    assert "radius" not in theme
+    page = json.dumps(theme)
+    assert "script" not in page and "9px" not in page and "url(" not in page
+
+
+def test_look_flat_check_drops_bad_values_given_any_way(tmp_path: Path) -> None:
+    (tmp_path / "t.yaml").write_text(
+        'extends: calm\naccent: "red;}"\nfonts: {heading: "x}</style>"}\n'
+    )
+    out = resolve(_board("t.yaml"), tmp_path)
+    paths = {f.pointer for f in out.findings if f.code == "E-PART"}
+    assert paths == {"/theme/accent", "/theme/fonts/heading"}, out.findings
+    theme = out.board["theme"]
+    assert "accent" not in theme and "heading" not in theme["fonts"]
+
+
+def test_look_every_mood_and_old_name_passes_the_check_unchanged(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    from reelspec import look
+
+    moods = [n for n in data_names() if data_entry("theme", n).get("dial_map")]
+    assert len(moods) == 16 and len(V05) == 12
+    forms = [{"name": n, **dials} for n in {*moods, *V05} for dials in DIAL_FORMS]
+    checked = [resolve_theme(_board(form), tmp_path, _file) for form in forms]
+    for form, (_, found) in zip(forms, checked, strict=True):
+        assert [f for f in found if f.code == "E-PART"] == [], (form, found)
+    monkeypatch.setattr(look, "check_flat", lambda *a, **k: [])
+    monkeypatch.setattr(look, "_check_dial_map", lambda m, *a: (m, []))
+    for form, (board, _) in zip(forms, checked, strict=True):
+        assert board["theme"] == resolve_theme(_board(form), tmp_path, _file)[0]["theme"], form
+
+
+DIAL_FORMS: list[dict[str, Any]] = [
+    {},
+    {"tone": "light", "contrast": "high", "density": "airy", "energy": 1},
+    {"tone": "dark", "contrast": "low", "density": "compact", "roundness": 0, "texture": 1},
+]
+
+
+def data_names() -> list[str]:
+    return registry_names()["theme"]
