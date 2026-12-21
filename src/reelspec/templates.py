@@ -76,8 +76,12 @@ LOOK_SCHEMA: Json = {
         d: {"enum": v} if v else {"type": "number", "minimum": 0, "maximum": 1}
         for d, v in DIALS.items()
     },  # fmt: skip
+    "density": {
+        "anyOf": [{"enum": DIALS["density"]}, {"type": "object"}],
+        "description": "A density dial value, or knobs: gap, padding, text_scale.",
+    },
     "type": {"type": "object", "description": "Fonts by role: heading, body, ui, code."},
-    "shape": {"type": "object", "description": "Shape knobs: radius."},
+    "shape": {"type": "object", "description": "Shape knobs: radius, stroke, corner."},
     "dials": {"type": "object", "description": "A theme's dial defaults."},
     "dial_map": {
         "type": "object",
@@ -533,6 +537,9 @@ def build_schema() -> Json:
         exit={**action_dur, "description": "Exit action and its seconds: 'fade-out 0.3'."},
         scale_in=POS,
         cursor_speed={**POS, "description": "Cursor speed in design px per second."},
+        speed={**POS, "description": "Entrance speed; 1 is the profile's."},
+        stagger={**NUM, "minimum": 0, "description": "Seconds between a list's targets."},
+        transition={"enum": TRANSITIONS, "description": "defaults.transition unless set."},
     )
     palette = obj(
         [],
@@ -548,7 +555,11 @@ def build_schema() -> Json:
         radius={"type": "number", "minimum": 0},
         background={"$ref": "#/$defs/bg", "description": "defaults.bg unless the board sets one."},
         transition={"enum": TRANSITIONS, "description": "defaults.transition unless set."},
-        surface={"enum": SURFACES, "description": "How panels and cards are drawn."},
+        surface={
+            "anyOf": [{"enum": SURFACES}, {"type": "object"}],
+            "description": "How panels are drawn, or knobs: style, blur, opacity, border,"
+            " elevation.",
+        },
         fonts=obj([], **{f: STR for f in fonts}),
         flow=obj(
             [],

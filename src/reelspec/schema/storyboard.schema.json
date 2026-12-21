@@ -211,16 +211,23 @@
           "description": "defaults.transition unless set."
         },
         "surface": {
-          "enum": [
-            "soft",
-            "flat",
-            "hard",
-            "glass",
-            "glow",
-            "outline",
-            "pop"
+          "anyOf": [
+            {
+              "enum": [
+                "soft",
+                "flat",
+                "hard",
+                "glass",
+                "glow",
+                "outline",
+                "pop"
+              ]
+            },
+            {
+              "type": "object"
+            }
           ],
-          "description": "How panels and cards are drawn."
+          "description": "How panels are drawn, or knobs: style, blur, opacity, border, elevation."
         },
         "fonts": {
           "type": "object",
@@ -332,6 +339,32 @@
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "description": "Cursor speed in design px per second."
+                },
+                "speed": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Entrance speed; 1 is the profile's."
+                },
+                "stagger": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Seconds between a list's targets."
+                },
+                "transition": {
+                  "enum": [
+                    "cut",
+                    "fade",
+                    "slide",
+                    "zoom",
+                    "wipe",
+                    "push",
+                    "iris",
+                    "blinds",
+                    "flip",
+                    "zoom-blur",
+                    "pixelate"
+                  ],
+                  "description": "defaults.transition unless set."
                 }
               },
               "additionalProperties": false
@@ -481,11 +514,19 @@
           ]
         },
         "density": {
-          "enum": [
-            "compact",
-            "normal",
-            "airy"
-          ]
+          "anyOf": [
+            {
+              "enum": [
+                "compact",
+                "normal",
+                "airy"
+              ]
+            },
+            {
+              "type": "object"
+            }
+          ],
+          "description": "A density dial value, or knobs: gap, padding, text_scale."
         },
         "energy": {
           "type": "number",
@@ -513,7 +554,7 @@
         },
         "shape": {
           "type": "object",
-          "description": "Shape knobs: radius."
+          "description": "Shape knobs: radius, stroke, corner."
         },
         "dials": {
           "type": "object",

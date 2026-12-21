@@ -20,18 +20,27 @@ theme:
 - Dials: a theme's `dial_map` gives per dial the knob paths and their values from dial 0 to
   1 (`energy: {transition: [fade, push], motion.profile: [soft, snappy]}`): numbers are
   interpolated, other values picked by position; an enum dial (`tone`, `contrast`,
-  `density`) sits at its index. `dials` holds the theme's defaults. `tone` also picks the
-  palette's derivation; without one it follows the theme's `bg` (dark below L 0.5).
+  `density`) sits at its index; a null value removes the knob (the built-in look). `dials`
+  holds the theme's defaults. A dial the theme does not map moves `DIAL_MAP`'s knobs, so a
+  dial means the same everywhere: contrast -> panel stroke, energy -> motion speed,
+  roundness -> radius (`RADIUS_BOUNDS`), density -> gap, padding and text scale, depth ->
+  surface elevation, texture -> background grain. `tone` picks the palette's derivation;
+  without one it follows the theme's `bg` (dark below L 0.5).
 - Parts: `palette` (a built-in name, a palette file, or an object with `primary`; see
-  `palettes`) sets the colour roles; `type` sets fonts by role; `shape` sets `radius`. A
-  v0.4 `palette: {bg, ink, ...}` stays a kit's own colours (see `theme`).
+  `palettes`) sets the colour roles; `type` sets fonts by role; `shape` sets `radius`, and
+  `stroke` and `corner` under `shape`; `surface` (`{style, blur, opacity, border,
+  elevation}`) and `density` (`{gap, padding, text_scale}`) stay objects under their names
+  (a plain `surface: glass` is the style; knobs: `styles`). A theme's own parts sit under
+  the dials. A v0.4 `palette: {bg, ink, ...}` stays a kit's own colours (see `theme`).
+- `motion.transition` becomes the theme's `transition`.
 - Project parts (see `parts`): a theme or palette name from the board's project folder wins
   over a built-in of that name; a project theme may `extends` another project theme.
 - A scene's `theme:` is a look over the board's: its keys, dials and parts win there. The
   scene keeps the colours, `radius` and `fonts` that differ (the page sets them on the scene),
   its `background` and `transition` unless it sets `bg` or `transition`; with its own
-  colours its background's theme tokens become those colours. `surface` and `motion` are
-  per board: setting them in a scene is `E-PART`.
+  colours its background's theme tokens become those colours. `surface`, `motion`,
+  `density` and the shape knobs but `radius` are per board: setting them in a scene is
+  `E-PART`.
 - `I-LOOK` (info), for a look: the theme and dials at `/theme`, then one line per part with
   its source. `E-PART`: an unknown palette or a knob a part does not take, with the knobs it
   takes. `E-THEME` as in `theme`, at `/theme/name` or `/theme/extends`.
@@ -48,13 +57,35 @@ from reelspec import palettes
 from reelspec.canvas import registry_names
 from reelspec.model import Finding
 from reelspec.parts import Project, load_project
+from reelspec.styles import CORNERS, SURFACES
 from reelspec.templates import DIALS, DRAWSPEC_COLORS, THEME_COLORS
 from reelspec.theme import FILE_SUFFIXES, MERGED, FileOf, ThemeError, aliases, expand
 
 Json = dict[str, Any]
-PART_KNOBS = {"type": ("heading", "body", "ui", "code"), "shape": ("radius",)}
+PART_KNOBS = {
+    "type": ("heading", "body", "ui", "code"),
+    "shape": ("radius", "stroke", "corner"),
+    "surface": ("style", "blur", "opacity", "border", "elevation"),
+    "density": ("gap", "padding", "text_scale"),
+}
+KNOB_ENUMS = {("surface", "style"): SURFACES, ("shape", "corner"): CORNERS}
 SCENE_KEYS = (*THEME_COLORS, "radius", "fonts")  # what the page sets on a scene's element
-PER_BOARD = ("surface", "motion")
+PER_BOARD = ("surface", "motion", "density")
+RADIUS_BOUNDS = (0, 32)
+# What each dial moves unless the theme's `dial_map` maps that dial itself; a null value
+# leaves the built-in look ("normal"). `tone` picks the palette's derivation.
+DIAL_MAP: Json = {
+    "contrast": {"shape.stroke": [0, None, 2]},
+    "energy": {"motion.speed": [0.7, 1, 1.6]},
+    "roundness": {"radius": list(RADIUS_BOUNDS)},
+    "density": {
+        "density.gap": [10, None, 30],
+        "density.padding": [10, None, 26],
+        "density.text_scale": [0.92, None, 1.08],
+    },
+    "depth": {"surface.elevation": [0, 1]},
+    "texture": {"background.grain": [0, 0.3]},
+}
 DEFAULT_COLORS = ("bg", "accent", "accent2", "panel")  # backgrounds.js, for colors not given
 TOKENS = {**{c: c for c in THEME_COLORS}, **DRAWSPEC_COLORS, "card": "panel"}
 
@@ -63,8 +94,18 @@ def _palette_part(value: Any) -> bool:
     return isinstance(value, str) or (isinstance(value, dict) and "primary" in value)
 
 
+def _is_part(key: str, value: Any) -> bool:
+    return key in PART_KNOBS and isinstance(value, dict)
+
+
+def _is_dial(key: str, value: Any) -> bool:
+    return key in DIALS and not isinstance(value, dict)
+
+
 def _is_look(obj: Json) -> bool:
-    return any(k in obj for k in (*DIALS, *PART_KNOBS)) or _palette_part(obj.get("palette"))
+    return any(_is_dial(k, v) or _is_part(k, v) for k, v in obj.items()) or _palette_part(
+        obj.get("palette")
+    )
 
 
 def selector(obj: Json, project_themes: Collection[str] = ()) -> str | None:
@@ -94,10 +135,22 @@ def _at(values: list[Any], pos: float) -> Any:
 
 
 def _set(flat: Json, path: str, value: Any) -> None:
+    """Set a knob path; null removes it (the built-in look). A surface name becomes its
+    `style`; a background that is a colour, or none, takes no knobs."""
     *heads, last = path.split(".")
     for head in heads:
-        flat = flat.setdefault(head, {})
-    flat[last] = value
+        node = flat.get(head)
+        if head == "surface" and isinstance(node, str):
+            node = flat[head] = {"style": node}
+        if node is None and head != "background":
+            node = flat[head] = {}
+        if not isinstance(node, dict):
+            return
+        flat = node
+    if value is None:
+        flat.pop(last, None)
+    else:
+        flat[last] = value
 
 
 def _tone(flat: Json, dials: Json) -> str:
@@ -172,48 +225,79 @@ def _layer(
     """`own` (dials, parts, knobs) over the flat theme `under`: the flat theme, the dials in
     force, the errors and the I-LOOK lines of the parts."""
     flat = copy.deepcopy(under)
-    parts = {p: flat.pop(p) for p in ("palette", *PART_KNOBS) if p in flat}
-    dials = {**dials, **{d: own[d] for d in DIALS if d in own}}
-    for dial, knobs in dial_map.items():
+    palette = flat.pop("palette", None)
+    theme_parts = {p: flat.pop(p) for p in PART_KNOBS if isinstance(flat.get(p), dict)}
+    errors, _ = _apply_parts(flat, theme_parts, at)  # the theme's own parts sit under the dials
+    dials = {**dials, **{d: own[d] for d in DIALS if d in own and _is_dial(d, own[d])}}
+    for dial, knobs in {**DIAL_MAP, **dial_map}.items():
         if dial in dials:
             for path, values in knobs.items():
                 _set(flat, path, _at(values, _position(dial, dials[dial])))
-    parts |= {p: own[p] for p in PART_KNOBS if p in own}
     if _palette_part(own.get("palette")):
-        parts["palette"] = own["palette"]
-    errors: list[Finding] = []
+        palette = own["palette"]
     info: list[Finding] = []
-    if "palette" in parts:
-        entry, source, found = _palette(parts["palette"], base, file_of, f"{at}/palette", project)
+    if palette is not None:
+        entry, source, found = _palette(palette, base, file_of, f"{at}/palette", project)
         errors += found
         if entry is not None:
             tone = _tone(flat, dials)
             roles, found = palettes.derive(entry, tone)
             errors += [Finding(f"{at}/palette", f.code, f.severity, f.message) for f in found]
             flat |= roles
-            what = f"{parts['palette']} (built-in)" if source == "built-in" else source
+            what = f"{palette} (built-in)" if source == "built-in" else source
             info.append(Finding(f"{at}/palette", "I-LOOK", "info", f"palette {what}, tone {tone}"))
-    for part, allowed in PART_KNOBS.items():
-        knobs = parts.get(part, {})
-        for key in knobs:
-            if key not in allowed:
-                msg = f"{part} takes no knob {key!r}; knobs: {', '.join(allowed)}"
-                errors.append(Finding(f"{at}/{part}/{key}", "E-PART", "error", msg))
-        known = {k: v for k, v in knobs.items() if k in allowed}
-        if part == "type" and known:
-            flat["fonts"] = {**flat.get("fonts", {}), **known}
-        elif known:
-            flat |= known
-        if known:
-            info.append(
-                Finding(f"{at}/{part}", "I-LOOK", "info", f"{part} inline: {', '.join(known)}")
-            )
+    found, more = _apply_parts(flat, {p: v for p, v in own.items() if _is_part(p, v)}, at)
+    errors += found
+    info += more
     for key, value in own.items():
-        if key in DIALS or key in PART_KNOBS or (key == "palette" and _palette_part(value)):
+        if _is_dial(key, value) or _is_part(key, value):
             continue
+        if key == "palette" and _palette_part(value):
+            continue
+        if key == "surface" and isinstance(flat.get(key), dict):
+            value = {**flat[key], "style": value}  # a surface name keeps the theme's knobs
         both = key in MERGED and isinstance(flat.get(key), dict) and isinstance(value, dict)
         flat[key] = flat[key] | value if both else value
+    if isinstance(flat.get("motion"), dict) and "transition" in flat["motion"]:
+        flat["transition"] = flat["motion"].pop("transition")
     return flat, dials, errors, info
+
+
+def _apply_parts(flat: Json, parts: Json, at: str) -> tuple[list[Finding], list[Finding]]:
+    """Each part's knobs onto `flat`: fonts by role, `radius` (other shape knobs under
+    `shape`), surface and density knobs under their name; E-PART for a knob or value a part
+    does not take, and an I-LOOK line per part."""
+    errors: list[Finding] = []
+    info: list[Finding] = []
+    for part, knobs in parts.items():
+        allowed = PART_KNOBS[part]
+        known = {}
+        for key, value in knobs.items():
+            enum = KNOB_ENUMS.get((part, key))
+            if key not in allowed:
+                msg = f"{part} takes no knob {key!r}; knobs: {', '.join(allowed)}"
+            elif enum is not None and value not in enum:
+                msg = f"{part} {key} {value!r} is not one of: {', '.join(enum)}"
+            else:
+                known[key] = value
+                continue
+            errors.append(Finding(f"{at}/{part}/{key}", "E-PART", "error", msg))
+        if not known:
+            continue
+        names = ", ".join(known)
+        if part == "type":
+            flat["fonts"] = {**flat.get("fonts", {}), **known}
+        elif part == "shape":
+            if "radius" in known:
+                flat["radius"] = known.pop("radius")
+            if known:
+                flat["shape"] = {**flat.get("shape", {}), **known}
+        else:
+            under = flat.get(part)
+            under = {"style": under} if isinstance(under, str) else under or {}
+            flat[part] = {**under, **known}
+        info.append(Finding(f"{at}/{part}", "I-LOOK", "info", f"{part} inline: {names}"))
+    return errors, info
 
 
 def resolve_look(
@@ -246,15 +330,19 @@ def resolve_look(
                 return {}, {}, {}, found
             under = {}
         dial_map = under.pop("dial_map", {})
-        dials = {**under.pop("dials", {}), **{d: under.pop(d) for d in DIALS if d in under}}
+        dials = {
+            **under.pop("dials", {}),
+            **{d: under.pop(d) for d in DIALS if d in under and _is_dial(d, under[d])},
+        }
     flat, dials, errors, info = _layer(under, own, dial_map, dials, base, file_of, at, project)
     if _is_look(obj) and not found:
         part = project.get("theme", ref)
         builtin = "built-in" if ref in registry_names()["theme"] else f"file {ref}"
         source = (part.source if part else builtin) if ref else "inline"
         head = f"theme {ref} ({source})" if ref else f"theme ({'board' if over else 'inline'})"
+        maps = {**DIAL_MAP, **dial_map}
         moved = [
-            f"{d} {dials[d]} -> {', '.join(dial_map[d]) if d in dial_map else 'no knob'}"
+            f"{d} {dials[d]} -> {', '.join(maps[d]) if d in maps else 'no knob'}"
             for d in DIALS
             if d in dials
         ]
@@ -297,6 +385,12 @@ def _scene(
         msg = "is per board; set it in the board's theme"
         found += [
             Finding(f"{at}/{k}", "E-PART", "error", f"{k} {msg}") for k in PER_BOARD if k in raw
+        ]
+        shape = raw.get("shape")
+        found += [
+            Finding(f"{at}/shape/{k}", "E-PART", "error", f"shape {k} {msg}")
+            for k in (shape if isinstance(shape, dict) else {})
+            if k in PART_KNOBS["shape"] and k != "radius"
         ]
     own = {k: flat[k] for k in SCENE_KEYS if k in flat and flat[k] != top.get(k)}
     if flat.get("transition") not in (None, top.get("transition")):
