@@ -14,7 +14,8 @@ else `en`), and every finding carries it in `locale`.
   window) leaves visible, so marquee items and rows scrolled out of view are not reported.
   Text an exit hid is judged where it was last shown, not where the exit carried it.
   Text a `card` or `list` box cuts off (`clipped`: the hidden extent, beyond the slack)
-  counts too, even a row hidden whole, unless a `scroll` moves that box (scrolling shows it).
+  counts too, even a row hidden whole; a box a `scroll` moves cuts off nothing vertically
+  (scrolling shows it), but sideways still counts.
 - `E-FONT-MIN`: the font, scaled to the narrowest output (GIF width for GIF presets, else
   the frame width), is below `FONT_MIN_PX`. 12 px is the smallest size that stays
   readable in a downscaled GIF; WCAG and the platforms set no pixel floor for video.
@@ -41,9 +42,10 @@ Element rows (`frozen`: an element's box in design px as the layout froze it, v0
 placed by a relation); boards placed by `at` alone are untouched:
 
 - `E-OVERFLOW`: a laid-out element's box runs past its scene's safe area (the frame when
-  the preset has none) by more than `FRAME_SLACK`. Only the part its clipping ancestors
-  (`clips`: a card's box) leave visible counts, so a scrolling card's content below the
-  fold is clipped, not overflowing.
+  the preset has none) by more than `FRAME_SLACK`. Only the part its scrolled ancestors
+  (`scrolls`: a card a `scroll` moves) leave visible on the scroll axis counts, so a
+  scrolling card's content below the fold is clipped, not overflowing; past the sides,
+  or in a card nothing scrolls, it still is.
 - `W-OVERLAP` (warning): two laid-out siblings (same parent, not an `overlay`) overlap by
   more than `FRAME_SLACK` on both axes; reported on the one a relation placed, else the later.
 - `W-CROWDED` (warning): a container's laid-out children reach past its content box (its box less
@@ -151,15 +153,16 @@ def _past(b: list[float], safe: dict[str, float]) -> list[str]:
 
 
 def _visible(row: dict[str, Any], by_ptr: dict[str, dict[str, Any]]) -> list[float] | None:
-    """The part of a row's frozen box its clipping ancestors (`clips`) leave visible, as
-    [x, y, w, h]; None when they hide it whole (content below a scrolling card's fold)."""
+    """The part of a row's frozen box its scrolled ancestors (`scrolls`) leave visible on the
+    scroll axis (vertical), as [x, y, w, h]; None when they hide it whole (content below a
+    scrolling card's fold). Sideways nothing is forgiven: scrolling never shows that."""
     x0, y0, w, h = row["frozen"]
     x1, y1 = x0 + w, y0 + h
     up = by_ptr.get(row["parent"] or "")
     while up is not None:
-        if up.get("clips"):
-            bx, by, bw, bh = up["frozen"]
-            x0, y0, x1, y1 = max(x0, bx), max(y0, by), min(x1, bx + bw), min(y1, by + bh)
+        if up.get("scrolls"):
+            _, by, _, bh = up["frozen"]
+            y0, y1 = max(y0, by), min(y1, by + bh)
         up = by_ptr.get(up["parent"] or "")
     return [x0, y0, x1 - x0, y1 - y0] if x1 > x0 and y1 > y0 else None
 

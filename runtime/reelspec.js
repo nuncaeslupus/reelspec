@@ -5,7 +5,7 @@
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
 //   reelspec.measure()    -> [{pointer, locale, box, shown?, needed, text, lines, fontPx, bold, color, bg, clipped?, scale?, shrunk?, missing?, clamped?}] per marked text node,
 //                            then per canvas or overlay element {pointer, element: id|null, type, laid: flow|rel|false, frozen: [x, y, w, h],
-//                            parent: pointer|null, safe, clips: its box cuts off its content, inner?: a container's content box} (design px, frozen at load)
+//                            parent: pointer|null, safe, scrolls: a `scroll` moves its content, inner?: a container's content box} (design px, frozen at load)
 //                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //   reelspec.reads()      -> [{end, words, lines}] each scene's reading-paced reveal (reveal.js)
@@ -386,10 +386,11 @@
 
   // The part of e's glyphs a `card` or `list` box ([data-clip]) cuts off, when more than a
   // pixel: {w, h}; undefined when all of it shows. A scrolled box ([data-scrolls]) cuts off
-  // nothing: scrolling shows the rest.
+  // nothing vertically (scrolling shows the rest), but still does sideways.
   function clipped(e) {
-    const g = textRect(e), vis = within(g, clipRect(e, '[data-clip]:not([data-scrolls])'));
-    const cut = { w: g.w - vis.w, h: g.h - vis.h };
+    const g = textRect(e), vis = within(g, clipRect(e, '[data-clip]'));
+    const down = within(g, clipRect(e, '[data-clip]:not([data-scrolls])'));
+    const cut = { w: g.w - vis.w, h: g.h - down.h };
     return g.w > 0 && (cut.w > 1 || cut.h > 1) ? cut : undefined;
   }
 
@@ -447,10 +448,10 @@
       for (const it of (sc.upd && sc.upd.items) || []) {
         if (it.implicit) continue;
         const b = it.box, pad = getComputedStyle(it.content), p = (k) => parseFloat(pad[k]) || 0;
-        const clips = [it.node, it.content].some((n) => { const cs = getComputedStyle(n); return cs.overflowX !== 'visible' || cs.overflowY !== 'visible'; });
+        const scrolls = 'scrolls' in it.node.dataset; // canvas.js marks a scrolled panel
         out.push({
           pointer: '/scenes/' + i + it.ptr, element: it.el.id || null, type: it.el.type, laid: it.laid || false,
-          frozen: [b.x, b.y, b.w, b.h], parent: it.up ? '/scenes/' + i + it.up.ptr : null, safe: sc.upd.safe, clips,
+          frozen: [b.x, b.y, b.w, b.h], parent: it.up ? '/scenes/' + i + it.up.ptr : null, safe: sc.upd.safe, scrolls,
           inner: it.def.container ? [b.x + p('paddingLeft'), b.y + p('paddingTop'), b.w - p('paddingLeft') - p('paddingRight'), b.h - p('paddingTop') - p('paddingBottom')] : undefined,
         });
       }

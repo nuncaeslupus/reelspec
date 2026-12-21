@@ -5,8 +5,11 @@
 - A scrolling card's content below the fold is clipped, not `E-OVERFLOW`: the laid-out-box
   check judges what the card leaves visible, and text a scrolled card cuts off is not
   reported; the same content in a card nothing scrolls, or a stack past the frame, still is.
+  Only a scrolled card hides what it cuts, and only along the scroll axis: an unscrolled
+  card's laid-out content past the frame, or text a scrolled card cuts sideways, still is.
 - Text an exit carried past the frame (a sheet that slides out) is judged where it was last
-  shown, not where it ends hidden; text past the frame before its exit still overflows.
+  shown, not where it ends hidden; text past the frame before its exit, or shown again after
+  it, still overflows.
 """
 
 from pathlib import Path
@@ -77,6 +80,24 @@ def test_unscrolled_card_cutting_text_still_overflows(tmp_path: Path) -> None:
     assert "/scenes/0/canvas/elements/1/items/13/text" in found
 
 
+def test_unscrolled_card_does_not_hide_laid_out_content_past_frame(tmp_path: Path) -> None:
+    # charts a stack lays out run past the frame inside a card nothing scrolls: they overflow
+    card = {"id": "c", "type": "card", "at": [100, 100, 400, 300]}
+    charts = [{"type": "chart", "kind": "bar", "data": [3, 7, 5]} for _ in range(4)]
+    stack = {"id": "s", "type": "stack", "in": "c", "at": [0, 0], "size": [360, 260], "gap": 24,
+             "items": charts}  # fmt: skip
+    found = _overflow(_write(tmp_path, [card, stack], []))
+    assert [f"/scenes/0/canvas/elements/1/items/{k}" for k in (1, 2, 3)] == found
+
+
+def test_scrolled_card_cutting_text_sideways_still_overflows(tmp_path: Path) -> None:
+    card = {"id": "c", "type": "card", "at": [100, 100, 400, 300]}
+    wide = {"id": "w", "type": "text", "in": "c", "at": [0, 0, 516, 40], "size": 16,
+            "text": "A long line of words that runs on well past the card on the side"}  # fmt: skip
+    tl = [{"at": 0.2, "target": "c", "action": "scroll", "by": 1, "dur": 0.4}]
+    assert "/scenes/0/canvas/elements/1/text" in _overflow(_write(tmp_path, [card, wide], tl))
+
+
 def test_laid_out_stack_past_frame_still_overflows(tmp_path: Path) -> None:
     stack = {"id": "s", "type": "stack", "at": [100, 100, 360, 900], "gap": 40, "items": _rows(14)}
     assert "/scenes/0/canvas/elements/0/items/13" in _overflow(_write(tmp_path, [stack], []))
@@ -89,12 +110,16 @@ def test_layout_checks_judge_children_by_their_clipping_parent() -> None:
         return {"pointer": ptr, "element": None, "type": "stack", "laid": "flow",
                 "frozen": box, "parent": parent, "safe": safe, **kw}  # fmt: skip
 
-    card = row("/scenes/0/canvas/elements/0", [100, 100, 400, 300], None, laid=False, clips=True)
+    card = row("/scenes/0/canvas/elements/0", [100, 100, 400, 300], None, laid=False, scrolls=True)
     below = row("/scenes/0/canvas/elements/1", [100, 700, 400, 50], card["pointer"])
     across = row("/scenes/0/canvas/elements/2", [100, 380, 400, 300], card["pointer"])
     loose = row("/scenes/0/canvas/elements/3", [100, 700, 400, 50], None)
-    found = [(f.code, f.pointer) for f in layout_checks([card, below, across, loose])]
-    assert found == [("E-OVERFLOW", loose["pointer"])]
+    side = row("/scenes/0/canvas/elements/4", [800, 120, 400, 50], card["pointer"])
+    still = row("/scenes/0/canvas/elements/5", [100, 100, 400, 300], None, laid=False)
+    under = row("/scenes/0/canvas/elements/6", [100, 700, 400, 50], still["pointer"])
+    rows = [card, below, across, loose, side, still, under]
+    found = [(f.code, f.pointer) for f in layout_checks(rows)]
+    assert found == [("E-OVERFLOW", p["pointer"]) for p in (loose, side, under)]
 
 
 SLIDE_OUT = {"at": 1.0, "target": "sh", "action": "slide-out", "from": "bottom", "by": 120}
@@ -116,3 +141,17 @@ def test_text_slid_out_is_judged_where_it_was_last_shown(tmp_path: Path) -> None
 def test_text_past_the_frame_before_its_exit_still_overflows(tmp_path: Path) -> None:
     tl = [SLIDE_OUT]
     assert _overflow(_write(tmp_path, _leaving(580), tl))
+
+
+def test_text_shown_again_after_its_exit_is_judged_where_it_ends(tmp_path: Path) -> None:
+    # faded out, then brought back in view below the frame: it overflows where it now shows
+    tl = [
+        {"at": 0.2, "target": "sh", "action": "fade-out"},
+        {"at": 0.8, "target": "sh", "action": "animate", "to": {"opacity": 1, "at": [100, 580]},
+         "dur": 0.5},
+    ]  # fmt: skip
+    sheet = {"id": "sh", "type": "card", "at": [100, 300, 300, 60]}
+    send = {"id": "go", "type": "text", "in": "sh", "at": [20, 10, 260, 30], "size": 14,
+            "text": "Send"}  # fmt: skip
+    found = _overflow(_write(tmp_path, [sheet, send], tl))
+    assert found == ["/scenes/0/canvas/elements/1/text"]
