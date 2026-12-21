@@ -1,18 +1,14 @@
-# reelspec — Specification (annotated edition)
+# Reelspec — Specification
 
-> Generated 2026-12-18. This is the document with a **note slot** after every section that has text of its own. Read it in any Markdown app. To annotate, replace the `_(your notes…)_` placeholder under any section. When done, send the file back — notes are acted on.
-
----
-
-# Specification
+> Readable copy of the specification: the document and its pictures. Generated 2026-12-21. The annotatable version is [`reelspec-spec-v8-2026-12-21-0155-reader.html`](reelspec-spec-v8-2026-12-21-0155-reader.html).
 
 ## Preamble & scope
 
 **Date**: 2026-12-16
 **Ticket / PR**: #1
 **Author**: project owner (decisions), Claude (draft)
-**Revision**: 7
-**Status**: approved (2026-12-18, revision 7) — without annotations (the owner: "Ok, your recommendations", taking every recommended option)
+**Revision**: 8
+**Status**: draft (revision 8, v0.6/v0.7 sections awaiting the owner); revision 7 approved 2026-12-18
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
@@ -21,11 +17,7 @@
 - r5 — v0.3 contracts (with style variety: backgrounds, themes, motion profiles, transitions, layouts, `style: auto`, from the owner's go-ahead message) (section 5) and risks added by `design`; reading-paced text from the owner's feedback (2026-12-17)
 - r6 — v0.4 contracts: captures, `frame`, `box:` targets, brand kits (owner idea, 2026-12-18), fixes found in v0.3; Windows window capture added at approval
 - r7 — v0.5 explainer tools (sections 1–4, by `specify`): the owner's goal (2026-12-18) to replicate Anthropic article GIFs and Google-style explainers; requirements R21–R35 from the v0.5 gap study (10 references, 4 bugs, 13 missing tools) and the v0.4 follow-ups; process requirements (CI time, fast gate, review before CI); options X1–X4. Approved 2026-12-18 without annotations (the owner: "Ok, your recommendations"): scope B, X1-a, X2-a, X3-a, X4-a, replica boards stay in project files; open questions resolved and D-13, D-14 agreed at approval; v0.5 contracts (section 5) and risks (section 6) added by `design`
-
-<!-- -->
-
-> **✎ Notes** · `SPEC · intro`
-> _(your notes here — replace this line)_
+- r8 — v0.6 and v0.7 (sections 1–4, by `specify`): the owner's goal (2026-12-21) of tunable, pluggable, discoverable looks and general presentation videos; requirements R36–R51, options and choices Y1–Y5, decisions D-16 to D-20
 
 ## §1 Problem statement
 
@@ -54,11 +46,6 @@ checks and low token cost.
 - [ ] `sheet` produces one PNG `<= 300 KB` showing every scene, for visual review by an LLM.
 - [ ] A fresh agent, given only the skill, writes a storyboard that passes `check` on the first or second try in 4 of 5 trial prompts (judged by a recorded eval run).
 - [ ] Skill tool names and MCP tool names mirror drawspec's (`list_scenes`, `get_example`, `get_schema`, `validate_storyboard`, `render_*`).
-
-<!-- -->
-
-> **✎ Notes** · `SPEC §1`
-> _(your notes here — replace this line)_
 
 ### v0.5 problem (r7)
 
@@ -93,10 +80,61 @@ video stays a costly one-off, which is what reelspec exists to remove.
 - [ ] Push discipline: every v0.5 task PR ran `claude-arsenal/bin/fast_gate.sh` before each push and had a cold review verdict before its first CI run; median CI runs per task PR `<= 2` (counted from the PR timelines).
 - [ ] Skill: `skills/reelspec/SKILL.md` stays `<= 400` lines (now 337; details go to `describe`) and passes the skill-workshop rules, or, if that plugin is not installed, the arsenal skills-listing audit plus a manual pass over the skill-workshop checklist, recorded in the PR.
 
-<!-- -->
+### v0.6 problem (r8)
 
-> **✎ Notes** · `SPEC › v0.5 problem (r7)`
-> _(your notes here — replace this line)_
+The owner's goal (2026-12-21) widens reelspec: it becomes the video counterpart of
+drawspec for any presentation, not only repo demos. A company growth story, a product
+promo cut from the user's own clips, a marketing or event recap: basic elements that
+are customised (text, arrow direction, flows), themed by telling it preferred colours and
+style, deterministic from a spec, and placed without coordinates or sizes. Every part of
+the look must be tunable at several levels, new parts must be easy to add from outside
+the package, and an LLM must know all of this and tell the user. When the user dislikes
+the look, the LLM offers the built-in knobs and the easy-to-add options.
+
+What the v0.5 code does today (audit of 2026-12-21, checked against the repo):
+
+- **Themes are fixed bundles.** 12 themes (`default`, `calm` and the 10 v0.3 styles) each
+  pin palette, fonts, background, surface, motion and transition, and are named by
+  topic or style (`neon`, `playful`, `corporate`). `extends` can override a key, but no
+  theme exposes dials, so one theme gives one look.
+- **No palette of its own.** Colours are theme keys (`bg`, `panel`, `ink`, `accent`, …).
+  A brand kit locks them. Backgrounds take a colour list, not palette roles.
+- **Backgrounds take few parameters.** 14 types with `type`, `colors`, `speed`, `seed`,
+  `motion`, `src`. There's no gradient centre, angle, stops, colour-cycle speed, grain or
+  vignette.
+- **Fonts are set per theme.** There are no named type sets to pick on their own.
+- **Closed registries.** Elements, actions, skins, themes, backgrounds and presets load
+  only from inside the package. The plugin API (R15) and the drawspec scene (R16) are not
+  built, and neither is MCP (R13).
+- **No restyling.** An existing element can't be restyled (rounded rects, a classic
+  Windows-like window) without forking the code.
+- **Coordinates everywhere.** Canvas elements need pixel boxes (`at: [x, y, w, h]`).
+  The 6 explainer examples carry 19 of them. Only `flow` lays itself out.
+- **Media.** Images work as `image` elements and `bg: image`. There are no video clips.
+- **Hard to discover.** `describe` lists one name's fields. Nothing tells an agent what
+  in the look can be tuned or added. SKILL.md is at 381 of its 400-line cap.
+- **D-1 is superseded.** D-1 ("not a general video tool") gives way to the owner's
+  2026-12-21 message: general presentation videos, video-style (not slide decks).
+
+**Source**: the owner's message (2026-12-21, project thread); the v0.6 audit in the
+previous thread; issue #162 (v0.5 replica gap). Ideas covered: I-8, I-17, I-20, I-21.
+
+**Success criteria (measurable)** — tagged by milestone (see the v0.6 options):
+
+- [ ] [v0.6] Range: for each built-in theme, two variants made only with that theme's dials (`<= 6` lines, no new file) are at pixel distance `>= 0.08` from the base and from each other (the v0.3 metric, 160×90 stills of one board).
+- [ ] [v0.6] Free mixing: every built-in theme × every built-in palette × `tone: light|dark` renders the reference board with `contrast_failures == 0` (`W-CONTRAST`), because ink and panel roles are derived for contrast.
+- [ ] [v0.6] Catalogue size: `>= 16` mood themes, `>= 16` palettes (some neutral: white, greys, off-black), `>= 22` background types with `>= 4` documented knobs each, `>= 10` type sets, and every skin exposing `>= 4` knobs (radius, shadow, titlebar style, control shape, border).
+- [ ] [v0.6] Openness: a fixture project folder and a fixture pip package each add a theme, a palette, a background, a skin, a preset, an element (Python schema plus JS draw) and an action. All of them appear in `scenes`, `describe`, `options` and `check`, render, and need `0` changes to reelspec.
+- [ ] [v0.6] Restyle: a fixture `styles:` block changes an existing element's shape (radius, stroke, shadow, titlebar) with `0` code. One example is a user-made classic-desktop window skin built from data only.
+- [ ] [v0.6] LLM knows the options: a fresh agent with only the skill (and, in a second run, only MCP) gets 5 "change the look" prompts (for example "I don't like it", "use our colours #…", "make it feel more serious"). It passes on `>= 4` of 5. A pass means it names `>= 3` levels of tuning, offers `>= 1` easy-to-add option that isn't built in, uses only knob names that exist (checked against `options --json`), and its board passes `check`.
+- [ ] [v0.6] Cheap to learn: `reelspec options` (the whole catalogue, one line per entry) is `<= 2,500` tokens. `reelspec tune BOARD` (the board's current choices with alternatives) is `<= 600` tokens. SKILL.md stays `<= 400` lines.
+- [ ] [v0.6] No regressions: `baseline_frame_hash_diffs == 0` for every committed v0.1–v0.5 example. The 12 old theme names still render the same, as named looks.
+- [ ] [v0.6] Determinism: new backgrounds and plugin fixtures give `reverse_seek_diffs == 0`.
+- [ ] [v0.7] No coordinates: the 6 explainer examples and 5 new story boards (company growth, promo from user clips, KPI report, event recap, onboarding) use `0` pixel `at` boxes. With layout from containers and relations, `check` gives `E-LAYOUT == 0` and `E-OVERFLOW == 0` on 16:9, 9:16 and 1:1 presets.
+- [ ] [v0.7] Tokens: the 6 rewritten explainer boards total `<= 80 %` of their v0.5 lines.
+- [ ] [v0.7] Media: `video` clips (trim, speed, loop, fit, focal point, Ken Burns) and images render with `reverse_seek_diffs == 0`.
+- [ ] [v0.7] Stories: agent eval with 5 general prompts (the story boards above, given a short brief and stock clips) passes `check` within 2 tries on `>= 4` of 5, and a cold reviewer scores each pass `>= 3`.
+- [ ] [v0.7] drawspec: a `diagram` scene renders a drawspec document with node-by-node reveal, sharing the active palette and type set.
 
 ## §2 Systems & Impact
 
@@ -112,11 +150,6 @@ video stays a costly one-off, which is what reelspec exists to remove.
 | npm / PyPI | Infrastructure | distribution | Yes | depends on D-8 | Low |
 
 **Risk of inaction**: every demo stays a one-off; tokens and inconsistent results repeat on each repo.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC §2`
-> _(your notes here — replace this line)_
 
 ### v0.5 systems (r7)
 
@@ -136,21 +169,34 @@ video stays a costly one-off, which is what reelspec exists to remove.
 
 **Risk of inaction (v0.5)**: Google-style explainers stay at 2–3 of 5, every flow or chart is hand-built at 100–240 lines, and agents keep faking motion with many elements.
 
-<!-- -->
+### v0.6 systems (r8)
 
-> **✎ Notes** · `SPEC › v0.5 systems (r7)`
-> _(your notes here — replace this line)_
+| System | Type | Role | Needs changes? | Impact | Severity |
+|--------|------|------|----------------|--------|----------|
+| Theme loader (`theme.py`, `themes/`, `styles.py`, `brand.py`) | Primary | resolve a look from parts and dials | Yes (new model) | every frame's colours, fonts, motion | High |
+| Palettes (new) | Primary | source colours to contrast-safe roles and ramps | Yes (new) | backgrounds, elements, brand kits read roles | High |
+| Backgrounds (`backgrounds.py`, runtime) | Primary | more types, common knobs, palette roles | Yes | GIF size (motion cost) | Med |
+| Fonts (`fonts.py`, lock file) | Primary | type sets apart from themes | Yes | pinned font hashes grow | Low |
+| Skins (`skins/*.yaml`, runtime) | Primary | knobs; user skins | Yes | frame elements | Med |
+| Registries (elements, actions, backgrounds, transitions, resolvers, checks, presets) | Primary | one public plugin API, built-ins included (R15) | Yes | names frozen as API `1` | High |
+| Discovery (`scenes`, `describe`, new `options`, `tune`, `new`) and MCP (R13) | Primary | catalogue as data for agents | Yes (new) | agent token cost | High |
+| `check` | Primary | contrast for every theme × palette; plugin validation; style keys | Yes | findings | Med |
+| Runtime page (`runtime/reelspec.js`) | Primary | loads plugin JS; `styles:`; (v0.7) layout and video | Yes | frame = f(t) must hold | High |
+| Layout (v0.7; `flow_layout.py`, runtime) | Primary | containers and relations instead of `at` | Yes (v0.7) | every canvas board | High |
+| Media (v0.7) | Primary | clips extracted to frames by ffmpeg | Yes (v0.7) | render time, disk | Med |
+| drawspec (v0.7) | Dependent | `diagram` scene (R16) | Consumer | optional dependency | Low |
+| SKILL.md, `llms.txt`, README, examples | UI | teach tuning and adding | Yes | line cap | Med |
+| CI | Infrastructure | theme × palette matrix, plugin fixtures | Yes | stays `<= 15 min` | Med |
+
+**Risk of inaction (v0.6)**: every look is one of 12 fixed bundles, users can't bring
+their own parts, and agents can't tell users what is possible. reelspec stays a
+repo-demo tool.
 
 ## §3 Options
 
 Storyboard format and features are fixed by D-1 to D-7. The open choice is the stack (D-8).
 In every option the frame is drawn by an HTML/JS page in Chromium (as in promo.cjs);
 the options differ in the language of everything around it.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC §3`
-> _(your notes here — replace this line)_
 
 ### Option A: Keep promo.cjs, add a schema (Conservative)
 
@@ -160,11 +206,6 @@ the options differ in the language of everything around it.
 - **Tradeoffs**: fastest start; a single file cannot hold plugins, presets, i18n and captures; no MCP story.
 - **Compatibility**: keeps current scene names (contradicts D-6).
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › Option A: Keep promo.cjs, add a schema (Conservative)`
-> _(your notes here — replace this line)_
-
 ### Option B: Python core, like drawspec (Recommended)
 
 - **Description**: Python package (`reelspec`, uv, typed) with CLI, validator, presets, resolvers, checks, MCP server; Playwright for Python drives the JS runtime page; ffmpeg encodes.
@@ -173,11 +214,6 @@ the options differ in the language of everything around it.
 - **Tradeoffs**: same toolchain, layout, schema style, MCP shape and arsenal python skills as drawspec, so the two tools stay comparable and drawspec can be imported in-process for diagram scenes; two languages (Python + runtime JS); `npx` users install via `uvx`/`pipx` instead.
 - **Compatibility**: new format (D-6).
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › Option B: Python core, like drawspec (Recommended)`
-> _(your notes here — replace this line)_
-
 ### Option C: TypeScript core on Node
 
 - **Description**: one language end to end; Playwright, MCP SDK and npm are native; schema generated from types.
@@ -185,11 +221,6 @@ the options differ in the language of everything around it.
 - **Effort**: Medium
 - **Tradeoffs**: single language and smooth `npx`; diverges from drawspec's conventions and tooling; drawspec only reachable as a subprocess.
 - **Compatibility**: new format (D-6).
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Option C: TypeScript core on Node`
-> _(your notes here — replace this line)_
 
 ### Comparison
 
@@ -200,11 +231,6 @@ the options differ in the language of everything around it.
 | Completeness | Low | Full | Full |
 | Compatibility with drawspec conventions | Low | High | Medium |
 | Maintenance | Poor | Good (one toolchain with drawspec) | Good |
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Comparison`
-> _(your notes here — replace this line)_
 
 ### v0.5 options (r7)
 
@@ -271,10 +297,89 @@ The layout sits behind `layout: layered` so X1-b or X1-c can be added later as o
 - **X4-a Move them to v0.6 (Recommended).** v0.5 serves the owner's 2026-12-18 goal; MCP is a thin layer over the existing verbs and the plugin API is safer once the new names have settled.
 - **X4-b Keep them in v0.5** (Option C above).
 
-<!-- -->
+### v0.6 options (r8)
 
-> **✎ Notes** · `SPEC › v0.5 options (r7)`
-> _(your notes here — replace this line)_
+The cheapest shape was checked first. `extends` with inline overrides already lets a user
+change any theme key, but it gives no dials, palettes or knobs to discover, and nothing
+from outside the package. The asks are a model change (how a look is composed) and a
+public API, not configuration.
+
+#### Scope and split
+
+##### Option A: two milestones, look and openness first (Recommended)
+
+- **Description**:
+  - **v0.6** covers the look system (parts, dials, palettes, backgrounds, type sets, skin knobs), many built-ins, the plugin API with project-folder and pip loading, `styles:` overrides, discovery (`options`, `tune`, `new`) and MCP.
+  - **v0.7** covers layout without coordinates, video and image media, story elements for general presentations, the drawspec `diagram` scene and issue #162.
+- **Scope**: v0.6 touches the theme, palette, background, font, skin, registry and discovery code, and the MCP entry. v0.7 touches layout, media, elements and drawspec.
+- **Effort**: Large, about 18 tasks for v0.6 and about 16 for v0.7.
+- **Tradeoffs**: each milestone ships a whole idea the owner can judge. Layout in v0.7 then builds on the theme's size tokens and the plugin contract, so plugin elements can be laid out too. The plugin contract has a size hook (`measure`) from day one, so v0.7 does not break it. Coordinate-free boards wait one milestone.
+- **Compatibility**: additive. Old theme names become named looks (same frames).
+
+##### Option B: one big v0.6
+
+- **Description**: everything in A in one milestone.
+- **Effort**: Large+, about 34 tasks.
+- **Tradeoffs**: one approval, but the milestone doubles, the plugin API freezes while layout is still moving, and CI and review queues get long. v0.5 showed that about 16 tasks is a good size.
+- **Compatibility**: additive.
+
+##### Option C: two milestones, layout and media first
+
+- **Description**: v0.6 covers layout, media and story elements. v0.7 covers looks, plugins and discovery.
+- **Tradeoffs**: general presentations come sooner. But layout would use today's fixed theme sizes and closed registries, so it would be redone when the look model and plugin contract land. The owner's "very important" ask (the LLM knows and offers options) also waits.
+- **Effort**: Large, about the same total as A, plus rework.
+
+| | Option A | Option B | Option C |
+|---|---|---|---|
+| Effort | Large (2 × ~17) | Large+ (~34) | Large + rework |
+| Risk | Medium | High | Medium |
+| Owner's "very important" ask | v0.6 | v0.6 | v0.7 |
+| Coordinate-free boards | v0.7 | v0.6 | v0.6 |
+| API stability | Good (size hook in advance) | Freezes early | Layout redone |
+
+#### Choice Y1: how a look is composed
+
+- **Y1-a Theme = mood with dials over swappable parts (Recommended).** A look has seven independent parts: `palette`, `type`, `background`, `surface` (flat, shadow, glass, outline, glow), `shape` (roundness, stroke weight), `motion` and `density` (spacing and size scale). Each part is a registry entry with typed, documented knobs.
+  - A **theme** is a mood: default parts plus a few dials that move several knobs at once: `tone` (light, dark), `contrast` (low, normal, high), `energy` (0–1: motion profile, transition, stagger), `roundness` (0–1), `density` (compact, normal, airy), `depth` (flat to layered) and `texture` (0–1: background detail, grain).
+  - Any part or knob can be overridden at board, scene or element level. Specific beats general: dial → part → knob.
+  - Example: `theme: { name: optimistic, tone: dark, palette: ocean, background: { type: radial, center: [0.2, 0.8] } }`.
+- **Y1-b More keys in flat theme files.** Simple, but there are no dials, so every variant is a new file and combinations multiply.
+- **Y1-c Raw design tokens (W3C DTCG) only.** Very flexible, but agents can't reason about moods or dials, and 50 tokens are hard to tune by hand. It stays an import format (v0.4 `brand import`).
+
+#### Choice Y2: palettes
+
+- **Y2-a A few source colours derive roles and ramps (Recommended).**
+  - A palette gives `primary`, optional `secondary`, `neutral` and `accents: []`. From them, every role (`bg`, `panel`, `ink`, `dim`, `accent`, `accent2`, `line`, code colours) is derived in OKLCH for the active `tone`, with ink checked for contrast. Ramps (`primary.100`–`primary.900`) are derived too.
+  - Backgrounds, charts, people and skins ask for roles or ramp steps, never hex, so any palette fits any theme.
+  - A user can still set `bg: white` or `neutral` with a corporate palette. A brand kit is a palette (plus fonts and logo) with `lock`.
+  - Built-ins: corporate-safe sets (navy, teal, forest, slate), warm, pastel, vivid, earth and neutral greys.
+- **Y2-b Explicit role lists (today's shape).** Exact control, but the user must pick 12 colours and contrast is luck. It stays allowed as a full override.
+
+#### Choice Y3: where plugins and user parts load from
+
+- **Y3-a A project folder plus pip entry points (Recommended).**
+  - A `reelspec/` (or `.reelspec/`) folder beside the board, or named in `reelspec.toml`, holds data parts: `themes/`, `palettes/`, `backgrounds/`, `skins/`, `presets/`, `typesets/`, `styles/`. These are YAML only and need no code.
+  - Code plugins (elements, actions, backgrounds, transitions, resolvers, checks) are Python modules with a schema fragment, a docs line, an optional `measure` size hook and a JS file. They are found by the entry-point group `reelspec.plugins` or listed by path in `reelspec.toml`.
+  - Built-ins register the same way (R15). The contract carries `api: 1`.
+  - Code from a board's folder runs only when `reelspec.toml` lists it. Data files never run code.
+- **Y3-b Board-relative files only.** Simple, but there is no sharing between projects and no pip distribution.
+
+#### Choice Y4: restyling existing elements
+
+- **Y4-a A `styles:` block and `class:` on elements (Recommended).** Each element declares which style keys it accepts (`radius`, `stroke`, `shadow`, `fill`, `font`, `padding`, `titlebar`, …). `styles:` sets them by element type, class or id, at board or scene level or in a part file. `check` rejects unknown keys with `E-STYLE`. Variants (`variant: pill`) are named style sets.
+- **Y4-b Raw CSS injection.** Anything is possible, but it is not validated or discoverable, and agents misuse it. It is left to code plugins as an escape hatch.
+
+#### Choice Y5: how an LLM learns and offers options
+
+- **Y5-a The catalogue is data, with commands that print it (Recommended).**
+  - Every part, knob and dial is registered with a type, range, default, one docs line and mood tags.
+  - `reelspec options [part]` prints the catalogue in compact form, or `--json`.
+  - `reelspec tune BOARD` prints the board's current choices, per part 3 nearest alternatives, and the "add your own" path.
+  - `reelspec new KIND NAME` scaffolds a commented theme, palette, background, skin, element or action.
+  - `reelspec looks -o sheet.png` renders a board across themes and dials.
+  - MCP mirrors these (`list_options`, `describe_option`, `tune_board`, `scaffold`).
+  - SKILL.md gains a short rule: after the first preview, always show the tuning menu (built-in knobs plus easy additions), and on "I don't like it", run `tune`.
+- **Y5-b Prose lists in SKILL.md.** These cost tokens every session, drift from the code and break the line cap.
 
 ## §4 Recommendation
 
@@ -422,11 +527,6 @@ v0.4 captures and `frame`; v0.5 explainer tools (r7, below); v0.6 MCP, plugin AP
 | D-9 | Repo follows claude-arsenal | agreed | 2026-12-16 |
 | D-10 | R19 extended and R20 animated-explainer style added, from 15 studied references | agreed | 2026-12-17 |
 
-<!-- -->
-
-> **✎ Notes** · `SPEC §4`
-> _(your notes here — replace this line)_
-
 ### v0.5 recommendation (r7)
 
 **Recommended option** (chosen by the owner, 2026-12-18): Option B with X1-a, X2-a, X3-a and X4-a. It is the smallest scope
@@ -522,20 +622,100 @@ its approval, seed the v0.5 tasks, wave 1 first.
 | D-14 | Auto-layout X1-a, people and icons X2-a, charts X3-a | agreed | 2026-12-18 |
 | D-15 | Replica boards stay in project files as eval fixtures; generic ones may become examples after review | agreed | 2026-12-18 |
 
-<!-- -->
+### v0.6 recommendation (r8)
 
-> **✎ Notes** · `SPEC › v0.5 recommendation (r7)`
-> _(your notes here — replace this line)_
+**Recommended option**: Option A with Y1-a, Y2-a, Y3-a, Y4-a and Y5-a. It answers the
+owner's question too: yes, a v0.7 is needed. v0.6 makes every look tunable, extendable
+and discoverable. v0.7 makes boards coordinate-free and general-purpose (layout, media,
+stories, drawspec). Each milestone is about the size of v0.5.
+
+**Requirements v0.6** (r8; YAML lines are sketches, `design` fixes the contracts):
+
+*R36. Look = parts + dials* (Y1-a). There are seven parts (`palette`, `type`, `background`, `surface`, `shape`, `motion`, `density`) and the dials `tone`, `contrast`, `energy`, `roundness`, `density`, `depth` and `texture`. They resolve dial → part → knob, at board, scene and element level. `check --info` prints the resolved look.
+`theme: { name: technical, tone: light, energy: 0.3, type: humanist, background: { type: grid, scale: 2 } }`
+
+*R37. Palettes* (Y2-a). Source colours derive roles and ramps in OKLCH per `tone`, with contrast-safe ink. Every part reads roles or ramp steps. Neutral colours are free (`bg: white`, `neutral.100`). Brand kits become a palette plus fonts plus logo with `lock`, and v0.4 brand files keep working. At least 16 built-in palettes. `reelspec palette from "#0b5fff,#ff8a00"` writes a palette file.
+
+*R38. Backgrounds with knobs.* Every type takes the common knobs `colors` (roles, ramp steps or hex), `stops`, `angle`, `center`, `radius`, `speed`, `drift` (centre path), `cycle` (colour-shift speed), `intensity`, `grain`, `vignette`, `scale`, `seed` and `motion`, plus its own. New types bring the total to at least 22: `radial`, `conic`, `duotone`, `halftone`, `contours`, `rays`, `shapes`, `split`, plus `video` in v0.7. Any theme's background can be swapped or tuned. Motion cost stays in `E-SIZE-BUDGET`.
+`background: { type: radial, colors: [primary.300, bg], center: [0.3, 0.7], radius: 0.8, cycle: 0.2 }`
+
+*R39. Type sets.* At least 10 named pairings (heading, body, ui, code), each pinned in the font lock file: `geometric`, `humanist`, `grotesk`, `editorial`, `classic-serif`, `slab`, `rounded`, `condensed`, `mono-tech` and `handwritten`. Each takes the knobs `scale` and `weight`. No font is tied to a theme, and single roles can still be overridden.
+
+*R40. Mood themes.* At least 16 generic themes named by mood, not topic, each with a doc line and mood tags: `clean`, `calm`, `bold`, `warm`, `optimistic`, `technical`, `elegant`, `gentle`, `playful`, `editorial`, `night`, `retro`, `minimal`, `natural`, `cinematic` and `futuristic`. The 12 old names stay as named looks (a theme plus fixed parts), with frames unchanged. `default` stays the default.
+
+*R41. Skin knobs and user skins.* Skins expose `radius`, `shadow`, `border`, `titlebar` (height, style, align), `controls` (shape, side, colours) and palette roles. A user skin is a data file in the project folder (for example a classic-desktop window with bevels and a gradient titlebar). Built-ins still copy no vendor artwork (R6). A user's own skin is the user's call.
+
+*R42. Plugin API* (R15, Y3-a). The project folder and `reelspec.toml` hold data parts. Code plugins come through entry points (`reelspec.plugins`) or listed paths and can add elements, actions, backgrounds, transitions, resolvers, checks and presets. Each brings a schema fragment, a docs line, style keys, an optional `measure` size hook (used by v0.7 layout) and a JS draw function. Built-ins register through the same API. It carries `api: 1`. `E-PLUGIN` is reported for a load error or a name clash, with the source path.
+
+*R43. `styles:` overrides* (Y4-a). By type, class or id, with declared style keys per element and named `variant`s. Unknown keys give `E-STYLE`.
+`styles: { card: { radius: 24, shadow: none }, ".cta": { fill: accent, font: heading } }`
+
+*R44. Discovery for agents* (Y5-a). `options`, `tune`, `new` and `looks` cover the catalogue as data. Rules for the skill:
+- After the first preview, show the tuning menu (built-in knobs plus easy additions).
+- On "I don't like it", run `tune` and offer 3 concrete changes and 1 add-your-own.
+- Ask for brand colours before choosing a palette.
+
+*R45. MCP server* (R13). The tools mirror the CLI verbs plus the discovery commands, named like drawspec's.
+
+*R46. Eval v0.6.* The look-change agent eval from the success criteria, run with the skill only and then with MCP only. A cold reviewer checks the offered options against `options --json`.
+
+**Requirements v0.7** (r8, outline; `specify` refines them before v0.7's `design`):
+
+*R47. Layout without coordinates.*
+- Containers `stack`, `row`, `grid`, `split`, `overlay` and `center`, and slots (`top`, `main`, `aside`, `bottom`).
+- Relations `below`, `beside`, `above`, `align` and `near: id` with `gap` from `density`.
+- It is laid out in the runtime page with CSS flex and grid. Boxes are read back for `check` and for camera and connector targets.
+- `at` stays as an override.
+
+*R48. Media.*
+- `video` element and background: `src`, `trim`, `speed`, `loop`, `fit`, `focal`, `kenburns`, `tint`. Frames are pre-extracted by ffmpeg, so frame = f(t). Audio stays out (D-3).
+- Images get the same `fit`, `focal` and `kenburns` knobs.
+- A `media/` folder is part of the project folder.
+
+*R49. Story elements for general presentations*: `timeline`, `kpi` (count-up with a trend), `growth` (chart preset), `quote`, `team`, `logo-wall`, `feature-grid`, `before-after` and `cta`. The calling agent turns a company brief into a board. As in v0.4, reelspec has no LLM inside.
+
+*R50. drawspec `diagram` scene* (R16), with the shared palette and type set.
+
+*R51. Replica gap* (issue #162): palette emphasis and denser secondary scenes, using v0.6 palettes and v0.7 layout.
+
+**Milestones (r8)**: v0.6 = R36–R46, in three waves:
+1. Look model, palettes and the plugin API (R36, R37, R42)
+2. Parts and built-ins (R38–R41, R43)
+3. Discovery, MCP and eval (R44–R46)
+
+v0.7 = R47–R51. Audio later.
+
+**Known risks for `design`**:
+- Old themes render differently under the new model. Mitigation: named looks pin the old values, and the baselines are compared.
+- Dials interact badly (dark tone plus low contrast). Mitigation: contrast checks on the theme × palette × tone matrix.
+- The plugin API freezes too early. Mitigation: `api: 1`, the `measure` hook in advance, and built-ins on the same API as proof.
+- Code plugins from a board folder run unexpected code. Mitigation: only `reelspec.toml`-listed or installed plugins run, and data parts never execute.
+- The catalogue grows past the agent's token budget. Mitigation: the token caps on `options` and `tune`, and details stay in `describe`.
+- CI time grows with the matrix. Mitigation: the matrix runs at 160×90 stills, and the full matrix runs nightly or on change only.
+- Fonts in the lock grow the download. Mitigation: download on first use, cached.
+
+**Immediate next action**: the owner reviews this spec (reader HTML) and answers the open
+questions. After approval, `design` writes `status/plan-v0.6.md`.
+
+**Open questions (v0.6)**:
+- [ ] Split: Option A (v0.6 look and openness, v0.7 layout, media and stories), B (one milestone) or C (layout first)?
+- [ ] Theme names: the owner's "generic female" ask is covered by the mood names `gentle` and `elegant`, not by an audience name. Is that OK, or should there be other mood names?
+- [ ] Should code plugins from a project folder run only when `reelspec.toml` lists them (recommended), or always?
+
+**Decisions (r8)**:
+
+| ID | Decision | Status | Date |
+|----|----------|--------|------|
+| D-16 | Goal widened: video counterpart of drawspec for any presentation (growth stories, promos, marketing), video-style not slides; supersedes D-1's "not a general video tool" | agreed (owner message) | 2026-12-21 |
+| D-17 | Looks are generic and tunable at several levels; themes by mood, not topic; fonts and backgrounds not tied to a theme; palettes understood by every part; neutral colours always allowed | agreed (owner message) | 2026-12-21 |
+| D-18 | An LLM must know the options and tell the user, including easy-to-add parts that aren't built in | agreed (owner message) | 2026-12-21 |
+| D-19 | Layout without coordinates, user images and videos | agreed (owner message); milestone pending (Option A puts it in v0.7) | 2026-12-21 |
+| D-20 | Scope split and choices Y1–Y5 | proposed | 2026-12-21 |
 
 ## §5 Contracts
 
 reelspec has no network API or database in v0.1. Its contracts are the storyboard format,
 the CLI, the Python ↔ runtime-page bridge, the presets file and the findings format.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC §5`
-> _(your notes here — replace this line)_
 
 ### Storyboard (input)
 
@@ -559,11 +739,6 @@ the CLI, the Python ↔ runtime-page bridge, the presets file and the findings f
 - **Paths** are relative to the storyboard file. `{{var}}` placeholders resolve from `--var` in v0.1 (resolvers in v0.3).
 - **Backwards compatible**: `version: 1` is fixed for the 0.x line; any breaking field change bumps `version` and the loader rejects unknown versions with `E-VERSION`.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › Storyboard (input)`
-> _(your notes here — replace this line)_
-
 ### Findings (output of check, and of load errors)
 
 ```json
@@ -576,11 +751,6 @@ the CLI, the Python ↔ runtime-page bridge, the presets file and the findings f
 
 - `severity`: `error` (fails `check`, exit 1) or `warning` (exit 0, printed).
 - v0.1 codes: `E-SCHEMA`, `E-VERSION`, `E-ASSET`, `E-VAR`, `E-TARGET`, `E-OVERFLOW`, `E-FONT-MIN`, `E-SAFE-AREA`, `E-LENGTH`, `E-SIZE-BUDGET`, `E-RUNTIME`, `W-READING-TIME`. Codes are stable: new ones are added, none renamed.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Findings (output of check, and of load errors)`
-> _(your notes here — replace this line)_
 
 ### CLI
 
@@ -598,11 +768,6 @@ the CLI, the Python ↔ runtime-page bridge, the presets file and the findings f
 `still`, `sheet` and `render` run `check` first and stop on errors (`--force` overrides).
 Common flags: `--var k=v` (repeatable), `--preset`, `--json`.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › CLI`
-> _(your notes here — replace this line)_
-
 ### Python ↔ runtime page
 
 | Caller | Callee | Protocol | Contract | Failure handling |
@@ -613,11 +778,6 @@ Common flags: `--var k=v` (repeatable), `--preset`, `--json`.
 
 The board passed to `load` is the resolved board: vars substituted, assets inlined,
 every scene carries its `dur`: Python asks the page for animation times (`anims`), adds reading time, and passes the result to `load`. Reading time counts whitespace-separated words of the default locale (per-locale and CJK counting arrive with i18n in v0.3).
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Python ↔ runtime page`
-> _(your notes here — replace this line)_
 
 ### Presets file
 
@@ -639,19 +799,9 @@ readme-gif:
 Every preset carries a `source` URL and a `verified` date (the open question on sizes is
 closed by T3).
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › Presets file`
-> _(your notes here — replace this line)_
-
 ### Database migrations
 
 None: reelspec stores no data.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Database migrations`
-> _(your notes here — replace this line)_
 
 ### v0.2 contracts
 
@@ -872,11 +1022,6 @@ field pointer or region.
   T3, T11 and T14. A matching baseline of `check --json` output guards the findings.
 - No code is renamed; the schema `$id` stays `…/schema/v1/storyboard.json`.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.2 contracts`
-> _(your notes here — replace this line)_
-
 ### v0.3 contracts
 
 v0.3 adds live data and many outputs from one board: typed variables with resolvers (R8),
@@ -1043,11 +1188,6 @@ each part of the look can be swapped on its own:
   (frame hashes equal).
 - No code is renamed. Every new finding code is new.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.3 contracts`
-> _(your notes here — replace this line)_
-
 ### v0.4 contracts
 
 v0.4 brings in real images and company styles. It adds captures with box files, `frame`
@@ -1142,11 +1282,6 @@ reelspec capture android|ios|desktop NAME -o shots/
 - **Non-localized boards** carry no `locale` on findings.
 - **The `button` seek-order raster difference** is fixed without changing v0.1 hashes.
 - **The README GIF** is committed and rebuilt by `build`.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.4 contracts`
-> _(your notes here — replace this line)_
 
 ### v0.5 contracts
 
@@ -1352,11 +1487,6 @@ previous frame.
 - Replica boards stay in project files as eval fixtures (D-15); none is published
   without review.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.5 contracts`
-> _(your notes here — replace this line)_
-
 ## §6 Risks & Validation
 
 | Risk | Likelihood | Impact | Mitigation | Validation |
@@ -1400,9 +1530,3 @@ previous frame.
 | (v0.5) SKILL.md grows past its cap or agents fake motion anyway | Med | Med | Details in `describe`; an "explainers" loop of at most 40 lines; agent eval v0.5 judged for faked motion | gate: `skill_md_lines <= 400`; eval `>= 4` of 5 |
 | (v0.5) The skill-workshop plugin is not installed | High | Low | Install it for the skill task, or apply its checklist by hand and record that in the PR | manual: checklist recorded in the PR |
 | (v0.5) Replicas of third-party GIFs read as copies | Low | High | Generic text, no logos, no copied artwork; boards stay in project files (D-15); examples reviewed before publishing | manual: cold reviewer checks each board |
-
-<!-- -->
-
-> **✎ Notes** · `SPEC §6`
-> _(your notes here — replace this line)_
-
