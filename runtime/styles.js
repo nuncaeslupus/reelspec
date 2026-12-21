@@ -28,7 +28,8 @@
   // Knob values go into CSS text: only finite numbers and strict colours get through
   // (look.py already refuses anything else with E-PART; this is the second lock).
   const COLOUR = /^(#[0-9a-f]{3,8}|rgba?\([0-9.,%\s/]+\)|[a-z]+)$/i;
-  const colour = (c) => (R.util.THEME_VARS[c] ? 'var(' + R.util.THEME_VARS[c] + ')' : COLOUR.test(c) ? c : null);
+  const colour = (c) => (typeof c !== 'string' ? null : Object.hasOwn(R.util.THEME_VARS, c) ? 'var(' + R.util.THEME_VARS[c] + ')'
+    : COLOUR.test(c) ? c : null);
   const set = (v) => typeof v === 'number' && Number.isFinite(v);
 
   // The CSS of the surface, shape and density knobs given (rules joined, '' for none).
@@ -83,18 +84,20 @@
   // An element's `styles:` keys (already checked against its style_keys) as CSS on its box,
   // after its own build, so they win over the element's defaults.
   const FONTS = ['heading', 'body', 'ui', 'code'];
+  const FAMILY = /^[a-z0-9][a-z0-9 -]{0,63}$/i; // styles.py SAFE_FAMILY
+  const str = (v) => typeof v === 'string';
   function element(node, style) {
     const box = node.querySelector('[data-box]') || node.firstElementChild || node, css = box.style;
     if (set(style.radius)) css.borderRadius = style.radius + 'px';
     if (set(style.stroke)) css.border = style.stroke ? style.stroke + 'px solid var(--line, rgba(127,127,127,.28))' : 'none';
-    if (set(style.shadow)) {
-      const e = style.shadow;
-      css.boxShadow = e === 'none' || e === 0 ? 'none'
-        : '0 ' + Math.round(2 + 22 * e) + 'px ' + Math.round(6 + 50 * e) + 'px var(--shadow,rgba(0,0,0,.3))';
-    }
-    if (set(style.fill)) css.background = R.paint(style.fill);
-    if (set(style.color)) css.color = R.paint(style.color);
-    if (set(style.font)) css.fontFamily = FONTS.includes(style.font) ? 'var(--font-' + style.font + ')' : style.font;
+    const e = style.shadow;
+    if (e === 'none' || e === 0) css.boxShadow = 'none';
+    else if (set(e)) css.boxShadow = '0 ' + Math.round(2 + 22 * e) + 'px ' + Math.round(6 + 50 * e) + 'px var(--shadow,rgba(0,0,0,.3))';
+    const fill = colour(style.fill), color = colour(style.color), f = style.font;
+    if (fill) css.background = fill;
+    if (color) css.color = color;
+    if (str(f) && FONTS.includes(f)) css.fontFamily = 'var(--font-' + f + ')';
+    else if (str(f) && FAMILY.test(f)) css.fontFamily = '"' + f + '"';
     if (set(style.padding)) { css.padding = style.padding + 'px'; css.boxSizing = 'border-box'; }
     if (set(style.opacity) && box !== node) css.opacity = style.opacity; // the node's is the actions'
   }

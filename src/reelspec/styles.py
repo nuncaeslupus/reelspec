@@ -23,6 +23,7 @@ sets on the board.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -81,7 +82,10 @@ def apply_style(board: Json) -> None:
 # type < class (in its `class` order) < id < variant < its own `style:` mapping, a scene's
 # selector over the board's key by key, as `_style`, which `runtime/styles.js` draws on its
 # box. `checklist` and `hand` keep `style:` as their own enum field.
-COLOR_VALUE: Json = {"type": "string", "description": "A theme colour role or a CSS colour."}
+COLOR_VALUE: Json = {
+    "type": "string",
+    "description": "A theme colour role (accent, panel, ...) or a hex, rgb() or named CSS colour.",
+}
 PX: Json = {"type": "number", "minimum": 0}
 STYLE_KEYS: dict[str, Json] = {
     "radius": {**PX, "description": "Corner radius in px."},
@@ -90,9 +94,18 @@ STYLE_KEYS: dict[str, Json] = {
         "anyOf": [{"const": "none"}, {"type": "number", "minimum": 0, "maximum": 1}],
         "description": "Shadow depth 0-1, or none.",
     },
-    "fill": {**COLOR_VALUE, "description": "Background: a theme colour role or a CSS colour."},
-    "color": {**COLOR_VALUE, "description": "Text colour: a theme colour role or a CSS colour."},
-    "font": {"type": "string", "description": "heading, body, ui, code or a font family."},
+    "fill": {
+        **COLOR_VALUE,
+        "description": "Background: a theme colour role or a hex, rgb() or named CSS colour.",
+    },
+    "color": {
+        **COLOR_VALUE,
+        "description": "Text colour: a theme colour role or a hex, rgb() or named CSS colour.",
+    },
+    "font": {
+        "type": "string",
+        "description": "heading, body, ui, code, or a font family (letters, digits, spaces, -).",
+    },
     "padding": {**PX, "description": "Inner padding in px."},
     "opacity": {"type": "number", "minimum": 0, "maximum": 1, "description": "0-1."},
 }
@@ -132,10 +145,29 @@ def builtin_style_keys(name: str) -> tuple[str, ...]:
     return _KEYS_BY_NAME.get(name, BOX_KEYS)
 
 
+# A font family the page may write as is (quoted): letters, digits, spaces and hyphens.
+SAFE_FAMILY = re.compile(r"[A-Za-z0-9][A-Za-z0-9 -]{0,63}")
+FONT_ROLES = ("heading", "body", "ui", "code")
+
+
 def _bad_value(key: str, value: Any) -> bool:
+    """True unless `value` fits the key's schema and, for the keys the page writes into CSS
+    text, is a theme colour role or a strict CSS colour (fill, color) or a font role or safe
+    family name (font). `runtime/styles.js` checks the same again (the second lock)."""
     from jsonschema import Draft202012Validator
 
-    return not Draft202012Validator(STYLE_KEYS[key]).is_valid(value)
+    from reelspec import palettes
+    from reelspec.look import CSS_COLOUR  # look imports this module
+    from reelspec.templates import THEME_COLORS
+
+    if not Draft202012Validator(STYLE_KEYS[key]).is_valid(value):
+        return True
+    if key in ("fill", "color"):
+        css = CSS_COLOUR.fullmatch(value) and palettes.parse_css(value)
+        return not (value in THEME_COLORS or css)
+    if key == "font":
+        return not (value in FONT_ROLES or SAFE_FAMILY.fullmatch(value))
+    return False
 
 
 class _Styles:

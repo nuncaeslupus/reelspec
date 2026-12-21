@@ -101,6 +101,12 @@ def test_styles_unknown_key_gives_e_style_with_allowed_keys(tmp_path: Path) -> N
         (_board({"cardd": {"radius": 3}}), "/styles/cardd"),
         (_board({"card": {"radius": -3}}), "/styles/card/radius"),
         (_board({"card": {"shadow": "huge"}}), "/styles/card/shadow"),
+        (_board({"card": {"fill": "url(//evil/x)"}}), "/styles/card/fill"),
+        (_board({"card": {"fill": "nosuchcolour"}}), "/styles/card/fill"),
+        (_board({"card": {"color": "red;background:url(x)"}}), "/styles/card/color"),
+        (_board({"card": {"font": "x;background:url(y)"}}), "/styles/card/font"),
+        (_board({"card": {"font": 'Inter", evil'}}), "/styles/card/font"),
+        (_board({"card": {"shadow": "inset 0 0 9px red"}}), "/styles/card/shadow"),
         (_board({".x": {"radius": 3}}, [{**text, "class": "x"}]), "/styles/.x/radius"),
         (_board("nosuch"), "/styles"),
         (_board(None, [{**CARD, "style": "round"}]), "/scenes/0/canvas/elements/0/style"),
@@ -127,3 +133,28 @@ def test_styles_card_radius_24_renders_rounded(tmp_path: Path) -> None:
         session.load(resolve(_board(None), tmp_path).board)
         session.seek(1)
         assert session.page.evaluate(script)[0] == "14px"  # unstyled: as before
+
+
+def test_styles_fill_color_font_and_shadow_none_reach_the_page(tmp_path: Path) -> None:
+    rules = {"card": {"fill": "red", "color": "#00ff00", "font": "code", "shadow": "none"}}
+    out = resolve(_board(rules), tmp_path)
+    assert [f for f in out.findings if f.severity == "error"] == []
+    box = "document.querySelector('[data-el=c] [data-box]')"
+    script = f"(() => {{ const s = getComputedStyle({box});"
+    script += " return [s.backgroundColor, s.boxShadow, s.color, s.fontFamily]; })()"
+    with Session((640, 360)) as session:
+        session.load(out.board)
+        session.seek(1)
+        bg, shadow, color, family = session.page.evaluate(script)
+        assert (bg, shadow, color) == ("rgb(255, 0, 0)", "none", "rgb(0, 255, 0)")
+        assert "monospace" in family
+        # a theme role and a safe family name
+        rules = {"card": {"fill": "accent", "font": "Open Sans"}}
+        session.load(resolve(_board(rules), tmp_path).board)
+        session.seek(1)
+        bg, _, _, family = session.page.evaluate(script)
+        assert bg != "rgba(0, 0, 0, 0)" and family == '"Open Sans"'
+        # unstyled: the card keeps its own shadow
+        session.load(resolve(_board(None), tmp_path).board)
+        session.seek(1)
+        assert session.page.evaluate(script)[1] != "none"
