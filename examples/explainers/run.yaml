@@ -1,0 +1,39 @@
+version: 1
+title: An agent run, stop by stop
+preset: readme-gif
+scenes:
+  - canvas:
+      elements:
+        - { id: h1, type: text, text: Every tool call is a stop, at: [40, 30], size: 28, weight: 700 }
+        - type: run
+          id: r1
+          start: 0.5
+          from: [70, 250]
+          to: [730, 250]
+          label: Start
+          goal: Done
+          stops:
+            - { label: Read, icon: file, outcome: allow }
+            - { label: Edit, icon: pencil, outcome: ask, prompt: "Edit app.ts?" }
+            - { label: curl, icon: globe, outcome: block }
+      timeline:
+        - { at: 0, target: h1, action: fade-in }
+  - canvas:
+      elements:
+        - { id: h2, type: text, text: "Checks fail, the run reroutes", at: [40, 30], size: 28, weight: 700 }
+        - type: run
+          id: r2
+          start: 0.4
+          from: [70, 230]
+          to: [730, 230]
+          label: Task
+          goal: Merged
+          ends:
+            - { at: [730, 120], label: Abandoned }
+            - { at: [730, 360], label: Half done }
+          stops:
+            - { label: Edit, icon: pencil, outcome: allow, detour: [{ at: [190, 350], label: api.ts }, { at: [290, 350], label: db.ts }] }
+            - { label: Tests, icon: terminal, outcome: fail, reroute: [[300, 140], [400, 140]] }
+            - { label: Review, icon: users, outcome: pass }
+      timeline:
+        - { at: 0, target: h2, action: fade-in }

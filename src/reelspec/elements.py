@@ -66,6 +66,7 @@ from reelspec.elements_extra import EXTRA_ELEMENTS  # noqa: E402
 from reelspec.elements_flow import FLOW_ELEMENTS  # noqa: E402
 from reelspec.elements_frames import FRAMES  # noqa: E402
 from reelspec.elements_people import VOICE_ELEMENTS  # noqa: E402
+from reelspec.elements_run import RUN_ELEMENTS  # noqa: E402
 from reelspec.elements_uikit import UIKIT  # noqa: E402
 
 ELEMENTS.update(
@@ -76,6 +77,7 @@ ELEMENTS.update((e.name, e) for e in [*EXTRA_ELEMENTS, *CONNECT_ELEMENTS, *FLOW_
 ELEMENTS.update((e.name, e) for e in BRAND_ELEMENTS)
 ELEMENTS.update((e.name, e) for e in VOICE_ELEMENTS)
 ELEMENTS.update((e.name, e) for e in CHART_ELEMENTS)
+ELEMENTS.update((e.name, e) for e in RUN_ELEMENTS)
 
 # v0.5 T12: people, the illustrated hand, the `pose` action and the vendored icons
 from reelspec.actions import ACTIONS  # noqa: E402

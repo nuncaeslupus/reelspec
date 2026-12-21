@@ -37,6 +37,7 @@ from reelspec.actions_inplace import set_props
 from reelspec.actions_motion import TO, along_span
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.elements_connect import endpoint_error, group_errors
+from reelspec.elements_run import index_errors, self_span
 from reelspec.model import Finding, _pointer
 from reelspec.presets import DEFAULT_PRESET, design_size, load_presets
 from reelspec.resolvers import RESOLVERS
@@ -105,8 +106,10 @@ def resolve_at(entries: list[Json]) -> list[tuple[float, float]]:
 
 
 def anim(scene: Json) -> float:
-    """A scene's animation seconds from its timelines: the latest entry end."""
+    """A scene's animation seconds: the latest timeline entry end, or a later end of an
+    element that times itself (`run`, `sessions`, `edit-list`)."""
     ends = [end for _, entries in timelines_of(scene) for _, end in resolve_at(entries)]
+    ends += [self_span(el) for _, el in elements_of(scene)]
     return max(ends, default=0.0)
 
 
@@ -246,6 +249,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         if el["type"] == "group":
             for n, why in group_errors(el.get("id", "a group"), el["items"], set(types), placed):
                 err([*parts, "items", n], "E-TARGET", f"items: {why}")
+        for rel, why in index_errors(el):
+            err([*parts, *rel], "E-TARGET", why)
         if el["type"] == "modal" and "scope" in el and el["scope"] not in types:
             err([*parts, "scope"], "E-TARGET", f"scope {el['scope']!r} names no element")
     fixed = scene.get("dur")

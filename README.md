@@ -148,6 +148,20 @@ function of t.
 Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
 `examples/explainers/call.yaml`.
 
+## v0.6 (in progress)
+
+- **Agent runs**: `run` draws a line from a start to a goal with tool calls as `stops`; the
+  head pauses at each, and its `outcome` (`allow`, `ask` with an allow/deny prompt, `block`,
+  `pass`, `fail`) decides what follows: a `detour` through named files and back, a `reroute`
+  after a failed check, or the end of the run. `ends` ghost alternative endings. It times
+  itself, so a scene lasts until the run is over. Example: `examples/explainers/run.yaml`.
+- **Sessions in parallel**: `sessions` is a grid of sessions or PRs whose status (`idle`,
+  `running`, `done`, `merged`, `failed`, `sent-back`) `events` set over time; an event with a
+  `label` reuses the slot. Example: `examples/explainers/sessions.yaml`.
+- **File edits as a diff**: `edit-list` shows a file's `lines` and `edits` that strike,
+  remove (the list closes up), reword or add a line. Example:
+  `examples/explainers/edit-list.yaml`.
+
 ## Origin
 
 reelspec grew out of the showcase skill of

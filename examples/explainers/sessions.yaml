@@ -1,0 +1,30 @@
+version: 1
+title: Sessions in parallel
+preset: readme-gif
+scenes:
+  - canvas:
+      elements:
+        - { id: h, type: text, text: Six sessions at once, at: [40, 30], size: 28, weight: 700 }
+        - type: sessions
+          id: grid
+          at: [60, 110, 680, 300]
+          cols: 3
+          slots: ["Fix login", "Add search", "Docs", "Refactor API", "Bump deps", "New chart"]
+          events:
+            - { at: 0.5, slot: 0, status: running }
+            - { at: 0.8, slot: 1, status: running }
+            - { at: 1.1, slot: 2, status: running }
+            - { at: 1.4, slot: 3, status: running }
+            - { at: 1.7, slot: 4, status: running }
+            - { at: 2.0, slot: 5, status: running }
+            - { at: 3.2, slot: 2, status: done }
+            - { at: 3.8, slot: 4, status: failed }
+            - { at: 4.4, slot: 0, status: sent-back }
+            - { at: 5.0, slot: 2, status: merged }
+            - { at: 5.6, slot: 4, status: running, label: "Bump deps (retry)" }
+            - { at: 6.2, slot: 2, status: running, label: "Next: i18n" }
+            - { at: 6.8, slot: 1, status: done }
+            - { at: 7.4, slot: 1, status: merged }
+            - { at: 8.0, slot: 4, status: done }
+      timeline:
+        - { at: 0, target: h, action: fade-in }
