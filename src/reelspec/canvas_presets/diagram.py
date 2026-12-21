@@ -2,7 +2,8 @@
 
 The diagram (`spec` or `src`, `reveal` default `steps`, `order`) reveals over `dur` s (default
 `REVEAL`) from 0.3 s; then the camera zooms to each node of `tour` in turn (`<id>#<node>`,
-at `scale`, default 1.8) and back out to the whole canvas.
+at `scale`, default 1.8) and back out to the whole canvas. A `tour` node the diagram lacks is
+`E-DIAGRAM` at `tour/N` (`elements_diagram`).
 """
 
 from reelspec.canvas_presets.build import Canvas
@@ -20,7 +21,15 @@ def expand(fields: Json) -> tuple[Json, list[dict[str, str]]]:
     start, dur = 0.3, fields.get("dur", REVEAL)
     el: Json = {"type": "diagram", "at": [80, top, 1120, 690 - top], "reveal": "steps"}
     el |= {k: fields[k] for k in ("spec", "src", "reveal", "order") if k in fields}
-    did = c.add("", el | {"start": start, "dur": dur}, spec="/spec", src="/src", order="/order")
+    el |= {"_tour": fields["tour"]} if "tour" in fields else {}  # checked against the nodes
+    did = c.add(
+        "",
+        el | {"start": start, "dur": dur},
+        spec="/spec",
+        src="/src",
+        order="/order",
+        _tour="/tour",
+    )
     t = start + dur + 0.4
     for node in fields.get("tour", []):
         c.enter(

@@ -38,8 +38,9 @@
       if (!el._svg) return {};
       const doc = new DOMParser().parseFromString(el._svg, 'image/svg+xml');
       if (doc.documentElement.namespaceURI !== 'http://www.w3.org/2000/svg') return {};
-      const svg = root.appendChild(document.importNode(doc.documentElement, true));
-      clean(svg);
+      const svg = document.importNode(doc.documentElement, true);
+      clean(svg); // before it joins the page
+      root.appendChild(svg);
       svg.style.cssText = 'display:block;width:100%;height:100%;overflow:visible';
       for (const t of svg.querySelectorAll('text')) t.style.fontFamily = font(t);
       const groups = new Map();

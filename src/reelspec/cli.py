@@ -4,7 +4,7 @@ import argparse
 import glob
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -20,6 +20,7 @@ from reelspec import (
     catalog,
     encode,
     framing,
+    layout,
     mcp_server,
     palettes,
     plugins,
@@ -157,6 +158,10 @@ def _fields_of(schema: Json) -> list[Json]:
     return _merge(fields)
 
 
+# Keys any element takes to be placed without `at` (v0.7 layout); `options` says how.
+PLACE = ["in", "slot", *layout.RELATIONS, "align: {to, edge}", "gap"]
+
+
 def _describe_element(name: str) -> Json:
     el = ELEMENTS[name]
     common = DEFS["element"]["properties"]
@@ -172,6 +177,7 @@ def _describe_element(name: str) -> Json:
         "source": plugins.OWNERS.get(("element", name), plugins.BUILTIN),
         "size": size,
         "actions": list(el.actions),
+        "place": PLACE,
         "fields": fields,
         "example": el.example,
     }
@@ -202,6 +208,16 @@ def _describe_action(name: str) -> Json:
     }
 
 
+# The kinds with fields, in `canvas.kind_of` order: a bare name shared by two (`quote`,
+# `stack`, `split`, `diagram` are a template and an element) describes the template and names
+# the other as `element:NAME`, which picks it.
+CODE_KINDS: dict[str, tuple[Mapping[str, Any], Callable[[str], Json]]] = {
+    "template": (TEMPLATES, lambda n: _describe(TEMPLATES[n])),
+    "element": (ELEMENTS, _describe_element),
+    "action": (ACTIONS, _describe_action),
+}
+
+
 def _describe_any(name: str) -> Json | None:
     """`describe` for any registered name, or bg:<type>: a project part of the working
     directory's project first, then the registries, then any other catalogue entry (palette,
@@ -214,13 +230,17 @@ def _describe_any(name: str) -> Json | None:
         return backgrounds.describe(name[3:])
     if res := resolvers.lookup(name):
         return res.describe()
+    pick, _, bare = name.partition(":")
+    if bare and pick in CODE_KINDS:  # `element:quote`: that kind, when a name is shared
+        return CODE_KINDS[pick][1](bare) if bare in CODE_KINDS[pick][0] else None
     kind = canvas.kind_of(name)
-    if kind == "template":
-        return _describe(TEMPLATES[name])
-    if kind == "element":
-        return _describe_element(name)
-    if kind == "action":
-        return _describe_action(name)
+    if kind in CODE_KINDS:  # a bare name shared by kinds: the first, and where the others are
+        info = CODE_KINDS[kind][1](name)
+        if also := [
+            f"{k}:{name}" for k, (has, _) in CODE_KINDS.items() if k != kind and name in has
+        ]:
+            info["also"] = also
+        return info
     if kind is not None:  # skins and themes are data: show the entry
         return {kind: name, "data": canvas.data_entry(kind, name)}
     for listed in catalog.catalogue(Path.cwd()).values():
@@ -234,6 +254,7 @@ def _print_described(info: Json) -> None:
         print(f"{info['template']}: {info['doc']} (animation {info['anim_seconds']}s)")
     elif "element" in info:
         print(f"{info['element']}: {info['doc']} (actions: {', '.join(info['actions']) or '-'})")
+        print(f"  place without at: {', '.join(info['place'])}")
         _print_source(info)
     elif "resolver" in info:
         print(f"{info['resolver']}: {info['doc']} ({info['source']})")
@@ -253,6 +274,8 @@ def _print_described(info: Json) -> None:
         print(f"  {f['name']}: {f['type']}  ({need})")
     if info.get("example"):
         print(f"  example: {json.dumps(info['example'])}")
+    for other in info.get("also", []):
+        print(f"  also: `reelspec describe {other}`")
 
 
 def _print_source(info: Json) -> None:
@@ -549,7 +572,11 @@ def build_parser() -> argparse.ArgumentParser:
     scenes = sub.add_parser("scenes", help="list registered names with one docs line each")
     scenes.add_argument("--kind", choices=(*canvas.KINDS, *CATALOGUED[2:]), default="template")
     describe = sub.add_parser("describe", help="fields of any registered name, with defaults")
-    describe.add_argument("template", metavar="name")
+    describe.add_argument(
+        "template",
+        metavar="name",
+        help="bg:TYPE for a background; template:, element: or action: picks a shared name",
+    )
     describe.add_argument("--json", action="store_true", help="machine-readable output")
     sub.add_parser("schema", help="print the storyboard JSON Schema")
     example = sub.add_parser("example", help="print an example storyboard")

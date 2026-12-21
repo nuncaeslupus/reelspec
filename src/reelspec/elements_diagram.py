@@ -5,6 +5,7 @@
   to SVG at resolve by the `drawspec` package, the optional extra `reelspec[drawspec]`
   (`MIN_VERSION`, imported only here and only when a board has a diagram); without it, or
   too old, `E-DIAGRAM` with the install hint.
+- A cyclic (YAML anchors) or too deeply nested document is `E-DIAGRAM` at `spec` or `src`.
 - drawspec's validation errors are `E-DIAGRAM` under the element's pointer (`.../spec/nodes/0
   /text`; for a `src:` file at `src`, the file's pointer in the message); its theme, fit and
   emit refusals are `E-DIAGRAM` at the element.
@@ -47,6 +48,7 @@ from reelspec.templates import DRAWSPEC_COLORS, DRAWSPEC_FONTS, STR, Json, obj
 MIN_VERSION = (0, 7, 0)
 HINT = "install it with: pip install 'reelspec[drawspec]' (drawspec >= 0.7.0, Python >= 3.12)"
 REVEALS = ("all", "nodes", "edges", "steps")
+SUFFIXES = (".json", ".yaml", ".yml")
 STEP = 0.6  # s a reveal step when no `dur` is given
 SIZE = (960.0, 560.0)  # the most a diagram takes when its box is not given
 GROUP = re.compile(r'<g data-id="([^"]*)"')
@@ -172,14 +174,18 @@ def _document(el: Json, base: Path, file_of: FileOf, at: list[Any], err: Any) ->
         return None
     if "spec" in el:
         return {"version": 1, **el["spec"]}
+    if Path(el["src"]).suffix.lower() not in SUFFIXES:
+        err([*at, "src"], f"{el['src']} is not a drawspec file ({', '.join(SUFFIXES)})")
+        return None
     path, why = file_of(base, el["src"])
     if path is None:
         err([*at, "src"], why, "E-ASSET")
         return None
     try:
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (yaml.YAMLError, UnicodeDecodeError) as exc:
-        err([*at, "src"], f"{el['src']} is not JSON or YAML: {exc}")
+    except (yaml.YAMLError, UnicodeDecodeError, RecursionError) as exc:
+        why = "nested too deeply" if isinstance(exc, RecursionError) else str(exc)
+        err([*at, "src"], f"{el['src']} is not JSON or YAML: {why}")
         return None
     if not isinstance(doc, dict):
         err([*at, "src"], f"{el['src']} is not a drawspec document (an object)")
@@ -221,9 +227,11 @@ def resolve_diagrams(board: Json, base: Path, file_of: FileOf) -> list[Any]:
             doc, inline = _document(el, base, file_of, at, err), "spec" in el
             el.pop("spec", None)
             el.pop("src", None)  # rendered here, never inlined as an asset
+            tour = el.pop("_tour", [])
             svg = doc and _render(ds, doc, _theme_of(board, scene), at, inline, err)
             if svg:
                 _place(el, svg, at, err)
+                _tour(el, tour, scene, at, err)
     return out
 
 
@@ -244,6 +252,9 @@ def _render(ds: Any, doc: Json, flat: Json, at: list[Any], inline: bool, err: An
         return None
     except ds.DrawspecError as exc:
         err(at, f"drawspec refused the diagram: {exc}")
+        return None
+    except RecursionError:  # a cyclic document (YAML anchors) or one nested too deeply
+        err([*at, "spec" if inline else "src"], "the document is cyclic or nested too deeply")
         return None
     unsafe = ds.check_embedding_safety(svg, loaded, "inline")
     if unsafe:
@@ -267,6 +278,20 @@ def _place(el: Json, svg: str, at: list[Any], err: Any) -> None:
     el["_steps"] = _steps(parts, reveal, order)
     el.setdefault("start", 0)
     el.setdefault("dur", round(STEP * len(el["_steps"]), 3))
+
+
+def _tour(el: Json, tour: list[str], scene: Json, at: list[Any], err: Any) -> None:
+    """The `diagram` preset's `tour` (kept as `_tour`, mapped back to the template's `tour`):
+    a node the diagram lacks is E-DIAGRAM there, and its camera move zooms to the whole
+    diagram instead, so it is not reported again as E-TARGET."""
+    nodes = [p for p in el.get("_parts", []) if not EDGE.match(p)]
+    for j, node in enumerate(tour):
+        if node in nodes:
+            continue
+        err([*at, "_tour", j], f"{node!r} is none of the diagram's nodes: {', '.join(nodes)}")
+        for entry in scene["canvas"].get("timeline", []):
+            if entry.get("to") == f"{el.get('id')}#{node}":
+                entry["to"] = el["id"]
 
 
 def targets(scene: Json) -> dict[str, str]:

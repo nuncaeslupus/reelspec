@@ -254,3 +254,24 @@ def test_diagram_preset_tours_the_nodes() -> None:
     bad = {**board, "scenes": [{"diagram": {"spec": {**FLOW, "nodes": [{"id": "a"}]}}}]}
     pointers = {f.pointer for f in _resolve(bad).findings}
     assert "/scenes/0/diagram/spec/nodes/0/text" in pointers
+
+
+def test_diagram_src_guards(tmp_path: Path) -> None:
+    """`src` is a .json/.yaml/.yml file; a cyclic or too deeply nested one is E-DIAGRAM at
+    `src`, not a crash."""
+    (tmp_path / "flow.txt").write_text(json.dumps(FLOW))
+    (tmp_path / "cycle.yaml").write_text("kind: flow\nnodes: &n [{id: a, text: A, x: *n}]\n")
+    (tmp_path / "deep.yml").write_text("kind: flow\nnodes: " + "[" * 5000 + "]" * 5000 + "\n")
+    for ref in ("flow.txt", "cycle.yaml", "deep.yml"):
+        out = _resolve(_board([_src(ref)]), tmp_path)
+        assert [(f.code, f.pointer) for f in out.findings] == [
+            ("E-DIAGRAM", "/scenes/0/canvas/elements/0/src")
+        ], ref
+
+
+def test_diagram_preset_unknown_tour_node_points_at_the_tour() -> None:
+    scene = {"diagram": {"spec": FLOW, "tour": ["queue", "nope"]}}
+    out = _resolve({"version": 1, "title": "d", "scenes": [scene]})
+    found = [(f.code, f.pointer) for f in out.findings]
+    found += [(f.code, f.pointer) for f in static_checks(out.board) if f.severity == "error"]
+    assert found == [("E-DIAGRAM", "/scenes/0/diagram/tour/1")]
