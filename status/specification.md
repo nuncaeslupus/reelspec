@@ -4,7 +4,7 @@
 **Ticket / PR**: #1
 **Author**: project owner (decisions), Claude (draft)
 **Revision**: 9
-**Status**: r9 draft (v0.7 contracts and risks) — awaiting the owner; r8 approved 2026-12-21
+**Status**: approved (2026-12-21, revision 9) — without annotations (the owner: "Ok, go on")
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner

@@ -4,7 +4,7 @@
 **Specification**: `status/specification.md` (r9: section 4, *v0.6 recommendation*, R47–R51; section 5, *v0.7 contracts*; section 6, rows marked v0.7)
 **Author**: project owner (decisions), Claude (draft)
 **Revision**: 1
-**Status**: draft — awaiting the owner
+**Status**: approved (2026-12-21, revision 1) — without annotations (the owner: "Ok, go on")
 **Revision log**:
 - r1 — first draft, from spec r8 (R47–R51, split A) and the r9 contracts; T8 uses a drawspec `data-id` change (owner's choice)
 
@@ -134,5 +134,5 @@ T12, except AGENTS.md source-file lists (docs test) in the task that adds the fi
 
 ## Sign-off
 
-- [ ] Plan approved by the owner
-- [ ] Ready for execution
+- [x] Plan approved by the owner (2026-12-21)
+- [x] Ready for execution
