@@ -17,6 +17,7 @@ from reelspec import (
     brand_import,
     canvas,
     capture,
+    catalog,
     encode,
     framing,
     palettes,
@@ -575,6 +576,7 @@ def build_parser() -> argparse.ArgumentParser:
     framing.add_parser(sub)
     brand_import.add_parser(sub)
     palettes.add_parser(sub)
+    catalog.add_parser(sub)
     return parser
 
 
@@ -601,6 +603,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return brand_import.run(args)
     if args.verb == "palette":
         return palettes.run(args)
+    if args.verb in catalog.VERBS:
+        return catalog.run(args)
     if args.verb in ("scenes", "describe", "schema"):  # installed and listed plugins too
         for f in plugins.load(Path.cwd()):
             print(f"reelspec: {f.code} {f.message}", file=sys.stderr)
