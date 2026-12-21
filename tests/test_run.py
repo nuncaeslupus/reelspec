@@ -1,6 +1,7 @@
-"""`run` (issue #166, `runtime/elements/run.js`): a line from start to goal whose head pauses
-at each stop, with outcomes (allow, ask, block, pass, fail), detours, reroutes and ghosted
-ends. The element times itself, so a scene with no `dur` lasts until the run is over.
+"""The self-timed explainer elements of issue #166: `run` (a line from start to goal whose
+head pauses at each stop, with outcomes, detours, reroutes and ghosted ends), `sessions` (a
+grid of statuses over time) and `edit-list` (a file's lines edited as a diff). Each times
+itself, so a scene with no `dur` lasts until it ends, and `check` (no page) agrees.
 """
 
 import math
@@ -9,8 +10,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
-from reelspec import timeline
+from reelspec import canvas, timeline
 from reelspec.canvas import canvas_checks
 from reelspec.model import validate
 from reelspec.resolve import resolve
@@ -154,3 +156,45 @@ def test_edit_list_removes_rewords_and_adds_lines(session: Session) -> None:
     rows = session.page.evaluate(ROWS)
     assert [h for _, h in rows] == [0, 1, 1]  # A closed up, C opened
     assert rows[1][0].endswith("B2") and rows[2][0] == "C"
+
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = [
+    ROOT / "examples" / "explainers" / f"{n}.yaml" for n in ("run", "sessions", "edit-list")
+]
+
+
+def _timed(session: Session, board: dict[str, Any]) -> list[tuple[float, float]]:
+    """(page anim, page-less anim) per scene."""
+    resolved = resolve(board, ROOT)
+    assert resolved.ok, resolved.findings
+    tl = timeline.load(session, resolved.board)
+    return [(s.anim, canvas.anim(sc)) for s, sc in zip(tl.scenes, board["scenes"], strict=True)]
+
+
+def test_examples_time_the_same_with_and_without_the_page(session: Session) -> None:
+    for path in EXAMPLES:
+        for page, static in _timed(session, yaml.safe_load(path.read_text())):
+            assert static == pytest.approx(page, abs=0.01), path.name
+
+
+def test_run_paths_time_the_same_with_and_without_the_page(session: Session) -> None:
+    stops = [
+        {"outcome": "allow", "detour": [{"at": [200, 150]}, {"at": [300, 150], "beat": 0.2}]},
+        {"at": [450, 400], "outcome": "fail", "reroute": [[300, 500]], "via": [[350, 300]]},
+        {"outcome": "ask", "choice": "deny"},
+    ]
+    run = _run(stops=stops, route="elbow", ends=[{"at": [700, 100], "label": "x"}])
+    for page, static in _timed(session, _board(run)):
+        assert static == pytest.approx(page, abs=0.01)
+
+
+def test_events_and_edits_that_name_nothing_are_e_target() -> None:
+    grid = {"type": "sessions", "slots": 2, "events": [{"at": 1, "slot": 2, "status": "done"}]}
+    doc = {"type": "edit-list", "lines": ["a"], "edits": [{"at": 1, "line": 1, "op": "strike"}]}
+    canvas_ = {"size": list(SIZE), "elements": [grid, doc], "timeline": []}
+    found = canvas_checks({"version": 1, "title": "x", "scenes": [{"canvas": canvas_}]})
+    assert sorted(f.pointer for f in found if f.code == "E-TARGET") == [
+        "/scenes/0/canvas/elements/0/events/0/slot",
+        "/scenes/0/canvas/elements/1/edits/0/line",
+    ]
