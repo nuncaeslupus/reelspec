@@ -189,18 +189,22 @@
 
   // Rows of fixed height; each opens to _k of it (sliding the rows below). bare: no panel
   // and no rules between rows (a stepper's).
+  // emphasis (emphasis.py): `_emph` holds a colour or null per row; `accent` also tints its row.
+  const emph = (p, i) => (p._emph && p._emph[i]) || null;
   const rows = (p, inner, bare) => '<div data-clip style="height:100%;overflow:hidden;' + (bare ? '' : PANEL) + '">' + (p.items || []).map((x, i, all) => {
-    const r = rowOf(x), k = r._k != null ? r._k : 1;
+    const r = rowOf(x), k = r._k != null ? r._k : 1, e = p.emphasis === 'accent' && emph(p, i);
     return '<div data-row style="height:' + ROW * k + 'px;opacity:' + k + ';overflow:hidden">'
       + tag('height:' + ROW + 'px;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:17px;'
-        + (i && !bare ? 'border-top:1px solid ' + LINE : ''), inner(r, i, all.length)) + '</div>';
+        + (i && !bare ? 'border-top:1px solid ' + LINE + ';' : '')
+        + (e ? 'background:color-mix(in srgb, ' + e + ' 16%, transparent);font-weight:600' : ''), inner(r, i, all.length)) + '</div>';
   }).join('') + '</div>';
   const meta = (r) => (r.meta ? '<span style="margin-left:auto;color:var(--dim);font-size:15px">' + esc(r.meta) + '</span>' : '');
   const text = (r, css) => '<span data-text style="white-space:pre;' + (css || '') + '">' + esc(r.text) + '</span>';
-  // A row's marker colour: its own, else the element's.
-  const marker = (p, r, fallback) => paint(r.color != null ? r.color : p.color, fallback);
-  whole('list', null, (p) => rows(p, (r) => (r.color != null || p.color != null
-    ? '<span style="width:10px;height:10px;flex:none;border-radius:50%;background:' + marker(p, r) + '"></span>' : '') + text(r) + meta(r)));
+  // A row's marker colour: its own, else its emphasis, else the element's.
+  const marker = (p, r, fallback, i) => paint(r.color != null ? r.color : emph(p, i) || p.color, fallback);
+  whole('list', null, (p) => rows(p, (r, i) => (r.color != null || p.color != null || emph(p, i)
+    ? '<span style="width:' + (emph(p, i) ? '6px;height:24px;border-radius:3px' : '10px;height:10px;border-radius:50%') + ';flex:none;background:'
+      + marker(p, r, null, i) + '"></span>' : '') + text(r) + meta(r)));
 
   whole('checklist', null, (p) => rows(p, (r) => {
     const t = r._t != null ? r._t : r.done ? 1 : 0, c = marker(p, r, 'var(--ac)');
@@ -211,7 +215,7 @@
 
   // A timeline: date, a dot on a line joining the rows (filled as the step is done), text.
   whole('stepper', null, (p) => rows(p, (r, i, n) => {
-    const t = r._t != null ? r._t : r.done ? 1 : 0, c = marker(p, r, 'var(--ac)');
+    const t = r._t != null ? r._t : r.done ? 1 : 0, c = marker(p, r, 'var(--ac)', i);
     const line = 'position:absolute;left:8px;width:2px;background:' + LINE + ';';
     const rail = '<div style="position:relative;align-self:stretch;width:18px;flex:none">'
       + (i ? '<span style="' + line + 'top:0;height:50%"></span>' : '') + (i < n - 1 ? '<span style="' + line + 'top:50%;bottom:0"></span>' : '')

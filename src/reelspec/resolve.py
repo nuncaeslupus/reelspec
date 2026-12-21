@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import brand, i18n, layout, media, plugins, resolvers
+from reelspec import brand, emphasis, i18n, layout, media, plugins, resolvers
 from reelspec.actions import stream_durs
 from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import named, slots
@@ -321,6 +321,7 @@ def resolve(
     apply_style(data)
     flow_findings += apply_styles(data, base)
     apply_motion(data)
+    emphasis.stamp(data)
     stream_durs(data)
     qr_findings = qr_matrices(data)
     skin_findings = resolve_skins(data, base) + trim_sources(data, base, _file)
