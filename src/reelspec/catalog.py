@@ -39,7 +39,7 @@ from reelspec.canvas import data_entry, registry_names
 from reelspec.elements import ELEMENTS
 from reelspec.elements_frames import SKIN_KNOBS
 from reelspec.look import DIAL_MAP, KNOB_BOUNDS, KNOB_ENUMS, PART_KNOBS, selector
-from reelspec.parts import CONFIG, Project, find_config, load_project
+from reelspec.parts import CONFIG, Project, _inside, find_config, load_project
 from reelspec.presets import load_presets
 from reelspec.resolvers import RESOLVERS
 from reelspec.styles import MOTION_PROFILES, STYLE_KEYS, SURFACES
@@ -484,6 +484,8 @@ def current(board: Json, base: Path) -> tuple[dict[str, tuple[str, str]], Json, 
     in force, for a board's `theme`."""
     project = load_project(base)
     raw = board.get("theme")
+    if raw is not None and not isinstance(raw, (str, dict)):
+        raise ValueError(f"theme must be a name or a mapping, got {raw!r}")
     obj: Json = {"name": raw} if isinstance(raw, str) else dict(raw or {})
     key = selector(obj, project.names("theme"))
     name = obj.get(key) if key else None
@@ -750,7 +752,10 @@ def new(kind: str, name: str, root: Path) -> tuple[list[Path], str]:
             .get("parts", {})
             .get("dir", "reelspec")
         )
-        dest = project_root / sub / f"{kind}s" / f"{name}.yaml"
+        folder, why = _inside(project_root.resolve(), sub, "[parts] dir")
+        if folder is None:
+            raise ValueError(f"{config}: {why}")
+        dest = folder / f"{kind}s" / f"{name}.yaml"
         if dest.exists():
             raise ValueError(f"{dest} exists")
         text = _skeleton(kind, name, catalogue(project_root))
