@@ -5,6 +5,7 @@ label: "v0.7 T1: Containers"
 priority: 1
 tags: [v0.7]
 touches: [src/reelspec/layout.py, runtime/layout.js, src/reelspec/canvas.py, runtime/canvas.js, src/reelspec/schema, tests/test_layout.py, tests/fixtures/layout/]
+status: merged
 ---
 
 ## Description
