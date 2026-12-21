@@ -17,7 +17,8 @@ renders it. Every frame is a pure function of time, so the same board gives the 
    writing nested data such as `board` cards or `terminal` lines.
 3. `reelspec check demo.yaml --json`: exit 0 ok, 1 errors, 2 usage. Fix each finding at its
    `pointer` (JSON Pointer into the board) using its `code` (table below). Repeat until `ok`.
-4. `reelspec sheet demo.yaml -o sheet.png`: one tile per scene; look at it before rendering.
+4. `reelspec sheet demo.yaml -o sheet.png`: one tile per scene; look at it before rendering,
+   then show the user the tuning menu (below, under Look).
 5. `reelspec render demo.yaml -o demo`: writes `demo.gif` / `demo.mp4` (the preset's formats).
 
 `still`, `sheet` and `render` run `check` first and stop on errors (`--force` draws anyway).
@@ -38,9 +39,7 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}"` | one render per row (below) |
 | `reelspec build <glob…> [--manifest .reelspec/manifest.json]` | renders only boards whose input hash changed (below) |
 | `reelspec capture web steps.yaml -o shots/` | runs Playwright steps on the user's URL; each `shot` writes `<name>.png` + `<name>.boxes.json` (below) |
-| `reelspec capture android NAME -o shots/` | `adb exec-out screencap -p` of the connected device; boxes from `uiautomator dump`, keyed by resource-id |
-| `reelspec capture ios NAME -o shots/` | `xcrun simctl io booted screenshot` of the booted Simulator; no boxes |
-| `reelspec capture desktop NAME -o shots/ [--window TITLE]` | the screen with the OS tool: `screencapture` (macOS), `grim` or `import` (Linux), ffmpeg `gdigrab` (Windows; `--window TITLE` captures one app window by its title) |
+| `reelspec capture android NAME -o shots/`, `reelspec capture ios NAME -o shots/`, `reelspec capture desktop NAME -o shots/ [--window TITLE]` | adb screencap (boxes from `uiautomator dump`, by resource-id); `xcrun simctl` of the booted Simulator (no boxes); the OS tool: `screencapture`, `grim` or `import`, ffmpeg `gdigrab` (Windows; `--window TITLE` picks one app window) |
 | `reelspec frame in.png -o out.png [--skin macos-dark]` | trims a screenshot's native title bar and borders; `--skin` draws a window skin around the content. Frame elements take `src: shot.png` with `trim: auto` |
 | `reelspec brand import tokens.css -o themes/acme.yaml [--json]` | a brand kit theme from CSS custom properties and `font-family`/`@font-face`, design-token JSON (W3C DTCG, Tokens Studio), a Tailwind theme as JSON, or a `name,value` CSV. Colours map to bg, ink, accent, panel, muted (`dim`) by name, then by contrast; each mapping and each role left unset is an `I-BRAND-MAP` info finding |
 | `reelspec brand template [-o themes/NAME.yaml]` | a commented brand kit skeleton: for PDF or DOCX guidelines, read them yourself, fill it in, then `check` a board that uses it |
@@ -76,43 +75,36 @@ cached or shown. Results are cached in `.reelspec/cache.json` beside the board f
 ### Capture
 
 `steps.yaml`: `url` (the user's `http`/`https`/`file` URL), `size: [w, h]` (default 1280x800),
-`steps:` each one of `{goto: /path}` (relative, or the same origin; a `file:` url stays in its
-folder), `{click: SEL}`, `{type: SEL, text: …}` (`{{env:REELSPEC_…}}` only: other env names are
-refused), `{wait: ms|SEL}`, `{shot: name, boxes: {name: SEL}}`. Box files hold
-`{"size": [w, h], "boxes": {"name": [x, y, w, h]}}` in screenshot pixels. Exit 2 on invalid
-steps or a failed step, or when a device or desktop tool is missing (the message says how to
-install it). Credentials are never stored. Captures run only when called; `render` never
-captures. Example: `examples/capture/` (steps, page, shots and a board).
+`steps:` each one of `{goto: /path}` (relative or same origin), `{click: SEL}`, `{type: SEL,
+text: …}` (`{{env:REELSPEC_…}}` only), `{wait: ms|SEL}`, `{shot: name, boxes: {name: SEL}}`.
+Box files hold `{"size": [w, h], "boxes": {"name": [x, y, w, h]}}` in screenshot pixels. Exit
+2 on a bad or failed step or a missing tool (with an install hint). Credentials are never
+stored; `render` never captures. Example: `examples/capture/`.
 
 ### Screenshots in a board: `box:` targets and `frame`
 
-- `box:<image-path>#<name>` is a target (overlay `target`, cursor `to`, camera `to`) for a
-  named box of `<image-path>.boxes.json`, e.g. `target: "box:shots/home.png#save"`. The box
-  is scaled to wherever that image is drawn in the scene: an `image` element, a frame
-  element's `src`, a `window` item's `result`, a `device` screen. An unknown name, a missing
-  box file or an image not drawn in the scene is `E-TARGET`.
-- A desktop screenshot keeps its native title bar: `reelspec frame in.png -o out.png` trims it
-  (and borders); `--skin macos-dark` (any window or terminal skin) draws that chrome around
-  the content instead. In a board, `frame-window`/`frame-browser`/`frame-device`/
-  `frame-terminal` take `src: shot.png` and `trim: auto` to do the same; box targets on a
-  trimmed shot shift with the trim.
+- `box:<image-path>#<name>` targets (overlay `target`, cursor and camera `to`) a box of
+  `<image-path>.boxes.json`, e.g. `"box:shots/home.png#save"`, scaled to wherever the image
+  is drawn (`image`, a frame's `src`, a `window` item's `result`, a `device` screen). An
+  unknown name, a missing box file or an image not in the scene is `E-TARGET`.
+- `reelspec frame in.png -o out.png` trims a screenshot's native title bar and borders;
+  `--skin macos-dark` (any window or terminal skin) draws that chrome instead. Frame
+  elements take `src: shot.png` and `trim: auto` to do the same (box targets shift too).
 
 ### Brand kits
 
-`examples/brand/`: `acme.css` imported with `reelspec brand import acme.css -o
-themes/acme.yaml`, then `brand.logo` added and locked; `board.yaml` uses `theme:
-themes/acme.yaml` and a `brand-logo` element. Locked fields (`palette`, `fonts`, `logo`) may
-not be overridden by the board (`E-BRAND-LOCK`); `allow` fields (`bg`, `transition`, `pace`,
-`layout`, `motion`) stay free and are all `style: auto` varies.
+`examples/brand/`: `reelspec brand import acme.css -o themes/acme.yaml`, then a locked
+`brand.logo`, drawn by a `brand-logo` element. A kit is a theme with `palette` and `brand:
+{logo, lock: [palette, fonts, logo], allow: [bg, transition, pace, layout, motion]}`: a board
+may not override what it locks (`E-BRAND-LOCK`), and `style: auto` varies only what it allows.
 
 ### Template size and scale
 
-Templates are laid out at 1280x720 and scaled to the preset: landscape by `min(W/1280,
-H/720)`, vertical presets by `min(W/720, H/1280)`, never below 1. `window`, `terminal`,
-`chat`, `compare`, `split` and `device` also take `width` and `height` (layout px, or `"N%"`
-of the safe area) and `scale` (the main box and its text): `window: {width: 70%, ...}` makes
-the window narrower without rewriting the scene as a canvas. On a preset with a safe area
-the box is centred in it and never drawn larger than it (`I-SCALE-CLAMPED` says so).
+Templates are laid out at 1280x720 and scaled to the preset (landscape `min(W/1280, H/720)`,
+vertical `min(W/720, H/1280)`, never below 1). `window`, `terminal`, `chat`, `compare`,
+`split` and `device` take `width` and `height` (px or `"N%"` of the safe area) and `scale`
+(the box and its text), so `window: {width: 70%}` needs no canvas; the box stays inside the
+safe area (`I-SCALE-CLAMPED`).
 
 ### Batch, i18n, build
 
@@ -147,32 +139,63 @@ In flow style (`{ ... }`) quote text that holds `,` `:` or `#`, or use block sty
 | `defaults.reveal` | `words` (default), `lines`, `type`; else the theme's motion profile picks |
 | `defaults.hold` | seconds held after the last word (default 1.0, plus 0.15 s a line, at most 2 s) |
 
-A fixed `dur` keeps reveal but never stretches the scene; over 2.5 s with nothing moving is
-`W-STATIC-HOLD`.
+A fixed `dur` keeps reveal; over 2.5 s with nothing moving is `W-STATIC-HOLD`.
 
-## Style
+## Look
 
-Every part of the look can be set on its own, or `style: auto` (board header) picks theme,
-background, transition and layouts from `--seed N` (default: a hash of the title; `check
---info` prints the pick as `I-STYLE`). Parts the board sets itself are kept. `reelspec styles
-board.yaml -o sheet.png` shows the board in every theme: compare before choosing.
+A look is a mood theme, moved by dials, with parts to swap or tune. `reelspec options [PART]`
+lists every part and knob: never guess one (an unknown knob is `E-PART`, listing the real
+ones). Last wins: theme, dials, parts, inline knobs, a scene's `theme:`, an element `style:`.
+
+```yaml
+theme: { name: optimistic, tone: dark, energy: 0.3, palette: ocean, surface: glass, shape: { radius: 20 },
+         type: { set: humanist, scale: 1.1 }, background: { type: radial, center: [0.2, 0.8] } }
+```
 
 | Part | Values |
 |------|--------|
-| `theme:` | a mood (`clean`, `calm`, `bold`, `warm`, `optimistic`, `technical`, `elegant`, `gentle`, `playful`, `editorial`, `night`, `retro`, `minimal`, `natural`, `cinematic`, `futuristic`; each takes dials `tone`, `contrast`, `energy`, `roundness`, `density`, `depth`, `texture` and swappable parts: `{name: warm, tone: dark, palette: forest}`), `default`, `neon`, `paper`, `brutalist`, `retro-terminal`, `glass`, `playful`, `corporate`, `mono`, `sunset`, `blueprint`, a theme file, or an inline object; any may `extends` one. A brand kit is a theme file with `palette` and a `brand: {logo, lock: [palette, fonts, logo], allow: [bg, transition, pace, layout, motion]}` block: a board may not override what it locks, and `style: auto` varies only what it allows |
-| `theme.motion.profile` | `soft`, `snappy`, `bouncy`, `typewriter`, `minimal`: entrance easing, speed and reveal mode of every template |
-| `theme.surface` | `soft`, `flat`, `hard`, `glass`, `glow`, `outline`, `pop`: how panels are drawn |
+| `theme:` | a mood: `clean`, `calm`, `bold`, `warm`, `optimistic`, `technical`, `elegant`, `gentle`, `playful`, `editorial`, `night`, `retro`, `minimal`, `natural`, `cinematic`, `futuristic`; a named look with fixed parts (frames as in v0.5): `default`, `neon`, `paper`, `brutalist`, `retro-terminal`, `glass`, `corporate`, `mono`, `sunset`, `blueprint`; a theme file, or an inline object; any may `extends` one |
+| dials | `tone` (light, dark), `contrast` (low, normal, high), `density` (compact, normal, airy), `energy`, `roundness`, `depth`, `texture` (0–1); a dial means the same in every theme |
+| `palette` | a built-in (`options palette`), a file, or `{primary, secondary?, neutral?, accents?, roles?}`; roles and ramps (`primary.50`–`900`) are derived and contrast-checked; colours anywhere take a role, a ramp step, `neutral.N` or CSS |
+| `type` | `{set, scale: 0.8–1.4, weight: light\|regular\|bold, heading: google:…}`; 10 sets (`options type`) |
+| `surface`, `shape`, `density` | `soft`, `flat`, `hard`, `glass`, `glow`, `outline`, `pop` (knobs `blur`, `opacity`, `border`, `elevation`); `{radius, stroke, corner}`; `compact`, `normal`, `airy` (or `{gap, padding, text_scale}`) |
+| `motion` | `profile` `soft`, `snappy`, `bouncy`, `typewriter`, `minimal`; knobs `speed`, `stagger`, `ease`, `enter`, `exit`, `scale_in`, `cursor_speed` (also canvas action defaults) |
 | `transition` | `cut`, `fade`, `slide`, `zoom`, `wipe`, `push`, `iris`, `blinds`, `flip`, `zoom-blur`, `pixelate` |
-| `bg` (`defaults.bg`, scene, canvas) | a colour or token, or `{type, colors?, speed?: slow\|medium\|fast, seed?, motion?: auto\|none}`; types `solid`, `gradient`, `mesh`, `aurora`, `grid`, `dots`, `noise`, `blobs`, `waves`, `stripes`, `particles`, `bokeh`, `spotlight`, `image` (`src`), `radial`, `conic`, `duotone`, `halftone`, `contours`, `rays`, `shapes`, `split`; knobs on every type `cycle`, `intensity`, `grain`, `vignette`, `scale`, and on the types that place things `stops`, `angle`, `center`, `radius`, `drift`; `colors` take roles, ramp steps (`primary.300`) or CSS; `describe bg:<type>` |
+| `background`; `bg` (`defaults.bg`, scene, canvas) | a colour or token, or `{type, colors?, speed?: slow\|medium\|fast, seed?, motion?: auto\|none}`; types `solid`, `gradient`, `mesh`, `aurora`, `grid`, `dots`, `noise`, `blobs`, `waves`, `stripes`, `particles`, `bokeh`, `spotlight`, `image` (`src`), `radial`, `conic`, `duotone`, `halftone`, `contours`, `rays`, `shapes`, `split`; knobs `cycle`, `intensity`, `grain`, `vignette`, `scale`, and where things are placed `stops`, `angle`, `center`, `radius`, `drift`; `describe bg:<type>` |
 | `layout` (in a template) | `title`: `center`, `left`, `split`, `big`; `outro`: `center`, `card`, `left`; `split`: `left`, `right`; `chat`: `center`, `wide`; `terminal`: `center`, `full`; `window`, `compare`: `center`, `tilted`; `stack`: `center`, `right`; `gallery`, `layers`, `zoom`, `numbers`, `board`: `center`, `left` |
+| `styles:` (board, scene) | `{card: {radius: 24}, ".cta": {fill: accent}, "#hero": {padding: 32}, variants: {pill: {radius: 999}}}`: by type < `class:` < id < `variant:` < the element's own `style:`; `describe <element>` lists its style keys (`E-STYLE`) |
 
-A theme's `transition` and `background` fill `defaults` unless the board sets them; built-in
-backgrounds are stills. A moving `bg` costs GIF bytes (the size estimate counts it): prefer
-`motion: none` or `speed: slow` for GIFs, and use moving ones in MP4 presets. Theme fonts
-(`theme.fonts.heading|body|ui|code`): a local file, `google:Inter:400,600` (downloaded once,
-pinned in `reelspec.fonts.lock` beside the board: commit it), `system:Helvetica Neue`, or a
-bare family (not embedded: `W-FONT-UNEMBEDDED`). `theme.motion: {profile, ease, enter, exit,
-scale_in, cursor_speed}` also sets canvas action defaults.
+`style: auto` (board header) picks theme, background, transition and layouts from `--seed N`
+(`I-STYLE`); parts the board sets are kept. `check --info` prints the look as `I-LOOK`, each
+part with its source. A moving `bg` costs GIF bytes: prefer `motion: none` or `speed: slow`
+for GIFs. Fonts (`theme.fonts.heading|body|ui|code`): a file, `google:Inter:400,600` (pinned
+in `reelspec.fonts.lock` beside the board: commit it), `system:Helvetica Neue`, or a bare
+family (`W-FONT-UNEMBEDDED`).
+
+### Talking about the look: brand colours, tuning menu, "I don't like it"
+
+- **Brand colours first.** Before choosing a palette, ask for brand colours (a logo, a site,
+  a style guide). With them: `reelspec palette from "#0b5fff,#ff8a00" -o palettes/acme.yaml`,
+  then `palette: palettes/acme.yaml` (`palette: acme` if it is in `reelspec/palettes/` beside
+  a `reelspec.toml`).
+  Without: a built-in by its tags. A white or grey ground (`bg: neutral.50`, `tone: light`) is fine.
+- **Tuning menu.** After the first preview (`sheet` or `still`), always show a short menu from
+  `reelspec tune BOARD`: each part's value and alternatives, the top dial moves, and what is
+  easy to add though not built in (`reelspec new KIND NAME`). Never present the look as fixed.
+- **"I don't like it"** (or "calmer", "more corporate"): run `reelspec tune BOARD`, offer 3
+  concrete changes (a dial move, another palette or mood, a background knob) plus 1
+  new part to add (`reelspec new …`), compare them with `reelspec looks BOARD -o looks.png
+  [--themes a,b] [--dial energy=0,1]`, apply the pick, and repeat.
+
+### Own parts and plugins
+
+`reelspec new KIND NAME` writes a commented skeleton (and `reelspec.toml` if missing). Data
+kinds `theme`, `palette`, `background`, `skin`, `typeset` are YAML in the parts folder
+(`reelspec/`), schema as the built-ins; a project name shadows a built-in (`I-SHADOW`). Code
+kinds `element`, `action` are plugins: a Python package with `reelspec_plugin(api)`
+(`api.element`, `.action`, `.background`, `.transition`, `.resolver`, `.check`, `.preset`) and
+its JS (`window.reelspec.register.element`), listed in `[plugins] paths` or installed under
+the `reelspec.plugins` entry point; nothing else runs. A load error is `E-PLUGIN`.
 
 ## Templates (`reelspec scenes`)
 
@@ -196,8 +219,7 @@ scale_in, cursor_speed}` also sets canvas action defaults.
 | `device` | a screenshot in a phone, tablet or laptop shell, with text | `screen` |
 | `quote` | a large quotation, then its author and role | `text` |
 
-`steps`, `features`, `device` and `quote` are canvas presets: they expand to a canvas
-scene before rendering, and findings still point at their own fields.
+`steps`, `features`, `device`, `quote` expand to a canvas scene; findings point at their fields.
 
 ## Canvas (`canvas:` scene key)
 
@@ -232,21 +254,18 @@ whole canvas in the GIF: UI kit text then fails `E-FONT-MIN`.
 
 - An element starts visible unless its first action is an enter action. Later elements
   draw on top: list a `modal` after the window it dims, the `cursor` last.
-- `ease`: `linear`, `in`, `out`, `in-out`, `soft`, `spring`, CSS's `ease`, `ease-in`,
-  `ease-out`, `ease-in-out`, a cubic-bezier list `[0.2, 0, 0, 1]` or `steps(4)`. Without `ease`/`dur` an action
-  takes the theme's `motion` defaults.
+- `ease`: `linear`, `in`, `out`, `in-out`, `soft`, `spring`, CSS's `ease`, `ease-in`, `ease-out`,
+  `ease-in-out`, `[0.2, 0, 0, 1]` or `steps(4)`; without `ease`/`dur`, the theme's `motion`.
 - Targets: an element id, `camera`, a field pointer (`/title/text`), `[x, y]` or `[x, y, w, h]`.
 - `set` changes the target's own fields from its start: write them beside `action`
   (`{ at: 2, target: tool, action: set, status: done, result: patched 1 file }`) or under
   `props:` (needed only for a field named like an entry key: `at`, `dur`, `ease`).
-- `overlays:` is a **scene key**, a sibling of `canvas:`/the template key (like `dur`), never
-  inside `canvas:`: annotation elements plus an optional `timeline`, above the scene; a
-  `cursor` overlay can point at a template's fields. On a canvas scene a `footnote` may
-  instead be one more entry of `elements`.
-- Elements placed `in` a frame get the frame's surface colours (light or dark skin), so
-  their text contrasts with it whatever the theme.
-- `defaults: { loop: true }` ends the video on its first frame (or holds a final
-  `title`/`outro`). `defaults: { skin: <name> }` sets frames' skin.
+- `overlays:` is a **scene key**, a sibling of `canvas:`/the template key, never inside
+  `canvas:`: annotation elements plus an optional `timeline`, above the scene (a `cursor`
+  overlay can point at a template's fields; a `footnote` may also be one of `elements`).
+- Elements `in` a frame take the frame's surface colours (light or dark skin).
+- `defaults: { loop: true }` ends on the first frame (or holds a final `title`/`outro`);
+  `defaults: { skin: <name> }` sets frames' skin.
 
 Elements (`reelspec describe <name>` for props and accepted actions):
 
@@ -314,11 +333,9 @@ person on a call), use one `canvas` scene and let actions carry the motion:
    a still shows exactly what the video will.
 
 Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
-`examples/explainers/chart.yaml` (a line growing past a moving target),
-`examples/explainers/call.yaml` (a person on a call with a waveform),
-`examples/explainers/run.yaml` (an agent run: permissions, a detour, a reroute),
-`examples/explainers/sessions.yaml` (six sessions in parallel, slots reused),
-`examples/explainers/edit-list.yaml` (rules pruned from a CLAUDE.md).
+`examples/explainers/chart.yaml` (a line past a moving target), `examples/explainers/call.yaml`
+(a call with a waveform), and in the same folder `run.yaml` (an agent run), `sessions.yaml`
+(sessions in parallel), `edit-list.yaml` (rules pruned from a file).
 
 ## Findings
 
@@ -327,9 +344,7 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
 | `E-SCHEMA` | Unknown or missing field, or wrong type: match `reelspec describe`. A parse error or a field named like prose: quote text holding `,` `:` `#`. |
 | `E-VERSION` | Set `version: 1`. |
 | `E-ASSET` | File not found: fix the path (relative to the board) or create the file. |
-| `E-VAR` | `{{name}}` unresolved: pass `--var name=value` or remove it. |
-| `E-VAR-TYPE` | A var's value doesn't fit its `type` or `format`, or a list var sits inside longer text. |
-| `E-VAR-RESOLVE` | A var's `from` source failed and it has no `fallback`: add one or fix the source. |
+| `E-VAR`, `E-VAR-TYPE`, `E-VAR-RESOLVE` | `{{name}}` unresolved: pass `--var name=value` or remove it. A value that does not fit its `type`/`format`, or a list var inside longer text. A `from` source failed with no `fallback`: add one. |
 | `E-TARGET` | Reference to nothing (column, scene id, zoom `focus` outside 0..1, a `box:` name not in the box file or an image not drawn in the scene): use a real one. |
 | `E-OVERFLOW` | Text does not fit: shorten it, split the scene, or widen the box (`w`, `codeW`). "card or list box cuts off": make the box 48 px per row (and its `modal`/window taller to hold it). On a canvas `at`: the element runs past the design space; move or shrink it. |
 | `E-FONT-MIN` | Text too small at output width: raise `fontSize`/`size` or shorten lines; on a canvas, drop a `size` larger than the default. |
@@ -337,8 +352,7 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
 | `E-LENGTH` | Board longer than the preset allows: drop scenes or shorten `dur`. |
 | `E-SIZE-BUDGET` | Estimated file too big: fewer/shorter scenes, smaller images, another preset. |
 | `E-I18N-KEY` | A `{{t.key}}` missing from `i18n/<locale>.yaml` (or the file is missing): add it; the finding names the `locale`. |
-| `E-BATCH-NAME` | `batch -o` must use a row column (`{{row.col}}`) that every row has, with no `/` or `..` in its value. |
-| `E-BATCH-DUP` | Two batch rows give the same output name: make the `-o` columns unique. |
+| `E-BATCH-NAME`, `E-BATCH-DUP` | `batch -o` must use a row column (`{{row.col}}`) that every row has, with no `/` or `..` in its value, and give each row its own name. |
 | `E-RUNTIME` | The page threw: check field values; the message holds the stack. |
 | `W-READING-TIME` | `dur` shorter than reading + animation time: omit `dur` or raise it. |
 | `W-STATIC-HOLD` | over 2.5 s with nothing moving or revealed (`defaults.pace: reveal`): omit `dur` or shorten it. |
@@ -352,17 +366,14 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
 | `E-THEME` | Unknown theme name or `extends`, or a theme file that does not load. |
 | `E-BRAND-LOCK` | The board overrides what its brand kit locks: a palette colour, a font, the logo, or a `bg` colour outside the palette. |
 | `E-PALETTE` | A palette source colour that does not parse, or a role that cannot reach its contrast on `bg`. |
-| `E-PART` | An unknown palette, a knob a look part does not take (the message lists those it takes), or `surface`/`motion` in a scene's `theme:`. |
 | `E-PART` | An unknown palette, a knob a look part does not take (the message lists those it takes), `surface`/`motion` in a scene's `theme:`, or a project folder problem: a bad `reelspec.toml`, a part file that is not safe YAML, or a name given twice. |
 | `E-PLUGIN` | A code plugin (installed, or listed in `reelspec.toml`) did not load: an error in it, a `reelspec_api` other than 1, a missing JS file, or a name a built-in or another plugin already has; the message gives its path. |
 | `E-STYLE` | A `styles:` rule, `style:` mapping or `variant:` is wrong: an unknown selector, variant or style part, a bad value, or a key the element does not take (the message lists those it takes). |
 | `I-SHADOW` | Info: a part in the project folder (`reelspec.toml`'s `[parts] dir`) has the name of a built-in and replaces it. |
 | `I-LOOK` | Info for a look (`theme: {name, palette, tone, ...}`): the theme, its dials and each part with its source. |
 | `I-BRAND-MAP` | Info from `brand import`: which token filled each palette role and font, and which were left unset (the `default` theme's value applies). |
-| `E-FONT` | A `google:`/`system:` font not found (or not cached with `--offline`): fix the name or go online once. |
-| `W-FONT-UNEMBEDDED` | (`info`, shown with `--info`) a bare family: use `google:`, `system:` or a file. |
-| `W-MOTION-FAST` | Cursor or camera too fast, or a cursor move under 0.25 s: raise `dur`. |
-| `W-MOTION-CUTS` | More than one cut a second: merge scenes or use `fade`. |
+| `E-FONT`, `W-FONT-UNEMBEDDED` | A `google:`/`system:` font not found (or not cached with `--offline`): fix the name or go online once. (`info`) A bare family: use `google:`, `system:` or a file. |
+| `W-MOTION-FAST`, `W-MOTION-CUTS` | Cursor or camera too fast, or a cursor move under 0.25 s: raise `dur`. More than one cut a second: merge scenes or use `fade`. |
 | `W-CONTRAST` | Text below 4.5:1 (3:1 at 24 px and up) on its background: change colours. |
 | `I-SHRUNK` | (`info`) `fit: shrink` (in `defaults` or on a scene) made text smaller to fit; it never goes below the preset's minimum, past that it is `E-OVERFLOW`. |
 | `I-SCALE-CLAMPED` | (`info`) a `scale`/`width`/`height` knob asked for more than the preset's safe area; the box is drawn at the largest zoom that fits. |
@@ -371,9 +382,8 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
 
 ## Presets
 
-Names and limits (size, fps, `max_seconds`, `budget_bytes`, `safe_area`, outputs, source)
-are in `src/reelspec/presets.yaml`. Default `readme-gif` (1280x720 frame, an 800 px wide GIF,
-30 s, 5 MB; canvas design space 800x450).
+Limits (size, fps, `max_seconds`, `budget_bytes`, `safe_area`, outputs, source) are in
+`src/reelspec/presets.yaml`. Default `readme-gif` (an 800 px GIF, 30 s, 5 MB).
 `readme-gif`, `readme-mp4`, `github-social`, `youtube`, `youtube-shorts`, `instagram-reels`,
 `tiktok`, `x`, `linkedin`, `instagram-square`, `instagram-portrait`, `product-hunt`,
 `chrome-screenshot`, `chrome-promo-small`, `chrome-promo-marquee`, `firefox-amo`,
@@ -382,10 +392,8 @@ are in `src/reelspec/presets.yaml`. Default `readme-gif` (1280x720 frame, an 800
 
 ## Tips
 
-- 4-6 scenes, 15-30 s. Open with `title`, close with `outro`. A walkthrough is one
-  `canvas` scene of 15-20 s with `defaults.loop: true` and a `footnote` saying it is simulated.
-- One idea per scene; short lines. Leave `dur` out unless a scene must linger.
+- 4-6 scenes, 15-30 s, one idea each, `title` first, `outro` last; leave `dur` out. A walkthrough
+  is one 15-20 s `canvas` scene with `defaults.loop: true` and a `footnote` saying it is simulated.
 - Show real output (files the build wrote), not mock-ups; use `--var` for live numbers.
 - For a real UI, `capture` it with boxes, then point callouts, cursor and camera at
   `box:` targets; for a company's look, `brand import` its tokens into a kit.
-- Check the sheet before `render`: rendering is the slow step.
