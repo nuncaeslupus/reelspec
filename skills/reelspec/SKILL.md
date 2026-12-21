@@ -161,7 +161,7 @@ board.yaml -o sheet.png` shows the board in every theme: compare before choosing
 | `theme.motion.profile` | `soft`, `snappy`, `bouncy`, `typewriter`, `minimal`: entrance easing, speed and reveal mode of every template |
 | `theme.surface` | `soft`, `flat`, `hard`, `glass`, `glow`, `outline`, `pop`: how panels are drawn |
 | `transition` | `cut`, `fade`, `slide`, `zoom`, `wipe`, `push`, `iris`, `blinds`, `flip`, `zoom-blur`, `pixelate` |
-| `bg` (`defaults.bg`, scene, canvas) | a colour or token, or `{type, colors?, speed?: slow\|medium\|fast, seed?, motion?: auto\|none}`; types `solid`, `gradient`, `mesh`, `aurora`, `grid`, `dots`, `noise`, `blobs`, `waves`, `stripes`, `particles`, `bokeh`, `spotlight`, `image` (`src`); `describe bg:<type>` |
+| `bg` (`defaults.bg`, scene, canvas) | a colour or token, or `{type, colors?, speed?: slow\|medium\|fast, seed?, motion?: auto\|none}`; types `solid`, `gradient`, `mesh`, `aurora`, `grid`, `dots`, `noise`, `blobs`, `waves`, `stripes`, `particles`, `bokeh`, `spotlight`, `image` (`src`), `radial`, `conic`, `duotone`, `halftone`, `contours`, `rays`, `shapes`, `split`; knobs on every type `cycle`, `intensity`, `grain`, `vignette`, `scale`, and on the types that place things `stops`, `angle`, `center`, `radius`, `drift`; `colors` take roles, ramp steps (`primary.300`) or CSS; `describe bg:<type>` |
 | `layout` (in a template) | `title`: `center`, `left`, `split`, `big`; `outro`: `center`, `card`, `left`; `split`: `left`, `right`; `chat`: `center`, `wide`; `terminal`: `center`, `full`; `window`, `compare`: `center`, `tilted`; `stack`: `center`, `right`; `gallery`, `layers`, `zoom`, `numbers`, `board`: `center`, `left` |
 
 A theme's `transition` and `background` fill `defaults` unless the board sets them; built-in

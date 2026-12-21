@@ -27,11 +27,12 @@ theme:
   surface elevation, texture -> background grain. `tone` picks the palette's derivation;
   without one it follows the theme's `bg` (dark below L 0.5).
 - Parts: `palette` (a built-in name, a palette file, or an object with `primary`; see
-  `palettes`) sets the colour roles; `type` sets fonts by role; `shape` sets `radius`, and
-  `stroke` and `corner` under `shape`; `surface` (`{style, blur, opacity, border,
-  elevation}`) and `density` (`{gap, padding, text_scale}`) stay objects under their names
-  (a plain `surface: glass` is the style; knobs: `styles`). A theme's own parts sit under
-  the dials. A v0.4 `palette: {bg, ink, ...}` stays a kit's own colours (see `theme`).
+  `palettes`) sets the colour roles; `type` a type set, scale, weight and fonts by role
+  (see `typesets`); `shape` sets `radius`, and `stroke` and `corner` under `shape`;
+  `surface` (`{style, blur, opacity, border, elevation}`) and `density` (`{gap, padding,
+  text_scale}`) stay objects under their names (a plain `surface: glass` is the style;
+  knobs: `styles`). A theme's own parts sit under the dials. A v0.4 `palette: {bg, ink,
+  ...}` stays a kit's own colours (see `theme`).
 - `motion.transition` becomes the theme's `transition`.
 - Project parts (see `parts`): a theme or palette name from the board's project folder wins
   over a built-in of that name; a project theme may `extends` another project theme.
@@ -53,7 +54,7 @@ from typing import Any
 
 import yaml
 
-from reelspec import palettes
+from reelspec import palettes, typesets
 from reelspec.canvas import registry_names
 from reelspec.model import Finding
 from reelspec.parts import Project, load_project
@@ -63,13 +64,14 @@ from reelspec.theme import FILE_SUFFIXES, MERGED, FileOf, ThemeError, aliases, e
 
 Json = dict[str, Any]
 PART_KNOBS = {
-    "type": ("heading", "body", "ui", "code"),
+    "type": typesets.KNOBS,
     "shape": ("radius", "stroke", "corner"),
     "surface": ("style", "blur", "opacity", "border", "elevation"),
     "density": ("gap", "padding", "text_scale"),
 }
 KNOB_ENUMS = {("surface", "style"): SURFACES, ("shape", "corner"): CORNERS}
-SCENE_KEYS = (*THEME_COLORS, "radius", "fonts")  # what the page sets on a scene's element
+# what the page sets on a scene's element
+SCENE_KEYS = (*THEME_COLORS, "radius", "fonts", "type_scale", "type_weights")
 PER_BOARD = ("surface", "motion", "density")
 RADIUS_BOUNDS = (0, 32)
 # What each dial moves unless the theme's `dial_map` maps that dial itself; a null value
@@ -284,9 +286,13 @@ def _apply_parts(flat: Json, parts: Json, at: str) -> tuple[list[Finding], list[
             errors.append(Finding(f"{at}/{part}/{key}", "E-PART", "error", msg))
         if not known:
             continue
-        names = ", ".join(known)
+        line = f"{part} inline: {', '.join(known)}"
         if part == "type":
-            flat["fonts"] = {**flat.get("fonts", {}), **known}
+            keys, whole, found, line = typesets.apply(known, f"{at}/type")
+            errors += found
+            fonts_of = keys.pop("fonts", {})
+            flat["fonts"] = fonts_of if whole else {**flat.get("fonts", {}), **fonts_of}
+            flat |= keys
         elif part == "shape":
             if "radius" in known:
                 flat["radius"] = known.pop("radius")
@@ -296,7 +302,7 @@ def _apply_parts(flat: Json, parts: Json, at: str) -> tuple[list[Finding], list[
             under = flat.get(part)
             under = {"style": under} if isinstance(under, str) else under or {}
             flat[part] = {**under, **known}
-        info.append(Finding(f"{at}/{part}", "I-LOOK", "info", f"{part} inline: {names}"))
+        info.append(Finding(f"{at}/{part}", "I-LOOK", "info", line))
     return errors, info
 
 

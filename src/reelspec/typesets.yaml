@@ -1,0 +1,64 @@
+# Built-in type sets (v0.6 R39): a font per role, picked with `theme: {type: {set: NAME}}`.
+# Every font is a variable Google font (one file per script subset carries every weight), pinned
+# by sha256 in `reelspec.fonts.lock` beside this file. `ui` follows `body` unless a set gives it.
+# Re-pin after editing: `uv run python -m reelspec.typesets`.
+geometric:
+  doc: Round, even letters; modern and friendly product look.
+  tags: [modern, clean, friendly]
+  heading: "google:Outfit:100..900"
+  body: "google:DM Sans:100..1000"
+  code: "google:JetBrains Mono:100..800"
+humanist:
+  doc: Open, warm sans with pen-like strokes; easy to read at any size.
+  tags: [warm, readable, gentle]
+  heading: "google:Source Sans 3:200..900"
+  body: "google:Open Sans:300..800"
+  code: "google:JetBrains Mono:100..800"
+grotesk:
+  doc: Neutral, tight sans; the confident startup and corporate default.
+  tags: [neutral, corporate, bold]
+  heading: "google:Schibsted Grotesk:400..900"
+  body: "google:Inter:100..900"
+  code: "google:JetBrains Mono:100..800"
+editorial:
+  doc: High-contrast display serif over a clean sans; magazine and storytelling.
+  tags: [elegant, editorial, story]
+  heading: "google:Playfair Display:400..900"
+  body: "google:Libre Franklin:100..900"
+  code: "google:JetBrains Mono:100..800"
+classic-serif:
+  doc: Book serifs throughout; traditional, literary, trustworthy.
+  tags: [classic, elegant, calm]
+  heading: "google:EB Garamond:400..800"
+  body: "google:Crimson Pro:200..900"
+  code: "google:JetBrains Mono:100..800"
+slab:
+  doc: Sturdy slab-serif headings over a plain sans; solid and practical.
+  tags: [sturdy, practical, retro]
+  heading: "google:Roboto Slab:100..900"
+  body: "google:Roboto:100..900"
+  code: "google:JetBrains Mono:100..800"
+rounded:
+  doc: Soft rounded letters; playful, approachable, kind.
+  tags: [playful, gentle, friendly]
+  heading: "google:Fredoka:300..700"
+  body: "google:Nunito:200..1000"
+  code: "google:JetBrains Mono:100..800"
+condensed:
+  doc: Tall narrow headings that fit long words; sporty and loud.
+  tags: [bold, energetic, sport]
+  heading: "google:Oswald:200..700"
+  body: "google:Roboto Condensed:100..900"
+  code: "google:JetBrains Mono:100..800"
+mono-tech:
+  doc: Monospaced headings over a technical sans; developer and nerd look.
+  tags: [technical, nerd, futuristic]
+  heading: "google:JetBrains Mono:100..800"
+  body: "google:IBM Plex Sans:100..700"
+  code: "google:JetBrains Mono:100..800"
+handwritten:
+  doc: Hand-lettered headings over a rounded sans; personal, casual notes.
+  tags: [personal, casual, playful]
+  heading: "google:Caveat:400..700"
+  body: "google:Nunito:200..1000"
+  code: "google:JetBrains Mono:100..800"

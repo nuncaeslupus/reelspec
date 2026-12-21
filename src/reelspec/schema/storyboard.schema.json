@@ -550,7 +550,7 @@
         },
         "type": {
           "type": "object",
-          "description": "Fonts by role: heading, body, ui, code."
+          "description": "Type part: set (a type set), scale (0.8-1.4), weight (light, regular, bold), and fonts by role: heading, body, ui, code."
         },
         "shape": {
           "type": "object",
@@ -611,7 +611,7 @@
       "additionalProperties": false
     },
     "bg": {
-      "description": "A colour or theme token, `plain` (the theme's flat bg, no glow), or {type, colors, speed, seed, motion, src}.",
+      "description": "A colour or theme token, `plain` (the theme's flat bg, no glow), or {type, colors, speed, seed, motion, ...knobs}; `describe bg:<type>` lists a type's knobs.",
       "anyOf": [
         {
           "type": "string"
@@ -637,18 +637,26 @@
                 "particles",
                 "bokeh",
                 "spotlight",
-                "image"
+                "image",
+                "radial",
+                "conic",
+                "duotone",
+                "halftone",
+                "contours",
+                "rays",
+                "shapes",
+                "split"
               ]
             },
             "colors": {
               "type": "array",
               "items": {
                 "type": "string",
-                "description": "A CSS colour or a theme token (bg, accent, ...)."
+                "description": "A theme role (bg, accent, ...), a ramp step (primary.300, secondary.N, neutral.N) or a CSS colour."
               },
               "minItems": 1,
-              "maxItems": 4,
-              "description": "Base first, then accents; missing ones come from the theme."
+              "maxItems": 6,
+              "description": "Base first, then accents (gradient types: the stops in order); missing ones come from the theme."
             },
             "speed": {
               "anyOf": [
@@ -669,7 +677,8 @@
             },
             "seed": {
               "type": "integer",
-              "default": 0
+              "default": 0,
+              "description": "Another seed, another layout."
             },
             "motion": {
               "enum": [
@@ -679,9 +688,145 @@
               "default": "auto",
               "description": "none: one still frame."
             },
+            "cycle": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Colour shift: each colour drifts toward the next and back once a period.",
+              "default": 0
+            },
+            "intensity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Pattern strength over the base colour (0: base only).",
+              "default": 1
+            },
+            "grain": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Film grain, the same on every frame.",
+              "default": 0
+            },
+            "vignette": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Darker edges.",
+              "default": 0
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 4,
+              "description": "Pattern size: above 1 zooms in, below 1 repeats it smaller.",
+              "default": 1
+            },
+            "stops": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maxItems": 6,
+              "description": "Positions 0-1 of the colours along the gradient (default: even)."
+            },
+            "angle": {
+              "type": "number",
+              "description": "Direction in degrees (default: from the seed)."
+            },
+            "center": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "[x, y] as fractions of the frame."
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 3,
+              "description": "Reach as a fraction of the half-diagonal."
+            },
+            "drift": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "How far the centre wanders on a closed path each period.",
+              "default": 0
+            },
             "src": {
               "type": "string",
               "description": "image: a picture path."
+            },
+            "repeat": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "description": "conic: times the colours go round.",
+              "default": 1
+            },
+            "softness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Width of the blend between the two colours."
+            },
+            "dot": {
+              "enum": [
+                "circle",
+                "square",
+                "line"
+              ],
+              "default": "circle",
+              "description": "Dot shape."
+            },
+            "lines": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 40,
+              "description": "contours: number of levels.",
+              "default": 12
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 4,
+              "description": "contours: line width multiplier.",
+              "default": 1
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64,
+              "description": "How many (rays: 16, shapes: 14)."
+            },
+            "kinds": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "circle",
+                  "square",
+                  "triangle",
+                  "ring",
+                  "cross"
+                ]
+              },
+              "minItems": 1,
+              "description": "shapes: which shapes float."
+            },
+            "at": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "split: where the edge sits along the direction.",
+              "default": 0.5
             }
           },
           "additionalProperties": false,

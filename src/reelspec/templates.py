@@ -80,7 +80,11 @@ LOOK_SCHEMA: Json = {
         "anyOf": [{"enum": DIALS["density"]}, {"type": "object"}],
         "description": "A density dial value, or knobs: gap, padding, text_scale.",
     },
-    "type": {"type": "object", "description": "Fonts by role: heading, body, ui, code."},
+    "type": {
+        "type": "object",
+        "description": "Type part: set (a type set), scale (0.8-1.4), weight (light, regular,"
+        " bold), and fonts by role: heading, body, ui, code.",
+    },
     "shape": {"type": "object", "description": "Shape knobs: radius, stroke, corner."},
     "dials": {"type": "object", "description": "A theme's dial defaults."},
     "dial_map": {
