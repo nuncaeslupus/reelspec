@@ -352,6 +352,7 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
 | `E-PALETTE` | A palette source colour that does not parse, or a role that cannot reach its contrast on `bg`. |
 | `E-PART` | An unknown palette, a knob a look part does not take (the message lists those it takes), or `surface`/`motion` in a scene's `theme:`. |
 | `E-PART` | An unknown palette, a knob a look part does not take (the message lists those it takes), `surface`/`motion` in a scene's `theme:`, or a project folder problem: a bad `reelspec.toml`, a part file that is not safe YAML, or a name given twice. |
+| `E-PLUGIN` | A code plugin (installed, or listed in `reelspec.toml`) did not load: an error in it, a `reelspec_api` other than 1, a missing JS file, or a name a built-in or another plugin already has; the message gives its path. |
 | `I-SHADOW` | Info: a part in the project folder (`reelspec.toml`'s `[parts] dir`) has the name of a built-in and replaces it. |
 | `I-LOOK` | Info for a look (`theme: {name, palette, tone, ...}`): the theme, its dials and each part with its source. |
 | `I-BRAND-MAP` | Info from `brand import`: which token filled each palette role and font, and which were left unset (the `default` theme's value applies). |

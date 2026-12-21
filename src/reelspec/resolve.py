@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import brand, i18n, resolvers
+from reelspec import brand, i18n, plugins, resolvers
 from reelspec.actions import stream_durs
 from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import slots
@@ -247,13 +247,14 @@ def resolve(
     font_mode: FontMode = "online",
     locale: str | None = None,
 ) -> Resolved:
-    """The `locale`'s strings (default: the board's first; see `i18n`), then typed vars
+    """The installed and listed plugins (see `plugins`), then the `locale`'s strings
+    (default: the board's first; see `i18n`), then typed vars
     (`variables`: the CLI's `--var`/`--vars`, see `vars`), then schema, then `style: auto`'s
     picks (see `autostyle`), then canvas presets expanded (findings on their elements point at
     the template's fields), then the theme
     (names, files, `extends`, motion defaults), then `flow`s laid out (see `elements_flow`),
     then chart `ref`s made targets (see `elements_chart`), then frame skins,
-    then `box:` targets (see `boxes`), then assets and fonts.
+    then `box:` targets (see `boxes`), then assets and fonts, then plugin checks.
     With a `locales` header the board gets `_locale` and every finding its `locale`."""
     loc = locale or i18n.valid(raw)[0]
     localised = i18n.declared(raw) is not None
@@ -261,10 +262,11 @@ def resolve(
     def stamp(found: list[Finding]) -> list[Finding]:
         return i18n.stamp(found, loc) if localised else found
 
+    plugin_findings = plugins.load(base)
     raw, i18n_findings = i18n.apply(raw, base, loc, variables or {})
     with resolvers.session(base, font_mode == "offline", resolvers.ttl_of(raw)):
         data, var_findings, whole = resolve_vars(raw, variables)
-    var_findings = i18n_findings + var_findings
+    var_findings = plugin_findings + i18n_findings + var_findings
     data = _coerce_numbers(data, whole)
     schema_findings = validate(data)
     if schema_findings:
@@ -295,6 +297,7 @@ def resolve(
         + qr_findings
         + skin_findings
         + asset_findings
+        + plugins.run_checks(board)
     )
     return Resolved(board, stamp([to_source(board, f) for f in found]))
 

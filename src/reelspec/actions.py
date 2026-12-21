@@ -3,7 +3,7 @@
 Actions are what a timeline entry does to its target. An element entry lists the actions
 it accepts; `camera` actions target the scene's camera instead of an element. Each
 group's entries live in their own module (`actions_basic.py`, ...), registered below, and
-are drawn by `runtime/actions/*.js`.
+are drawn by `runtime/actions/*.js`. Built-ins register through the plugin API.
 """
 
 from dataclasses import dataclass, field
@@ -45,11 +45,12 @@ from reelspec.actions_extra import EXTRA_ACTIONS  # noqa: E402
 from reelspec.actions_genie import GENIE_ACTIONS  # noqa: E402
 from reelspec.actions_inplace import INPLACE_ACTIONS  # noqa: E402
 from reelspec.actions_motion import MOTION_ACTIONS, animate_drives  # noqa: E402
+from reelspec.plugins import BUILTIN, Api  # noqa: E402
 
-ACTIONS.update(
-    (a.name, a)
-    for a in [*BASIC_ACTIONS, *INPLACE_ACTIONS, *AI_ACTIONS, *CURSOR_ACTIONS, *CAMERA_ACTIONS]
-)
-ACTIONS.update((a.name, a) for a in EXTRA_ACTIONS)
-ACTIONS.update((a.name, a) for a in GENIE_ACTIONS)
-ACTIONS.update((a.name, a) for a in MOTION_ACTIONS)
+_api = Api(BUILTIN)
+for _a in [
+    *BASIC_ACTIONS, *INPLACE_ACTIONS, *AI_ACTIONS, *CURSOR_ACTIONS, *CAMERA_ACTIONS,
+    *EXTRA_ACTIONS, *GENIE_ACTIONS, *MOTION_ACTIONS,
+]:  # fmt: skip
+    _api.action(_a)
+_api.commit()
