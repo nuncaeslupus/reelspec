@@ -17,7 +17,7 @@ from typing import Any
 from reelspec import brand, i18n, plugins, resolvers
 from reelspec.actions import stream_durs
 from reelspec.autostyle import apply_auto
-from reelspec.backgrounds import slots
+from reelspec.backgrounds import named, slots
 from reelspec.boxes import resolve_boxes
 from reelspec.canvas import expand_board, to_source
 from reelspec.elements import elements_of
@@ -28,6 +28,8 @@ from reelspec.elements_frames import resolve_skins, trim_sources
 from reelspec.fonts import FontMode, embed
 from reelspec.look import resolve_theme
 from reelspec.model import Finding, _validator, parse, validate
+from reelspec.parts import load_project
+from reelspec.presets import OWN, own_entry
 from reelspec.styles import apply_style, apply_styles
 from reelspec.templates import scene_kind
 from reelspec.theme import apply_motion
@@ -240,6 +242,32 @@ def inline_assets(
     return out, inl.findings
 
 
+def project_names(board: Json, base: Path) -> list[Finding]:
+    """The project preset a board names, as `_preset` (see `presets`), and each `bg` name as
+    its object (see `backgrounds.named`); `E-PART` for a project part that does not load.
+    Changes `board` in place."""
+    project = load_project(base)
+    found: list[Finding] = []
+    part = project.get("preset", board.get("preset"))
+    if part is not None:
+        try:
+            board[OWN] = own_entry(part.name, part.entry, part.source)
+        except (KeyError, TypeError, ValueError) as exc:
+            msg = f"{part.source}: preset {part.name} does not load: {exc!r}"
+            found.append(Finding("/preset", "E-PART", "error", msg))
+    for path, bg in slots(board):
+        obj, source, why = named(bg, project)
+        if why:
+            msg = f"{source}: background {bg} is not a background: {why}"
+            found.append(Finding("/" + "/".join(map(str, path)), "E-PART", "error", msg))
+            continue
+        node: Any = board
+        for key in path[:-1]:
+            node = node[key]
+        node[path[-1]] = obj
+    return found
+
+
 def resolve(
     raw: Any,
     base: Path,
@@ -250,7 +278,8 @@ def resolve(
     """The installed and listed plugins (see `plugins`), then the `locale`'s strings
     (default: the board's first; see `i18n`), then typed vars
     (`variables`: the CLI's `--var`/`--vars`, see `vars`), then schema, then `style: auto`'s
-    picks (see `autostyle`), then canvas presets expanded (findings on their elements point at
+    picks (see `autostyle`), then the project's preset and `bg` names (`project_names`),
+    then canvas presets expanded (findings on their elements point at
     the template's fields), then the theme
     (names, files, `extends`, motion defaults), then `flow`s laid out (see `elements_flow`),
     then chart `ref`s made targets (see `elements_chart`), then `styles:` (see `styles`),
@@ -273,6 +302,7 @@ def resolve(
     if schema_findings:
         return Resolved(data, stamp(var_findings + schema_findings))
     style_findings = apply_auto(data, brand.allowed(data, base, _file))
+    style_findings += project_names(data, base)
     data = expand_board(data)
     raw_theme = data.get("theme")
     data, theme_findings = resolve_theme(data, base, _file)

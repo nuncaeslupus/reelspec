@@ -1,0 +1,5 @@
+brand-window:
+  doc: The company's app window; a light window with tight corners.
+  kind: window
+  extends: macos-light
+  radius: 4

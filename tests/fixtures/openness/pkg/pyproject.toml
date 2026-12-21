@@ -1,0 +1,18 @@
+# A pip-installable reelspec plugin (v0.6 R42): `pip install ./pkg` makes reelspec find it
+# through the entry-point group `reelspec.plugins`. The test puts it on sys.path and hands
+# reelspec the same entry point, without installing anything.
+[project]
+name = "reelspec-openkit"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["reelspec"]
+
+[project.entry-points."reelspec.plugins"]
+openkit = "openkit"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["openkit"]

@@ -1,0 +1,20 @@
+# The openness fixture board (v0.6 T15): every part comes from outside the package, the
+# data parts from the project folder (parts/) and the code parts from the pip package (pkg/).
+version: 1
+title: Openness
+preset: brand-square         # project preset
+theme: brand                 # project theme, extends the project's brand-base
+scenes:
+  - dur: 2
+    title: { text: Our own look }    # brand's palette, type set and background (tide)
+  - dur: 2
+    theme: { background: starfield } # plugin background, by name in a look
+    canvas:
+      elements:
+        - { type: seal, id: b, at: [40, 40, 160, 160], text: NEW }
+        - { type: frame-window, id: w, skin: brand-window, at: [220, 220, 220, 200], title: App }
+      timeline:
+        - { at: 0.2, target: b, action: sway }
+  - dur: 2
+    bg: tide                         # project background, by name
+    title: { text: Thanks }

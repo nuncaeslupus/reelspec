@@ -23,7 +23,18 @@ from reelspec.checks.motion import fast_checks
 from reelspec.checks.static import static_checks
 from reelspec.fonts import FontMode
 from reelspec.model import Finding, parse
-from reelspec.presets import DEFAULT_PRESET, Preset, design_size, load_presets, output_width
+from reelspec.parts import load_project
+from reelspec.presets import (
+    DEFAULT_PRESET,
+    OWN,
+    Preset,
+    as_entry,
+    design_size,
+    load_presets,
+    of_board,
+    output_width,
+    own_entry,
+)
 from reelspec.resolve import Resolved, load_board
 from reelspec.runtime import PageError, Session
 
@@ -63,14 +74,22 @@ class Outcome:
         return [f for f in self.findings if f.severity == "error"]
 
 
-def pick_preset(board: Any, name: str | None) -> Preset:
-    """--preset, else the board's `preset`, else readme-gif."""
-    header = board.get("preset") if isinstance(board, dict) else None
-    chosen = name or header or DEFAULT_PRESET
-    presets = load_presets()
-    if chosen not in presets:
-        raise UsageError(f"unknown preset {chosen!r}; known: {', '.join(presets)}")
-    return presets[chosen]
+def pick_preset(board: Any, name: str | None, base: Path | None = None) -> Preset:
+    """--preset, else the board's `preset`, else readme-gif: the board's project preset
+    (`_preset`), a registered one, or one in the project folder of `base`."""
+    board = board if isinstance(board, dict) else {}
+    chosen = name or board.get("preset") or DEFAULT_PRESET
+    found = of_board({**board, "preset": chosen})
+    part = load_project(base).get("preset", chosen) if found is None and base else None
+    if part is not None:
+        try:
+            found = of_board({"preset": chosen, OWN: own_entry(chosen, part.entry, part.source)})
+        except (KeyError, TypeError, ValueError) as exc:
+            raise UsageError(f"project preset {chosen!r} does not load: {exc!r}") from exc
+    if found is None:
+        known = ", ".join(load_presets())
+        raise UsageError(f"unknown preset {chosen!r}; known: {known} and the project's")
+    return found
 
 
 def run_checks(
@@ -81,7 +100,7 @@ def run_checks(
     The page measures in a default locale, which a finding names only on a board with `locales`."""
     board = resolved.board
     if board.get("preset", DEFAULT_PRESET) != preset.name:  # --preset overrides the board's
-        board = {**board, "preset": preset.name}
+        board = {**board, "preset": preset.name, OWN: as_entry(preset)}
     anims = [sc.anim for sc in tl.scenes]
     measures = session.measure()
     browser = browser_checks(measures, preset) + fast_checks(session.motion(), preset.size[0])
@@ -109,7 +128,7 @@ def _open(
 ) -> tuple[Resolved, Preset, Outcome]:
     resolved = load_board(path, variables, font_mode, locale)
     outcome = Outcome(findings=list(resolved.findings))
-    return resolved, pick_preset(resolved.board, preset_name), outcome
+    return resolved, pick_preset(resolved.board, preset_name, path.parent), outcome
 
 
 def page_board(board: dict[str, Any], preset: Preset) -> dict[str, Any]:

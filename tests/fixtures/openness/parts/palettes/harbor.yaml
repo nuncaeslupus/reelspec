@@ -1,0 +1,5 @@
+harbor:
+  doc: The company colours; a harbour blue with a coral accent.
+  tags: [corporate, calm]
+  primary: "#1d5c8c"
+  accents: ["#ff6f59"]

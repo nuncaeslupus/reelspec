@@ -28,7 +28,7 @@ from reelspec.elements import elements_of
 from reelspec.estimate import estimate_gif_bytes
 from reelspec.flow_layout import Layout, edges_crossing_nodes, overlapping_nodes
 from reelspec.model import Finding, parse
-from reelspec.presets import DEFAULT_PRESET, load_presets
+from reelspec.presets import DEFAULT_PRESET, load_presets, of_board
 from reelspec.resolve import load_board
 from reelspec.templates import CANVAS, TEMPLATES
 
@@ -121,7 +121,7 @@ def budget_checks(
     board timed as `pace: hold` from `anims` (the page's, else the registry defaults)."""
     name = board.get("preset", DEFAULT_PRESET)
     pointer = "/preset" if "preset" in board else ""
-    p = load_presets().get(name)
+    p = of_board(board)
     if p is None:
         known = ", ".join(load_presets())
         return [_err(pointer, "E-SCHEMA", f"unknown preset {name!r}; presets: {known}")]

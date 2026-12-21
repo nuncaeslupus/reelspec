@@ -9,6 +9,8 @@
 //   reelspec.bg.types                      -> the type names (same as reelspec.backgrounds)
 //   reelspec.bg.mount(board, scenes, total) -> Promise, called by load()
 //   reelspec.bg.seek(t)                    -> draws every visible layer at t, called by seek()
+//   reelspec.register.background(name, {init?, draw, dc?, base?}) -> a plugin's type, drawn
+//                                            like the built-ins (see TYPES below)
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -548,5 +550,6 @@
     for (const l of layers) if (!l.el || l.el.style.visibility !== 'hidden') l.draw(t);
   }
 
-  R.bg = { types: Object.keys(TYPES), mount, seek };
+  R.bg = { get types() { return Object.keys(TYPES); }, mount, seek };
+  R.register.background = (name, def) => { TYPES[name] = def; };
 })();
