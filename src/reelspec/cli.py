@@ -20,6 +20,7 @@ from reelspec import (
     catalog,
     encode,
     framing,
+    mcp_server,
     palettes,
     plugins,
     resolvers,
@@ -577,6 +578,7 @@ def build_parser() -> argparse.ArgumentParser:
     brand_import.add_parser(sub)
     palettes.add_parser(sub)
     catalog.add_parser(sub)
+    mcp_server.add_parser(sub)
     return parser
 
 
@@ -603,6 +605,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return brand_import.run(args)
     if args.verb == "palette":
         return palettes.run(args)
+    if args.verb == "mcp":
+        return mcp_server.run(args)
     if args.verb in catalog.VERBS:
         return catalog.run(args)
     if args.verb in ("scenes", "describe", "schema"):  # installed and listed plugins too

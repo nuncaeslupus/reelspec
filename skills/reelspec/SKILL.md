@@ -46,6 +46,7 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec brand template [-o themes/NAME.yaml]` | a commented brand kit skeleton: for PDF or DOCX guidelines, read them yourself, fill it in, then `check` a board that uses it |
 | `reelspec palette from "#0b5fff,#ff8a00" [-o palettes/NAME.yaml]` | a palette file from the given colours (primary first, then secondary, then accents; a grey is the neutral); prints the roles derived for light and dark, contrast-checked |
 | `reelspec options [PART] [--json]`, `reelspec tune BOARD`, `reelspec new KIND NAME`, `reelspec looks BOARD -o f.png` | the look catalogue (parts, entries, knobs); a board's choices with 3 alternatives each and dial moves; a commented part or plugin in the project folder; the board across themes and dials |
+| `reelspec mcp` | the same verbs as MCP tools over stdio (extra `reelspec[mcp]`) |
 
 Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--vars FILE`, `--preset <name>`,
 `--locale X|all`, `--seed N`, `--json`, `--offline` (Google Fonts and network resolver
