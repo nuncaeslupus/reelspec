@@ -28,7 +28,7 @@ from reelspec.elements_frames import resolve_skins, trim_sources
 from reelspec.fonts import FontMode, embed
 from reelspec.look import resolve_theme
 from reelspec.model import Finding, _validator, parse, validate
-from reelspec.styles import apply_style
+from reelspec.styles import apply_style, apply_styles
 from reelspec.templates import scene_kind
 from reelspec.theme import apply_motion
 from reelspec.vars import finding as _finding
@@ -253,7 +253,8 @@ def resolve(
     picks (see `autostyle`), then canvas presets expanded (findings on their elements point at
     the template's fields), then the theme
     (names, files, `extends`, motion defaults), then `flow`s laid out (see `elements_flow`),
-    then chart `ref`s made targets (see `elements_chart`), then frame skins,
+    then chart `ref`s made targets (see `elements_chart`), then `styles:` (see `styles`),
+    then frame skins,
     then `box:` targets (see `boxes`), then assets and fonts, then plugin checks.
     With a `locales` header the board gets `_locale` and every finding its `locale`."""
     loc = locale or i18n.valid(raw)[0]
@@ -280,6 +281,7 @@ def resolve(
     data, flow_findings = expand_flows(data)
     chart_refs(data)
     apply_style(data)
+    flow_findings += apply_styles(data, base)
     apply_motion(data)
     stream_durs(data)
     qr_findings = qr_matrices(data)
