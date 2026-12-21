@@ -1,0 +1,256 @@
+"""drawspec diagrams (v0.7 R50; `elements_diagram.py`, `runtime/elements/diagram.js`): a
+`diagram` element renders a drawspec document (inline `spec:` or a `src:` file) to SVG with
+the board's palette and type set, reveals its `data-id` groups over time (`reveal: all |
+nodes | edges | steps`, in `order`), and makes `<diagram id>#<node id>` a camera and
+connector target; the `diagram` canvas preset is the scene form.
+
+Gate: `diagram_groups_missing == 0`, every node and edge of the documents below has its
+`<g data-id>` group, in the SVG and on the page.
+"""
+
+import hashlib
+import json
+import re
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from reelspec import timeline
+from reelspec.checks.static import static_checks
+from reelspec.resolve import resolve
+from reelspec.runtime import Session
+
+drawspec = pytest.importorskip("drawspec", reason="drawspec (reelspec[drawspec]) is not installed")
+
+SIZE = (1280, 720)
+Json = dict[str, Any]
+FLOW: Json = {
+    "version": 1,
+    "kind": "flow",
+    "nodes": [
+        {"id": "api", "text": "API"},
+        {"id": "queue", "text": "Queue", "role": "emphasis"},
+        {"id": "worker", "text": "Worker"},
+        {"id": "db", "text": "Database"},
+    ],
+    "edges": [
+        {"from": "api", "to": "queue"},
+        {"from": "queue", "to": "worker", "label": "jobs"},
+        {"from": "worker", "to": "db"},
+        {"from": "api", "to": "queue"},  # a repeated pair: its group is api->queue#2
+    ],
+}
+GROUPS = "(sel) => [...document.querySelectorAll(sel + ' [data-id]')].map((g) => g.dataset.id)"
+OPACITY = """(id) => [...document.querySelectorAll('[data-el="d"] [data-id]')]
+  .filter((g) => g.dataset.id === id).map((g) => +getComputedStyle(g).opacity)"""
+
+
+def _board(elements: list[Json], tl: list[Json] | None = None, **board: Any) -> Json:
+    canvas = {"size": list(SIZE), "elements": elements, "timeline": tl or []}
+    return {"version": 1, "title": "diagram", "scenes": [{"canvas": canvas, "dur": 4}], **board}
+
+
+def _diagram(**fields: Any) -> Json:
+    return {"type": "diagram", "id": "d", "at": [140, 60, 1000, 600], "spec": FLOW, **fields}
+
+
+def _src(ref: str) -> Json:
+    return {k: v for k, v in _diagram().items() if k != "spec"} | {"src": ref}
+
+
+def _resolve(board: Json, base: Path = Path(".")) -> Any:
+    return resolve(board, base, font_mode="offline")
+
+
+def _el(out: Any) -> Json:
+    el: Json = out.board["scenes"][0]["canvas"]["elements"][0]
+    return el
+
+
+def _expected(doc: Json) -> list[str]:
+    """The group ids drawspec documents: each node's id, each edge's `from->to`, a repeated
+    pair `#2`, `#3`, ..."""
+    seen: dict[str, int] = {}
+    out = [n["id"] for n in doc["nodes"]]
+    for e in doc["edges"]:
+        pair = f"{e['from']}->{e['to']}"
+        seen[pair] = seen.get(pair, 0) + 1
+        out.append(pair if seen[pair] == 1 else f"{pair}#{seen[pair]}")
+    return out
+
+
+@pytest.fixture(scope="module")
+def session() -> Iterator[Session]:
+    with Session(SIZE) as s:
+        yield s
+
+
+def test_diagram_every_node_and_edge_has_data_id_group(session: Session) -> None:
+    out = _resolve(_board([_diagram(reveal="all")]))
+    assert out.ok, out.findings
+    el = _el(out)
+    want = _expected(FLOW)
+    in_svg = {g for g in re.findall(r'<g data-id="([^"]*)"', el["_svg"])}
+    in_svg = {g.replace("&gt;", ">") for g in in_svg}
+    timeline.load(session, out.board)
+    session.seek(3)
+    on_page = set(session.page.evaluate(GROUPS, '[data-el="d"]'))
+    missing = [g for g in want if g not in in_svg] + [g for g in want if g not in on_page]
+    print(f"diagram_groups_missing == {len(missing)}")
+    assert missing == []
+    assert el["_parts"] == list(dict.fromkeys(el["_parts"]))  # each once, in drawing order
+    assert set(el["_parts"]) == set(want)
+    # an edge label is a second group of its edge: every one of them is revealed
+    assert len(session.page.evaluate(OPACITY, "queue->worker")) == 2
+
+
+def test_diagram_reveal_nodes_in_order(session: Session) -> None:
+    """`reveal: nodes` with `order`: one node a step, `dur` / steps apart from `start`; an
+    edge comes in with the later of its ends. Frames are a function of t (reverse seek)."""
+    order = ["worker", "api", "db", "queue"]
+    out = _resolve(_board([_diagram(reveal="nodes", order=order, start=0.5, dur=2)]))
+    assert out.ok, out.findings
+    assert [f for f in static_checks(out.board) if f.severity == "error"] == []
+    el = _el(out)
+    assert el["_steps"] == [
+        ["worker"],
+        ["api"],
+        ["db", "worker->db"],
+        ["queue", "api->queue", "queue->worker", "api->queue#2"],
+    ]
+    timeline.load(session, out.board)
+
+    ids = _expected(FLOW)
+
+    def shown(t: float) -> list[str]:
+        session.seek(t)
+        return [i for i in ids if all(o == 1 for o in session.page.evaluate(OPACITY, i))]
+
+    assert shown(0) == []
+    assert shown(0.99) == ["worker"]  # step 0 at 0.5 s; steps 0.5 s apart
+    assert shown(1.49) == ["api", "worker"]
+    assert shown(1.99) == ["api", "worker", "db", "worker->db"]
+    assert set(shown(3)) == set(ids)
+    hidden = session.page.evaluate(OPACITY, "queue")
+    session.seek(1.2)
+    assert session.page.evaluate(OPACITY, "queue") == [0] and hidden == [1]
+
+    def frame(t: float) -> str:
+        session.seek(t)
+        return hashlib.sha256(session.page.screenshot()).hexdigest()
+
+    times = [0.3, 0.8, 1.1, 1.7, 2.2, 2.6]
+    forward = [frame(t) for t in times]
+    backward = [frame(t) for t in reversed(times)][::-1]
+    diffs = sum(a != b for a, b in zip(forward, backward, strict=True))
+    print(f"reverse_seek_diffs == {diffs}")
+    assert diffs == 0
+
+
+def test_diagram_reveal_steps_and_edges() -> None:
+    steps = _el(_resolve(_board([_diagram(reveal="steps", order=["api", "queue"])])))["_steps"]
+    assert steps[:3] == [["api"], ["api->queue", "api->queue#2"], ["queue"]]
+    edges = _el(_resolve(_board([_diagram(reveal="edges", order=["worker->db"])])))
+    assert sorted(edges["_steps"][0]) == ["api", "db", "queue", "worker"]
+    assert edges["_steps"][1] == ["worker->db"]
+    assert edges["dur"] == pytest.approx(0.6 * len(edges["_steps"]))
+    whole = _el(_resolve(_board([_diagram()])))  # reveal: all (default), one step
+    assert whole["_steps"] == [whole["_parts"]]
+
+
+def test_diagram_without_drawspec_gives_e_diagram_hint(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "drawspec", None)  # import drawspec raises ImportError
+    out = _resolve(_board([_diagram()]))
+    found = [(f.code, f.pointer) for f in out.findings if f.severity == "error"]
+    assert found == [("E-DIAGRAM", "/scenes/0/canvas/elements/0")]
+    assert "pip install 'reelspec[drawspec]'" in out.findings[0].message
+    monkeypatch.setitem(sys.modules, "drawspec", drawspec)
+    monkeypatch.setattr(drawspec, "__version__", "0.6.0")
+    out = _resolve(_board([_diagram()]))
+    assert [f.code for f in out.findings] == ["E-DIAGRAM"] and "0.7.0" in out.findings[0].message
+
+
+def test_diagram_errors_point_under_the_element(tmp_path: Path) -> None:
+    bad = {**FLOW, "nodes": [{"id": "api", "label": "API"}]}
+    out = _resolve(_board([_diagram(spec=bad)]))
+    pointers = {f.pointer for f in out.findings if f.code == "E-DIAGRAM"}
+    assert "/scenes/0/canvas/elements/0/spec/nodes/0/label" in pointers
+    order = _resolve(_board([_diagram(reveal="nodes", order=["api", "nope", "api->queue"])]))
+    assert [(f.code, f.pointer) for f in order.findings] == [
+        ("E-DIAGRAM", "/scenes/0/canvas/elements/0/order/1"),
+        ("E-DIAGRAM", "/scenes/0/canvas/elements/0/order/2"),
+    ]
+    both = _resolve(_board([{**_diagram(), "src": "flow.json"}]))
+    assert [f.code for f in both.findings] == ["E-DIAGRAM"]
+    # src: a file in the board's folder only, JSON or YAML
+    (tmp_path / "flow.json").write_text(json.dumps(FLOW))
+    (tmp_path / "bad.yaml").write_text("nodes: [\n")
+    ok = _resolve(_board([_src("flow.json")]), tmp_path)
+    assert ok.ok, ok.findings
+    assert "src" not in _el(ok) and "spec" not in _el(ok)
+    for ref, code in (("../flow.json", "E-ASSET"), ("bad.yaml", "E-DIAGRAM")):
+        out = _resolve(_board([_src(ref)]), tmp_path)
+        assert [(f.code, f.pointer) for f in out.findings] == [
+            (code, "/scenes/0/canvas/elements/0/src")
+        ]
+
+
+def test_diagram_unsafe_svg_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The SVG goes inline into the page: it passes drawspec's embedding-safety check or the
+    element is E-DIAGRAM."""
+    monkeypatch.setattr(drawspec, "check_embedding_safety", lambda *a, **k: ("a <script>",))
+    out = _resolve(_board([_diagram()]))
+    assert [f.code for f in out.findings] == ["E-DIAGRAM"] and "<script>" in out.findings[0].message
+
+
+def test_diagram_takes_the_board_palette_and_type_set() -> None:
+    theme = {"accent": "#ff8a00", "fonts": {"body": "Noto Sans", "code": "Fira Code"}}
+    el = _el(_resolve(_board([_diagram()], theme=theme)))
+    assert 'stroke="#ff8a00"' in el["_svg"]  # queue's emphasis role in the accent
+    assert "Noto Sans" in el["_svg"]
+
+
+def test_diagram_node_is_a_camera_and_connector_target(session: Session) -> None:
+    els = [_diagram(reveal="all"), {"type": "shape", "id": "note", "at": [40, 40, 60, 40]},
+           {"type": "connector", "id": "ln", "from": "note", "to": "d#db"}]  # fmt: skip
+    tl = [{"at": 0.1, "target": "camera", "action": "zoom-to", "to": "d#db", "scale": 2,
+           "dur": 0.4}]  # fmt: skip
+    out = _resolve(_board(els, tl))
+    assert out.ok, out.findings
+    assert [f for f in static_checks(out.board) if f.severity == "error"] == []
+    timeline.load(session, out.board)
+    session.seek(0)
+    db = session.page.evaluate(
+        "() => [...document.querySelectorAll('[data-el=\"d\"] [data-id]')]"
+        ".find((g) => g.dataset.id === 'db').getBoundingClientRect().toJSON()"
+    )
+    line = {r["target"]: r for r in session.boxes(0.0)}["ln"]["box"]
+    assert line["x"] + line["w"] >= db["x"] - 1 and line["y"] + line["h"] >= db["y"] - 1
+    session.seek(1)
+    db = session.page.evaluate(
+        "() => [...document.querySelectorAll('[data-el=\"d\"] [data-id]')]"
+        ".find((g) => g.dataset.id === 'db').getBoundingClientRect().toJSON()"
+    )
+    assert abs(db["x"] + db["width"] / 2 - 640) <= 2 and abs(db["y"] + db["height"] / 2 - 360) <= 2
+    bad = _resolve(_board([_diagram(), els[1], {**els[2], "to": "d#nope"}]))
+    assert [(f.code, f.pointer) for f in static_checks(bad.board) if f.severity == "error"] == [
+        ("E-TARGET", "/scenes/0/canvas/elements/2/to")
+    ]
+
+
+def test_diagram_preset_tours_the_nodes() -> None:
+    scene = {"diagram": {"title": "How a job runs", "spec": FLOW, "tour": ["queue", "db"]}}
+    board = {"version": 1, "title": "d", "scenes": [scene]}
+    out = _resolve(board)
+    assert out.ok, out.findings
+    assert [f for f in static_checks(out.board) if f.severity == "error"] == []
+    canvas = out.board["scenes"][0]["canvas"]
+    did = next(e["id"] for e in canvas["elements"] if e["type"] == "diagram")
+    tos = [e["to"] for e in canvas["timeline"] if e["target"] == "camera"]
+    assert tos[:2] == [f"{did}#queue", f"{did}#db"]
+    bad = {**board, "scenes": [{"diagram": {"spec": {**FLOW, "nodes": [{"id": "a"}]}}}]}
+    pointers = {f.pointer for f in _resolve(bad).findings}
+    assert "/scenes/0/diagram/spec/nodes/0/text" in pointers

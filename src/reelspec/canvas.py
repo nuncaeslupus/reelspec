@@ -8,6 +8,8 @@
   fields (`Element.targets`) take the same, plus a point `[x, y]`. In a canvas scene a
   pointer must lie in an element (`/canvas/elements/<i>...`); the page draws no other field.
   An action's target params (`Action.targets`, a `move`'s `to`) take the same as those.
+  Target fields, target params and connector ends also take a drawspec diagram's part,
+  `<diagram id>#<node id>` (see `elements_diagram`).
   A connector's `from` and `to` take an element id, optionally with a port (`id.right`).
   A `group`'s `items` name element ids, each in one group at most and not `in` another
   element; a `modal`'s `scope` names an element id.
@@ -40,6 +42,7 @@ from reelspec.actions_inplace import set_props
 from reelspec.actions_motion import TO, along_span
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.elements_connect import endpoint_error, group_errors
+from reelspec.elements_diagram import targets as diagram_targets
 from reelspec.elements_run import index_errors, self_span
 from reelspec.model import Finding, _pointer
 from reelspec.presets import DEFAULT_PRESET, design_size, of_board
@@ -243,16 +246,17 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         elif eid is not None:
             types[eid] = el["type"]
     placed = {el["id"]: el["in"] for _, el in elements_of(scene) if "id" in el and "in" in el}
+    places = types | diagram_targets(scene)  # `<diagram id>#<part>` for target fields
     for parts, el in elements_of(scene):
         entry = ELEMENTS.get(el["type"])
         for key in entry.targets if entry else ():
             target = el.get(key)
-            if target is not None and _target(scene, True, target, types) is None:
+            if target is not None and _target(scene, True, target, places) is None:
                 where = "an element id, a field pointer, a point or a region"
                 err([*parts, key], "E-TARGET", f"{key} {target!r} names nothing; use {where}")
         if el["type"] == "connector":
             for key in ("from", "to"):
-                why = endpoint_error(el[key], set(types))
+                why = endpoint_error(el[key], set(places))
                 if why:
                     err([*parts, key], "E-TARGET", f"{key}: {why}")
         if el["type"] == "group":
@@ -308,7 +312,7 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                 err([*at, "path"], "E-TARGET", f"path {path!r} names nothing; use {where}")
             for key in ACTIONS[action].targets if action in ACTIONS else ():
                 where = "an element id, a field pointer, a point or a region"
-                if key in entry and _target(scene, True, entry[key], types) is None:
+                if key in entry and _target(scene, True, entry[key], places) is None:
                     err([*at, key], "E-TARGET", f"{key} {entry[key]!r} names nothing; use {where}")
             if fixed is not None and end > fixed + EPS:
                 msg = f"entry ends at {end:g} s, after the scene's dur {fixed:g} s"
