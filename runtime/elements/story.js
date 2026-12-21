@@ -1,4 +1,5 @@
-// Story elements I (v0.7 R49; see elements_story.py): kpi, growth, timeline. Each frame is
+// Story elements (v0.7 R49; see elements_story.py): kpi, growth, timeline (I); quote, team,
+// logo-wall, feature-grid, before-after, cta (II). Each frame is
 // drawn from the element's props and t alone (no state from an earlier frame), with palette
 // roles only (--ac, --ac2, --ink, --dim, --line, --bg). Text goes in by textContent; the
 // locale is checked again before Intl (elements_story.py refuses it first).
@@ -9,6 +10,15 @@
 // (at least 480 x 300 when flowed; 640 x 400 at [x, y]). Hooks for tests: [data-kpi-value],
 // [data-kpi-trend], [data-kpi-delta], [data-growth-pulse], [data-growth-note],
 // [data-milestone] (past | now | next) with its [data-dot].
+//
+// II: pictures arrive as {src: asset, fit?, focal?} (elements_story.prepare) and are drawn by
+// R.media.picture; padding and gaps are the element's `_pad` and `_gap` (the density part).
+// Cards (team, feature-grid) and logo cells sit in a grid of `cols`; quote and cta take their
+// content's size; before-after fills its box like growth; a marquee logo-wall fills its
+// width. Hooks: [data-quote-word], [data-quote-author], [data-person] with [data-photo] or
+// [data-initials] and [data-person-name], [data-logo], [data-marquee], [data-feature],
+// [data-wipe] (before | after), [data-wipe-handle], [data-wipe-label], [data-cta-button],
+// [data-cta-url].
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -22,6 +32,7 @@
   // progress of a motion that starts at a and lasts d s (a step at a when d is 0)
   const prog = (t, a, d) => (d <= 0 ? +(t >= a) : clamp((t - a) / d));
   const box = (el) => !!(el.at && el.at.length === 4); // given w and h: fill them
+  const pad = (el) => finite(el._pad, 24), gapOf = (el) => finite(el._gap, 24);
   const div = (parent, css, data) => {
     const d = parent.appendChild(document.createElement('div'));
     d.style.cssText = css;
@@ -46,7 +57,7 @@
 
   R.element('kpi', {
     build(node, el) {
-      const root = div(node, 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;'
+      const root = div(node, 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;padding:' + pad(el) / 2 + 'px ' + pad(el) + 'px;'
         + 'text-align:center;color:var(--ink);font-family:var(--font-heading);width:100%;height:100%', 'box');
       const line = div(root, 'display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 14px;white-space:pre'); // the trend wraps under a narrow cell's value
       // the shown value over a hidden copy of the widest text, so the box never grows with t
@@ -168,7 +179,7 @@
     build(node, el) {
       const items = el.items || [], n = items.length, vertical = el.orient === 'vertical';
       const now = Number.isInteger(el.now) && el.now >= 0 && el.now < n ? el.now : n - 1; // elements_story.py refuses others
-      const root = div(node, 'position:relative;box-sizing:border-box;color:var(--ink);font-family:var(--font-heading);display:grid;'
+      const root = div(node, 'position:relative;box-sizing:border-box;padding:' + pad(el) + 'px;color:var(--ink);font-family:var(--font-heading);display:grid;'
         + (vertical ? 'grid-template-columns:minmax(0,1fr);row-gap:18px;' : 'grid-template-columns:repeat(' + n + ',minmax(150px,1fr));column-gap:16px;')
         + 'width:100%;height:100%;align-content:center', 'box');
       // the line under the dots: a track to `now` in accent, then the rest dimmed
@@ -218,6 +229,216 @@
             m.ring.style.opacity = t < end ? 0 : 0.6 * (1 - phase);
             m.ring.style.transform = 'scale(' + (1 + 0.5 * out(phase)) + ')';
           });
+        },
+      };
+    },
+  });
+
+  // ---- Story elements II
+  const FADE = 0.4; // s
+  const CARD = 'box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius,16px)';
+  // a picture field ({src: asset, fit?, focal?}) drawn into `parent` (sized by its CSS)
+  function picture(parent, pic, ctx, fit, radius) {
+    const p = R.media.picture(parent, { type: 'image', src: pic.src, fit: pic.fit || fit, focal: pic.focal, radius }, ctx);
+    p.update(null, 0); // a still: show its one frame
+  }
+  // a grid of `n` cells in `cols` columns with the element's gap
+  function grid(node, el, n, most, minW) {
+    const cols = Math.max(1, Math.min(Number.isInteger(el.cols) ? el.cols : Math.min(n, most), n));
+    return div(node, 'display:grid;box-sizing:border-box;width:100%;height:100%;align-content:center;gap:' + gapOf(el) + 'px;'
+      + 'grid-template-columns:repeat(' + cols + ',minmax(' + minW + 'px,1fr))', 'box');
+  }
+  // cards in turn: card k comes in at start + lag * k, all in by start + dur
+  function stagger(cards, p, t, dflt) {
+    const n = cards.length, start = p.start || 0, dur = p.dur != null ? p.dur : dflt;
+    const lag = n > 1 ? Math.max(0, dur - FADE) / (n - 1) : 0;
+    cards.forEach((c, k) => {
+      const q = out(prog(t, start + lag * k, FADE));
+      c.style.opacity = q;
+      c.style.transform = 'translateY(' + (1 - q) * 16 + 'px) scale(' + (0.96 + 0.04 * q) + ')';
+    });
+  }
+  const text = (parent, css, value, data) => { const d = div(parent, css, data); d.textContent = value; return d; };
+
+  // ---- quote: the words come in one by one, then the author row fades in
+  R.element('quote', {
+    build(node, el, ctx) {
+      const root = div(node, 'display:flex;flex-direction:column;gap:16px;box-sizing:border-box;padding:' + pad(el) + 'px;'
+        + 'color:var(--ink);width:100%;height:100%;justify-content:center;' + (el.at && el.at.length === 4 ? '' : 'max-width:' + (720 + 2 * pad(el)) + 'px'), 'box');
+      text(root, 'font:800 calc(96px * ' + SCALE + ')/0.6 var(--font-heading);color:var(--ac);height:48px', '\u201c');
+      const body = div(root, 'font:600 calc(40px * ' + SCALE + ')/1.3 var(--font-heading)');
+      const words = String(el.text).split(/\s+/).filter(Boolean).map((w, k) => {
+        if (k) body.appendChild(document.createTextNode(' '));
+        const s = body.appendChild(document.createElement('span'));
+        s.textContent = w; s.dataset.quoteWord = '';
+        return s;
+      });
+      let author = null;
+      if (el.author != null || el.role != null || el.avatar) {
+        author = div(root, 'display:flex;align-items:center;gap:16px;margin-top:8px', 'quoteAuthor');
+        if (el.avatar && el.avatar.src) picture(div(author, 'position:relative;flex:0 0 auto;width:64px;height:64px'), el.avatar, ctx, 'cover', 999);
+        const who = div(author, 'display:flex;flex-direction:column;gap:2px');
+        if (el.author != null) text(who, 'font:700 calc(22px * ' + SCALE + ') var(--font-ui)', el.author);
+        if (el.role != null) text(who, 'font:500 calc(18px * ' + SCALE + ') var(--font-ui);color:' + DIM_TEXT, el.role);
+      }
+      return {
+        update(st, t) {
+          const p = st.props, start = p.start || 0, n = words.length;
+          const dur = p.dur != null ? p.dur : 0.3 + 0.12 * n, word = Math.min(0.25, dur);
+          words.forEach((w, k) => { w.style.opacity = out(prog(t, start + (n > 1 ? (dur - word) * k / (n - 1) : 0), word)); });
+          if (author) author.style.opacity = out(prog(t, start + dur, FADE));
+        },
+      };
+    },
+  });
+
+  // ---- team: person cards staggered in; initials when there is no photo
+  const initials = (name) => {
+    const w = String(name).trim().split(/\s+/).filter(Boolean), first = (s) => Array.from(s)[0] || '';
+    return (first(w[0] || '') + (w.length > 1 ? first(w[w.length - 1]) : '')).toUpperCase();
+  };
+  R.element('team', {
+    build(node, el, ctx) {
+      const people = el.people || [], root = grid(node, el, people.length, 4, 200);
+      const cards = people.map((person) => {
+        const card = div(root, CARD + ';display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:' + pad(el) + 'px', 'person');
+        const face = div(card, 'position:relative;width:112px;height:112px;margin-bottom:6px;border-radius:50%;overflow:hidden;flex:0 0 auto');
+        if (person.photo && person.photo.src) { face.dataset.photo = ''; picture(face, person.photo, ctx, 'cover', 999); }
+        else {
+          face.style.cssText += ';display:flex;align-items:center;justify-content:center;background:var(--ac);color:' + R.onPaint('var(--ac)')
+            + ';font:800 calc(40px * ' + SCALE + ') var(--font-heading)';
+          face.dataset.initials = '';
+          face.textContent = initials(person.name);
+        }
+        text(card, 'font:700 calc(24px * ' + SCALE + ')/1.25 var(--font-heading)', person.name, 'personName');
+        if (person.role != null) text(card, 'font:500 calc(18px * ' + SCALE + ')/1.3 var(--font-ui);color:' + DIM_TEXT, person.role);
+        return card;
+      });
+      root.style.color = 'var(--ink)';
+      return { update(st, t) { stagger(cards, st.props, t, 0.5 + 0.15 * (cards.length - 1)); } };
+    },
+  });
+
+  // ---- logo-wall: the given logos in a grid, staggered in, or one row scrolling left
+  const LOGO = [180, 72], MARQUEE_W = 2400; // a marquee repeats its logos past this width
+  R.element('logo-wall', {
+    build(node, el, ctx) {
+      const logos = el.logos || [], gap = gapOf(el), cellPad = pad(el) / 2;
+      const cell = (parent) => {
+        const c = div(parent, 'position:relative;box-sizing:content-box;flex:0 0 auto;min-width:' + LOGO[0] + 'px;height:' + LOGO[1] + 'px;padding:' + cellPad + 'px', 'logo');
+        return c;
+      };
+      if (!el.marquee) {
+        const root = grid(node, el, logos.length, 5, LOGO[0]);
+        const cells = logos.map((pic) => { const c = cell(root); if (pic && pic.src) picture(c, pic, ctx, 'contain', 0); return c; });
+        return { update(st, t) { stagger(cells, st.props, t, 0.5 + 0.1 * (cells.length - 1)); } };
+      }
+      const root = div(node, 'position:relative;overflow:hidden;box-sizing:border-box;width:100%;height:100%;display:flex;align-items:center;'
+        + (el.at && el.at.length === 4 ? '' : 'min-width:960px;') + 'min-height:' + (LOGO[1] + 2 * cellPad + 2 * pad(el)) + 'px', 'box');
+      const track = div(root, 'display:flex;gap:' + gap + 'px;will-change:transform', 'marquee');
+      const set = logos.length * (LOGO[0] + 2 * cellPad + gap);
+      for (let k = 0; k * set < MARQUEE_W + set; k++) {
+        for (const pic of logos) { const c = cell(track); if (pic && pic.src) picture(c, pic, ctx, 'contain', 0); }
+      }
+      return {
+        update(st, t) {
+          const p = st.props, start = p.start || 0, speed = finite(p.speed, 60);
+          track.style.transform = 'translateX(' + -((speed * Math.max(0, t - start)) % set) + 'px)';
+          root.style.opacity = out(prog(t, start, FADE));
+        },
+      };
+    },
+  });
+
+  // ---- feature-grid: icon, title and text cards staggered in
+  R.element('feature-grid', {
+    build(node, el) {
+      const items = el.items || [], root = grid(node, el, items.length, 3, 260);
+      root.style.color = 'var(--ink)';
+      const cards = items.map((it) => {
+        const card = div(root, CARD + ';display:flex;flex-direction:column;gap:8px;padding:' + pad(el) + 'px', 'feature');
+        if (it.icon) {
+          const tile = div(card, 'width:52px;height:52px;margin-bottom:8px;border-radius:14px;display:flex;align-items:center;justify-content:center;'
+            + 'background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)');
+          const svg = svgEl(tile, 'svg', { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+            'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+          for (const n of R.iconNodes(it.icon) || []) svg.appendChild(n);
+        }
+        text(card, 'font:700 calc(26px * ' + SCALE + ')/1.25 var(--font-heading)', it.title);
+        if (it.text != null) text(card, 'font:400 calc(18px * ' + SCALE + ')/1.4 var(--font-body);color:' + DIM_TEXT, it.text);
+        return card;
+      });
+      return { update(st, t) { stagger(cards, st.props, t, 0.5 + 0.15 * (cards.length - 1)); } };
+    },
+  });
+
+  // ---- before-after: the handle wipes from the right edge to `split`; `after` shows right of it
+  // A side given as {id} masks that element instead, in its own (untransformed) coordinates.
+  const restX = (n) => { let x = 0; for (; n; n = n.offsetParent) x += n.offsetLeft; return x; };
+  R.element('before-after', {
+    build(node, el, ctx) {
+      const size = box(el) ? 'width:100%;height:100%' : el.at ? 'width:640px;height:400px' : 'width:100%;height:100%;min-width:480px;min-height:300px';
+      const root = div(node, 'position:relative;overflow:hidden;box-sizing:border-box;border-radius:var(--radius,16px);' + size, 'box');
+      const sides = ['before', 'after'].map((key) => {
+        const side = el[key] || {};
+        if (side.id != null) return { key, ref: side.id };
+        const layer = div(root, 'position:absolute;inset:0');
+        layer.dataset.wipe = key;
+        if (side.src) picture(layer, side, ctx, 'cover', 0);
+        return { key, layer };
+      });
+      const handle = div(root, 'position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--bg);box-shadow:0 0 12px var(--shadow,rgba(0,0,0,.3))', 'wipeHandle');
+      const knob = div(handle, 'position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:var(--ac);'
+        + 'display:flex;align-items:center;justify-content:center;color:' + R.onPaint('var(--ac)'));
+      const arrows = svgEl(knob, 'svg', { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'currentColor' });
+      svgEl(arrows, 'polygon', { points: '2,12 9,6 9,18' });
+      svgEl(arrows, 'polygon', { points: '22,12 15,6 15,18' });
+      const labels = (el.labels || []).map((l, k) => text(root, 'position:absolute;top:' + pad(el) / 2 + 'px;' + (k ? 'right' : 'left') + ':' + pad(el) / 2 + 'px;'
+        + 'padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--bg) 78%,transparent);color:var(--ink);font:600 calc(18px * ' + SCALE + ') var(--font-ui)', l, 'wipeLabel'));
+      return {
+        update(st, t) {
+          const p = st.props, start = p.start || 0, dur = p.dur != null ? p.dur : 1.2;
+          const split = clamp(finite(p.split, 0.5)), q = out(prog(t, start, dur));
+          const x = Math.round((1 - (1 - split) * q) * 1e5) / 1e3; // % of the width
+          handle.style.left = x + '%';
+          for (const s of sides) {
+            if (s.layer) { if (s.key === 'after') s.layer.style.clipPath = 'inset(0 0 0 ' + x + '%)'; continue; }
+            const target = document.querySelector('[data-el="' + CSS.escape(s.ref) + '"]');
+            if (!target) continue;
+            const at = restX(root) + root.offsetWidth * x / 100 - restX(target);
+            const mask = s.key === 'before' ? 'linear-gradient(to right,#000 ' + at + 'px,transparent ' + at + 'px)'
+              : 'linear-gradient(to right,transparent ' + at + 'px,#000 ' + at + 'px)';
+            target.style.maskImage = mask;
+            target.style.webkitMaskImage = mask;
+          }
+          const fade = out(prog(t, start, FADE));
+          handle.style.opacity = fade;
+          for (const l of labels) l.style.opacity = fade;
+        },
+      };
+    },
+  });
+
+  // ---- cta: the text rises in, the button pops then pulses, the url fades in
+  const CTA_PULSE = 1.2; // s per pulse
+  R.element('cta', {
+    build(node, el) {
+      const root = div(node, 'display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:20px;box-sizing:border-box;'
+        + 'padding:' + pad(el) * 1.5 + 'px;color:var(--ink);width:100%;height:100%', 'box');
+      const head = text(root, 'font:800 calc(48px * ' + SCALE + ')/1.15 var(--font-heading);letter-spacing:-.5px', el.text);
+      const button = text(root, 'margin-top:4px;padding:18px 40px;border-radius:999px;background:var(--ac);color:' + R.onPaint('var(--ac)')
+        + ';font:700 calc(26px * ' + SCALE + ') var(--font-ui);white-space:pre;box-shadow:0 10px 30px color-mix(in srgb,var(--ac) 35%,transparent)', el.button, 'ctaButton');
+      const url = el.url != null ? text(root, 'font:500 calc(18px * ' + SCALE + ') var(--font-ui);color:' + DIM_TEXT, el.url, 'ctaUrl') : null;
+      return {
+        update(st, t) {
+          const p = st.props, start = p.start || 0, dur = p.dur != null ? p.dur : 0.8;
+          const a = out(prog(t, start, dur * 0.6));
+          head.style.opacity = a;
+          head.style.transform = 'translateY(' + (1 - a) * 18 + 'px)';
+          const at = start + dur * 0.4, b = prog(t, at, POP), end = at + POP;
+          const phase = t < end ? 0 : ((t - end) % CTA_PULSE) / CTA_PULSE;
+          button.style.transform = 'scale(' + (b > 0 ? pop(b) : 0) * (1 + 0.06 * (0.5 - 0.5 * Math.cos(2 * Math.PI * phase))) + ')';
+          if (url) url.style.opacity = out(prog(t, start + dur, FADE));
         },
       };
     },

@@ -25,6 +25,7 @@ from reelspec.elements_chart import chart_refs
 from reelspec.elements_extra import qr_matrices
 from reelspec.elements_flow import expand_flows
 from reelspec.elements_frames import resolve_skins, trim_sources
+from reelspec.elements_story import prepare as story_prepare
 from reelspec.fonts import FontMode, embed
 from reelspec.look import resolve_theme
 from reelspec.model import Finding, _validator, parse, validate
@@ -234,6 +235,7 @@ def inline_assets(
         for parts, el in elements_of(scene):  # canvas and overlay elements: `src` assets
             if "src" in el:
                 el["src"] = inl.asset(el["src"], ["scenes", i, *parts, "src"])
+    story_prepare(out, inl.asset)  # story elements' pictures and density padding
     for parts, bg in slots(out):  # an image background's picture
         if isinstance(bg, dict) and isinstance(bg.get("src"), str):
             p = inl.file(bg["src"], [*parts, "src"])

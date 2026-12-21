@@ -1,5 +1,6 @@
-"""Story elements I (v0.7 R49): `kpi`, `growth`, `timeline`, drawn by
-`runtime/elements/story.js` from their props and t (frame = f(t)).
+"""Story elements (v0.7 R49): `kpi`, `growth`, `timeline` (I) and `quote`, `team`,
+`logo-wall`, `feature-grid`, `before-after`, `cta` (II), drawn by `runtime/elements/story.js`
+from their props and t (frame = f(t)).
 
 - `kpi`: a number that counts up from `from` (default 0) to `value` with `prefix`,
   `suffix` and the digit grouping of a `format` locale (BCP 47, e.g. `de-DE`), its decimals
@@ -12,6 +13,24 @@
   over `dur` and each milestone pops when it reaches it; `now: <index>` marks the current
   one (earlier ones filled, later ones hollow).
 
+- `quote`: `text` revealed word by word over `dur`, then `author`, `role` and an `avatar`
+  picture fade in.
+- `team`: `people: [{name, role, photo}]` cards in `cols`, staggered in; a person with no
+  `photo` gets their initials (first letters of the first and last words of `name`).
+- `logo-wall`: `logos: [picture, ...]` in `cols`, staggered in, or `marquee: true`: one row
+  scrolling left at `speed` px/s. No logo is built in (R6).
+- `feature-grid`: `items: [{icon, title, text}]` cards in `cols` (icons: the `icon`
+  element's names, Lucide's subset among them), staggered in.
+- `before-after`: `before` and `after` (a picture, or `{id}` of an element on the same
+  canvas, which is masked); the wipe handle moves from the right edge to `split`.
+- `cta`: `text`, a `button` that pops in then pulses, and a `url` shown as text.
+
+A picture field (`avatar`, `photo`, a logo, `before`, `after`) is a picture file path or
+`{src, fit, focal}` (`fit`, `focal` as on `image`); `prepare` inlines it through the asset
+step (E-ASSET when missing or outside the board's folder) as `{src: <asset>, fit?, focal?}`
+and stamps each story element's `_pad` and `_gap` (px) from the board's `density` part, so
+a denser look packs them tighter.
+
 Each times itself from `start` over `dur` s. No field takes a colour: the page paints with
 palette roles (accent, accent2, ink, dim, line, bg) and `styles:` keys restyle the box.
 Every value is checked here (schema, then the `story` check for what JSON Schema cannot say:
@@ -21,13 +40,16 @@ so a `grid` or `stack` stretches them and a `row` gives them their natural size.
 """
 
 import math
+from collections.abc import Callable
 from typing import Any
 
+from reelspec.backgrounds import MEDIA_KNOBS
 from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
+from reelspec.elements_people import MANIFEST
 from reelspec.plugins import Check
 from reelspec.styles import BOX_KEYS, MEDIA_KEYS, TEXT_KEYS
-from reelspec.templates import NUM, STR, Json, obj
+from reelspec.templates import BOOL, ICONS, NUM, POS, STR, Json, obj
 
 SECONDS: Json = {"type": "number", "minimum": 0}
 LOCALE: Json = {
@@ -41,6 +63,26 @@ MILESTONE = obj(["title"], date=LABEL, title=STR, text=STR)
 TIMING = {"start": SECONDS, "dur": SECONDS}
 GROWTH_SIZE = (640.0, 400.0)  # at [x, y]; flowed it fills its cell, at least GROWTH_MIN
 GROWTH_MIN = (480.0, 300.0)
+PAD = 24.0  # `_pad` and `_gap` when the density part sets neither (layout.BASE_PX)
+PICTURE_PATH: Json = {
+    "type": "string",
+    "pattern": r"\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff]"
+    r"|[Ss][Vv][Gg])$",
+    "description": "A picture file (PNG, JPEG, WebP, GIF, AVIF, SVG) beside the storyboard.",
+}
+PICTURE: Json = {
+    "anyOf": [
+        PICTURE_PATH,
+        obj(["src"], src=PICTURE_PATH, fit=MEDIA_KNOBS["fit"], focal=MEDIA_KNOBS["focal"]),
+    ]
+}
+PERSON = obj(["name"], name=STR, role=STR, photo=PICTURE)
+FEATURE = obj(["title"], icon={"enum": [*ICONS, *MANIFEST["icons"]]}, title=STR, text=STR)
+SIDE: Json = {"anyOf": [PICTURE, obj(["id"], id=STR)]}
+
+
+def _cols(n: int, most: int, el: Json) -> int:
+    return max(1, min(int(el.get("cols") or min(n, most)), max(n, 1)))
 
 
 def _decimals(*values: float) -> int:
@@ -76,6 +118,53 @@ def _timeline_size(el: Json) -> tuple[float, float]:
         return 42 + max(map(width, items), default=0), rows + 18 * max(0, len(items) - 1)
     cols = [min(240.0, max(150.0, width(it))) for it in items]
     return sum(cols) + 16 * max(0, len(cols) - 1), 28 + 8 + 24 + 6 + 30 + 48
+
+
+def _pad(el: Json) -> float:
+    return float(el.get("_pad", PAD))
+
+
+def _grid_size(el: Json, n: int, most: int, cell: tuple[float, float]) -> tuple[float, float]:
+    """`n` cards of `cell` (padding excluded) in `cols` columns with `_gap` between."""
+    cols, gap, pad = _cols(n, most, el), float(el.get("_gap", PAD)), _pad(el)
+    rows = -(-n // cols)
+    w, h = cell[0] + 2 * pad, cell[1] + 2 * pad
+    return cols * w + (cols - 1) * gap, rows * h + (rows - 1) * gap
+
+
+def _quote_size(el: Json) -> tuple[float, float]:
+    """Estimated box: the text at 40 px wrapped at 720 px, the mark, the author row."""
+    text = len(el.get("text", "")) * 0.5 * 40
+    lines, pad = max(1, -(-int(text) // 720)), _pad(el)
+    author = 64 + 16 if any(k in el for k in ("author", "role", "avatar")) else 0
+    return min(text, 720.0) + 2 * pad, 2 * pad + 64 + lines * 52 + author
+
+
+def _team_size(el: Json) -> tuple[float, float]:
+    return _grid_size(el, len(el.get("people", [])), 4, (200, 112 + 12 + 30 + 4 + 24))
+
+
+def _logo_wall_size(el: Json) -> tuple[float, float]:
+    if el.get("marquee"):
+        return 960.0, 96 + 2 * _pad(el)
+    return _grid_size(el, len(el.get("logos", [])), 5, (180, 72))
+
+
+def _feature_size(el: Json) -> tuple[float, float]:
+    return _grid_size(el, len(el.get("items", [])), 3, (260, 52 + 16 + 32 + 8 + 50))
+
+
+def _before_after_size(el: Json) -> tuple[float, float]:
+    return GROWTH_SIZE if "at" in el else GROWTH_MIN
+
+
+def _cta_size(el: Json) -> tuple[float, float]:
+    """Estimated box: the text at 48 px over the button at 26 px and the url."""
+    pad = _pad(el) * 1.5
+    text = len(el.get("text", "")) * 0.55 * 48
+    button = len(el.get("button", "")) * 0.55 * 26 + 80
+    url = 20 + 28 if "url" in el else 0
+    return max(text, button) + 2 * pad, 2 * pad + 60 + 20 + 70 + url
 
 
 STORY_ELEMENTS: list[Element] = [
@@ -153,6 +242,112 @@ STORY_ELEMENTS: list[Element] = [
         style_keys=TEXT_KEYS,
         measure=_timeline_size,
     ),
+    Element(
+        "quote",
+        "A quote: `text` revealed word by word over `dur` s from `start`, then `author`,"
+        " `role` and an `avatar` picture (a path or {src, fit, focal}) fade in.",
+        obj(["text"], text=STR, author=STR, role=STR, avatar=PICTURE, **TIMING),
+        COMMON,
+        example={
+            "type": "quote",
+            "text": "We shipped in a week.",
+            "author": "A. Founder",
+            "role": "CEO",
+        },  # fmt: skip
+        style_keys=BOX_KEYS,
+        measure=_quote_size,
+    ),
+    Element(
+        "team",
+        "People cards: `people` [{name, role, photo}] in `cols` (default up to 4), staggered"
+        " in over `dur` s from `start`; initials stand in for a missing `photo`.",
+        obj(
+            ["people"],
+            people={"type": "array", "items": PERSON, "minItems": 1, "maxItems": 12},
+            cols={"type": "integer", "minimum": 1, "maximum": 6},
+            **TIMING,
+        ),
+        COMMON,
+        example={
+            "type": "team",
+            "people": [
+                {"name": "Ada Byron", "role": "Founder"},
+                {"name": "Alan Kay", "role": "CTO"},
+            ],
+        },  # fmt: skip
+        style_keys=BOX_KEYS,
+        measure=_team_size,
+    ),
+    Element(
+        "logo-wall",
+        "Your logos: `logos` [picture, ...] in `cols` (default up to 5), staggered in; or"
+        " `marquee: true`, one row scrolling left at `speed` px/s (default 60). No logos built"
+        " in.",
+        obj(
+            ["logos"],
+            logos={"type": "array", "items": PICTURE, "minItems": 1, "maxItems": 24},
+            cols={"type": "integer", "minimum": 1, "maximum": 8},
+            marquee=BOOL,
+            speed=POS,
+            **TIMING,
+        ),
+        COMMON,
+        example={"type": "logo-wall", "logos": ["acme.png", "globex.svg"]},
+        style_keys=MEDIA_KEYS,
+        measure=_logo_wall_size,
+    ),
+    Element(
+        "feature-grid",
+        "Feature cards: `items` [{icon, title, text}] (icon: an `icon` name, Lucide's subset"
+        " among them) in `cols` (default up to 3), staggered in over `dur` s from `start`.",
+        obj(
+            ["items"],
+            items={"type": "array", "items": FEATURE, "minItems": 1, "maxItems": 12},
+            cols={"type": "integer", "minimum": 1, "maximum": 4},
+            **TIMING,
+        ),
+        COMMON,
+        example={
+            "type": "feature-grid",
+            "items": [{"icon": "zap", "title": "Fast"}, {"icon": "lock", "title": "Private"}],
+        },  # fmt: skip
+        style_keys=BOX_KEYS,
+        measure=_feature_size,
+    ),
+    Element(
+        "before-after",
+        "A wipe between `before` and `after` (pictures, or {id} of an element on the canvas,"
+        " masked): the handle moves from the right edge to `split` (0-1, default 0.5) over"
+        " `dur` s from `start`; `labels` [before, after].",
+        obj(
+            ["before", "after"],
+            before=SIDE,
+            after=SIDE,
+            split={"type": "number", "minimum": 0, "maximum": 1},
+            labels={"type": "array", "items": STR, "minItems": 2, "maxItems": 2},
+            **TIMING,
+        ),
+        COMMON,
+        GROWTH_SIZE,
+        {"type": "before-after", "before": "old.png", "after": "new.png", "split": 0.4},
+        style_keys=MEDIA_KEYS,
+        measure=_before_after_size,
+    ),
+    Element(
+        "cta",
+        "A call to action: `text`, a `button` that pops in then pulses, and a `url` shown as"
+        " text, in over `dur` s from `start`.",
+        obj(["text", "button"], text=STR, button=STR, url=STR, **TIMING),
+        COMMON,
+        example={
+            "type": "cta",
+            "text": "Try it today",
+            "button": "Get started",
+            "url": "example.com",
+        },  # fmt: skip
+        style_keys=BOX_KEYS,
+        measure=_cta_size,
+    ),
 ]
 
 
@@ -184,7 +379,55 @@ def _story_findings(board: Json) -> list[Any]:
             elif kind == "timeline" and el.get("now", 0) >= len(el.get("items", [])):
                 n = len(el.get("items", []))
                 bad([*parts, "now"], i, f"now is an item index (0 to {n - 1})")
+            elif kind == "before-after":
+                ids = {e.get("id") for _, e in elements_of(scene)} - {el.get("id")}
+                for key in ("before", "after"):
+                    side = el.get(key)
+                    if isinstance(side, dict) and "id" in side and side["id"] not in ids:
+                        bad([*parts, key, "id"], i, f"no other element has id {side['id']!r}")
     return out
+
+
+STORY = {e.name for e in STORY_ELEMENTS}
+Asset = Callable[[Any, list[Any]], Json | None]
+
+
+def _pictures(el: Json) -> list[list[Any]]:
+    """Where `el`'s picture fields are, below the element."""
+    kind = el.get("type")
+    if kind == "quote" and "avatar" in el:
+        return [["avatar"]]
+    if kind == "team":
+        return [["people", j, "photo"] for j, p in enumerate(el["people"]) if "photo" in p]
+    if kind == "logo-wall":
+        return [["logos", j] for j in range(len(el["logos"]))]
+    if kind == "before-after":
+        return [[k] for k in ("before", "after") if not isinstance(el[k], dict) or "src" in el[k]]
+    return []
+
+
+def prepare(board: Json, asset: Asset) -> None:
+    """In place, on a valid board: each story element's pictures as {src: asset(path), fit?,
+    focal?} (`asset` reports E-ASSET at the pointer it is given) and its `_pad`, `_gap` px
+    from the board's density part."""
+    from reelspec.layout import _density  # layout imports the element registry
+
+    gap, pad = _density(board)
+    for i, scene in enumerate(board["scenes"]):
+        for parts, el in elements_of(scene):
+            if el.get("type") not in STORY:
+                continue
+            el["_pad"], el["_gap"] = pad, gap
+            for sub in _pictures(el):
+                *up, last = sub
+                node = el
+                for k in up:
+                    node = node[k]
+                given = node[last]
+                pic, at = (
+                    (given, [*sub, "src"]) if isinstance(given, dict) else ({"src": given}, sub)
+                )
+                node[last] = {**pic, "src": asset(pic["src"], ["scenes", i, *parts, *at])}
 
 
 STORY_CHECK = Check("story", "Story elements' values JSON Schema cannot check.", _story_findings)

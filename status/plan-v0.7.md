@@ -134,6 +134,7 @@ T12, except AGENTS.md source-file lists (docs test) in the task that adds the fi
 | T2 | `layout_fixture_box_error_px <= 1` | `layout_fixture_box_error_px == 0.000` (4 relation fixtures; 15 passed) | `uv run pytest tests/test_layout_relations.py -q` | d253431 (base) | linux, Python 3.13, uv | 2026-12-21 |
 | T6 | `reverse_seek_diffs == 0` | `reverse_seek_diffs == 0` (36 times, 0-3.5 s, forward vs backward, kpi row + growth + timeline in containers; 7 passed) | `uv run pytest tests/test_story_a.py -q` | d253431 (base) | linux, Python 3.13, uv | 2026-12-21 |
 | T5 | `reverse_seek_diffs == 0` | `reverse_seek_diffs == 0` (7 stills forward vs reverse: video and image elements with fit, focal, kenburns, tint; video and image backgrounds); `frame_index_mismatches == 0` (3 trim/speed/loop clips + a scene video bg, 27 checks); `tint_injections_accepted == 0` (6 injections); 4/4 test_media_render; full suite 984 passed | `uv run pytest tests/test_media_render.py -q -s` | base origin/claude/v0.7-T4 538b6b2 | container, ffmpeg 6.1.1, Python 3.13 | 2026-12-21 |
+| T7 | `reverse_seek_diffs == 0` | `reverse_seek_diffs == 0` (36 times, 0-3.5 s, forward vs backward: quote, cta, before-after in a row, team and feature-grid in a grid, a marquee logo-wall, in a stack; 7 passed); preflight full suite 1015 passed + 2 fixed (`quote` name shared with the template) | `uv run pytest tests/test_story_b.py -q -s` | base origin/claude/v0.7-T5 54c3a46 | container, Python 3.13, uv | 2026-12-21 |
 
 ---
 
