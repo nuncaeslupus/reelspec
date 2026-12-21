@@ -6,6 +6,7 @@ priority: 1
 deps: [t-15bc8a96, t-7c9a6597, t-888e4136]
 tags: [v0.6]
 touches: [src/reelspec/catalog.py, src/reelspec/cli.py, tests/test_catalog.py]
+status: merged
 ---
 
 ## Description
