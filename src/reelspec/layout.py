@@ -13,7 +13,17 @@ laid out by `runtime/layout.js` with CSS flex and grid, then frozen. Python only
   `density` part (`gap`, `padding`; 24 px each when unset), and a canvas `layout:` gets its
   root gap in `_gap`;
 - `checks`: `E-LAYOUT` for a `slot` outside a `layout: page` canvas and a `split` without
-  exactly two children.
+  exactly two children;
+- `relations`: relations (`below`, `above`, `beside` with `side`, `near`, `align: {to,
+  edge}`, optional `gap`) checked (`E-LAYOUT`: an unknown id, a cycle named edge by edge,
+  `at` beside a relation, two placing relations, an element placed on targets at either
+  end, a child under `items:` with its own `in:`) and handed to the page as `_rel` with
+  the gap in px; a relation `align` object leaves `align` (text keeps its own `align`).
+
+A related element leaves the flow and is placed from its target's box (the page places
+relations in dependency order after the flow froze); `align` alone keeps the element where
+the flow put it and moves it on one axis. On a container or `sessions`, `gap` stays the
+space between its children and the relation takes the default gap.
 
 A canvas `layout:` (`stack | row | grid | page`) makes the canvas itself the root
 container: its elements without `at` flow in the safe area. `page` is a grid with the
@@ -24,9 +34,9 @@ no space. Boards with no `layout`, container or `slot` are untouched.
 import copy
 from typing import TYPE_CHECKING, Any
 
-from reelspec.elements import Element, Parts, elements_of
+from reelspec.elements import ELEMENTS, Element, Parts, elements_of
 from reelspec.elements_basic import COMMON
-from reelspec.templates import BOOL, obj
+from reelspec.templates import BOOL, ID_PATTERN, obj
 
 if TYPE_CHECKING:
     from reelspec.model import Finding
@@ -66,6 +76,15 @@ SIZE: Json = {
     "description": "[w, h] px, fill (the room left in its parent) or fit (its content).",
 }
 COUNT: Json = {"type": "integer", "minimum": 1, "maximum": 24}
+RELATIONS = ("below", "above", "beside", "near")
+EDGES = ("left", "center", "right", "top", "middle", "bottom")
+ALIGN_TO: Json = {
+    "type": "object",
+    "properties": {"to": {"type": "string", "pattern": ID_PATTERN}, "edge": {"enum": list(EDGES)}},
+    "required": ["to", "edge"],
+    "additionalProperties": False,
+    "description": "Line its `edge` up with the same edge of element `to`.",
+}
 ITEMS: Json = {
     "type": "array",
     "items": {"$ref": "#/$defs/element"},
@@ -122,8 +141,11 @@ def _nested(els: list[Any]) -> bool:
     return any(isinstance(e, dict) and e.get("type") in CONTAINERS and "items" in e for e in els)
 
 
-def _flat_list(els: list[Json], base: str, taken: set[str], moved: dict[str, str]) -> list[Json]:
-    """The elements with every container's items after it, `in` its id, in list order."""
+def _flat_list(
+    els: list[Json], base: str, taken: set[str], moved: dict[str, str], clash: list[str]
+) -> list[Json]:
+    """The elements with every container's items after it, `in` its id, in list order (a
+    child that names its own `in` goes in `clash`, as its flattened pointer to `in`)."""
     out: list[Json] = []
     counts: dict[str, int] = {}
 
@@ -132,6 +154,8 @@ def _flat_list(els: list[Json], base: str, taken: set[str], moved: dict[str, str
             el, here = dict(raw), f"{src}/{j}"
             kids = el.pop("items", None) if el["type"] in CONTAINERS else None
             if parent is not None:
+                if "in" in el:
+                    clash.append(f"{base}/{len(out)}/in")
                 el["in"] = parent
             if kids and "id" not in el:
                 n = counts.get(el["type"], 0)
@@ -168,9 +192,10 @@ def flatten(board: Json) -> Json:
             continue
         taken = _ids([el for _, els in lists for el in els], set())
         moved: dict[str, str] = {}
+        clash: list[str] = []
         out = copy.copy(scene)
         for base, els in lists:
-            flat = _flat_list(els, base, taken, moved)
+            flat = _flat_list(els, base, taken, moved, clash)
             if base == "/canvas/elements":
                 out["canvas"] = {**scene["canvas"], "elements": flat}
             elif base == "/overlays":
@@ -178,6 +203,8 @@ def flatten(board: Json) -> Json:
             else:
                 out["overlays"] = {**scene["overlays"], "elements": flat}
         out["_flat"] = moved
+        if clash:
+            out["_flat_in"] = clash
         scenes.append(out)
     return {**board, "scenes": scenes}
 
@@ -208,14 +235,18 @@ def _px(value: Any, base: float, default: float) -> float:
     return STEPS[value] * base if value in STEPS else default
 
 
-def resolve_gaps(board: Json) -> None:
-    """In place: each container's `gap` (default `normal`) and `pad` (default 0) in px from
-    the board theme's `density` part, and a `layout:` canvas's root gap in `_gap`."""
+def _density(board: Json) -> tuple[float, float]:
+    """The density part's (gap, padding) in px (24 each when unset)."""
     theme = board.get("theme")
     density = theme.get("density") if isinstance(theme, dict) else None
     density = density if isinstance(density, dict) else {}
-    gap = _px(density.get("gap"), 1.0, BASE_PX)
-    pad = _px(density.get("padding"), 1.0, BASE_PX)
+    return _px(density.get("gap"), 1.0, BASE_PX), _px(density.get("padding"), 1.0, BASE_PX)
+
+
+def resolve_gaps(board: Json) -> None:
+    """In place: each container's `gap` (default `normal`) and `pad` (default 0) in px from
+    the board theme's `density` part, and a `layout:` canvas's root gap in `_gap`."""
+    gap, pad = _density(board)
     for scene in board["scenes"]:
         canvas = scene.get("canvas")
         if isinstance(canvas, dict) and "layout" in canvas:
@@ -249,4 +280,150 @@ def checks(board: Json) -> "list[Finding]":
                 n = kids.get(el.get("id", ""), 0)
                 msg = f"a split holds two children (without `at`); this one holds {n}"
                 out.append(Finding(_pointer(at), "E-LAYOUT", "error", msg, scene=i))
+    return out
+
+
+def relation_schema() -> tuple[Json, list[Json]]:
+    """The element schema's relation fields and the conditions that admit `side` (with
+    `beside`), `gap` (with a relation) and an `align` object; see `templates`."""
+    ident: Json = {"type": "string", "pattern": ID_PATTERN}
+    props: Json = {
+        "below": {**ident, "description": "Placed below this element (leaves the flow)."},
+        "above": {**ident, "description": "Placed above this element (leaves the flow)."},
+        "beside": {**ident, "description": "Placed beside this element, on `side` (right)."},
+        "near": {**ident, "description": "Placed next to this element, on a side that fits"
+                 " the safe area."},
+    }  # fmt: skip
+    when = [
+        {
+            "if": {"required": ["beside"]},
+            "then": {"properties": {"side": {"enum": ["left", "right"]}}},
+        },
+        {
+            "if": {"anyOf": [{"required": [r]} for r in RELATIONS]},
+            "then": {"properties": {"gap": {**PX, "description": "Space to its target."}}},
+        },
+        {
+            "if": {"properties": {"align": {"type": "object"}}, "required": ["align"]},
+            "then": {"properties": {"align": ALIGN_TO}},
+        },
+    ]
+    return props, when
+
+
+def with_align_to(frag: Json) -> Json:
+    """An element's own schema with its `align` field also taking an `align: {to, edge}`."""
+    own = frag.get("properties", {})
+    if "align" not in own:
+        return frag
+    return {**frag, "properties": {**own, "align": {"anyOf": [own["align"], ALIGN_TO]}}}
+
+
+def _on_targets(el: Json) -> bool:
+    """Placed by the page from its targets, fixed on screen or holding others: a relation
+    can neither place it nor read its box before the layout freezes."""
+    d = ELEMENTS.get(el.get("type", ""))
+    on = d is not None and any(f in el for f in d.targets)
+    return on or el.get("type") in ("footnote", "group")
+
+
+def relations(board: Json) -> "list[Finding]":
+    """In place, on a flattened board with gaps resolved: each valid relation as `_rel`
+    ({kind, to, gap, side} and/or {align}); E-LAYOUT findings for the rest (module doc)."""
+    from reelspec.model import Finding, _pointer
+
+    gap, _ = _density(board)
+    out: list[Finding] = []
+    for i, scene in enumerate(board["scenes"]):
+
+        def err(ptr: str, msg: str) -> None:
+            out.append(Finding(ptr, "E-LAYOUT", "error", msg, scene=i))  # noqa: B023
+
+        for ptr in scene.get("_flat_in", []):
+            err(f"/scenes/{i}{ptr}", "a child under `items:` is in its container; drop its `in:`")
+        els = elements_of(scene)
+        byid = {el["id"]: el for _, el in els if isinstance(el.get("id"), str)}
+        deps: dict[str, list[tuple[str, str, str]]] = {}  # id -> [(label, target, pointer)]
+        bad: set[int] = set()
+        for parts, el in els:
+            at: Parts = ["scenes", i, *parts]
+            keys = [k for k in RELATIONS if k in el]
+            align = el.get("align") if isinstance(el.get("align"), dict) else None
+            if not keys and align is None:
+                if isinstance(el.get("id"), str) and isinstance(el.get("in"), str):
+                    deps[el["id"]] = [("in", el["in"], "")]
+                continue
+            named = [(k, el[k], _pointer([*at, k])) for k in keys]
+            if align is not None:
+                named.append(("align", align["to"], _pointer([*at, "align", "to"])))
+            first = _pointer([*at, (keys or ["align"])[0]])
+            problems = []
+            if "at" in el:
+                problems.append(
+                    (first, f"`at` places it already; drop `at` or {keys[0] if keys else 'align'}")
+                )
+            if len(keys) > 1:
+                problems.append((named[1][2], f"{keys[0]} and {keys[1]} both place it; keep one"))
+            if _on_targets(el):
+                problems.append(
+                    (first, f"a {el['type']} is placed on its targets; it takes no relation")
+                )
+            for k, to, ptr in named:
+                if to not in byid:
+                    problems.append((ptr, f"{k} names no element {to!r} in this scene"))
+                elif _on_targets(byid[to]):
+                    problems.append(
+                        (ptr, f"{k} {to!r} is placed on its targets; relate to a laid-out element")
+                    )
+            if problems:  # the first is enough to fix
+                err(*problems[0])
+                bad.add(id(el))
+            if isinstance(el.get("id"), str):
+                deps[el["id"]] = [(k, to, ptr) for k, to, ptr in named] + (
+                    [("in", el["in"], "")] if isinstance(el.get("in"), str) else []
+                )
+        bad |= _cycles(deps, byid, err)
+        for _, el in els:
+            align = el.get("align") if isinstance(el.get("align"), dict) else None
+            keys = [k for k in RELATIONS if k in el]
+            if (not keys and align is None) or id(el) in bad:
+                continue
+            rel: Json = {}
+            if keys:
+                own_gap = "gap" in ELEMENTS[el["type"]].schema.get("properties", {})
+                rel = {"kind": keys[0], "to": el[keys[0]],
+                       "gap": gap if own_gap else _px(el.get("gap"), gap, gap)}  # fmt: skip
+                if keys[0] == "beside":
+                    rel["side"] = el.get("side", "right")
+            if align is not None:
+                rel["align"] = el.pop("align")
+            el["_rel"] = rel
+    return out
+
+
+def _cycles(deps: dict[str, list[tuple[str, str, str]]], byid: Json, err: Any) -> set[int]:
+    """E-LAYOUT for each relation cycle (`in` steps included: a container placed from its
+    own child), named edge by edge; returns the elements on a cycle."""
+    state: dict[str, int] = {}  # 1 visiting, 2 done
+    path: list[tuple[str, str, str, str]] = []  # (id, label, target, pointer)
+    out: set[int] = set()
+
+    def visit(n: str) -> None:
+        state[n] = 1
+        for label, to, ptr in deps.get(n, []):
+            path.append((n, label, to, ptr))
+            if state.get(to) == 1:
+                ring = path[[p[0] for p in path].index(to) :]
+                if any(p[1] != "in" for p in ring):
+                    named = ", ".join(f"{a} {lab} {b}" for a, lab, b, _ in ring)
+                    err(next(p[3] for p in ring if p[1] != "in"), f"relation cycle: {named}")
+                    out.update(id(byid[a]) for a, *_ in ring if a in byid)
+            elif state.get(to) is None and to in deps:
+                visit(to)
+            path.pop()
+        state[n] = 2
+
+    for n in deps:
+        if n not in state:
+            visit(n)
     return out

@@ -281,7 +281,8 @@ def resolve(
     picks (see `autostyle`), then the project's preset and `bg` names (`project_names`),
     then containers' `items:` made `in:` (see `layout`), then canvas presets expanded
     (findings on their elements point at the template's fields), then the theme
-    (names, files, `extends`, motion defaults), then container gaps in px (`layout`), then
+    (names, files, `extends`, motion defaults), then container gaps in px and relations
+    checked (`layout`), then
     `flow`s laid out (see `elements_flow`),
     then chart `ref`s made targets (see `elements_chart`), then `styles:` (see `styles`),
     then frame skins,
@@ -310,7 +311,9 @@ def resolve(
     if not any(f.severity == "error" for f in theme_findings):  # I-LOOK is info
         theme_findings += brand.lock_checks(raw_theme, data, base, _file) + brand.fill_logos(data)
     layout.resolve_gaps(data)
+    layout_findings = layout.relations(data)
     data, flow_findings = expand_flows(data)
+    flow_findings = layout_findings + flow_findings
     chart_refs(data)
     apply_style(data)
     flow_findings += apply_styles(data, base)
