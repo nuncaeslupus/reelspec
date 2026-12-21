@@ -697,7 +697,7 @@ v0.7 = R47–R51. Audio later.
 questions. After approval, `design` writes `status/plan-v0.6.md`.
 
 **Open questions (v0.6)**:
-- [ ] Split: Option A (v0.6 look and openness, v0.7 layout, media and stories), B (one milestone) or C (layout first)?
+- [x] Split: Option A (v0.6 look and openness, v0.7 layout, media and stories), chosen by the owner 2026-12-21.
 - [ ] Theme names: the owner's "generic female" ask is covered by the mood names `gentle` and `elegant`, not by an audience name. Is that OK, or should there be other mood names?
 - [ ] Should code plugins from a project folder run only when `reelspec.toml` lists them (recommended), or always?
 
@@ -708,8 +708,9 @@ questions. After approval, `design` writes `status/plan-v0.6.md`.
 | D-16 | Goal widened: video counterpart of drawspec for any presentation (growth stories, promos, marketing), video-style not slides; supersedes D-1's "not a general video tool" | agreed (owner message) | 2026-12-21 |
 | D-17 | Looks are generic and tunable at several levels; themes by mood, not topic; fonts and backgrounds not tied to a theme; palettes understood by every part; neutral colours always allowed | agreed (owner message) | 2026-12-21 |
 | D-18 | An LLM must know the options and tell the user, including easy-to-add parts that aren't built in | agreed (owner message) | 2026-12-21 |
-| D-19 | Layout without coordinates, user images and videos | agreed (owner message); milestone pending (Option A puts it in v0.7) | 2026-12-21 |
-| D-20 | Scope split and choices Y1–Y5 | proposed | 2026-12-21 |
+| D-19 | Layout without coordinates, user images and videos | agreed (owner message); v0.7 (D-20) | 2026-12-21 |
+| D-20 | Scope split Option A: v0.6 looks, plugins, discovery, MCP; v0.7 layout, media, stories, drawspec | agreed | 2026-12-21 |
+| D-21 | Choices Y1–Y5 | proposed | 2026-12-21 |
 
 ## 5. Contracts
 
