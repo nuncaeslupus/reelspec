@@ -4,7 +4,7 @@
 **Specification**: `status/specification.md` (r8: section 4, *v0.6 recommendation*; section 5, *v0.6 contracts*; section 6, rows marked v0.6)
 **Author**: project owner (decisions), Claude (draft)
 **Revision**: 1
-**Status**: draft (awaiting the owner)
+**Status**: approved (2026-12-21, revision 1) — without annotations (the owner: "Ok, go on")
 **Revision log**:
 - r1 — first draft, from spec r8 as approved 2026-12-21 (Option A, Y1-a to Y5-a)
 
@@ -174,5 +174,5 @@ change only in T14, except that AGENTS.md lists new source files in the task tha
 
 ## Sign-off
 
-- [ ] Plan approved by the owner
-- [ ] Ready for execution
+- [x] Plan approved by the owner (2026-12-21)
+- [x] Ready for execution
