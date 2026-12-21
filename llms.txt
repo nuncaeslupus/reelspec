@@ -38,7 +38,7 @@ Verbs: `reelspec scenes [--kind template|element|action|skin|theme|resolver]`, `
 - [Storyboard JSON Schema](src/reelspec/schema/storyboard.schema.json): also printed by `reelspec schema`
 - [Elements](src/reelspec/elements.py), [actions](src/reelspec/actions.py), [skins](src/reelspec/skins/), [themes](src/reelspec/themes/): registries; `reelspec describe <name>` for any of them
 - [Presets](src/reelspec/presets.yaml): output sizes, lengths, budgets and safe areas, each with its source
-- [Specification](status/specification.md): contracts in section 5 (storyboard, findings, CLI; v0.2 canvas, registries, skins, themes, fonts; v0.3 pacing, vars, batch, i18n, build, style; v0.4 brand kits, captures, `frame`, `box:` targets, template size; v0.5 tweens, connectors, `along`, masks and groups, `flow`, `chart`, people, voice and morph; v0.6 looks, palettes, parts, plugins, `styles:`, discovery and MCP)
+- [Specification](status/specification.md): contracts in section 5 (storyboard, findings, CLI; v0.2 canvas, registries, skins, themes, fonts; v0.3 pacing, vars, batch, i18n, build, style; v0.4 brand kits, captures, `frame`, `box:` targets, template size; v0.5 tweens, connectors, `along`, masks and groups, `flow`, `chart`, people, voice and morph; v0.6 looks, palettes, parts, plugins, `styles:`, discovery and MCP; v0.7 layout without coordinates, media, story elements, drawspec diagrams)
 
 ## Examples
 
@@ -53,6 +53,7 @@ Verbs: `reelspec scenes [--kind template|element|action|skin|theme|resolver]`, `
 - [Capture](examples/capture/): `examples/capture/board.yaml` points callouts, cursor and camera at `box:` targets of [a captured screenshot](examples/capture/shots/home.png) ([steps](examples/capture/steps.yaml))
 - [README GIF](examples/readme/board.yaml): built by `reelspec build examples/readme/board.yaml --format gif --manifest examples/readme/manifest.json`
 - [Explainers](examples/explainers/): v0.5 boards: `examples/explainers/flow.yaml` (dots `along` a `flow`), `examples/explainers/chart.yaml` (a line `chart` with `reveal: sweep` and a moving `ref`), `examples/explainers/call.yaml` (`person` on a call, `waveform`, `ripple`, `screen: call`)
+- [Stories](examples/stories/): v0.7 presentations laid out with containers, no coordinates (`layout: page`, `stack`, `pace: hold`): `examples/stories/growth-story.yaml`, `product-launch.yaml`, `team-intro.yaml`, `investor-update.yaml` (a drawspec `diagram`, needs `reelspec[drawspec]`); pictures under `media/`; check them with `reelspec check <board> --boxes`
 - [Defect boards](examples/defects/): one finding code each
 
 ## Optional

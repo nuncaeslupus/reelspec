@@ -52,51 +52,14 @@ Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--vars FILE`, `--preset 
 results from the cache only), `--update-fonts` (download `google:` fonts again and re-pin
 `reelspec.fonts.lock`, e.g. after a sha256 mismatch).
 
-### Vars and resolvers
+### Vars, screenshots, brand kits, batch, i18n, build
 
-`vars:` header: plain values or `{value, from, type, format, fallback}`. `{{name}}` works in
-every string; `{{t.key}}` (i18n) and `{{row.col}}` (batch) are reserved.
-
-| Part | Values |
-|------|--------|
-| `type` | `text` (default), `number`, `image` (a path, checked), `colour` (token or hex), `list` (fills a field whose whole value is `"{{name}}"`) |
-| `format` (number) | `compact` 1.2k, `grouped` 1,234, `percent` (of 1), `fixed:N` |
-| precedence | `--var` > batch row > `--vars FILE` (YAML: quote versions, `"2.10"`) > env `REELSPEC_VAR_<NAME>` > `value` > `from` > `fallback` |
-| `count:` | `count:assets/*.png`: files matching a glob |
-| `json:` | `json:reports/tests.json#/summary/passed`: a JSON Pointer into a file |
-| `env:` | `env:REELSPEC_NAME`: only `REELSPEC_*` variables, so secrets never reach a frame |
-| network | `gh:stars`, `gh:release`, `gh:contributors`, `gh:views` (`owner/repo`; `gh:views` needs `GITHUB_TOKEN`), `npm:version`, `npm:downloads` (last week), `pypi:version` (package) |
-
-File paths are relative to the board and may not leave its directory. Network resolvers
-reach only their own host over HTTPS; the token comes from `GITHUB_TOKEN` only and is never
-cached or shown. Results are cached in `.reelspec/cache.json` beside the board for
-`defaults.var_ttl` s (default 3600). Give live vars a `fallback` so `--offline` and CI work.
-
-### Capture
-
-`steps.yaml`: `url` (the user's `http`/`https`/`file` URL), `size: [w, h]` (default 1280x800),
-`steps:` each one of `{goto: /path}` (relative or same origin), `{click: SEL}`, `{type: SEL,
-text: …}` (`{{env:REELSPEC_…}}` only), `{wait: ms|SEL}`, `{shot: name, boxes: {name: SEL}}`.
-Box files hold `{"size": [w, h], "boxes": {"name": [x, y, w, h]}}` in screenshot pixels. Exit
-2 on a bad or failed step or a missing tool (with an install hint). Credentials are never
-stored; `render` never captures. Example: `examples/capture/`.
-
-### Screenshots in a board: `box:` targets and `frame`
-
-- `box:<image-path>#<name>` targets (overlay `target`, cursor and camera `to`) a box of
-  `<image-path>.boxes.json`, e.g. `"box:shots/home.png#save"`, scaled to wherever the image
-  is drawn (`image`, a frame's `src`, a `window` item's `result`, a `device` screen). An
-  unknown name, a missing box file or an image not in the scene is `E-TARGET`.
-- `reelspec frame in.png -o out.png` trims a screenshot's native title bar and borders;
-  `--skin macos-dark` (any window or terminal skin) draws that chrome instead. Frame
-  elements take `src: shot.png` and `trim: auto` to do the same (box targets shift too).
-
-### Brand kits
-
-`examples/brand/`: `reelspec brand import acme.css -o themes/acme.yaml`, then a locked
-`brand.logo`, drawn by a `brand-logo` element. A kit is a theme with `palette` and `brand:
-{logo, lock: [palette, fonts, logo], allow: [bg, transition, pace, layout, motion]}`: a board
-may not override what it locks (`E-BRAND-LOCK`), and `style: auto` varies only what it allows.
+`vars:` fill `{{name}}` in every string (`--var` wins); resolvers `count:`, `json:`, `env:`
+(only `REELSPEC_*`), `gh:stars`, `gh:release`, `gh:contributors`, `gh:views`, `npm:version`,
+`npm:downloads`, `pypi:version`; give live vars a `fallback`. `box:<image>#<name>` targets a
+captured box. Load [references/project-inputs.md](references/project-inputs.md) when a board
+takes live numbers, screenshots of a real UI (`capture`, `box:`, `frame`), a brand kit, or
+renders many outputs (`batch`, i18n `locales:`, `build`).
 
 ### Template size and scale
 
@@ -105,15 +68,6 @@ vertical `min(W/720, H/1280)`, never below 1). `window`, `terminal`, `chat`, `co
 `split` and `device` take `width` and `height` (px or `"N%"` of the safe area) and `scale`
 (the box and its text), so `window: {width: 70%}` needs no canvas; the box stays inside the
 safe area (`I-SCALE-CLAMPED`).
-
-### Batch, i18n, build
-
-| Feature | How |
-|---------|-----|
-| batch | rows from CSV, JSON, JSONL or YAML; each column is a var for its row; `-o` must use a `{{row.col}}`; one browser session; `--json`: a line per row; exit 1 if any row failed |
-| i18n | `locales: [en, es, ja, ar]` (first = default), strings in `i18n/<locale>.yaml` beside the board, `{{t.key}}` in fields; `--locale X` or `all` (outputs get `.<locale>` unless `-o` has `{{locale}}`); findings carry `locale` |
-| fit | `fit: shrink` (in `defaults` or on a scene) shrinks text to fit, never below the preset minimum (`I-SHRUNK`); RTL locales get `dir="rtl"`; CJK, Arabic, Hebrew and emoji get a pinned Noto font (`W-GLYPH-MISSING` if none draws them); CJK reads by characters |
-| build | `reelspec build docs/demo.yaml --format gif` keeps a committed GIF (e.g. the README's) current: commit it with the manifest. Input hash = board, i18n files, assets, resolved vars, preset, locale, version (and `--seed` under `style: auto`); the manifest maps board → hash → outputs; the GitHub Action runs it (`docs/action.md`) |
 
 ## Board
 
@@ -336,6 +290,29 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
 `examples/explainers/chart.yaml` (a line past a moving target), `examples/explainers/call.yaml`
 (a call with a waveform), and in the same folder `run.yaml` (an agent run), `sessions.yaml`
 (sessions in parallel), `edit-list.yaml` (rules pruned from a file).
+
+## Presentations
+
+A story told in slides (a growth story, a launch, a team intro, an investor update):
+
+1. **Brief**: who watches, the one thing they should remember, 4-8 scenes.
+2. **Outline**: one line per scene, one idea each; show it to the user before any YAML.
+3. **Board with layout, no coordinates**: each scene a `canvas` with `layout: page`; place
+   by containers (`stack`, `row`, `grid`, `split`, `overlay`, `center`; `slot:` top, main,
+   aside, bottom) and relations (`below`, `beside`, `near`, `align`). A slow pace
+   (`defaults: { pace: hold, transition: fade }`, 5-9 s a scene) and comfortable margins
+   (`pad: 72`, `gap: loose`).
+4. Story elements carry the content (`kpi`, `growth`, `timeline`, `quote`, `team`,
+   `logo-wall`, `feature-grid`, `before-after`, `cta`); photos and clips go under `media/`;
+   a process or structure is a `diagram` scene (drawspec `spec:`, `reveal: nodes`; install
+   `reelspec[drawspec]`).
+5. `check`, then `check --boxes`, then `sheet`.
+
+Rules: **containers before `at`** (`at` only for what no container or relation can place);
+**media under `media/`** beside the board or in `<project>/media/` (else `E-MEDIA`); **run
+`check --boxes` after the first `check`**: it prints `scene/id x y w h` per element, so a
+box near an edge or a `W-CROWDED` container shows before any render. Examples:
+`examples/stories/` (growth story, product launch, team intro, investor update).
 
 ## Findings
 

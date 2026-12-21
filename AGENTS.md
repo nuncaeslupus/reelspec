@@ -60,8 +60,9 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `examples/walkthrough.yaml`, `examples/reelspec.fonts.lock` | the v0.2 walkthrough (`reelspec example walkthrough`) and its pinned Google Fonts |
 | `examples/live-stars.yaml`, `examples/batch/`, `examples/i18n/`, `examples/styles/` | v0.3 examples (live var, batch rows, four locales, distinct looks); `test_v03_examples_check_clean` keeps them clean |
 | `examples/explainers/` | v0.5 explainer boards (`flow.yaml`, `chart.yaml`, `call.yaml`); `test_v05_examples_check_clean` keeps them clean |
-| `skills/reelspec/SKILL.md`, `llms.txt` | agent-facing docs; must name every CLI verb, registered name, style name, v0.6 part, dial and `new` kind, and (SKILL.md) finding code; SKILL.md holds the look rules (brand colours first, tuning menu, "I don't like it") and stays ≤ 400 lines, details live in `options` and `describe` |
-| `status/specification.md`, `status/plan.md`, `status/plan-v0.2.md` … `status/plan-v0.6.md` | spec (contracts in section 5) and plans |
+| `examples/stories/` | v0.7 presentation boards (`growth-story.yaml`, `product-launch.yaml`, `team-intro.yaml`, `investor-update.yaml` with a drawspec `diagram`; pictures under `media/`), laid out with containers and no `at`; `tests/test_examples.py` keeps them clean |
+| `skills/reelspec/SKILL.md`, `llms.txt` | agent-facing docs; must name every CLI verb, registered name, style name, v0.6 part, dial and `new` kind, and (SKILL.md) finding code; SKILL.md holds the look rules (brand colours first, tuning menu, "I don't like it") and the presentations loop (brief → outline → board; containers before `at`, media under `media/`, `check --boxes` after the first `check`), and stays ≤ 400 lines: details live in `options`, `describe` and `skills/reelspec/references/project-inputs.md` (vars, capture, brand kits, batch, i18n, build) |
+| `status/specification.md`, `status/plan.md`, `status/plan-v0.2.md` … `status/plan-v0.7.md` | spec (contracts in section 5) and plans |
 
 ## Commands
 
@@ -88,6 +89,11 @@ v0.6 verbs (`catalog.py`, `mcp_server.py`):
 - `reelspec palette from "#0b5fff,#ff8a00" -o reelspec/palettes/acme.yaml`
 - `reelspec options [PART] [--json]`, `reelspec tune board.yaml`, `reelspec looks board.yaml -o looks.png --dial energy=0,1`
 - `reelspec new KIND NAME` (writes into the project folder and `reelspec.toml`), `reelspec mcp` (extra `reelspec[mcp]`)
+
+v0.7 (layout without coordinates, media, story elements, diagrams):
+
+- `reelspec check board.yaml --boxes` prints `scene/id x y w h` for every element, where the layout put it
+- `diagram` needs the extra `reelspec[drawspec]`; boards: `examples/stories/`
 
 Browser tests need Chromium for Playwright; ffmpeg on PATH for `render`.
 
