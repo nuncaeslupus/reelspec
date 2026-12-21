@@ -1,0 +1,157 @@
+{
+ "method": "two cold reviewers per replica, same rubric (evals/v0.5/rubric.md) and frame times; score = mean; third reviewer if they differ by more than 1 (never needed). Boards and sheets stay in project files (D-15). P6 and G2 were rebuilt after round 2 and re-scored by a fresh pair.",
+ "replica_mean_score": 3.875,
+ "replica_min_score": 3.25,
+ "replicas": {
+  "P1": {
+   "reviews": [
+    {
+     "reviewer": "A2",
+     "score": 4,
+     "why": "Both halves keep the reference layout, lanes, chips, orange emphasis, bar chart and modal flow; the phone half's beats are slightly re-paced (the modal and answer arrive earlier, the list scrolls differently) and the dimming is weaker."
+    },
+    {
+     "reviewer": "B2",
+     "score": 4,
+     "why": "Both async-tool panels and the phone half (hourly bars, order list, ask modal, answer) match in arrangement and beat order; the main differences are lighter orange emphasis and tighter spacing."
+    }
+   ],
+   "score": 4.0
+  },
+  "P2": {
+   "reviews": [
+    {
+     "reviewer": "A2",
+     "score": 3.5,
+     "why": "Same three regions and the same beats, but the context line dips to zero at each asleep gap and peaks near the limit instead of climbing in steps, the y-axis ticks are added, and the '50%' and 'The last 10%' labels are dropped; the bars and the orange v5 match."
+    },
+    {
+     "reviewer": "B2",
+     "score": 3.5,
+     "why": "Context-line chart and versioned-release bars follow the same beats and palette with v5 in orange, but the replica adds y-axis ticks, the asleep dips run below the baseline, and 'The last 10%' label is missing."
+    }
+   ],
+   "score": 3.5
+  },
+  "P3": {
+   "reviews": [
+    {
+     "reviewer": "A2",
+     "score": 3.5,
+     "why": "The architecture diagram, with its zones, legend and moving dot, is now close; the timeline half repeats 'A webhook arrives' instead of cycling through webhook, timer and user message, and loses the bold Asleep bands and the orange step markers."
+    },
+    {
+     "reviewer": "B2",
+     "score": 4,
+     "why": "Timeline zoom, run steps and the full architecture diagram (schedules, timers, managed zone, legend) are all present in the same order; text is smaller and the numbered step badges are plainer."
+    }
+   ],
+   "score": 3.75
+  },
+  "P4": {
+   "reviews": [
+    {
+     "reviewer": "A2",
+     "score": 3,
+     "why": "The maze is a coarse generic grid, with no grey unexplored area, no red bug dots and a dark 'Not reached' badge in place of the outlined box; the accounting half has the right beats and cards but simpler pacing, and the composer chrome is missing."
+    },
+    {
+     "reviewer": "B2",
+     "score": 3.5,
+     "why": "Maze verification beats are kept, but the maze is a coarse corridor grid rather than the dense filled program and the legend drops a row; the bookkeeping chat flow is complete but generically branded and sparser."
+    }
+   ],
+   "score": 3.25
+  },
+  "P5": {
+   "reviews": [
+    {
+     "reviewer": "A2",
+     "score": 3.5,
+     "why": "Both diagrams match in layout and in the router beats; the Timers and Event-inbox highlight boxes are missing, the user icon is outlined, and the prompt cards lose their send button; the chosen-model marker is a faint tick instead of an orange dot."
+    },
+    {
+     "reviewer": "B2",
+     "score": 4,
+     "why": "Run architecture with its highlight and dot beats, and the router with Opus/Sonnet/Haiku cards, closely match layout, palette and sequence; a few highlight beats (timers/inbox) are weaker."
+    }
+   ],
+   "score": 3.75
+  },
+  "P7": {
+   "reviews": [
+    {
+     "reviewer": "A2",
+     "score": 4,
+     "why": "The ring, the timeline, the numbered phase lists and the orbiting dot match closely, and the reports half has every view including the skill modal; the bars are heavier and the tooltip and modal styling are slightly simplified."
+    },
+    {
+     "reviewer": "B2",
+     "score": 4,
+     "why": "Ring hanging from the timeline, step lists and orange phase labels match, and the smart-reports scenes (spend bars, frictions, list, draft-skill modal) follow the reference in order; the bars and modal are a little heavier."
+    }
+   ],
+   "score": 4.0
+  },
+  "P8": {
+   "reviews": [
+    {
+     "reviewer": "A2",
+     "score": 4,
+     "why": "Every beat is present in order (prompt, plugin card, account popup, consent, green board card, closing serif line), in the same palette; the composer and the stepper dates are simplified, and the board timeline uses filled dots."
+    },
+    {
+     "reviewer": "B2",
+     "score": 3.5,
+     "why": "Same scene order from composer to plugin card, signup, permission dialog and board card to the end title, but the cards are simplified, the end-title wording differs and the cursor sits away from its targets."
+    }
+   ],
+   "score": 3.75
+  },
+  "G1": {
+   "reviews": [
+    {
+     "reviewer": "A2",
+     "score": 4,
+     "why": "Against the gap study it now has a posed person with the phone at the ear, a moving waveform, service icons, trailing dots on elbow wires, fills that light up in Google colours and a toast; the person and the call UI stay simple, and there are no cloud, database or Drive icons."
+    },
+    {
+     "reviewer": "B2",
+     "score": 4,
+     "why": "Covers most of the gap study's list (talking figure with phone at ear, animated waveform, trailing dots on elbow wires, services that light up in solid Google colours, toast), but the cloud, database and server icons and a fuller call UI are still missing."
+    }
+   ],
+   "score": 4.0
+  },
+  "P6": {
+   "reviews": [
+    {
+     "reviewer": "A3",
+     "score": 4,
+     "why": "Layout, palette and beats match: the bars grow under a dashed line that rises on the left and stays fixed on the right, the right card has an orange border, and the dialog has search, checkboxes, Add 2 labels, added rows and a toast. Off: the heading is generic, the dialog is larger, the bar text is smaller, and the last frame shows the full table where the reference shows it cropped."
+    },
+    {
+     "reviewer": "B3",
+     "score": 4.5,
+     "why": "Both scenes match the reference: the left acceptance line rises past the bar each time while the right one stays fixed; orange right border, Step 2/3/4, the labels dialog with search, indented sublabels under Confidential, the blocked row, Add 2 labels, the 3-row table and the toast. Layout is off: the body text is smaller and the dialog and card sit larger in the frame. In the last frame the toast is still up where the reference has reset to one row, so the pacing is slightly off."
+    }
+   ],
+   "score": 4.25
+  },
+  "G2": {
+   "reviews": [
+    {
+     "reviewer": "A3",
+     "score": 4.5,
+     "why": "Every beat in the gap study is there: the boxes pop in left to right as arrows draw, dots run along the connectors, each box glows in turn, and the counter rolls 0% to 97% at the end. The row is centred with even margins. Minor: one frame catches a half-scaled Enrich box with clipped text, and the counter sits slightly left of the row's right edge."
+    },
+    {
+     "reviewer": "B3",
+     "score": 4.5,
+     "why": "Matches the gap-study description: boxes pop in as arrows draw, dots travel the connectors, each box glows in turn and the counter ends at 97%. Colours are a clean Google palette. But the counter's right edge sits well left of the Output box, so the claimed 'counter aligned to the row's right edge' change is not visible. The counter stays at 0% until the last frame, so the roll cannot be judged from the sheet."
+    }
+   ],
+   "score": 4.5
+  }
+ }
+}
