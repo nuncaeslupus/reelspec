@@ -5,10 +5,14 @@
 // A colour is a theme role, a ramp step (`primary.300`, `secondary.N`, `neutral.N`) or CSS. Board-level (defaults.bg) draws one layer under every
 // scene; a scene's or canvas's bg draws inside that scene, below its content. Every motion
 // is periodic (integer cycles of one period), so a looping board's background loops too.
+// `image` and `video` (v0.7) take `fit`, `focal`, `kenburns` and `tint`, placed as the media
+// elements do (elements/media.js); a video draws its frame at t since its scene's start
+// (the board's: since 0), and kenburns runs over that scene (the board's: the whole board).
 //
 //   reelspec.bg.types                      -> the type names (same as reelspec.backgrounds)
 //   reelspec.bg.mount(board, scenes, total) -> Promise, called by load()
 //   reelspec.bg.seek(t)                    -> draws every visible layer at t, called by seek()
+//   reelspec.bg.rgb(colour)                -> [r, g, b] of a role, ramp step or CSS colour
 //   reelspec.register.background(name, {init?, draw, dc?, base?}) -> a plugin's type, drawn
 //                                            like the built-ins (see TYPES below)
 'use strict';
@@ -99,6 +103,19 @@
     const [x, y] = o.center || dflt, d = (o.drift || 0) * 0.25, p = TAU * (ph + (k.p || 0));
     return [x + d * Math.sin(p), y + d * Math.sin(2 * p) / 2];
   }
+  // A picture placed by fit and focal, zoomed by kenburns at o.prog, then tint [rgb, alpha].
+  function picture(g, W, H, im, o, tint) {
+    if (im && im.naturalWidth) {
+      const z = R.media.zoom(o.kenburns, o.focal, o.prog), [x, y, w, h] = R.media.place(W, H, im.naturalWidth, im.naturalHeight, o.fit, o.focal);
+      g.save();
+      g.translate((z.o[0] + z.d[0]) * W, (z.o[1] + z.d[1]) * H); g.scale(z.s, z.s); g.translate(-z.o[0] * W, -z.o[1] * H);
+      g.drawImage(im, x, y, w, h);
+      g.restore();
+    }
+    if (tint) { g.fillStyle = css(tint[0], tint[1]); g.fillRect(0, 0, W, H); }
+  }
+  const tintOf = (o) => o.tint && [rgb(RAMP_OF[o.tint.color] || o.tint.color), o.tint.alpha ?? 0.3];
+
   // Colour stops: `stops` positions, else evenly spaced.
   function ramped(gr, list, stops) {
     list.forEach((c, i) => gr.addColorStop(Math.min(1, Math.max(0, stops?.[i] ?? i / (list.length - 1))), css(c)));
@@ -299,8 +316,9 @@
     },
     image: {
       init: (r) => ({ o: r(), p: r() }),
-      draw(g, W, H, ph, C, k, img) {
+      draw(g, W, H, ph, C, k, img, o) {
         fill(g, W, H, C[0]);
+        if (o.fit || o.focal || o.kenburns || o.tint) return picture(g, W, H, img, o, tintOf(o) || [C[0], 0.45]);
         if (img && img.naturalWidth) {
           const a = TAU * (ph + k.o), z = 1.1 + 0.05 * Math.sin(a);
           const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * z;
@@ -440,12 +458,19 @@
         g.fillStyle = gr; g.fillRect(0, 0, W, H);
       },
     },
+    video: {
+      draw(g, W, H, ph, C, k, frames, o) {
+        fill(g, W, H, C[0]);
+        picture(g, W, H, frames[R.media.frame(o.src.video, o.local, o.loop)], o, tintOf(o));
+      },
+    },
   };
 
   let layers = [];
 
-  // One layer: a full-page canvas inside `host` (before `before`), drawn from spec at t.
-  async function layer(spec, host, before, period) {
+  // One layer: a full-page canvas inside `host` (before `before`), drawn from spec at t;
+  // on screen from `start` for `span` seconds (a video's clock and kenburns' progress).
+  async function layer(spec, host, before, period, start, span) {
     if (spec === 'plain') spec = { type: 'solid', colors: ['bg'] }; // the theme's flat bg, no glow
     if (typeof spec === 'string') spec = spec.startsWith('data:') ? { type: 'image', src: spec } : { type: 'solid', colors: [spec] };
     const type = TYPES[spec.type];
@@ -464,6 +489,12 @@
     host.insertBefore(cv, before);
     let img = null;
     if (spec.type === 'image' && spec.src) { img = new Image(); img.src = spec.src; await img.decode().catch(() => {}); }
+    const video = spec.type === 'video' ? spec.src && spec.src.video : null;
+    if (spec.type === 'video' && !video) throw new Error('video bg src is not resolved to frames');
+    if (video) {
+      img = R.clips[video.key].map((f) => { const i = new Image(); i.src = f; return i; });
+      await Promise.all(img.map((i) => i.decode().catch(() => {})));
+    }
     const k = type.init ? type.init(rng(spec.seed || 0)) : null;
     const still = spec.motion === 'none' || spec.type === 'solid';
     const base = type.base ? type.base(list) : C[0];
@@ -475,7 +506,9 @@
         g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.filter = 'none';
         const cyc = spec.cycle ? (0.5 - 0.5 * Math.cos(TAU * ph)) * spec.cycle : 0;
         const shift = (L, from) => (cyc ? L.map((c, i) => (i < from ? c : mix(c, L[from + ((i - from + 1) % (L.length - from))], cyc))) : L);
-        const o = { ...spec, list: shift(list, 0) };
+        const local = still ? 0 : t - start;
+        const o = { ...spec, list: shift(list, 0), local, prog: span > 0 ? local / span : 0 };
+        if (video) cv.dataset.frame = R.media.frame(video, local, spec.loop);
         const s = spec.scale || 1, draw = (gg, w, h) => type.draw.call(type, gg, w, h, ph, shift(C, 1), k, img, o);
         if (s > 1) { g.translate(W / 2, H / 2); g.scale(s, s); g.translate(-W / 2, -H / 2); draw(g, W, H); g.setTransform(1, 0, 0, 1, 0, 0); }
         else if (s < 1) tiled(g, W, H, s, draw);
@@ -530,7 +563,7 @@
     const defaults = board.defaults || {};
     const period = defaults.loop ? total : 0;
     if (defaults.bg) {
-      const l = await layer(defaults.bg, document.body, document.getElementById('root'), period);
+      const l = await layer(defaults.bg, document.body, document.getElementById('root'), period, 0, total);
       l.cv.style.zIndex = '';
       if (glowEl) glowEl.style.display = 'none';
       document.body.style.backgroundColor = 'rgb(' + l.base.map(Math.round).join(',') + ')'; // contrast checks read it
@@ -539,7 +572,7 @@
     for (const sc of scenes) {
       const own = sc.name === 'canvas' && sc.s.bg && typeof sc.s.bg === 'object' ? sc.s.bg : sc.scene.bg;
       if (!own) continue;
-      const l = await layer(own, sc.el, sc.el.firstChild, period);
+      const l = await layer(own, sc.el, sc.el.firstChild, period, sc.start, sc.dur);
       l.el = sc.el;
       sc.el.style.backgroundColor = 'rgb(' + l.base.map(Math.round).join(',') + ')';
       layers.push(l);
@@ -550,6 +583,6 @@
     for (const l of layers) if (!l.el || l.el.style.visibility !== 'hidden') l.draw(t);
   }
 
-  R.bg = { get types() { return Object.keys(TYPES); }, mount, seek };
+  R.bg = { get types() { return Object.keys(TYPES); }, mount, seek, rgb };
   R.register.background = (name, def) => { TYPES[name] = def; };
 })();

@@ -161,7 +161,7 @@ theme: { name: optimistic, tone: dark, energy: 0.3, palette: ocean, surface: gla
 | `surface`, `shape`, `density` | `soft`, `flat`, `hard`, `glass`, `glow`, `outline`, `pop` (knobs `blur`, `opacity`, `border`, `elevation`); `{radius, stroke, corner}`; `compact`, `normal`, `airy` (or `{gap, padding, text_scale}`) |
 | `motion` | `profile` `soft`, `snappy`, `bouncy`, `typewriter`, `minimal`; knobs `speed`, `stagger`, `ease`, `enter`, `exit`, `scale_in`, `cursor_speed` (also canvas action defaults) |
 | `transition` | `cut`, `fade`, `slide`, `zoom`, `wipe`, `push`, `iris`, `blinds`, `flip`, `zoom-blur`, `pixelate` |
-| `background`; `bg` (`defaults.bg`, scene, canvas) | a colour or token, or `{type, colors?, speed?: slow\|medium\|fast, seed?, motion?: auto\|none}`; types `solid`, `gradient`, `mesh`, `aurora`, `grid`, `dots`, `noise`, `blobs`, `waves`, `stripes`, `particles`, `bokeh`, `spotlight`, `image` (`src`), `radial`, `conic`, `duotone`, `halftone`, `contours`, `rays`, `shapes`, `split`; knobs `cycle`, `intensity`, `grain`, `vignette`, `scale`, and where things are placed `stops`, `angle`, `center`, `radius`, `drift`; `describe bg:<type>` |
+| `background`; `bg` (`defaults.bg`, scene, canvas) | a colour or token, or `{type, colors?, speed?: slow\|medium\|fast, seed?, motion?: auto\|none}`; types `solid`, `gradient`, `mesh`, `aurora`, `grid`, `dots`, `noise`, `blobs`, `waves`, `stripes`, `particles`, `bokeh`, `spotlight`, `image` (`src`), `video` (`src`), `radial`, `conic`, `duotone`, `halftone`, `contours`, `rays`, `shapes`, `split`; knobs `cycle`, `intensity`, `grain`, `vignette`, `scale`, and where things are placed `stops`, `angle`, `center`, `radius`, `drift`; `describe bg:<type>` |
 | `layout` (in a template) | `title`: `center`, `left`, `split`, `big`; `outro`: `center`, `card`, `left`; `split`: `left`, `right`; `chat`: `center`, `wide`; `terminal`: `center`, `full`; `window`, `compare`: `center`, `tilted`; `stack`: `center`, `right`; `gallery`, `layers`, `zoom`, `numbers`, `board`: `center`, `left` |
 | `styles:` (board, scene) | `{card: {radius: 24}, ".cta": {fill: accent}, "#hero": {padding: 32}, variants: {pill: {radius: 999}}}`: by type < `class:` < id < `variant:` < the element's own `style:`; `describe <element>` lists its style keys (`E-STYLE`) |
 
@@ -271,7 +271,7 @@ Elements (`reelspec describe <name>` for props and accepted actions):
 
 | Group | Elements |
 |-------|----------|
-| Basics | `text`, `image`, `svg`, `html`, `shape`, `icon`, `logo`, `kbd`; `brand-logo` (the theme kit's `brand.logo`) |
+| Basics | `text`, `image`, `svg`, `html`, `shape`, `icon`, `logo`, `kbd`; `brand-logo` (the theme kit's `brand.logo`); `video` (`src` a local clip, `trim`, `speed`, `loop`, no audio); on both and on `bg` types `image`/`video`: `fit: cover\|contain\|fill`, `focal: [x, y]` (0-1, kept in view under cover), `kenburns: in\|out\|left\|right` or `{from, to, pan}`, `tint: {color, alpha}` (role, ramp step or CSS colour) |
 | Frames | `frame-window`, `frame-browser`, `frame-device`, `frame-terminal` |
 | UI kit | `composer`, `bubble`, `button`, `card`, `list`, `modal`, `popup`, `consent`, `toast`, `checklist` (`style: select`), `connector-row`, `table`, `stepper`, `search`, `tooltip`; `list`/`checklist`/`stepper` rows are 48 px tall, so their `h` is 48 x rows (5 rows: 240), and a `modal` holding them is that plus its title (~60) and button rows |
 | AI | `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |

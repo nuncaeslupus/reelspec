@@ -23,8 +23,8 @@ from reelspec.templates import TEMPLATES, TRANSITIONS, scene_kind
 
 Json = dict[str, Any]
 _SEED: ContextVar[int | None] = ContextVar("reelspec_style_seed", default=None)
-# `image` needs a picture and `solid` is the plain look auto is meant to avoid; `cut` likewise
-BG_TYPES = [name for name in BACKGROUNDS if name not in ("image", "solid")]
+# `image` and `video` need a file, `solid` is the plain look auto is meant to avoid; `cut` too
+BG_TYPES = [name for name in BACKGROUNDS if name not in ("image", "video", "solid")]
 AUTO_TRANSITIONS = [name for name in TRANSITIONS if name != "cut"]
 
 

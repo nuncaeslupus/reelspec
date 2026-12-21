@@ -30,6 +30,10 @@ IMAGE = (
 )
 
 
+# a clip needs extracted frames; tests/test_media_render.py draws `video`
+PAINTED = [k for k in BACKGROUNDS if k != "video"]
+
+
 def _bg(kind: str, **extra: Any) -> dict[str, Any]:
     bg: dict[str, Any] = {"type": kind, "speed": "fast", **extra}
     if kind == "image":
@@ -88,7 +92,7 @@ def _failing(session: Session, bg: dict[str, Any], where: str = "defaults") -> l
 
 def test_backgrounds_reverse_seek(session: Session) -> None:
     assert len(BACKGROUNDS) >= 12
-    failing = {k: why for k in BACKGROUNDS if (why := _failing(session, _bg(k)))}
+    failing = {k: why for k in PAINTED if (why := _failing(session, _bg(k)))}
     print(f"backgrounds_failing_reverse_seek == {len(failing)}")
     assert failing == {}
 
@@ -100,7 +104,7 @@ def test_scene_and_canvas_bg(session: Session, where: str) -> None:
 
 def test_static_background_frames_equal(session: Session) -> None:
     moving = []
-    for kind in BACKGROUNDS:
+    for kind in PAINTED:
         frames = _frames(session, _board(_bg(kind, motion="none")), [2.5, 3.9])
         if frames[2.5] != frames[3.9]:
             moving.append(kind)
@@ -109,7 +113,7 @@ def test_static_background_frames_equal(session: Session) -> None:
 
 def test_seed_changes_background(session: Session) -> None:
     same = []
-    for kind in BACKGROUNDS:
+    for kind in PAINTED:
         if kind == "solid":
             continue
         a = _frames(session, _board(_bg(kind, seed=1)), [1.0])[1.0]

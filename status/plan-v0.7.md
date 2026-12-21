@@ -133,6 +133,7 @@ T12, except AGENTS.md source-file lists (docs test) in the task that adds the fi
 | T4 | `e_media_recall >= 1.0` | `e_media_recall=1.00` (10/10 E-MEDIA cases: missing, 3 URL forms, outside the folders, not a video, trim past start/end, trim backwards, speed 0); 8/8 test_media; preflight full suite 967 passed | `uv run pytest tests/test_media.py -q -s` | base 4a0b03d | container, ffmpeg 6.1.1, Python 3.13 | 2026-12-21 |
 | T2 | `layout_fixture_box_error_px <= 1` | `layout_fixture_box_error_px == 0.000` (4 relation fixtures; 15 passed) | `uv run pytest tests/test_layout_relations.py -q` | d253431 (base) | linux, Python 3.13, uv | 2026-12-21 |
 | T6 | `reverse_seek_diffs == 0` | `reverse_seek_diffs == 0` (36 times, 0-3.5 s, forward vs backward, kpi row + growth + timeline in containers; 7 passed) | `uv run pytest tests/test_story_a.py -q` | d253431 (base) | linux, Python 3.13, uv | 2026-12-21 |
+| T5 | `reverse_seek_diffs == 0` | `reverse_seek_diffs == 0` (7 stills forward vs reverse: video and image elements with fit, focal, kenburns, tint; video and image backgrounds); `frame_index_mismatches == 0` (3 trim/speed/loop clips + a scene video bg, 27 checks); `tint_injections_accepted == 0` (6 injections); 4/4 test_media_render; full suite 984 passed | `uv run pytest tests/test_media_render.py -q -s` | base origin/claude/v0.7-T4 538b6b2 | container, ffmpeg 6.1.1, Python 3.13 | 2026-12-21 |
 
 ---
 
