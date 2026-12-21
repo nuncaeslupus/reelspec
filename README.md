@@ -185,6 +185,24 @@ Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
   remove (the list closes up), reword or add a line. Example:
   `examples/explainers/edit-list.yaml`.
 
+## v0.7 (in progress)
+
+Presentations: a story told in slides, written without coordinates.
+
+- **Layout without coordinates**: containers `stack`, `row`, `grid`, `split`, `overlay` and
+  `center`, a canvas `layout: page` with `slot`s, and relations (`below`, `beside`, `near`,
+  `align`) place every element; `at` stays for the rare exception.
+  `reelspec check board.yaml --boxes` prints where each element landed (`scene/id x y w h`).
+- **Media**: `image` and `video` elements and backgrounds take your photos and clips from
+  `media/` (`trim`, `speed`, `loop`, `fit`, `focal`, `kenburns`, `tint`).
+- **Story elements**: `kpi`, `growth`, `timeline`, `quote`, `team`, `logo-wall`,
+  `feature-grid`, `before-after` and `cta`, each timing itself and taking the theme's colours.
+- **Diagrams**: a `diagram` scene or element draws a drawspec document and reveals it node
+  by node (`pip install 'reelspec[drawspec]'`).
+
+Examples: [`examples/stories/`](examples/stories/) (a growth story, a product launch, a team
+intro, an investor update with a diagram).
+
 ## Origin
 
 reelspec grew out of the showcase skill of

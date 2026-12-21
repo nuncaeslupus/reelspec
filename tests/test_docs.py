@@ -334,6 +334,20 @@ def test_docs_every_new_command_named() -> None:
     assert len(rows) == len(set(rows)), "AGENTS.md repeats a row"
     codes = [r.split("|")[1] for r in skill.splitlines() if r.startswith("| `") and "-" in r]
     assert len(codes) == len(set(codes)), "SKILL.md repeats a findings row"
+    # v0.7 (spec section 5, "v0.7 contracts" > Discovery and docs): the presentations loop
+    # and its rules in the skill; the story examples and `check --boxes` where people look.
+    v07 = ["## Presentations", "**containers before `at`**", "**media under `media/`**",
+           "**run\n`check --boxes` after the first `check`**", "`reelspec[drawspec]`",
+           "`examples/stories/`", "references/project-inputs.md"]  # fmt: skip
+    missing = [f"SKILL.md: {r}" for r in v07 if r not in skill]
+    missing += [f"{doc.name}: {n}" for doc in (LLMS, AGENTS, README)
+                for n in ("examples/stories/", "--boxes", "reelspec[drawspec]")
+                if n not in doc.read_text()]  # fmt: skip
+    missing += ["README.md: ## v0.7"] * ("## v0.7" not in README.read_text())
+    ref = SKILL.parent / "references" / "project-inputs.md"
+    missing += [] if ref.exists() else [str(ref)]
+    print(f"docs_v07_names_missing == {len(missing)}")
+    assert missing == []
 
 
 def test_skill_md_under_400_lines() -> None:

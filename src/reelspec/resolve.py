@@ -116,14 +116,20 @@ def _file(base: Path, ref: str) -> tuple[Path | None, str]:
     return p, ""
 
 
+def _media_file(base: Path, ref: str) -> tuple[Path | None, str]:
+    """`ref` beside the board, else in the project's `media/` folder (see `media.find`),
+    confined like `_file`: the lookup pictures share with video clips."""
+    return media.find(ref, base, _file)
+
+
 class _Inliner:
     def __init__(self, base: Path) -> None:
         self.base = base
         self.findings: list[Finding] = []
 
-    def file(self, ref: str, path: Ptr) -> Path | None:
-        """The confined file `ref` names; E-ASSET at `path` when there is none."""
-        p, why = _file(self.base, ref)
+    def file(self, ref: str, path: Ptr, find: media.FileFn = _file) -> Path | None:
+        """The confined file `ref` names (by `find`); E-ASSET at `path` when there is none."""
+        p, why = find(self.base, ref)
         if p is None:
             self.findings.append(_finding("E-ASSET", path, why))
         return p
@@ -132,7 +138,7 @@ class _Inliner:
         """A path (or {html}) -> {html} | {svg} | {text} | {src: data URL}."""
         if isinstance(value, dict):
             return value
-        p = self.file(value, path)
+        p = self.file(value, path, _media_file)
         if p is None:
             return None
         ext = p.suffix.lower()
@@ -223,10 +229,11 @@ class _Inliner:
 def inline_assets(
     board: Json, base: Path, font_mode: FontMode = "online"
 ) -> tuple[Json, list[Finding]]:
-    """Inline every file a valid board names, relative to `base`.
+    """Inline every file a valid board names, relative to `base`; a picture or other asset
+    not there is looked for in the project's `media/` folder, as video clips are.
 
-    E-ASSET for a missing file and for any ref that resolves outside `base` (absolute paths,
-    `..`, symlinks): a storyboard reads only files in its own directory tree.
+    E-ASSET for a missing file and for any ref that resolves outside the folder holding it
+    (absolute paths, `..`, symlinks): a storyboard reads only files in those directory trees.
     """
     out = copy.deepcopy(board)
     inl = _Inliner(base)
@@ -239,7 +246,7 @@ def inline_assets(
     story_prepare(out, inl.asset)  # story elements' pictures and density padding
     for parts, bg in slots(out):  # an image background's picture
         if isinstance(bg, dict) and isinstance(bg.get("src"), str):
-            p = inl.file(bg["src"], [*parts, "src"])
+            p = inl.file(bg["src"], [*parts, "src"], _media_file)
             bg["src"] = _data_url(p) if p else None
     inl.fonts(out, font_mode)
     return out, inl.findings
@@ -326,10 +333,10 @@ def resolve(
     emphasis.stamp(data)
     stream_durs(data)
     qr_findings = qr_matrices(data)
-    skin_findings = resolve_skins(data, base) + trim_sources(data, base, _file)
+    skin_findings = resolve_skins(data, base) + trim_sources(data, base, _media_file)
     skin_findings += media.resolve_media(data, base, _file)
     skin_findings += resolve_diagrams(data, base, _file)
-    resolve_boxes(data, base, _file)
+    resolve_boxes(data, base, _media_file)
     board, asset_findings = inline_assets(data, base, font_mode)
     if localised:
         board["_locale"] = loc

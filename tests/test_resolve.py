@@ -109,3 +109,61 @@ def test_code_string_is_literal_and_file_form_reads_file(tmp_path: Path) -> None
     assert res.ok, res.findings
     assert res.board["scenes"][0]["split"]["code"] == "code.py"
     assert res.board["scenes"][1]["stack"]["items"][0]["code"] == "x = 1\n"
+
+
+def _project_with_media(tmp_path: Path) -> tuple[Path, Path]:
+    """A project (`reelspec.toml`, `media/pic.png`) and its board folder `boards/`."""
+    project = tmp_path / "proj"
+    (project / "media").mkdir(parents=True)
+    (project / "reelspec.toml").write_text("")
+    (project / "media" / "pic.png").write_bytes(b"\x89PNG media")
+    boards = project / "boards"
+    boards.mkdir()
+    return project, boards
+
+
+def _picture_board(src: str) -> dict[str, Any]:
+    """`src` as an image element, an image background and a story element's photo."""
+    elements = [
+        {"type": "image", "id": "i", "src": src, "at": [0, 0, 80, 80]},
+        {"type": "team", "id": "t", "at": [0, 100], "people": [{"name": "A", "photo": src}]},
+    ]
+    canvas = {"size": [640, 360], "elements": elements, "timeline": []}
+    return _board({"canvas": canvas, "bg": {"type": "image", "src": src}})
+
+
+def _pictures(board: dict[str, Any]) -> list[Any]:
+    scene = board["scenes"][0]
+    image, team = scene["canvas"]["elements"]
+    return [image["src"], team["people"][0]["photo"]["src"], scene["bg"]["src"]]
+
+
+def test_pictures_resolve_in_project_media_like_videos(tmp_path: Path) -> None:
+    _, boards = _project_with_media(tmp_path)
+    res = resolve(_picture_board("pic.png"), boards, font_mode="offline")
+    assert res.ok, res.findings
+    media_png = "data:image/png;base64,iVBORyBtZWRpYQ=="
+    assert _pictures(res.board) == [{"src": media_png}, {"src": media_png}, media_png]
+
+
+def test_board_folder_picture_wins_over_project_media(tmp_path: Path) -> None:
+    _, boards = _project_with_media(tmp_path)
+    (boards / "pic.png").write_bytes(b"\x89PNG board")
+    res = resolve(_picture_board("pic.png"), boards, font_mode="offline")
+    assert res.ok, res.findings
+    board_png = "data:image/png;base64,iVBORyBib2FyZA=="
+    assert _pictures(res.board) == [{"src": board_png}, {"src": board_png}, board_png]
+
+
+def test_pictures_outside_both_folders_are_e_asset(tmp_path: Path) -> None:
+    project, boards = _project_with_media(tmp_path)
+    (tmp_path / "secret.png").write_bytes(b"TOP SECRET")
+    (project / "media" / "link.png").symlink_to(tmp_path / "secret.png")
+    for ref in ("../../secret.png", "link.png", str(tmp_path / "secret.png")):
+        res = resolve(_picture_board(ref), boards, font_mode="offline")
+        assert "TOP SECRET" not in repr(res.board)
+        assert sorted(f.pointer for f in res.findings if f.code == "E-ASSET") == [
+            "/scenes/0/bg/src",
+            "/scenes/0/canvas/elements/0/src",
+            "/scenes/0/canvas/elements/1/people/0/photo",
+        ], ref
