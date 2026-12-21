@@ -502,7 +502,19 @@ def _canvas_defs() -> Json:
             "type": "object",
             "description": "A registered element: type, optional id, at, in, skin, its fields.",
             "required": ["type"],
-            "properties": {"type": etype, "id": ident, "at": at, "in": ident, "skin": STR},
+            "properties": {
+                "type": etype,
+                "id": ident,
+                "at": at,
+                "in": ident,
+                "skin": STR,
+                "class": {
+                    "anyOf": [STR, {"type": "array", "items": STR}],
+                    "description": "Class names that `styles:` rules `.name` select.",
+                },
+                "variant": {**STR, "description": "A named style set from `styles: variants`."},
+                "style": {"description": "Style keys over every `styles:` rule (a mapping)."},
+            },  # fmt: skip
             "allOf": [_when("type", e.name, e.schema) for e in ELEMENTS.values()],
             "unevaluatedProperties": False,
         },
@@ -543,6 +555,11 @@ def _set(names: tuple[str, ...]) -> Json:
     return {"type": "array", "items": {"enum": list(names)}, "uniqueItems": True}
 
 
+STYLES_SCHEMA: Json = {
+    "anyOf": [STR, {"type": "object", "additionalProperties": {"type": "object"}}],
+    "description": "Style rules by element type, .class, #id and `variants`, or a style part"
+    " name; see `reelspec.styles`.",
+}
 FIT_SCHEMA: Json = {
     "enum": ["none", "shrink"],
     "description": "shrink: overflowing text shrinks down to the preset's minimum size.",
@@ -562,6 +579,7 @@ def build_schema() -> Json:
         "id": {"type": "string", "pattern": ID_PATTERN},
         "theme": {"anyOf": [STR, {"$ref": "#/$defs/theme"}], "description": "This scene's look."},
         "fit": FIT_SCHEMA,
+        "styles": STYLES_SCHEMA,
         **pacing.SCENE_SCHEMA,
     }
     colors = [*THEME_COLORS, *DRAWSPEC_COLORS]
@@ -639,6 +657,7 @@ def build_schema() -> Json:
                 "description": "auto: theme, bg, transition and layouts picked from --seed"
                 " (default: a hash of the title).",
             },
+            "styles": STYLES_SCHEMA,
             "locales": {"type": "array", "items": STR, "minItems": 1, "uniqueItems": True},
             "vars": {
                 "type": "object",

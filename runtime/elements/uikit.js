@@ -116,6 +116,7 @@
       : 'flex:none;padding:16px 18px 0', box);
     const content = div('position:relative;overflow:hidden;flex:' + (el._node ? 'none' : '1'), box);
     box.dataset.clip = content.dataset.clip = ''; // text it cuts off is E-OVERFLOW
+    box.dataset.box = ''; // what `styles:` draws on (styles.js)
     const sized = !el.at || el.at.length < 4;
     return {
       content,

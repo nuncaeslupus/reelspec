@@ -43,6 +43,20 @@
       ],
       "description": "auto: theme, bg, transition and layouts picked from --seed (default: a hash of the title)."
     },
+    "styles": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
+      ],
+      "description": "Style rules by element type, .class, #id and `variants`, or a style part name; see `reelspec.styles`."
+    },
     "locales": {
       "type": "array",
       "items": {
@@ -2167,6 +2181,20 @@
           ],
           "description": "shrink: overflowing text shrinks down to the preset's minimum size."
         },
+        "styles": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object"
+              }
+            }
+          ],
+          "description": "Style rules by element type, .class, #id and `variants`, or a style part name; see `reelspec.styles`."
+        },
         "pace": {
           "enum": [
             "reveal",
@@ -2389,6 +2417,27 @@
         },
         "skin": {
           "type": "string"
+        },
+        "class": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Class names that `styles:` rules `.name` select."
+        },
+        "variant": {
+          "type": "string",
+          "description": "A named style set from `styles: variants`."
+        },
+        "style": {
+          "description": "Style keys over every `styles:` rule (a mapping)."
         }
       },
       "allOf": [

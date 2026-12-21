@@ -4,6 +4,8 @@
 //                                    and the part knobs' CSS (surface, shape, density; styles.py)
 //   reelspec.styles.transitions   -> {kind: (e, incoming, W, H, zoom) -> {opacity, transform, clip, filter}}
 //   reelspec.profile              -> the loaded theme's profile (null: the v0.1 easing)
+//   reelspec.styles.element(node, style) -> draws an element's resolved `_style` (styles.py)
+//                                    on its box: the child marked data-box, else its first child
 //
 // A profile maps a template's entrance window [a, b] to its own curve and speed: x is the
 // share of (b - a) * k / motion.speed elapsed since a (no profile but a speed: the v0.1 curve,
@@ -26,7 +28,8 @@
   // Knob values go into CSS text: only finite numbers and strict colours get through
   // (look.py already refuses anything else with E-PART; this is the second lock).
   const COLOUR = /^(#[0-9a-f]{3,8}|rgba?\([0-9.,%\s/]+\)|[a-z]+)$/i;
-  const colour = (c) => (R.util.THEME_VARS[c] ? 'var(' + R.util.THEME_VARS[c] + ')' : COLOUR.test(c) ? c : null);
+  const colour = (c) => (typeof c !== 'string' ? null : Object.hasOwn(R.util.THEME_VARS, c) ? 'var(' + R.util.THEME_VARS[c] + ')'
+    : COLOUR.test(c) ? c : null);
   const set = (v) => typeof v === 'number' && Number.isFinite(v);
 
   // The CSS of the surface, shape and density knobs given (rules joined, '' for none).
@@ -76,6 +79,27 @@
     const f = p ? p.f : R.util.ease, k = (p ? p.k : 1) / speed;
     R.profile = p || set(m.speed) ? { reveal: p && p.reveal, pr: (t, a, b) => f(clamp((t - a) / ((b - a) * k))) } : null;
     return R.profile;
+  }
+
+  // An element's `styles:` keys (already checked against its style_keys) as CSS on its box,
+  // after its own build, so they win over the element's defaults.
+  const FONTS = ['heading', 'body', 'ui', 'code'];
+  const FAMILY = /^[a-z0-9][a-z0-9 -]{0,63}$/i; // styles.py SAFE_FAMILY
+  const str = (v) => typeof v === 'string';
+  function element(node, style) {
+    const box = node.querySelector('[data-box]') || node.firstElementChild || node, css = box.style;
+    if (set(style.radius)) css.borderRadius = style.radius + 'px';
+    if (set(style.stroke)) css.border = style.stroke ? style.stroke + 'px solid var(--line, rgba(127,127,127,.28))' : 'none';
+    const e = style.shadow;
+    if (e === 'none' || e === 0) css.boxShadow = 'none';
+    else if (set(e)) css.boxShadow = '0 ' + Math.round(2 + 22 * e) + 'px ' + Math.round(6 + 50 * e) + 'px var(--shadow,rgba(0,0,0,.3))';
+    const fill = colour(style.fill), color = colour(style.color), f = style.font;
+    if (fill) css.background = fill;
+    if (color) css.color = color;
+    if (str(f) && FONTS.includes(f)) css.fontFamily = 'var(--font-' + f + ')';
+    else if (str(f) && FAMILY.test(f)) css.fontFamily = '"' + f + '"';
+    if (set(style.padding)) { css.padding = style.padding + 'px'; css.boxSizing = 'border-box'; }
+    if (set(style.opacity) && box !== node) css.opacity = style.opacity; // the node's is the actions'
   }
 
   // pixelate: one SVG mosaic filter per block size, made on first use (same output every time)
@@ -136,5 +160,5 @@
   };
 
   R.profile = null;
-  R.styles = { apply, transitions, profiles: Object.keys(PROFILES) };
+  R.styles = { apply, element, transitions, profiles: Object.keys(PROFILES) };
 })();
