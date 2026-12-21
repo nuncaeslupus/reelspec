@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import brand, i18n, media, plugins, resolvers
+from reelspec import brand, i18n, layout, media, plugins, resolvers
 from reelspec.actions import stream_durs
 from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import named, slots
@@ -279,9 +279,10 @@ def resolve(
     (default: the board's first; see `i18n`), then typed vars
     (`variables`: the CLI's `--var`/`--vars`, see `vars`), then schema, then `style: auto`'s
     picks (see `autostyle`), then the project's preset and `bg` names (`project_names`),
-    then canvas presets expanded (findings on their elements point at
-    the template's fields), then the theme
-    (names, files, `extends`, motion defaults), then `flow`s laid out (see `elements_flow`),
+    then containers' `items:` made `in:` (see `layout`), then canvas presets expanded
+    (findings on their elements point at the template's fields), then the theme
+    (names, files, `extends`, motion defaults), then container gaps in px (`layout`), then
+    `flow`s laid out (see `elements_flow`),
     then chart `ref`s made targets (see `elements_chart`), then `styles:` (see `styles`),
     then frame skins, then video clips (see `media`),
     then `box:` targets (see `boxes`), then assets and fonts, then plugin checks.
@@ -303,11 +304,12 @@ def resolve(
         return Resolved(data, stamp(var_findings + schema_findings))
     style_findings = apply_auto(data, brand.allowed(data, base, _file))
     style_findings += project_names(data, base)
-    data = expand_board(data)
+    data = expand_board(layout.flatten(data))
     raw_theme = data.get("theme")
     data, theme_findings = resolve_theme(data, base, _file)
     if not any(f.severity == "error" for f in theme_findings):  # I-LOOK is info
         theme_findings += brand.lock_checks(raw_theme, data, base, _file) + brand.fill_logos(data)
+    layout.resolve_gaps(data)
     data, flow_findings = expand_flows(data)
     chart_refs(data)
     apply_style(data)

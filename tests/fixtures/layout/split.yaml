@@ -1,0 +1,19 @@
+version: 1
+title: split
+scenes:
+  - dur: 2
+    canvas:
+      size: [800, 450]
+      elements:
+        - type: split
+          id: sp
+          at: [0, 0, 800, 400]
+          ratio: 0.6
+          gap: 0
+          items:
+            - type: center
+              id: l
+              items: [{ type: shape, id: a }]
+            - type: center
+              id: r
+              items: [{ type: icon, id: b, name: check }]

@@ -34,6 +34,7 @@ from typing import Any
 import yaml
 from jsonschema import Draft202012Validator
 
+from reelspec import layout
 from reelspec.actions import ACTIONS
 from reelspec.actions_inplace import set_props
 from reelspec.actions_motion import TO, along_span
@@ -374,12 +375,14 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
 
 
 def canvas_checks(board: Json) -> list[Finding]:
-    """E-DUP-ID, E-TARGET, E-ACTION and E-TIMELINE for a schema-valid board, and E-OVERFLOW
+    """E-DUP-ID, E-TARGET, E-ACTION, E-TIMELINE and E-LAYOUT (`layout.checks`) for a
+    schema-valid board, and E-OVERFLOW
     for a canvas element placed past its design space (`presets.design_size` by default)."""
     name = board.get("preset", DEFAULT_PRESET)
     p = of_board(board)
     default = design_size(p) if p else (0, 0)
     out = [f for i, s in enumerate(board["scenes"]) for f in _scene_checks(i, s)]
+    out += layout.checks(board)
     if p:
         out += [f for i, s in enumerate(board["scenes"]) for f in _off_canvas(i, s, default, name)]
     return out
@@ -460,8 +463,12 @@ def expand_board(board: Json) -> Json:
 
 
 def to_source(board: Json, finding: Finding) -> Finding:
-    """The finding pointed at the template field behind a generated element (the scene's
+    """The finding pointed at the container `items` entry an element came from (see
+    `layout.source`), or at the template field behind a generated element (the scene's
     `dur` for `E-TIMELINE`); findings elsewhere are returned unchanged."""
+    moved = layout.source(board, finding.pointer)
+    if moved != finding.pointer:
+        return replace(finding, pointer=moved)
     parts = finding.pointer.split("/")
     if len(parts) < 4 or parts[1] != "scenes" or parts[3] != "canvas" or not parts[2].isdigit():
         return finding

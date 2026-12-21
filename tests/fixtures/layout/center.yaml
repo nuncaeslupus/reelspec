@@ -1,0 +1,11 @@
+version: 1
+title: center
+scenes:
+  - dur: 2
+    canvas:
+      size: [800, 450]
+      elements:
+        - type: center
+          id: c
+          items:
+            - { type: shape, id: a }

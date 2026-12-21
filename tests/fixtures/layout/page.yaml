@@ -1,0 +1,17 @@
+version: 1
+title: page
+scenes:
+  - dur: 2
+    canvas:
+      size: [800, 450]
+      layout: page
+      elements:
+        - { type: shape, id: t, slot: top }
+        - type: row
+          id: r
+          slot: main
+          items:
+            - { type: icon, id: i1, name: check }
+            - { type: icon, id: i2, name: star }
+        - { type: shape, id: side, slot: aside }
+        - { type: icon, id: foot, name: check, slot: bottom }

@@ -1,0 +1,18 @@
+version: 1
+title: grid
+scenes:
+  - dur: 2
+    canvas:
+      size: [800, 450]
+      elements:
+        - type: grid
+          id: g
+          at: [0, 0, 800, 450]
+          cols: 2
+          gap: 20
+          align: start
+          items:
+            - { type: shape, id: a }
+            - { type: shape, id: b }
+            - { type: shape, id: c }
+            - { type: shape, id: d }
