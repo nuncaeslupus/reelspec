@@ -324,6 +324,7 @@
           if ((x.e.target === CAMERA) !== onCam || (t < x.start && !x.first)) continue;
           const a = actionOf(x.e.action), s = onCam ? cam : states.get(x.key);
           if (!onCam && !a.late !== (pass === 'element')) continue;
+          if ((a.targets || []).length && !points.has(x.e)) continue; // layout's settle runs before targets have points
           // an entry after an exit starts from the state before that exit
           if (a.exit && !s.gone) s.gone = { tx: s.tx, ty: s.ty, scale: s.scale, opacity: s.opacity, blur: s.blur, clip: s.clip };
           else if (a.enter && s.gone) { Object.assign(s, s.gone); s.gone = null; }
@@ -419,7 +420,7 @@
       }
       return out;
     }
-    Object.assign(update, { layout, items, textScales, motion, k: kz, still: false, cam: null });
+    Object.assign(update, { layout, items, textScales, motion, safe, k: kz, still: false, cam: null });
     return update;
   }
   const build = (s, sceneEl, ctx) => engine(s, sceneEl, ctx, null);

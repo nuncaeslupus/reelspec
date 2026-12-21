@@ -167,9 +167,42 @@ def _renamed(scene: Json, alias: dict[str, str]) -> None:
         part["elements"] = [
             {**el, "from": name(el["from"]), "to": name(el["to"])}
             if el["type"] == "connector"
-            else el
+            else _rel_renamed(el, alias)
             for el in part["elements"]
         ]
+
+
+def _rel_renamed(el: Json, alias: dict[str, str]) -> Json:
+    """A relation's (`_rel`, see `layout.relations`) targets renamed to the generated ids."""
+    rel = el.get("_rel")
+    if not rel:
+        return el
+    rel = {**rel, **({"to": alias.get(rel["to"], rel["to"])} if "to" in rel else {})}
+    if "align" in rel:
+        rel["align"] = {**rel["align"], "to": alias.get(rel["align"]["to"], rel["align"]["to"])}
+    return {**el, "_rel": rel}
+
+
+def flow_id(parts: list[Any], el: Json) -> str:
+    return str(el.get("id") or "flow" + str(parts[-1]))
+
+
+def node_ids(scene: Json) -> dict[str, str]:
+    """The ids a scene's flows will generate, each to itself (`<flow>.<node>`), and each bare
+    node id that one flow alone has and no element takes, to its generated id."""
+    counts: dict[str, int] = {}
+    alias: dict[str, str] = {}
+    out: dict[str, str] = {}
+    for parts, el in elements_of(scene):
+        if el.get("type") != "flow":
+            continue
+        for n in el.get("nodes", []):
+            full = f"{flow_id(parts, el)}.{n['id']}"
+            out[full] = full
+            counts[n["id"]] = counts.get(n["id"], 0) + 1
+            alias[n["id"]] = full
+    taken = {e.get("id") for _, e in elements_of(scene)}
+    return out | {k: v for k, v in alias.items() if counts[k] == 1 and k not in taken}
 
 
 def expand_flows(board: Json) -> tuple[Json, list[Finding]]:
@@ -195,10 +228,9 @@ def expand_flows(board: Json) -> tuple[Json, list[Finding]]:
         size = (scene.get("canvas") or {}).get("size") or (
             design_size(preset) if preset else (0, 0)
         )
-        counts: dict[str, int] = {}
-        alias: dict[str, str] = {}
+        alias = node_ids(scene)
         for parts, el in flows:
-            fid = el.get("id") or "flow" + str(parts[-1])
+            fid = flow_id(parts, el)
             at = el.get("at")
             numeric = at and len(at) == 4 and all(isinstance(v, int | float) for v in at)
             box = tuple(at) if numeric else (0.0, 0.0, *size)
@@ -214,10 +246,6 @@ def expand_flows(board: Json) -> tuple[Json, list[Finding]]:
             elements += made
             if holder:
                 holder["timeline"] += gen["timeline"]
-            for n in el["nodes"]:
-                counts[n["id"]] = counts.get(n["id"], 0) + 1
-                alias[n["id"]] = f"{fid}.{n['id']}"
-        taken = {e.get("id") for _, e in elements_of(scene)}
-        _renamed(scene, {k: v for k, v in alias.items() if counts[k] == 1 and k not in taken})
+        _renamed(scene, alias)
         scenes.append(scene)
     return {**board, "scenes": scenes}, found

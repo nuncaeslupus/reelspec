@@ -367,15 +367,23 @@ def _font_args(p: argparse.ArgumentParser) -> None:
     )
 
 
-def print_findings(findings: list[Finding], as_json: bool, info: bool = False) -> None:
+def print_findings(
+    findings: list[Finding], as_json: bool, info: bool = False, boxes: list[str] | None = None
+) -> None:
     """Findings as the spec's JSON on stdout, or one `CODE pointer: message` line each on stderr.
 
-    `info` findings are left out unless `info` is set."""
+    `info` findings are left out unless `info` is set. `boxes` (`check --boxes`) go to
+    stdout one line each, or under `boxes` in the JSON."""
     findings = [f for f in findings if info or f.severity != "info"]
     if as_json:
         ok = not any(f.severity == "error" for f in findings)
-        print(json.dumps({"ok": ok, "findings": [f.to_dict() for f in findings]}, indent=2))
+        doc: dict[str, Any] = {"ok": ok, "findings": [f.to_dict() for f in findings]}
+        if boxes is not None:
+            doc["boxes"] = boxes
+        print(json.dumps(doc, indent=2))
         return
+    for line in boxes or []:
+        print(line)
     for f in findings:
         print(f"{f.severity} {f.code} {f.pointer or '/'}: {f.message}", file=sys.stderr)
 
@@ -397,7 +405,7 @@ def _check(args: argparse.Namespace) -> int:
     except OSError as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
-    print_findings(out.findings, args.json, args.info)
+    print_findings(out.findings, args.json, args.info, out.boxes if args.boxes else None)
     return 1 if out.errors else 0
 
 
@@ -555,6 +563,9 @@ def build_parser() -> argparse.ArgumentParser:
     _locale_arg(check, "all")
     check.add_argument("--json", action="store_true", help="findings as JSON on stdout")
     check.add_argument("--info", action="store_true", help="also show info findings")
+    check.add_argument(
+        "--boxes", action="store_true", help="print each element's box: scene/id x y w h"
+    )
     _font_args(check)
     _seed_arg(check)
     still = sub.add_parser("still", help="PNG of the frame at time t")

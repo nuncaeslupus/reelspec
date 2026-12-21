@@ -34,6 +34,18 @@ else `en`), and every finding carries it in `locale`.
   `CONTRAST_LARGE` for large text: from `LARGE_PX` up, or `LARGE_BOLD_PX` when bold (WCAG's
   18 pt and 14 pt bold, at 96 dpi). Skipped where the background is not measurable
   (a gradient or picture behind the text) or the text is transparent (gradient fill).
+
+Element rows (`frozen`: an element's box in design px as the layout froze it, v0.7) feed
+`layout_checks`, on laid-out elements only (flowed by a container or a canvas `layout:`, or
+placed by a relation); boards placed by `at` alone are untouched:
+
+- `E-OVERFLOW`: a laid-out element's box runs past its scene's safe area (the frame when
+  the preset has none) by more than `FRAME_SLACK`.
+- `W-OVERLAP` (warning): two laid-out siblings (same parent, not an `overlay`) overlap by
+  more than `FRAME_SLACK` on both axes; reported on the one a relation placed, else the later.
+- `W-CROWDED` (warning): a container's laid-out children reach past its content box (its box less
+  `pad`): they need more room than it has, after `fit: shrink` made its text as small as
+  allowed.
 """
 
 from typing import Any
@@ -124,13 +136,93 @@ def _contrast(m: dict[str, Any]) -> str | None:
     )
 
 
+def _past(b: list[float], safe: dict[str, float]) -> list[str]:
+    x0, y0, x1, y1 = safe["x"], safe["y"], safe["x"] + safe["w"], safe["y"] + safe["h"]
+    hits = (
+        b[1] < y0 - FRAME_SLACK,
+        b[0] + b[2] > x1 + FRAME_SLACK,
+        b[1] + b[3] > y1 + FRAME_SLACK,
+        b[0] < x0 - FRAME_SLACK,
+    )
+    return [side for side, hit in zip(SIDES, hits, strict=True) if hit]
+
+
+def _name(row: dict[str, Any]) -> str:
+    eid = row["element"]
+    return repr(eid) if eid and not eid.startswith("_") else f"the {row['type']}"
+
+
+def layout_checks(rows: list[dict[str, Any]], locale: str = DEFAULT_LOCALE) -> list[Finding]:
+    """E-OVERFLOW, W-OVERLAP and W-CROWDED from the element rows of `measure()` (module doc)."""
+    out: list[Finding] = []
+    laid = [r for r in rows if r["laid"] and r["frozen"][2] > 0 and r["frozen"][3] > 0]
+    by_ptr = {r["pointer"]: r for r in rows}
+
+    def add(row: dict[str, Any], code: str, msg: str) -> None:
+        sev: Severity = SEVERITY.get(code[0], "error")
+        ptr = row["pointer"]
+        out.append(Finding(ptr, code, sev, msg, locale=locale, scene=_scene(ptr)))
+
+    for r in laid:
+        if sides := _past(r["frozen"], r["safe"]):
+            x, y, w, h = (round(v) for v in r["frozen"])
+            msg = f"laid out at [{x}, {y}, {w}, {h}], past the safe area ({', '.join(sides)});"
+            add(r, "E-OVERFLOW", msg + " give it less content, a smaller size, or more room")
+    for i, a in enumerate(laid):
+        for b in laid[i + 1 :]:
+            parent = by_ptr.get(a["parent"] or "")
+            if a["parent"] != b["parent"] or (parent and parent["type"] == "overlay"):
+                continue
+            (ax, ay, aw, ah), (bx, by, bw, bh) = a["frozen"], b["frozen"]
+            ow, oh = min(ax + aw, bx + bw) - max(ax, bx), min(ay + ah, by + bh) - max(ay, by)
+            if ow > FRAME_SLACK and oh > FRAME_SLACK:
+                moved, other = (a, b) if a["laid"] == "rel" and b["laid"] != "rel" else (b, a)
+                msg = f"overlaps {_name(other)} by {ow:.0f}x{oh:.0f} px; move it, or put both"
+                add(moved, "W-OVERLAP", msg + " in an `overlay` if they are meant to stack")
+    for c in rows:
+        if c.get("inner") is None:
+            continue
+        kids = [r["frozen"] for r in laid if r["parent"] == c["pointer"]]
+        if not kids:
+            continue
+        x, y, w, h = c["inner"]
+        need_w = max(k[0] + k[2] for k in kids) - min(x, *(k[0] for k in kids))
+        need_h = max(k[1] + k[3] for k in kids) - min(y, *(k[1] for k in kids))
+        if need_w > w + FRAME_SLACK or need_h > h + FRAME_SLACK:
+            msg = f"its content needs {need_w:.0f}x{need_h:.0f} px; the box holds {w:.0f}x{h:.0f}"
+            add(c, "W-CROWDED", msg + ": grow it, wrap it, or give it fewer or smaller children")
+    return out
+
+
+def box_lines(rows: list[dict[str, Any]], board: dict[str, Any]) -> list[str]:
+    """`scene/id x y w h` per element row (`check --boxes`): the scene's id, else its index;
+    the element's id, else its pointer below the scene as the board wrote it."""
+    from reelspec.layout import source
+
+    out = []
+    for r in rows:
+        if "frozen" not in r:
+            continue
+        i = _scene(r["pointer"]) or 0
+        scene = board["scenes"][i]
+        sid = scene.get("id") or str(i)
+        eid = r["element"]
+        if not eid or eid.startswith("_"):
+            eid = source(board, r["pointer"]).split("/", 3)[3]
+        out.append(f"{sid}/{eid} " + " ".join(f"{round(v, 1):g}" for v in r["frozen"]))
+    return out
+
+
 def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Finding]:
     """E-OVERFLOW, E-FONT-MIN, E-SAFE-AREA and W-CONTRAST per measured text node, in page
-    order."""
+    order, then `layout_checks` on the element rows."""
     out: list[Finding] = []
     seen: set[tuple[str, str]] = set()
     scale = output_width(preset) / preset.size[0]
+    rows = [m for m in measures if "frozen" in m]
     for m in measures:
+        if "frozen" in m:
+            continue
         box, ptr = m["box"], m["pointer"]
         overflow = _overflow(m, preset.size)
         if box["w"] <= 0 or box["h"] <= 0:  # nothing shown: only a clipped row counts
@@ -175,4 +267,5 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
                 seen.add((at, code))
                 sev: Severity = SEVERITY.get(code[0], "error")
                 out.append(Finding(at, code, sev, msg, locale=locale, scene=_scene(at)))
-    return out
+    locale = next((m["locale"] for m in measures if "locale" in m), DEFAULT_LOCALE)
+    return out + layout_checks(rows, locale)

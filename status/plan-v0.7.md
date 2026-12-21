@@ -134,6 +134,7 @@ T12, except AGENTS.md source-file lists (docs test) in the task that adds the fi
 | T2 | `layout_fixture_box_error_px <= 1` | `layout_fixture_box_error_px == 0.000` (4 relation fixtures; 15 passed) | `uv run pytest tests/test_layout_relations.py -q` | d253431 (base) | linux, Python 3.13, uv | 2026-12-21 |
 | T6 | `reverse_seek_diffs == 0` | `reverse_seek_diffs == 0` (36 times, 0-3.5 s, forward vs backward, kpi row + growth + timeline in containers; 7 passed) | `uv run pytest tests/test_story_a.py -q` | d253431 (base) | linux, Python 3.13, uv | 2026-12-21 |
 | T5 | `reverse_seek_diffs == 0` | `reverse_seek_diffs == 0` (7 stills forward vs reverse: video and image elements with fit, focal, kenburns, tint; video and image backgrounds); `frame_index_mismatches == 0` (3 trim/speed/loop clips + a scene video bg, 27 checks); `tint_injections_accepted == 0` (6 injections); 4/4 test_media_render; full suite 984 passed | `uv run pytest tests/test_media_render.py -q -s` | base origin/claude/v0.7-T4 538b6b2 | container, ffmpeg 6.1.1, Python 3.13 | 2026-12-21 |
+| T3 | `layout_defect_recall >= 1.0` | `layout_defect_recall == 1.00` (4/4: 2 E-OVERFLOW, 1 W-OVERLAP, 1 W-CROWDED), 0 false positives on the corpus and the 8 clean layout fixtures; 5 passed; preflight full suite 1000 passed | `uv run pytest tests/test_layout_checks.py -q -s` | 7523f43 (base, on v0.7 T2) | linux, Python 3.13, uv | 2026-12-21 |
 
 ---
 

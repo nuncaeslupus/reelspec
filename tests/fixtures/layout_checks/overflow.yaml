@@ -1,0 +1,16 @@
+version: 1
+title: overflow
+preset: github-social
+scenes:
+  - dur: 2
+    canvas:
+      size: [800, 400]
+      layout: stack
+      elements:
+        - type: stack
+          id: tall
+          size: [300, 360]
+          items:
+            - { type: shape, id: inside }
+        - { type: shape, id: edge, at: [600, 40] }
+        - { type: icon, id: spill, name: check, beside: edge }
