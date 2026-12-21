@@ -73,6 +73,10 @@ def _overrides(raw: Json, locks: list[str]) -> list[str]:
         )
     if "fonts" in locks:
         out += [f"/theme/fonts/{k}" for k in raw.get("fonts", {})]
+        type_part = raw.get("type", {})  # a v0.6 type set or a role's font replaces them too
+        out += [
+            f"/theme/type/{k}" for k in type_part if k in ("set", "heading", "body", "ui", "code")
+        ]
     for key in raw.get("brand", {}):
         if key != "logo" or "logo" in locks:
             out.append(f"/theme/brand/{key}")
