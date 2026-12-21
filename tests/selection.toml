@@ -43,6 +43,9 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "tests/fixtures/project_parts/*" = ["tests/test_parts.py"]
 "src/reelspec/plugins.py" = ["tests/test_plugins.py", "tests/test_parts.py", "tests/test_docs.py"]
 "tests/fixtures/plugin_pkg/*" = ["tests/test_plugins.py"]
+"src/reelspec/typesets.py" = ["tests/test_typesets.py", "tests/test_look.py", "tests/test_docs.py"]
+"src/reelspec/typesets.yaml" = ["tests/test_typesets.py"]
+"src/reelspec/reelspec.fonts.lock" = ["tests/test_typesets.py"]
 "src/reelspec/elements_run.py" = ["tests/test_run.py", "tests/test_docs.py"]
 "runtime/elements/basic.js" = [
   "tests/test_elements_basic.py",

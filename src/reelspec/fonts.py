@@ -37,6 +37,7 @@ FontMode = Literal["online", "offline", "update"]
 LocalFile = Callable[[str, list[str | int]], Path | None]
 
 LOCK_NAME = "reelspec.fonts.lock"
+PACKAGE_LOCK = Path(__file__).with_name(LOCK_NAME)  # the type sets' pins (`typesets`)
 GOOGLE_CSS = "https://fonts.googleapis.com/css2"
 GOOGLE_FILES = "https://fonts.gstatic.com"
 # A browser user agent, so the CSS2 API answers with woff2 files.
@@ -104,8 +105,10 @@ def _fetch(url: str) -> bytes:
 def _parse_google(spec: str) -> tuple[str, list[str]]:
     family, _, weights = spec.removeprefix("google:").partition(":")
     ws = [w.strip() for w in weights.split(",")] if weights else []
-    if not family.strip() or not all(w.isdigit() for w in ws):
-        raise FontError(f"expected google:Family or google:Family:400,700, got {spec!r}")
+    if not family.strip() or not all(re.fullmatch(r"\d+(\.\.\d+)?", w) for w in ws):
+        raise FontError(
+            f"expected google:Family, google:Family:400,700 or google:Family:100..900, got {spec!r}"
+        )
     return family.strip(), ws
 
 
@@ -151,13 +154,29 @@ def _cached(sha: str | None) -> bytes | None:
     return data if hashlib.sha256(data).hexdigest() == sha else None
 
 
+def _package_pins(spec: str) -> list[Json] | None:
+    """The package lock's faces of `spec` (a type set's font), when they are on the font host."""
+    try:
+        faces = json.loads(PACKAGE_LOCK.read_text()).get(spec)
+    except (OSError, json.JSONDecodeError):
+        return None
+    ok = isinstance(faces, list) and faces and all(_valid(f, pinned=True) for f in faces)
+    return faces if ok else None
+
+
 def google(spec: str, lock: Json, mode: FontMode) -> list[tuple[Json, bytes]]:
-    """Every face of `spec` with its bytes; pins them in `lock` (changed in place)."""
+    """Every face of `spec` with its bytes; pins them in `lock` (changed in place). A spec the
+    board's lock lacks takes the package lock's pins (the type sets') before asking the API.
+    A weight range (`100..900`) asks for the variable font."""
     family, weights = _parse_google(spec)
     index = cache_dir() / f"{hashlib.sha256(spec.encode()).hexdigest()[:32]}.json"
     faces: list[Json] | None = None
     if mode != "update":
-        faces = lock.get(spec) or (json.loads(index.read_text()) if index.is_file() else None)
+        faces = (
+            lock.get(spec)
+            or _package_pins(spec)
+            or (json.loads(index.read_text()) if index.is_file() else None)
+        )
         if faces is not None and not (
             isinstance(faces, list) and faces and all(_valid(f, pinned=True) for f in faces)
         ):
