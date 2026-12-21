@@ -50,11 +50,13 @@ _UNIT = {"type": "number", "minimum": 0, "maximum": 1}
 _POINT = {"type": "array", "items": _UNIT, "minItems": 2, "maxItems": 2}
 _ZOOM = {"type": "number", "minimum": 1, "maximum": 3}
 # what the page may write as a colour: a role or ramp step (`primary.300`), hex, or a CSS
-# colour function of plain numbers; nothing that ends a declaration or loads a URL
+# colour function of plain numbers; nothing that ends a declaration or loads a URL. Unanchored:
+# Python matches it with re.fullmatch (`media.tint_checks`, which also names the colour); the
+# schema anchors it ECMA-style, where `\Z` would be a literal Z.
 TINT_COLOUR = (
-    r"^(#[0-9a-fA-F]{3,8}"
+    r"#[0-9a-fA-F]{3,8}"
     r"|(rgba?|hsla?|oklch|oklab)\([0-9.,%\s/]+\)"
-    r"|[a-zA-Z][a-zA-Z0-9]*(\.[0-9]+)?)$"
+    r"|[a-zA-Z][a-zA-Z0-9]*(\.[0-9]+)?"
 )
 MEDIA_KNOBS: Json = {
     "fit": {
@@ -85,7 +87,7 @@ MEDIA_KNOBS: Json = {
         "properties": {
             "color": {
                 "type": "string",
-                "pattern": TINT_COLOUR,
+                "pattern": f"^({TINT_COLOUR})$",
                 "description": "A role, ramp step (primary.300) or CSS colour.",
             },
             "alpha": {**_UNIT, "default": 0.3},

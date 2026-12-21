@@ -15,10 +15,16 @@ background: { type: video, src: loop.mp4 }
   + fps + size. A key's folder is complete or absent (written aside, then renamed), so a
   second resolve reuses it with no ffmpeg run.
 - Processes run from fixed argument lists, `shell=False`, with timeouts.
-- The element's (or background's) `src` becomes `{video: {dir, count, frames, fps, size,
-  duration, box}}` (`frames`: each JPEG as a data URL, since the page loads nothing from
-  disk), or `{video: None}` with `E-MEDIA`: file missing or unreadable, outside its
-  folder, a format ffprobe cannot read, `trim` past the clip's end or backwards, a URL.
+- The element's (or background's) `src` becomes `{video: {key, dir, count, fps, size,
+  duration, box}}`; the frames themselves (each JPEG as a data URL, since the page loads
+  nothing from disk) go once per cache key into `board["_media"][key]`, however many
+  elements or scenes use the clip. Or `{video: None}` with `E-MEDIA`: file missing or
+  unreadable, outside its folder, a format ffprobe cannot read, `trim` past the clip's end or
+  backwards, a URL, or more than `MAX_FRAMES` frames or `MAX_BYTES` of JPEG (the page would
+  carry them all).
+- `tint_checks`: a `tint.color` on a picture element or background must be a theme role, a
+  palette source (`primary`, drawn as the role it feeds), a ramp step (`primary.300`) or a
+  colour CSS parses; else `E-SCHEMA` at the colour (the page would draw nothing).
 - `media_cost` gives the clips' GIF bytes for `E-SIZE-BUDGET`, and `W-MEDIA-SIZE` per clip
   (`checks.static.budget_checks`).
 """
@@ -28,6 +34,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -37,7 +44,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from reelspec.backgrounds import slots
+from reelspec import palettes
+from reelspec.backgrounds import TINT_COLOUR, slots
 from reelspec.elements import ELEMENTS, elements_of
 from reelspec.encode import INSTALL_HINT
 from reelspec.model import Finding, _pointer
@@ -54,6 +62,10 @@ TRIM_SLACK_S = 0.05  # container durations round; a trim end this close to it is
 # costliest measured background (`mesh`, 0.46); a starting value until measured on footage.
 VIDEO_COST = 0.46
 WARN_SHARE = 0.5  # W-MEDIA-SIZE when one clip is estimated at half the GIF budget or more
+# What one clip may inline into the board: every frame rides in the page as base64, so a long
+# or large clip is E-MEDIA rather than a page of hundreds of megabytes. Starting values.
+MAX_FRAMES = 600  # 60 s at 10 fps, 20 s at 30 fps
+MAX_BYTES = 40 * 1024 * 1024  # of JPEG, before base64
 
 
 class MediaError(Exception):
@@ -167,6 +179,20 @@ def _data_url(jpeg: Path) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(jpeg.read_bytes()).decode("ascii")
 
 
+def _cap(jpegs: list[Path]) -> None:
+    """MediaError when the frames exceed MAX_FRAMES or MAX_BYTES."""
+    if len(jpegs) > MAX_FRAMES:
+        raise MediaError(
+            f"{len(jpegs)} frames, over the {MAX_FRAMES} a clip may inline; trim it or lower fps"
+        )
+    total = sum(f.stat().st_size for f in jpegs)
+    if total > MAX_BYTES:
+        raise MediaError(
+            f"{total / 2**20:.1f} MB of frames, over the {MAX_BYTES // 2**20} MB a clip may"
+            " inline; trim it or draw it smaller"
+        )
+
+
 def _trim(value: Any, clip: Clip) -> tuple[float, float]:
     if value is not None and not (isinstance(value, list | tuple) and len(value) == 2):
         raise MediaError(f"trim {value!r} is not [start, end] in seconds")
@@ -238,24 +264,66 @@ def resolve_media(board: Json, base: Path, file: FileFn) -> list[Finding]:
             if not isinstance(speed, int | float) or not math.isfinite(speed) or speed <= 0:
                 raise MediaError(f"speed {speed!r} must be a number above 0")
             frames = extract(path, trim, speed, p.fps, size)
+            jpegs = sorted(frames.glob("*.jpg"))
+            _cap(jpegs)
         except MediaError as exc:
             msg = str(exc) if str(exc).startswith(ref) else f"{ref}: {exc}"
             found.append(Finding(_pointer([*parts, "src"]), "E-MEDIA", "error", msg, scene=scene))
             obj["src"] = {"video": None}
             continue
-        jpegs = sorted(frames.glob("*.jpg"))
+        store = board.setdefault("_media", {})
+        if frames.name not in store:
+            store[frames.name] = [_data_url(f) for f in jpegs]
         duration = (trim[1] - trim[0]) / speed
         obj["src"] = {
             "video": {
+                "key": frames.name,
                 "dir": str(frames),
                 "count": len(jpegs),
-                "frames": [_data_url(f) for f in jpegs],
                 "fps": p.fps,
                 "size": list(size),
                 "duration": duration,
                 "box": [round(box[0]), round(box[1])],
             }
         }
+    return found
+
+
+def _tint_ok(colour: Any) -> bool:
+    from reelspec.look import RAMP_STEP  # look imports the element registry
+    from reelspec.templates import THEME_COLORS
+
+    if not isinstance(colour, str) or not re.fullmatch(TINT_COLOUR, colour):
+        return False
+    known = colour in THEME_COLORS or colour in palettes.SOURCES
+    return known or bool(RAMP_STEP.fullmatch(colour)) or palettes.parse_css(colour) is not None
+
+
+def tint_checks(board: Json) -> list[Finding]:
+    """E-SCHEMA for each `tint.color` on an element or background that names no colour."""
+    from reelspec.templates import THEME_COLORS
+
+    found: list[Finding] = []
+    places: list[tuple[list[str | int], Any, int | None]] = [
+        (["scenes", i, *parts], el, i)
+        for i, sc in enumerate(board.get("scenes") or [])
+        if isinstance(sc, dict)
+        for parts, el in elements_of(sc)
+    ]
+    places += [
+        (parts, bg, parts[1] if isinstance(parts[1], int) else None) for parts, bg in slots(board)
+    ]
+    for parts, obj, scene in places:
+        tint = obj.get("tint") if isinstance(obj, dict) else None
+        colour = tint.get("color") if isinstance(tint, dict) else None
+        if colour is not None and not _tint_ok(colour):
+            msg = (
+                f"tint colour {colour!r} is not a theme role ({', '.join(THEME_COLORS)}), a ramp"
+                " step (primary.300) or a CSS colour (hex, rgb(), a named colour)"
+            )
+            found.append(
+                Finding(_pointer([*parts, "tint", "color"]), "E-SCHEMA", "error", msg, scene=scene)
+            )
     return found
 
 

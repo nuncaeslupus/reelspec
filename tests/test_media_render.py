@@ -100,7 +100,7 @@ def test_video_frame_index_matches_trim_speed_loop(base: Path, session: Session)
                 i,
             )
             want = _expected(t, videos[i]["count"], c["loop"])
-            if shown != [want, videos[i]["frames"][want]]:
+            if shown != [want, board["_media"][videos[i]["key"]][want]]:
                 wrong.append((t, i, shown[0], want))
     for t in (2.6, 3.13, 3.9):  # the second scene starts at 2.5
         session.seek(t)
@@ -112,6 +112,43 @@ def test_video_frame_index_matches_trim_speed_loop(base: Path, session: Session)
             wrong.append((t, "bg", int(frame), want))
     print(f"frame_index_mismatches == {len(wrong)}")
     assert wrong == []
+
+
+def test_video_clock_and_kenburns_start_when_it_appears(base: Path, session: Session) -> None:
+    """A video that fades in at 1 s shows frame 0 there, and its kenburns starts there and
+    ends at the scene's end (its own time on screen, not the scene's)."""
+    el: dict[str, Any] = {"type": "video", "id": "late", "src": "clip.mp4", "at": [10, 10, 140, 80]}
+    el |= {"trim": [0, 1], "loop": False, "kenburns": "in"}
+    scene = _scene([el], 3.0)
+    scene["canvas"]["timeline"] = [{"at": 1, "target": "late", "action": "fade-in"}]
+    board = _resolved(base, [scene])
+    session.load(board)
+    read = (
+        "() => { const n = document.querySelector('[data-el=\"late\"]');"
+        " const pic = n.firstChild.firstChild;"
+        " return [Number(n.dataset.frame), pic.style.transform]; }"
+    )
+    got = {}
+    for t in (0.5, 1.0, 1.4, 2.0, 3.0):
+        session.seek(t)
+        got[t] = session.page.evaluate(read)
+    frames = {t: g[0] for t, g in got.items()}
+    want = {0.5: 0, 1.0: 0, 1.4: 6, 2.0: 14, 3.0: 14}  # floor((t - 1) * 15), held at 14
+    print(f"late_frame_mismatches == {sum(frames[t] != want[t] for t in want)}")
+    assert frames == want
+    scale = {t: float(g[1].split("scale(")[1].rstrip(")")) for t, g in got.items()}
+    assert scale[0.5] == scale[1.0] == 1, scale  # held at its start until it appears
+    assert 1 < scale[2.0] < 1.15 and abs(scale[3.0] - 1.15) < 1e-6, scale
+
+
+def test_shared_clip_inlined_once(base: Path) -> None:
+    """Two elements and a background on the same clip and settings carry one frame list."""
+    v = {"type": "video", "src": "clip.mp4", "trim": [0, 0.6]}
+    els = [{**v, "at": [10, 10, 90, 50]}, {**v, "at": [110, 10, 90, 50]}]
+    board = _resolved(base, [_scene(els), _scene(els)])
+    keys = {el["src"]["video"]["key"] for s in board["scenes"] for el in s["canvas"]["elements"]}
+    assert len(keys) == 1 and list(board["_media"]) == list(keys)
+    assert "frames" not in board["scenes"][0]["canvas"]["elements"][0]["src"]["video"]
 
 
 def _shots(session: Session, times: list[float]) -> list[bytes]:
@@ -208,3 +245,26 @@ def test_tint_rejects_css_injection() -> None:
     print(f"tint_injections_accepted == {len(missed)}")
     assert missed == []
     assert {c: validate(board(c)) for c in GOOD} == {c: [] for c in GOOD}
+
+
+def test_tint_misspelled_word_is_e_schema() -> None:
+    """A bare word that names no role, ramp step or CSS colour fails at the tint pointer."""
+    tint = {"color": "acent"}
+    el = {"type": "image", "src": "x.png", "tint": tint}
+    scene = {"canvas": {"elements": [el]}, "bg": {"type": "video", "src": "x.mp4", "tint": tint}}
+    out = resolve({"version": 1, "title": "t", "scenes": [scene]}, Path("."))
+    found = {f.pointer for f in out.findings if f.code == "E-SCHEMA"}
+    assert found == {"/scenes/0/canvas/elements/0/tint/color", "/scenes/0/bg/tint/color"}
+    for good in GOOD:
+        ok = {
+            "version": 1,
+            "title": "t",
+            "scenes": [
+                {
+                    "canvas": {
+                        "elements": [{"type": "image", "src": "x.png", "tint": {"color": good}}]
+                    }
+                }
+            ],
+        }
+        assert not [f for f in resolve(ok, Path(".")).findings if f.code == "E-SCHEMA"], good

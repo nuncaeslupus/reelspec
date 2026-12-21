@@ -300,6 +300,7 @@ def resolve(
     var_findings = plugin_findings + i18n_findings + var_findings
     data = _coerce_numbers(data, whole)
     schema_findings = validate(data)
+    schema_findings = schema_findings or media.tint_checks(data)
     if schema_findings:
         return Resolved(data, stamp(var_findings + schema_findings))
     style_findings = apply_auto(data, brand.allowed(data, base, _file))

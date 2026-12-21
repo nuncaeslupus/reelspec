@@ -492,7 +492,7 @@
     const video = spec.type === 'video' ? spec.src && spec.src.video : null;
     if (spec.type === 'video' && !video) throw new Error('video bg src is not resolved to frames');
     if (video) {
-      img = video.frames.map((f) => { const i = new Image(); i.src = f; return i; });
+      img = R.clips[video.key].map((f) => { const i = new Image(); i.src = f; return i; });
       await Promise.all(img.map((i) => i.decode().catch(() => {})));
     }
     const k = type.init ? type.init(rng(spec.seed || 0)) : null;

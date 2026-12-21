@@ -1,15 +1,19 @@
 // Pictures and clips (v0.7, R48): the `video` element, and `fit`, `focal`, `kenburns` and
 // `tint` on `video`, `image` and their backgrounds (backgrounds.js draws those with place()).
-// A video's src is {video: {frames: [data URL], count, fps}}: frames extracted at the render
-// fps with trim and speed applied, so frame floor((t - start) * fps) shows clip time
-// trim[0] + (t - start) * speed; modulo the clip with `loop`, else held on the last frame.
-// Kenburns runs over the time on screen (the scene's dur), eased in and out.
+// A video's src is {video: {key, count, fps}}, its frames (data URLs) in R.clips[key] (the
+// board's `_media`): extracted at the render fps with trim and speed applied, so frame
+// floor((t - start) * fps) shows clip time trim[0] + (t - start) * speed, where start is when
+// the element comes on screen (its first `enter`, else the scene's start); modulo the clip
+// with `loop`, else held on the last frame. Kenburns runs over the element's own time on
+// screen (canvas.js's `shown`: that start to its first exit's end, else the scene's end),
+// eased in and out.
 //
 //   reelspec.media.frame(video, t, loop) -> the frame index at t seconds after the start
 //   reelspec.media.zoom(kb, focal, p)    -> {s, o: [x, y], d: [x, y]} at progress p: scale s
 //                                          about o, then moved by d (fractions of the box)
 //   reelspec.media.place(W, H, w, h, fit, focal) -> [x, y, w, h] of the picture in the box
-//   reelspec.media.picture(node, el, ctx) -> {update(st, t)}: an image or video element
+//   reelspec.media.picture(node, el, ctx) -> {update(st, t, actx, shown)}: an image or video
+//                                          element; shown = [from, to] seconds on screen
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -58,7 +62,7 @@
   function picture(node, el, ctx) {
     const a = el.src || {}, video = a.video;
     if (el.type === 'video' && !video) throw new Error('video src is not resolved to frames');
-    const srcs = video ? video.frames : [a.src || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(a.svg || '')];
+    const srcs = video ? R.clips[video.key] : [a.src || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(a.svg || '')];
     const box = document.createElement('div');
     box.style.cssText = 'position:absolute;inset:0;overflow:hidden;border-radius:' + (el.radius || 0) + 'px';
     const pic = document.createElement('div');
@@ -80,12 +84,13 @@
     node.appendChild(box);
     let shown = null;
     return {
-      update(st, t) {
-        const k = video ? frame(video, t, el.loop) : 0;
+      update(st, t, actx, span) {
+        const [from, to] = span || [0, ctx.dur], local = Math.max(0, t - from);
+        const k = video ? frame(video, local, el.loop) : 0;
         if (shown !== imgs[k]) { if (shown) shown.style.display = 'none'; shown = imgs[k]; shown.style.display = 'block'; }
         if (video) node.dataset.frame = k;
         if (!el.kenburns) return;
-        const z = zoom(el.kenburns, el.focal, t / ctx.dur);
+        const z = zoom(el.kenburns, el.focal, to > from ? local / (to - from) : 0);
         pic.style.transformOrigin = z.o[0] * 100 + '% ' + z.o[1] * 100 + '%';
         pic.style.transform = 'translate(' + z.d[0] * 100 + '%,' + z.d[1] * 100 + '%) scale(' + z.s + ')';
       },
