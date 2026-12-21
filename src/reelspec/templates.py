@@ -486,6 +486,9 @@ def _canvas_defs() -> Json:
     """Schema of canvas elements and timeline entries, from the element and action registries."""
     from reelspec.actions import ACTIONS  # the registries' entries may import this module
     from reelspec.elements import ELEMENTS
+    from reelspec.layout import relation_schema, with_align_to
+
+    relation_props, relation_when = relation_schema()
 
     ident: Json = {"type": "string", "pattern": ID_PATTERN}
     coord: Json = {"anyOf": [NUM, {"type": "string", "pattern": r"^-?\d+(\.\d+)?%$"}]}
@@ -521,8 +524,12 @@ def _canvas_defs() -> Json:
                     "enum": ["top", "main", "aside", "bottom"],
                     "description": "Its slot on a `layout: page` canvas (default main).",
                 },
+                **relation_props,
             },  # fmt: skip
-            "allOf": [_when("type", e.name, e.schema) for e in ELEMENTS.values()],
+            "allOf": [
+                *(_when("type", e.name, with_align_to(e.schema)) for e in ELEMENTS.values()),
+                *relation_when,
+            ],
             "unevaluatedProperties": False,
         },
         "entry": {

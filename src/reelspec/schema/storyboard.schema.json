@@ -2471,7 +2471,10 @@
             "grid",
             "split",
             "overlay",
-            "center"
+            "center",
+            "kpi",
+            "growth",
+            "timeline"
           ]
         },
         "id": {
@@ -2559,6 +2562,26 @@
             "bottom"
           ],
           "description": "Its slot on a `layout: page` canvas (default main)."
+        },
+        "below": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "Placed below this element (leaves the flow)."
+        },
+        "above": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "Placed above this element (leaves the flow)."
+        },
+        "beside": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "Placed beside this element, on `side` (right)."
+        },
+        "near": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "Placed next to this element, on a side that fits the safe area."
         }
       },
       "allOf": [
@@ -2599,10 +2622,39 @@
                 ]
               },
               "align": {
-                "enum": [
-                  "left",
-                  "center",
-                  "right"
+                "anyOf": [
+                  {
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                      },
+                      "edge": {
+                        "enum": [
+                          "left",
+                          "center",
+                          "right",
+                          "top",
+                          "middle",
+                          "bottom"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "to",
+                      "edge"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Line its `edge` up with the same edge of element `to`."
+                  }
                 ]
               }
             },
@@ -3381,10 +3433,39 @@
                 "type": "string"
               },
               "align": {
-                "enum": [
-                  "left",
-                  "center",
-                  "right"
+                "anyOf": [
+                  {
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                      },
+                      "edge": {
+                        "enum": [
+                          "left",
+                          "center",
+                          "right",
+                          "top",
+                          "middle",
+                          "bottom"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "to",
+                      "edge"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Line its `edge` up with the same edge of element `to`."
+                  }
                 ]
               },
               "size": {
@@ -5565,13 +5646,42 @@
                 "description": "Space inside the box: a density step or px (default 0)."
               },
               "align": {
-                "enum": [
-                  "start",
-                  "center",
-                  "end",
-                  "stretch"
-                ],
-                "description": "Children across the flow."
+                "anyOf": [
+                  {
+                    "enum": [
+                      "start",
+                      "center",
+                      "end",
+                      "stretch"
+                    ],
+                    "description": "Children across the flow."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                      },
+                      "edge": {
+                        "enum": [
+                          "left",
+                          "center",
+                          "right",
+                          "top",
+                          "middle",
+                          "bottom"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "to",
+                      "edge"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Line its `edge` up with the same edge of element `to`."
+                  }
+                ]
               },
               "justify": {
                 "enum": [
@@ -5666,13 +5776,42 @@
                 "description": "Space inside the box: a density step or px (default 0)."
               },
               "align": {
-                "enum": [
-                  "start",
-                  "center",
-                  "end",
-                  "stretch"
-                ],
-                "description": "Children across the flow."
+                "anyOf": [
+                  {
+                    "enum": [
+                      "start",
+                      "center",
+                      "end",
+                      "stretch"
+                    ],
+                    "description": "Children across the flow."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                      },
+                      "edge": {
+                        "enum": [
+                          "left",
+                          "center",
+                          "right",
+                          "top",
+                          "middle",
+                          "bottom"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "to",
+                      "edge"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Line its `edge` up with the same edge of element `to`."
+                  }
+                ]
               },
               "justify": {
                 "enum": [
@@ -5767,13 +5906,42 @@
                 "description": "Space inside the box: a density step or px (default 0)."
               },
               "align": {
-                "enum": [
-                  "start",
-                  "center",
-                  "end",
-                  "stretch"
-                ],
-                "description": "Children across the flow."
+                "anyOf": [
+                  {
+                    "enum": [
+                      "start",
+                      "center",
+                      "end",
+                      "stretch"
+                    ],
+                    "description": "Children across the flow."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                      },
+                      "edge": {
+                        "enum": [
+                          "left",
+                          "center",
+                          "right",
+                          "top",
+                          "middle",
+                          "bottom"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "to",
+                      "edge"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Line its `edge` up with the same edge of element `to`."
+                  }
+                ]
               },
               "justify": {
                 "enum": [
@@ -5883,13 +6051,42 @@
                 "description": "Space inside the box: a density step or px (default 0)."
               },
               "align": {
-                "enum": [
-                  "start",
-                  "center",
-                  "end",
-                  "stretch"
-                ],
-                "description": "Children across the flow."
+                "anyOf": [
+                  {
+                    "enum": [
+                      "start",
+                      "center",
+                      "end",
+                      "stretch"
+                    ],
+                    "description": "Children across the flow."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                      },
+                      "edge": {
+                        "enum": [
+                          "left",
+                          "center",
+                          "right",
+                          "top",
+                          "middle",
+                          "bottom"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "to",
+                      "edge"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Line its `edge` up with the same edge of element `to`."
+                  }
+                ]
               },
               "justify": {
                 "enum": [
@@ -5989,13 +6186,42 @@
                 "description": "Space inside the box: a density step or px (default 0)."
               },
               "align": {
-                "enum": [
-                  "start",
-                  "center",
-                  "end",
-                  "stretch"
-                ],
-                "description": "Children across the flow."
+                "anyOf": [
+                  {
+                    "enum": [
+                      "start",
+                      "center",
+                      "end",
+                      "stretch"
+                    ],
+                    "description": "Children across the flow."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                      },
+                      "edge": {
+                        "enum": [
+                          "left",
+                          "center",
+                          "right",
+                          "top",
+                          "middle",
+                          "bottom"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "to",
+                      "edge"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Line its `edge` up with the same edge of element `to`."
+                  }
+                ]
               },
               "justify": {
                 "enum": [
@@ -6090,13 +6316,42 @@
                 "description": "Space inside the box: a density step or px (default 0)."
               },
               "align": {
-                "enum": [
-                  "start",
-                  "center",
-                  "end",
-                  "stretch"
-                ],
-                "description": "Children across the flow."
+                "anyOf": [
+                  {
+                    "enum": [
+                      "start",
+                      "center",
+                      "end",
+                      "stretch"
+                    ],
+                    "description": "Children across the flow."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                      },
+                      "edge": {
+                        "enum": [
+                          "left",
+                          "center",
+                          "right",
+                          "top",
+                          "middle",
+                          "bottom"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "to",
+                      "edge"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Line its `edge` up with the same edge of element `to`."
+                  }
+                ]
               },
               "justify": {
                 "enum": [
@@ -6132,6 +6387,309 @@
                   }
                 ],
                 "description": "[w, h] px, fill (the room left in its parent) or fit (its content)."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "kpi"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "number"
+              },
+              "prefix": {
+                "type": "string"
+              },
+              "suffix": {
+                "type": "string"
+              },
+              "format": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+                "description": "A BCP 47 locale for digit grouping and decimals, e.g. en-US, de-DE."
+              },
+              "label": {
+                "type": "string"
+              },
+              "trend": {
+                "enum": [
+                  "up",
+                  "down",
+                  "flat"
+                ]
+              },
+              "delta": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "from": {
+                "type": "number"
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "growth"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "series": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 2
+              },
+              "kind": {
+                "enum": [
+                  "line",
+                  "bar",
+                  "area"
+                ]
+              },
+              "highlight": {
+                "enum": [
+                  "last",
+                  false
+                ]
+              },
+              "note": {
+                "type": "string"
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "series"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "timeline"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "title"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
+              "orient": {
+                "enum": [
+                  "horizontal",
+                  "vertical"
+                ]
+              },
+              "now": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "items"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "beside"
+            ]
+          },
+          "then": {
+            "properties": {
+              "side": {
+                "enum": [
+                  "left",
+                  "right"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "below"
+                ]
+              },
+              {
+                "required": [
+                  "above"
+                ]
+              },
+              {
+                "required": [
+                  "beside"
+                ]
+              },
+              {
+                "required": [
+                  "near"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "gap": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space to its target."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "align": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "align"
+            ]
+          },
+          "then": {
+            "properties": {
+              "align": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                  },
+                  "edge": {
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "top",
+                      "middle",
+                      "bottom"
+                    ]
+                  }
+                },
+                "required": [
+                  "to",
+                  "edge"
+                ],
+                "additionalProperties": false,
+                "description": "Line its `edge` up with the same edge of element `to`."
               }
             }
           }
