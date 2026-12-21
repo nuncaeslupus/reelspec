@@ -19,6 +19,7 @@ import argparse
 import itertools
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -114,14 +115,25 @@ def demo_engine(root: Path) -> str | None:
     return None
 
 
-def record_demo_on(root: Path) -> None:
-    """Set `demo = "on"` above the first table of arsenal/config.toml, replacing any demo line."""
+def hero_setting(root: Path) -> str | None:
+    """`hero` in arsenal/config.toml: "sheet", "off", a repo-relative path, or None."""
+    m = re.search(
+        r"^[ \t]*[\"']?hero[\"']?[ \t]*=[ \t]*[\"']([^\"'\n]*)",
+        _bare_keys(read(root, "arsenal/config.toml")),
+        re.M,
+    )
+    return m.group(1).strip() or None if m else None
+
+
+def record_setting(root: Path, key: str, value: str) -> None:
+    """Set `key = "value"` above the first table of arsenal/config.toml, replacing any line."""
     cfg = root / "arsenal" / "config.toml"
     text = cfg.read_text(encoding="utf-8") if cfg.is_file() else ""
-    entry = 'demo = "on"'
+    entry = f'{key} = "{value}"'
+    line = re.compile(rf"^[ \t]*[\"']?{key}[\"']?[ \t]*=[^\n]*$", re.M)
     head = _bare_keys(text)
-    if DEMO_LINE.search(head):
-        text = DEMO_LINE.sub(entry, head, count=1) + text[len(head) :]
+    if line.search(head):
+        text = line.sub(entry, head, count=1) + text[len(head) :]
     else:
         lines = text.rstrip("\n").split("\n") if text.strip() else []
         at = next((i for i, ln in enumerate(lines) if ln.lstrip().startswith("[")), None)
@@ -132,6 +144,10 @@ def record_demo_on(root: Path) -> None:
         text = "\n".join(lines) + "\n"
     cfg.parent.mkdir(parents=True, exist_ok=True)
     cfg.write_text(text, encoding="utf-8")
+
+
+def record_demo_on(root: Path) -> None:
+    record_setting(root, "demo", "on")
 
 
 README_SECTIONS = (
@@ -350,7 +366,7 @@ def audit(root: Path) -> list[Result]:
         "hero image",
         hero[0] if hero else "",
         "no still hero image above the first ## section (title, badges, hero, pitch, demo GIF;"
-        " references/readme-layout.md): a wide PNG/SVG that shows the result at a glance",
+        " references/readme-layout.md): `scaffold --hero` writes a generator for one",
     )
     dep = first_existing(
         root,
@@ -492,11 +508,23 @@ def json_str(s: str) -> str:
 
 
 # Copied byte for byte: promo.cjs documents its own {{name}} placeholders.
-VERBATIM = {"CODE_OF_CONDUCT.md", "promo.cjs", "codeql.yml", "dependabot.yml"}
+VERBATIM = {
+    "CODE_OF_CONDUCT.md",
+    "promo.cjs",
+    "codeql.yml",
+    "dependabot.yml",
+    "hero.py",
+    "claude-arsenal-logo.svg",
+}
 
 
 def scaffold(
-    root: Path, repo: str | None, description: str, license_id: str, demo: str | None = None
+    root: Path,
+    repo: str | None,
+    description: str,
+    license_id: str,
+    demo: str | None = None,
+    hero: str | None = None,
 ) -> list[str]:
     repo = repo or git_remote_repo(root) or f"OWNER/{root.resolve().name}"
     owner, name = repo.split("/", 1)
@@ -586,7 +614,27 @@ def scaffold(
                 plan.append((f"demo/{src}", None, src, f"demo/{src}"))
         else:
             plan.append(("demo/board.yaml", None, "board.yaml", "demo/board.yaml"))
+    style = hero or hero_setting(root)
+    own_src = root / Path(str(style)).expanduser() if style not in (None, "sheet", "off") else None
+    own = own_src is not None and own_src.is_file()
+    if hero and style not in ("sheet", "off") and not own:
+        return [f"error  --hero {style}: no such file (use `sheet`, or a path to your generator)"]
+    if style == "sheet":
+        plan += [
+            ("tools/hero.py", None, "hero.py", "tools/hero.py"),
+            (
+                "tools/claude-arsenal-logo.svg",
+                None,
+                "claude-arsenal-logo.svg",
+                "tools/claude-arsenal-logo.svg",
+            ),
+            ("docs/hero.toml", None, "hero.toml", "docs/hero.toml"),
+        ]
     out: list[str] = []
+    if own and own_src is not None and not (root / "tools/hero.py").exists():
+        (root / "tools").mkdir(exist_ok=True)
+        shutil.copyfile(own_src, root / "tools/hero.py")
+        out.append(f"wrote  tools/hero.py (your own style, from {style})")
     for label, existing, asset, dest in plan:
         if existing or (root / dest).exists():
             out.append(f"skip   {label} (already present)")
@@ -597,6 +645,14 @@ def scaffold(
             text if asset in VERBATIM else render(text, vals), encoding="utf-8"
         )
         out.append(f"wrote  {dest}")
+    if hero and hero_setting(root) != hero:
+        record_setting(root, "hero", hero)
+        out.append(f'wrote  arsenal/config.toml: hero = "{hero}"')
+    if style == "sheet":
+        out.append(
+            "todo   docs/hero.toml: name, tagline, real code lines and a real result image; "
+            "then `python3 tools/hero.py` and embed docs/hero.png by absolute URL"
+        )
     if demo:
         if demo_setting(root) != "on":
             record_demo_on(root)
@@ -653,6 +709,16 @@ def main(argv: list[str] | None = None) -> int:
         "arsenal/config.toml: a reelspec demo/board.yaml (default), or `promo` for the "
         "bundled promo.cjs engine and demo/storyboard.json when reelspec cannot run",
     )
+    s.add_argument(
+        "--hero",
+        nargs="?",
+        const="sheet",
+        metavar="STYLE",
+        help="also scaffold a README hero generator: `sheet` (default; the bundled "
+        "engineering-sheet tools/hero.py driven by docs/hero.toml) or the path of your own "
+        "generator (repo-relative, absolute or ~/...), copied to tools/hero.py; recorded "
+        "as `hero` in arsenal/config.toml so later runs reuse your style",
+    )
     args = p.parse_args(argv)
     root = Path(args.repo_path)
     if not root.is_dir():
@@ -662,7 +728,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.repo and not re.fullmatch(r"[\w.-]+/[\w.-]+", args.repo):
             print("error: --repo must be OWNER/REPO", file=sys.stderr)
             return 2
-        print("\n".join(scaffold(root, args.repo, args.description, args.license, args.demo)))
+        print(
+            "\n".join(
+                scaffold(root, args.repo, args.description, args.license, args.demo, args.hero)
+            )
+        )
         return 0
     res = audit(root)
     if args.json:

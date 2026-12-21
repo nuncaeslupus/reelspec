@@ -1,0 +1,40 @@
+# The README hero, drawn by tools/hero.py as an engineering sheet (1280 x 640, PNG at 2x).
+# Edit, then run `python3 tools/hero.py`. Keep versions and counts off it: they go stale.
+
+[name]
+head = "{{name}}"       # the wordmark is head + tail; tail takes the accent colour
+tail = ""
+logo = "docs/logo.svg"  # a 64 x 64 viewBox SVG; empty for none
+
+[text]
+tagline = "TODO: what it does, in one line."
+subline = "TODO: three short claims · separated · by dots"
+
+[colours]                # a light sheet by default; any CSS colour works
+ground = "#f4f3f8"
+grid = "#e6e3ef"
+line = "#c9c3da"
+ink = "#1f1b2e"
+dim = "#6e6880"
+accent = "#4a3a7a"
+panel = "#1f1b2e"        # the code panel's background
+prompt = "#8fd19e"       # `$ ` lines in the code panel
+
+[code]                   # the left panel: what a user types or writes
+title = "terminal"
+lines = [
+  "$ {{name}} --help",
+  "TODO: a real command and its real output",
+]
+
+[result]                 # the right panel: what the tool produces
+image = ""               # a PNG/JPEG of real output (e.g. docs/hero-result.png); empty = a frame
+label = "the result"
+arrow = "renders"        # label on the dashed leader from code to result
+
+[title_block]
+sheet = "TODO: a 3-5 word subtitle"
+license = "{{license}}"
+
+[stamp]
+built_with = true        # the "built with claude-arsenal" pill on the bottom edge
