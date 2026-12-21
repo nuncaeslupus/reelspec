@@ -1,4 +1,5 @@
-"""`styles`: one PNG with the board drawn in every built-in theme, a tile per theme.
+"""`styles`: one PNG with the board drawn in every built-in theme, a tile per theme
+(`tiles_sheet` draws any labelled variants, as `looks` does).
 
 Each tile is the board with `theme` set to that theme (`tile`), at the middle of its middle scene;
 tiles and size budget as `sheet`. Resolve errors stop it unless `force`; the browser checks
@@ -46,15 +47,29 @@ def styles_sheet(
     locale: str | None = None,
 ) -> Outcome:
     """Write the theme sheet of `path` to `dest`; outputs stay empty when findings stop it."""
-    loc = one_locale(path, locale)
     raw = parse(path)
-    themes = registry_names()["theme"]
+    tiles = [(name, tile(raw, name)) for name in registry_names()["theme"]]
+    return tiles_sheet(path, tiles, dest, preset_name, force, variables, font_mode, locale)
+
+
+def tiles_sheet(
+    path: Path,
+    tiles: list[tuple[str, dict[str, Any]]],
+    dest: Path,
+    preset_name: str | None = None,
+    force: bool = False,
+    variables: dict[str, Any] | None = None,
+    font_mode: FontMode = "online",
+    locale: str | None = None,
+) -> Outcome:
+    """Write one PNG of labelled boards (variants of the board at `path`) to `dest`."""
+    loc = one_locale(path, locale)
     out = Outcome()
     frames: list[Image.Image] = []
     session: Session | None = None
     with ExitStack() as stack:
-        for name in themes:
-            resolved = resolve(tile(raw, name), path.parent, variables, font_mode, loc)
+        for _, board in tiles:
+            resolved = resolve(board, path.parent, variables, font_mode, loc)
             out.findings = list(resolved.findings)
             if _blocked(out.findings, force):
                 return out
@@ -69,5 +84,5 @@ def styles_sheet(
                 return Outcome([*out.findings, exc.finding])
             out.frame_hashes.append(hashlib.sha256(png).hexdigest())
             frames.append(Image.open(io.BytesIO(png)))
-    dest.write_bytes(encode_png(frames, themes))
+    dest.write_bytes(encode_png(frames, [label for label, _ in tiles]))
     return Outcome(out.findings, {"png": dest}, out.frame_hashes)
