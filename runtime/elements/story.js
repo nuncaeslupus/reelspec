@@ -192,9 +192,10 @@
           : 'display:flex;flex-direction:column;align-items:center;text-align:center');
         item.dataset.milestone = state;
         const cell = div(item, 'position:relative;width:' + DOT + 'px;height:' + DOT + 'px;' + (vertical ? 'margin-top:2px' : 'order:1;margin:8px 0'));
-        const ring = state === 'now' ? div(cell, 'position:absolute;inset:-8px;border-radius:50%;border:3px solid var(--ac)') : null;
+        const ec = (el._emph && el._emph[k]) || null, c = ec || 'var(--ac)'; // emphasis.py
+        const ring = state === 'now' ? div(cell, 'position:absolute;inset:-8px;border-radius:50%;border:3px solid ' + c) : null;
         const dot = div(cell, 'position:absolute;inset:0;box-sizing:border-box;border-radius:50%;'
-          + (state === 'next' ? 'background:var(--bg);border:3px solid var(--dim)' : 'background:var(--ac)'), 'dot');
+          + (state === 'next' ? 'background:var(--bg);border:3px solid ' + (ec || 'var(--dim)') : 'background:' + c), 'dot');
         const words = div(item, vertical ? 'display:flex;flex-direction:column;gap:4px;align-items:start' : 'display:contents');
         const date = div(words, 'font:600 calc(18px * ' + SCALE + ')/28px var(--font-ui);color:' + (state === 'now' ? 'var(--ac)' : DIM_TEXT) + ';white-space:pre;order:0');
         date.textContent = it.date != null ? String(it.date) : '';
@@ -355,11 +356,14 @@
     build(node, el) {
       const items = el.items || [], root = grid(node, el, items.length, 3, 260);
       root.style.color = 'var(--ink)';
-      const cards = items.map((it) => {
-        const card = div(root, CARD + ';display:flex;flex-direction:column;gap:8px;padding:' + pad(el) + 'px', 'feature');
+      const cards = items.map((it, k) => {
+        // emphasis.py: a colour per card (series) or for one card (accent): its icon tile, top edge and tint
+        const ec = (el._emph && el._emph[k]) || null, c = ec || 'var(--ac)';
+        const card = div(root, CARD + ';display:flex;flex-direction:column;gap:8px;padding:' + pad(el) + 'px'
+          + (ec ? ';border-top:6px solid ' + ec + ';background:color-mix(in srgb,' + ec + ' ' + (el.emphasis === 'accent' ? 16 : 7) + '%,var(--panel))' : ''), 'feature');
         if (it.icon) {
           const tile = div(card, 'width:52px;height:52px;margin-bottom:8px;border-radius:14px;display:flex;align-items:center;justify-content:center;'
-            + 'background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)');
+            + 'background:color-mix(in srgb,' + c + ' 16%,transparent);color:' + c);
           const svg = svgEl(tile, 'svg', { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
             'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
           for (const n of R.iconNodes(it.icon) || []) svg.appendChild(n);

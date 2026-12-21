@@ -3860,6 +3860,16 @@
               "color": {
                 "type": "string",
                 "description": "A CSS colour or a theme token."
+              },
+              "emphasis": {
+                "enum": [
+                  "accent",
+                  "series"
+                ]
+              },
+              "item": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -4176,6 +4186,16 @@
               "color": {
                 "type": "string",
                 "description": "A CSS colour or a theme token."
+              },
+              "emphasis": {
+                "enum": [
+                  "accent",
+                  "series"
+                ]
+              },
+              "item": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -4727,6 +4747,16 @@
               },
               "stroke-width": {
                 "type": "number",
+                "minimum": 0
+              },
+              "emphasis": {
+                "enum": [
+                  "accent",
+                  "series"
+                ]
+              },
+              "item": {
+                "type": "integer",
                 "minimum": 0
               }
             },
@@ -6637,6 +6667,16 @@
               "dur": {
                 "type": "number",
                 "minimum": 0
+              },
+              "emphasis": {
+                "enum": [
+                  "accent",
+                  "series"
+                ]
+              },
+              "item": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -7017,6 +7057,16 @@
               },
               "dur": {
                 "type": "number",
+                "minimum": 0
+              },
+              "emphasis": {
+                "enum": [
+                  "accent",
+                  "series"
+                ]
+              },
+              "item": {
+                "type": "integer",
                 "minimum": 0
               }
             },

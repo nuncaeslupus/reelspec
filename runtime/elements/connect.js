@@ -132,7 +132,7 @@
         fit: (anchors, c) => [0, 0, c.W, c.H],
         update(st, t, ctx) {
           const p = st.props, { d, a, b, ta, tb: tb2 } = R.connectorPath(p, ctx);
-          const colour = paint(p.stroke, 'var(--ink)'), width = p['stroke-width'] != null ? p['stroke-width'] : 2;
+          const colour = paint(p.stroke != null ? p.stroke : p._emph && p._emph[0], 'var(--ink)'), width = p['stroke-width'] != null ? p['stroke-width'] : 2;
           line.setAttribute('d', d);
           line.style.stroke = colour;
           line.style.strokeWidth = String(width);
