@@ -292,6 +292,50 @@ def test_readme_gif_is_built_by_build_within_budget() -> None:
     assert size <= load_presets()["readme-gif"].budget_bytes
 
 
+def _choices(verb: str) -> list[str]:
+    """The choices of `verb`'s first positional argument (`new` kinds, `options` parts)."""
+    sub = next(a for a in build_parser()._actions if isinstance(a, argparse._SubParsersAction))
+    return next(list(a.choices) for a in sub.choices[verb]._actions if a.choices)
+
+
+def test_docs_every_new_command_named() -> None:
+    """v0.6 (spec section 5, "v0.6 contracts"): every look verb, `new` kind, part, dial,
+    finding code and MCP tool is named where an agent or a person looks for it, and the
+    skill carries the rules that make an agent offer the knobs (tuning menu, the "I don't
+    like it" loop, brand colours before a palette, a plugin how-to)."""
+    from reelspec.catalog import LOOK_PARTS
+    from reelspec.look import DIAL_MAP
+    from reelspec.mcp_server import TOOLS
+
+    verbs = ["reelspec palette from", "reelspec options", "reelspec tune", "reelspec new",
+             "reelspec looks", "reelspec mcp"]  # fmt: skip
+    names = [*verbs, "reelspec.toml", "`reelspec_plugin(api)`", "`styles:`", "`class:`",
+             "`variant:`", "`I-LOOK`", "`I-SHADOW`", "`E-PLUGIN`", "`E-STYLE`", "`E-PALETTE`",
+             "`E-PART`"]  # fmt: skip
+    names += [f"`{k}`" for k in [*_choices("new"), *LOOK_PARTS, *DIAL_MAP]]
+    missing = [f"{doc.name}: {n}" for doc in (SKILL, LLMS) for n in names
+               if n not in doc.read_text()]  # fmt: skip
+    missing += [f"README.md: {v}" for v in verbs if v not in README.read_text()]
+    tools = [f"`{t.__name__}`" for t in TOOLS]
+    missing += [f"{doc.name}: {t}" for doc in (LLMS, AGENTS) for t in tools
+                if t not in doc.read_text()]  # fmt: skip
+    skill = SKILL.read_text()
+    rules = [
+        "**Brand colours first.**",
+        "**Tuning menu.**",
+        '**"I don\'t like it"**',
+        "### Own parts and plugins",
+    ]
+    missing += [f"SKILL.md: {r}" for r in rules if r not in skill]
+    print(f"docs_v06_names_missing == {len(missing)}")
+    assert missing == []
+    # Each AGENTS.md row is one file's place: no file twice in the Path column.
+    rows = [r.split("|")[1] for r in AGENTS.read_text().splitlines() if r.startswith("| `")]
+    assert len(rows) == len(set(rows)), "AGENTS.md repeats a row"
+    codes = [r.split("|")[1] for r in skill.splitlines() if r.startswith("| `") and "-" in r]
+    assert len(codes) == len(set(codes)), "SKILL.md repeats a findings row"
+
+
 def test_skill_md_under_400_lines() -> None:
     lines = len(SKILL.read_text().splitlines())
     print(f"skill_md_lines == {lines}")
