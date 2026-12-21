@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+ocean:
+  doc: Deep blue with a warm accent; calm and trustworthy.
+  tags: [calm, corporate]
+  primary: "#0b5fff"
+  secondary: "#00a3a3"
+  neutral: "#5b6472"
+  accents: ["#ff8a00"]

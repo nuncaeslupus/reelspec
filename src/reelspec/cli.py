@@ -19,6 +19,7 @@ from reelspec import (
     capture,
     encode,
     framing,
+    palettes,
     resolvers,
 )
 from reelspec.actions import ACTIONS
@@ -572,6 +573,7 @@ def build_parser() -> argparse.ArgumentParser:
     capture.add_parser(sub)
     framing.add_parser(sub)
     brand_import.add_parser(sub)
+    palettes.add_parser(sub)
     return parser
 
 
@@ -596,6 +598,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return framing.run(args)
     if args.verb == "brand":
         return brand_import.run(args)
+    if args.verb == "palette":
+        return palettes.run(args)
     if args.verb == "scenes":
         _scenes(args.kind)
     elif args.verb == "describe":

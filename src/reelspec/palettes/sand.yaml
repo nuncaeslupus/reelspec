@@ -1,0 +1,7 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+sand:
+  doc: Sand and sea; soft beige neutrals with a blue accent.
+  tags: [calm, warm]
+  primary: "#2f6f8f"
+  secondary: "#c08a3e"
+  neutral: "#7a6f5f"

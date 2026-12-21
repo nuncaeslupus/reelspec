@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+sunset:
+  doc: Orange to magenta; warm, energetic, optimistic.
+  tags: [warm, optimistic]
+  primary: "#f2542d"
+  secondary: "#c2185b"
+  neutral: "#6e5f5a"
+  accents: ["#ffb400"]

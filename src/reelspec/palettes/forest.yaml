@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+forest:
+  doc: Forest green and moss; natural, sustainable, steady.
+  tags: [natural, corporate]
+  primary: "#2e7d32"
+  secondary: "#7a9a3a"
+  neutral: "#5f665c"
+  accents: ["#c77d2e"]

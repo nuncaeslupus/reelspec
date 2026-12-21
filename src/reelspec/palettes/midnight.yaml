@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+midnight:
+  doc: Indigo night with an electric cyan; futuristic and cinematic.
+  tags: [night, futuristic]
+  primary: "#6366f1"
+  secondary: "#22d3ee"
+  neutral: "#565b70"
+  accents: ["#f472b6"]

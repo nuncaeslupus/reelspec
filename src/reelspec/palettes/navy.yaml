@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+navy:
+  doc: Navy and steel blue; formal, finance and enterprise.
+  tags: [corporate, formal]
+  primary: "#1f3a6d"
+  secondary: "#4a7ab8"
+  neutral: "#5a6270"
+  accents: ["#d4a017"]

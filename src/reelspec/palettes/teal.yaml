@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+teal:
+  doc: Teal with coral; fresh and friendly for health and services.
+  tags: [fresh, corporate]
+  primary: "#0f8b8d"
+  secondary: "#2b6cb0"
+  neutral: "#5f6b6b"
+  accents: ["#ff6f59"]

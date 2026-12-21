@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+rose:
+  doc: Dusty rose and wine; soft and refined.
+  tags: [soft, elegant]
+  primary: "#c0607a"
+  secondary: "#7a3e5a"
+  neutral: "#6d6064"
+  accents: ["#d4a373"]

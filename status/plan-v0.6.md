@@ -169,6 +169,7 @@ change only in T14, except that AGENTS.md lists new source files in the task tha
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
+| T1 | `contrast_failures == 0` | `contrast_failures == 0` (17 palettes × 2 tones; 10 passed) | `uv run pytest tests/test_palettes.py -q` | 3b730e3 (base) | linux, Python 3.11, uv | 2026-12-21 |
 
 ---
 

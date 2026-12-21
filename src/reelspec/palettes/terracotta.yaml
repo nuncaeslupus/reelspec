@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+terracotta:
+  doc: Clay red and olive; earthy and crafted.
+  tags: [earth, warm]
+  primary: "#b5562f"
+  secondary: "#6b7d3a"
+  neutral: "#6a5f55"
+  accents: ["#d9a441"]

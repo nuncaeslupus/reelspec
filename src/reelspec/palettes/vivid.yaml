@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+vivid:
+  doc: Saturated violet and cyan; bold and playful.
+  tags: [bold, playful]
+  primary: "#7c3aed"
+  secondary: "#06b6d4"
+  neutral: "#5f5a6e"
+  accents: ["#f59e0b", "#ef4444"]

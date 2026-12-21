@@ -1,0 +1,8 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+pastel:
+  doc: Soft lilac, mint and peach; gentle and approachable.
+  tags: [gentle, soft]
+  primary: "#9b7fd1"
+  secondary: "#5fbfa0"
+  neutral: "#6f6a78"
+  accents: ["#f4a38c"]

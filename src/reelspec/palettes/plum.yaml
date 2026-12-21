@@ -1,0 +1,7 @@
+# Built-in palette (R37): roles and ramps derive from these source colours.
+plum:
+  doc: Muted plum with gold; elegant and premium.
+  tags: [elegant, premium]
+  primary: "#6d3b74"
+  secondary: "#b08d57"
+  neutral: "#665e68"
