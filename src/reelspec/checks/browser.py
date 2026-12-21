@@ -11,7 +11,8 @@ else `en`), and every finding carries it in `locale`.
   which absorbs glyph overhang), or its box runs past the frame. An inline node's box is
   what its clipping ancestors leave visible, so a terminal line cut off by its panel counts.
   Past the frame counts only for what a clipping `group` or a scrolled card (`shown`: its
-  window) leaves visible, so marquee items and rows scrolled out of view are not reported.
+  window; a scrolled box's only vertically) leaves visible, so marquee items and rows
+  scrolled out of view are not reported, but text past a scrolled box's sides still is.
   Text an exit hid is judged where it was last shown, not where the exit carried it.
   Text a `card` or `list` box cuts off (`clipped`: the hidden extent, beyond the slack)
   counts too, even a row hidden whole; a box a `scroll` moves cuts off nothing vertically

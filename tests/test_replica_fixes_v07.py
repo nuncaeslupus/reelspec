@@ -6,7 +6,8 @@
   check judges what the card leaves visible, and text a scrolled card cuts off is not
   reported; the same content in a card nothing scrolls, or a stack past the frame, still is.
   Only a scrolled card hides what it cuts, and only along the scroll axis: an unscrolled
-  card's laid-out content past the frame, or text a scrolled card cuts sideways, still is.
+  card's laid-out content past the frame, or text a scrolled card cuts sideways, still is;
+  so does text in a scrolled modal that runs past the frame sideways.
 - Text an exit carried past the frame (a sheet that slides out) is judged where it was last
   shown, not where it ends hidden; text past the frame before its exit, or shown again after
   it, still overflows.
@@ -96,6 +97,15 @@ def test_scrolled_card_cutting_text_sideways_still_overflows(tmp_path: Path) -> 
             "text": "A long line of words that runs on well past the card on the side"}  # fmt: skip
     tl = [{"at": 0.2, "target": "c", "action": "scroll", "by": 1, "dur": 0.4}]
     assert "/scenes/0/canvas/elements/1/text" in _overflow(_write(tmp_path, [card, wide], tl))
+
+
+def test_scrolled_modal_text_past_the_frame_sideways_still_overflows(tmp_path: Path) -> None:
+    # a modal's content box has no `data-clip`: only the frame judges its text sideways
+    modal = {"id": "m", "type": "modal", "at": [600, 150, 400, 300]}
+    wide = {"id": "w", "type": "text", "in": "m", "at": [0, 0, 700, 40], "size": 16,
+            "text": "A long line of words that runs well past the right of the frame"}  # fmt: skip
+    tl = [{"at": 0.2, "target": "m", "action": "scroll", "by": 1, "dur": 0.4}]
+    assert "/scenes/0/canvas/elements/1/text" in _overflow(_write(tmp_path, [modal, wide], tl))
 
 
 def test_laid_out_stack_past_frame_still_overflows(tmp_path: Path) -> None:

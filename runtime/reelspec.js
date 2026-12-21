@@ -421,6 +421,13 @@
     return a ? scales.get(a) : undefined;
   }
 
+  // The part of box a clipping `group` ([data-window]) leaves visible, and a scrolled box
+  // ([data-scrolls]) only vertically: scrolling never shows what runs past its sides.
+  function shownRect(e, box) {
+    const w = clipRect(e, '[data-window]'), s = clipRect(e, '[data-scrolls]');
+    return within(box, { l: w.l, r: w.r, t: Math.max(w.t, s.t), b: Math.min(w.b, s.b) });
+  }
+
   function measure() {
     const { board, scenes } = state;
     const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
@@ -433,7 +440,7 @@
         const box = inline ? within(whole, clip) : { x: r.left, y: r.top, w: e.clientWidth * z, h: e.clientHeight * z };
         out.push({
           pointer: e.dataset.pointer, locale, box,
-          shown: e.closest('[data-window],[data-scrolls]') ? within(box, clipRect(e, '[data-window],[data-scrolls]')) : undefined,
+          shown: e.closest('[data-window],[data-scrolls]') ? shownRect(e, box) : undefined,
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z, bold: parseFloat(cs.fontWeight) >= 700,
