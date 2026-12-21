@@ -1,0 +1,144 @@
+"""Look resolution (v0.6 R36): dials, parts and knobs over a theme, scene overrides,
+`I-LOOK` and `E-PART`.
+
+Gate: `baseline_frame_hash_diffs == 0` (`tests/test_shapes_v05.py`), helped here by the
+flat theme of every old theme name staying the v0.5 one key by key
+(`tests/fixtures/v05_themes.json`, written by the v0.5 resolver).
+"""
+
+import io
+import json
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+from reelspec import palettes
+from reelspec.look import resolve_theme
+from reelspec.resolve import _file, resolve
+from reelspec.runtime import Session
+
+ROOT = Path(__file__).resolve().parents[1]
+V05 = json.loads((ROOT / "tests" / "fixtures" / "v05_themes.json").read_text())
+DIAL_THEME = """\
+extends: calm
+dial_map:
+  energy: { transition: [fade, push], motion.profile: [soft, snappy] }
+  roundness: { radius: [0, 24] }
+"""
+
+
+def _board(theme: Any, scene: dict[str, Any] | None = None) -> dict[str, Any]:
+    scenes = [{"title": {"text": "One"}}, {"title": {"text": "Two"}, **(scene or {})}]
+    return {"version": 1, "title": "t", "theme": theme, "scenes": scenes}
+
+
+def _errors(out: Any) -> list[Any]:
+    return [f for f in out.findings if f.severity == "error"]
+
+
+def test_look_old_theme_names_resolve_identical_to_v05(tmp_path: Path) -> None:
+    assert len(V05) == 12
+    for name, flat in V05.items():
+        for form in (name, {"name": name}, {"extends": name}):
+            board, found = resolve_theme(_board(form), tmp_path, _file)
+            assert found == [], (name, form)
+            assert board["theme"] == flat, (name, form)
+
+
+def test_look_override_order_scene_beats_board(tmp_path: Path) -> None:
+    (tmp_path / "moody.yaml").write_text(DIAL_THEME)
+    ocean = palettes.derive(palettes.builtin("ocean"), "light")[0]
+    look = {"extends": "moody.yaml", "palette": "ocean", "tone": "light", "energy": 1}
+    out = resolve(_board({**look, "roundness": 0.5, "accent": "#123456"}), tmp_path)
+    assert _errors(out) == [], out.findings
+    theme = out.board["theme"]
+    # theme defaults < dials < parts < inline knobs
+    assert theme["bg"] == ocean["bg"] != V05["calm"]["bg"]  # the palette part beats calm
+    assert theme["fonts"] == V05["calm"]["fonts"]  # what nothing overrides stays calm's
+    assert (theme["transition"], theme["motion"]["profile"], theme["radius"]) == (
+        "push",
+        "snappy",
+        12,
+    )
+    assert theme["accent"] == "#123456"  # an inline knob beats the palette
+    assert "dial_map" not in theme and "tone" not in theme
+    pinned = resolve(_board({**look, "transition": "cut"}), tmp_path).board["theme"]
+    assert pinned["transition"] == "cut"  # an inline knob beats a dial
+
+    # the scene's look beats the board's: its knobs, its dials and its parts
+    scene = {"theme": {"accent": "#654321", "energy": 0, "palette": "forest"}}
+    out = resolve(_board({**look, "transition": "cut"}, scene), tmp_path)
+    assert _errors(out) == [], out.findings
+    board_theme = out.board["theme"]
+    one, two = out.board["scenes"]
+    forest = palettes.derive(palettes.builtin("forest"), "light")[0]
+    assert "theme" not in one and board_theme["transition"] == "cut"
+    assert two["theme"]["accent"] == "#654321" and two["theme"]["ink"] == forest["ink"]
+    assert two["transition"] == "fade"  # the scene's dial beats the board's inline knob
+    assert two["bg"] == {"type": "solid", "colors": [forest["bg"]]}  # tokens as its colours
+
+
+def test_look_unknown_knob_gives_e_part_with_pointer(tmp_path: Path) -> None:
+    out = resolve(_board({"name": "calm", "shape": {"radius": 4, "corners": "cut"}}), tmp_path)
+    found = [(f.code, f.pointer) for f in _errors(out)]
+    assert found == [("E-PART", "/theme/shape/corners")]
+    assert "radius" in _errors(out)[0].message  # the knobs it takes
+    assert out.board["theme"]["radius"] == 4  # the known knob still applies
+
+    out = resolve(_board({"name": "calm", "palette": "oceanic"}), tmp_path)
+    assert [(f.code, f.pointer) for f in _errors(out)] == [("E-PART", "/theme/palette")]
+    assert "ocean" in _errors(out)[0].message
+    out = resolve(_board("calm", {"theme": {"type": {"heading": "Serif", "size": 3}}}), tmp_path)
+    assert [(f.code, f.pointer) for f in _errors(out)] == [("E-PART", "/scenes/1/theme/type/size")]
+
+
+def test_look_name_selects_theme_only_in_a_look(tmp_path: Path) -> None:
+    out = resolve(_board({"name": "oceanic", "energy": 0.5}), tmp_path)
+    assert [(f.code, f.pointer) for f in _errors(out)] == [("E-THEME", "/theme/name")]
+    # a v0.5 brand kit's own name stays a label
+    out = resolve(_board({"name": "Acme", "accent": "#ff0000"}), tmp_path)
+    assert _errors(out) == [] and out.board["theme"]["name"] == "Acme"
+
+
+def test_look_info_lists_each_part_with_its_source(tmp_path: Path) -> None:
+    look = {"name": "neon", "palette": "ocean", "tone": "dark", "type": {"heading": "Serif"}}
+    out = resolve(_board(look), tmp_path)
+    info = {f.pointer: f.message for f in out.findings if f.code == "I-LOOK"}
+    assert info["/theme"].startswith("theme neon (built-in)")
+    assert info["/theme/palette"] == "palette ocean (built-in), tone dark"
+    assert info["/theme/type"] == "type inline: heading"
+    assert resolve(_board("neon"), tmp_path).findings == []  # a plain name stays quiet
+
+
+def test_look_palette_part_inline_and_lock(tmp_path: Path) -> None:
+    inline = {"primary": "#0b5fff", "accents": ["#ff8a00"]}
+    out = resolve(_board({"name": "default", "palette": inline, "tone": "light"}), tmp_path)
+    assert _errors(out) == []
+    assert out.board["theme"]["bg"] == palettes.derive(inline, "light")[0]["bg"]
+    # default is dark, so with no tone given the palette is derived dark
+    dark = resolve(_board({"name": "default", "palette": "ocean"}), tmp_path).board["theme"]
+    assert dark["bg"] == palettes.derive(palettes.builtin("ocean"), "dark")[0]["bg"]
+    out = resolve(_board({"name": "default", "palette": {"primary": "nope"}}), tmp_path)
+    assert [(f.code, f.pointer) for f in _errors(out)] == [("E-PALETTE", "/theme/palette/primary")]
+
+    (tmp_path / "kit.yaml").write_text(
+        "name: Acme\npalette: { bg: '#ffffff', ink: '#111111' }\nbrand: { lock: [palette] }\n"
+    )
+    out = resolve(_board({"extends": "kit.yaml", "palette": "ocean"}), tmp_path)
+    assert [(f.code, f.pointer) for f in _errors(out)] == [("E-BRAND-LOCK", "/theme/palette")]
+
+
+def test_look_scene_theme_draws_its_own_colours(tmp_path: Path) -> None:
+    raw = _board("default", {"theme": {"bg": "#ff0000"}})
+    raw["scenes"] = [{**s, "dur": 1, "transition": "cut"} for s in raw["scenes"]]
+    out = resolve(raw, tmp_path)
+    assert _errors(out) == []
+    with Session((320, 180)) as session:
+        session.load(out.board)
+        pixels: list[Any] = []
+        for t in (0.5, 1.5):
+            session.seek(t)
+            img = Image.open(io.BytesIO(session.screenshot("png"))).convert("RGB")
+            pixels.append(img.getpixel((4, 4)))
+    assert pixels[0][0] < 64 and pixels[1] == (255, 0, 0)  # default's navy, then the scene's red

@@ -18,6 +18,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/brand.py` | brand kits: the theme `brand` block, `E-BRAND-LOCK`, the `brand-logo` element |
 | `src/reelspec/brand_import.py` | `brand import` (CSS via tinycss2, DTCG/Tokens Studio JSON, Tailwind JSON, CSV -> theme YAML; roles by keyword then contrast; `I-BRAND-MAP`) and `brand template` |
 | `src/reelspec/palettes.py`, `src/reelspec/palettes/*.yaml` | palettes (R37): OKLCH maths, roles per tone and ramps (`primary.50`–`900`) from a few source colours, contrast fixes (ink 7, dim 4.5, accent 3), colour references (role, ramp step, CSS), `E-PALETTE`, `palette from`; the built-in palettes |
+| `src/reelspec/look.py` | looks (R36): `resolve_theme` over a theme's keys, dials (`dial_map`), parts (`palette`, `type`, `shape`) and inline knobs, a scene's `theme:` over the board's, `I-LOOK`, `E-PART` |
 | `src/reelspec/theme.py`, `fonts.py` | themes (`extends`, `motion`, `palette`) and fonts (local, `google:` pinned in `reelspec.fonts.lock`, `system:`) |
 | `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`, the v0.3 looks in `styles.yaml`; OS, browser, device, terminal skins) |
 | `src/reelspec/styles.py`, `runtime/styles.js`, `runtime/styles.css` | motion profiles, theme `surface`, the v0.3 transitions; a theme's `transition`/`background` fill the board defaults |

@@ -7,7 +7,8 @@ brand:
   allow: [bg, transition, pace, layout, motion]   # what `style: auto` may vary
 ```
 
-- `E-BRAND-LOCK` (error), at the override: a board's inline theme that `extends` a kit and
+- `E-BRAND-LOCK` (error), at the override: a board's inline theme that `extends` a kit (or
+  names it, in a look) and
   sets a locked colour (flat or under `palette`), font or logo, or the kit's `lock`/`allow`
   themselves; with `palette` locked, a `bg` string (defaults, scene or canvas, or one of a
   background's `colors`) that is no theme token, no picture and no colour of the theme.
@@ -23,9 +24,10 @@ from typing import Any
 from reelspec.backgrounds import slots
 from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
+from reelspec.look import resolve_theme, selector
 from reelspec.model import Finding
 from reelspec.templates import DRAWSPEC_COLORS, THEME_COLORS, obj
-from reelspec.theme import FileOf, resolve_theme
+from reelspec.theme import FileOf
 
 Json = dict[str, Any]
 CODE = "E-BRAND-LOCK"
@@ -63,7 +65,12 @@ def _overrides(raw: Json, locks: list[str]) -> list[str]:
     out: list[str] = []
     if "palette" in locks:
         out += [f"/theme/{k}" for k in raw if k in COLORS]
-        out += [f"/theme/palette/{k}" for k in raw.get("palette", {})]
+        palette = raw.get("palette", {})  # a v0.6 palette name or file replaces them all
+        out += (
+            [f"/theme/palette/{k}" for k in palette]
+            if isinstance(palette, dict)
+            else ["/theme/palette"]
+        )
     if "fonts" in locks:
         out += [f"/theme/fonts/{k}" for k in raw.get("fonts", {})]
     for key in raw.get("brand", {}):
@@ -101,8 +108,9 @@ def _off_palette(board: Json) -> list[str]:
 def lock_checks(raw: Any, board: Json, base: Path, file_of: FileOf) -> list[Finding]:
     """`E-BRAND-LOCK` for `board` (its theme resolved) whose own theme was `raw`."""
     pointers: list[str] = []
-    if isinstance(raw, dict) and isinstance(raw.get("extends"), str):
-        kit, _ = resolve_theme({"theme": raw["extends"]}, base, file_of)
+    key = selector(raw) if isinstance(raw, dict) else None
+    if key and isinstance(raw[key], str):
+        kit, _ = resolve_theme({"theme": raw[key], "scenes": []}, base, file_of)
         pointers += _overrides(raw, _brand(kit).get("lock", []))
     if "palette" in _brand(board).get("lock", []):
         pointers += _off_palette(board)
