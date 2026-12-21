@@ -172,6 +172,7 @@ change only in T14, except that AGENTS.md lists new source files in the task tha
 | T1 | `contrast_failures == 0` | `contrast_failures == 0` (17 palettes × 2 tones; 10 passed) | `uv run pytest tests/test_palettes.py -q` | 3b730e3 (base) | linux, Python 3.11, uv | 2026-12-21 |
 | T2 | `baseline_frame_hash_diffs == 0` | `baseline_frame_hash_diffs = 0`, `v01_frame_hash_diffs = 0`; 12 old theme names equal their v0.5 flat theme (3 forms each); test_look 7 passed; full suite 868 passed | `uv run pytest tests/test_look.py tests/test_shapes_v05.py -q` | 96db0ce (base, T1) | linux, Python 3.13, uv | 2026-12-21 |
 | T3 | `fixture_data_parts_missing == 0` | `fixture_data_parts_missing == 0` (8 kinds in `tests/fixtures/project_parts/`); test_parts 5 passed; full suite 873 passed (fast_gate) | `uv run pytest tests/test_parts.py -q` | fc47eec (base, T2) | linux, Python 3.13, uv | 2026-12-21 |
+| T7 | `dial_monotonic_failures == 0` | `dial_monotonic_failures = 0` (6 mapped dials, 9 knob paths, over 5 steps or each enum value); energy 0→1 gives motion speed 0.7→1.6 and page entrance progress rising; roundness 0/1 give radius 0/32 px drawn; test_dials 4 passed; full suite 877 passed (fast_gate) | `uv run pytest tests/test_dials.py -q` | 79c407d (base, T3) | linux, Python 3.13, uv | 2026-12-21 |
 
 ---
 
