@@ -5,7 +5,8 @@
   to SVG at resolve by the `drawspec` package, the optional extra `reelspec[drawspec]`
   (`MIN_VERSION`, imported only here and only when a board has a diagram); without it, or
   too old, `E-DIAGRAM` with the install hint.
-- A cyclic (YAML anchors) or too deeply nested document is `E-DIAGRAM` at `spec` or `src`.
+- A cyclic (YAML anchors) or too deeply nested `src` file is `E-DIAGRAM` at `src`; in an
+  inline `spec` it is `E-SCHEMA` at the alias, as anywhere in a board (`model.parse`).
 - drawspec's validation errors are `E-DIAGRAM` under the element's pointer (`.../spec/nodes/0
   /text`; for a `src:` file at `src`, the file's pointer in the message); its theme, fit and
   emit refusals are `E-DIAGRAM` at the element.
@@ -231,7 +232,7 @@ def resolve_diagrams(board: Json, base: Path, file_of: FileOf) -> list[Any]:
             svg = doc and _render(ds, doc, _theme_of(board, scene), at, inline, err)
             if svg:
                 _place(el, svg, at, err)
-                _tour(el, tour, scene, at, err)
+            _tour(el, tour, scene, at, err if svg else None)
     return out
 
 
@@ -283,12 +284,14 @@ def _place(el: Json, svg: str, at: list[Any], err: Any) -> None:
 def _tour(el: Json, tour: list[str], scene: Json, at: list[Any], err: Any) -> None:
     """The `diagram` preset's `tour` (kept as `_tour`, mapped back to the template's `tour`):
     a node the diagram lacks is E-DIAGRAM there, and its camera move zooms to the whole
-    diagram instead, so it is not reported again as E-TARGET."""
+    diagram instead, so it is not reported again as E-TARGET. `err` is None when the diagram
+    did not render (already an E-DIAGRAM): every stop then zooms to the whole diagram."""
     nodes = [p for p in el.get("_parts", []) if not EDGE.match(p)]
     for j, node in enumerate(tour):
         if node in nodes:
             continue
-        err([*at, "_tour", j], f"{node!r} is none of the diagram's nodes: {', '.join(nodes)}")
+        if err:
+            err([*at, "_tour", j], f"{node!r} is none of the diagram's nodes: {', '.join(nodes)}")
         for entry in scene["canvas"].get("timeline", []):
             if entry.get("to") == f"{el.get('id')}#{node}":
                 entry["to"] = el["id"]

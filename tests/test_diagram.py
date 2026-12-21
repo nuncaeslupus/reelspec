@@ -8,7 +8,9 @@ Gate: `diagram_groups_missing == 0`, every node and edge of the documents below 
 `<g data-id>` group, in the SVG and on the page.
 """
 
+import contextlib
 import hashlib
+import io
 import json
 import re
 import sys
@@ -20,6 +22,7 @@ import pytest
 
 from reelspec import timeline
 from reelspec.checks.static import static_checks
+from reelspec.cli import main
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
 
@@ -275,3 +278,59 @@ def test_diagram_preset_unknown_tour_node_points_at_the_tour() -> None:
     found = [(f.code, f.pointer) for f in out.findings]
     found += [(f.code, f.pointer) for f in static_checks(out.board) if f.severity == "error"]
     assert found == [("E-DIAGRAM", "/scenes/0/diagram/tour/1")]
+
+
+CYCLE = "{kind: flow, nodes: &n [{id: a, text: A, x: *n}]}"
+
+
+@pytest.mark.parametrize(
+    ("scene", "pointer"),
+    [
+        (
+            "canvas: {size: [1280, 720], elements: [{type: diagram, id: d, at: [0, 0, 600, 400],"
+            f" spec: {CYCLE}}}]}}",
+            "/scenes/0/canvas/elements/0/spec/nodes/0/x",
+        ),
+        (f"diagram: {{spec: {CYCLE}}}", "/scenes/0/diagram/spec/nodes/0/x"),
+    ],
+)
+def test_diagram_cyclic_inline_spec_is_an_error_not_a_crash(
+    tmp_path: Path, scene: str, pointer: str
+) -> None:
+    """A YAML anchor cycle in an inline `spec` (element or preset) is an error finding at the
+    alias that closes it, not a RecursionError."""
+    board = tmp_path / "b.yaml"
+    board.write_text(f"version: 1\ntitle: d\nscenes:\n  - {scene}\n")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = main(["check", str(board), "--json"])
+    assert code == 1
+    found = [(f["code"], f["pointer"]) for f in json.loads(buf.getvalue())["findings"]]
+    assert found == [("E-SCHEMA", pointer)]
+
+
+def test_board_nested_too_deeply_is_an_error(tmp_path: Path) -> None:
+    board = tmp_path / "b.yaml"
+    board.write_text("version: 1\ntitle: d\nscenes: " + "[" * 5000 + "]" * 5000 + "\n")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        assert main(["check", str(board), "--json"]) == 1
+    found = json.loads(buf.getvalue())["findings"]
+    assert [(f["code"], f["pointer"]) for f in found] == [("E-SCHEMA", "")]
+    board.write_text("version: 1\ntitle: d\nscenes: " + "[" * 150 + "]" * 150 + "\n")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        assert main(["check", str(board), "--json"]) == 1
+    found = json.loads(buf.getvalue())["findings"]
+    assert [f["code"] for f in found] == ["E-SCHEMA"]
+    assert found[0]["pointer"].startswith("/scenes/0/0/")
+
+
+def test_diagram_preset_tour_on_a_failed_diagram_adds_no_e_target() -> None:
+    """When the diagram does not render, its tour zooms to the whole diagram: the one
+    E-DIAGRAM is the only error, no stray E-TARGET per tour stop."""
+    scene = {"diagram": {"spec": {**FLOW, "nodes": [{"id": "a"}]}, "tour": ["a", "nope"]}}
+    out = _resolve({"version": 1, "title": "d", "scenes": [scene]})
+    found = [f.code for f in out.findings]
+    found += [f.code for f in static_checks(out.board) if f.severity == "error"]
+    assert found and set(found) == {"E-DIAGRAM"}
