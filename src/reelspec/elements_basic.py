@@ -5,8 +5,14 @@ Colours take a theme token (`accent`, `ink`, `panel`, ...) or a CSS colour. File
 `{html: ...}`. Shapes and svg take stroke styles (R25): `dash: [on, off]`, `stroke`,
 `stroke-width` and `fill: none`; a shape's `fill: shimmer` is a loading gradient whose phase
 is a function of t.
+
+Pictures (v0.7, R48): `image` and `video` take `fit`, `focal`, `kenburns` and `tint`
+(`backgrounds.MEDIA_KNOBS`, drawn by `runtime/elements/media.js`); a `video`'s `src` is a
+clip that resolve turns into frames (`media.resolve_media`), shown at
+`floor((t - start) * speed * fps)` of the clip.
 """
 
+from reelspec.backgrounds import MEDIA_KNOBS
 from reelspec.elements import Element
 from reelspec.templates import ASSET, NUM, POS, STR, obj
 from reelspec.templates import ICONS as ICONS  # re-exported: defined beside the templates
@@ -42,11 +48,29 @@ BASIC_ELEMENTS: list[Element] = [
     ),
     Element(
         "image",
-        "A picture file, fitted to its box (`fit`: cover or contain).",
-        obj(["src"], src=ASSET, fit={"enum": ["cover", "contain"]}, radius=RADIUS),
+        "A picture file, fitted to its box (`fit`: cover, contain or fill; `focal`,"
+        " `kenburns`, `tint`).",
+        obj(["src"], src=ASSET, radius=RADIUS, **MEDIA_KNOBS),
         GROW,
         (320, 200),
         {"type": "image", "src": "shot.png", "radius": 12},
+    ),
+    Element(
+        "video",
+        "A video clip's frame at t, no audio: `trim` [start, end] s, `speed`, `loop` (else"
+        " held on the last frame); `fit`, `focal`, `kenburns`, `tint` as on `image`.",
+        obj(
+            ["src"],
+            src=STR,
+            trim={"type": "array", "items": {**NUM, "minimum": 0}, "minItems": 2, "maxItems": 2},
+            speed=POS,
+            loop={"type": "boolean"},
+            radius=RADIUS,
+            **MEDIA_KNOBS,
+        ),
+        GROW,
+        (320, 180),
+        {"type": "video", "src": "demo.mp4", "trim": [0, 4], "loop": True, "fit": "cover"},
     ),
     Element(
         "svg",

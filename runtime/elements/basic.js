@@ -117,7 +117,10 @@
 
   R.element('image', {
     size: [320, 200],
-    build(node, el) { node.appendChild(asset(el.src, el.fit, el.radius)); },
+    build(node, el, ctx) {
+      if (el.focal || el.kenburns || el.tint) return R.media.picture(node, el, ctx); // elements/media.js
+      node.appendChild(asset(el.src, el.fit, el.radius));
+    },
   });
 
   R.element('svg', {

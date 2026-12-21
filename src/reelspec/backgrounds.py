@@ -11,6 +11,11 @@ strength, grain, vignette, zoom); the placing knobs (`stops`, `angle`, `center`,
 `drift`) reach the types that list them in `uses`; a type may add its own (`own`). Unset
 knobs leave a v0.5 type's frames unchanged.
 
+Pictures (v0.7, R48): `image` and `video` take `MEDIA_KNOBS` (`fit`, `focal`, `kenburns`,
+`tint`), as the `image` and `video` elements do; `video` also takes `trim`, `speed` and `loop`,
+and its `src` becomes extracted frames (`media.resolve_media`). An image background with
+none of the knobs keeps its v0.6 slow pan, zoom and `colors[0]` tint.
+
 A background name (v0.6, R42) stands for its object wherever a `bg` or a theme's `background`
 is a string: a project background part (`backgrounds/*.yaml`: a `bg` object plus `doc` and
 `tags`), else a registered type, built-in or a plugin's (`{type: name}`). A plugin type draws
@@ -42,6 +47,53 @@ _COLOR = {
     " neutral.N) or a CSS colour.",
 }
 _UNIT = {"type": "number", "minimum": 0, "maximum": 1}
+_POINT = {"type": "array", "items": _UNIT, "minItems": 2, "maxItems": 2}
+_ZOOM = {"type": "number", "minimum": 1, "maximum": 3}
+# what the page may write as a colour: a role or ramp step (`primary.300`), hex, or a CSS
+# colour function of plain numbers; nothing that ends a declaration or loads a URL
+TINT_COLOUR = (
+    r"^(#[0-9a-fA-F]{3,8}"
+    r"|(rgba?|hsla?|oklch|oklab)\([0-9.,%\s/]+\)"
+    r"|[a-zA-Z][a-zA-Z0-9]*(\.[0-9]+)?)$"
+)
+MEDIA_KNOBS: Json = {
+    "fit": {
+        "enum": ["cover", "contain", "fill"],
+        "description": "cover (default): fills the box, cropped; contain: whole, letterboxed;"
+        " fill: stretched.",
+    },
+    "focal": {
+        **_POINT,
+        "description": "[x, y] 0-1: the point of the picture kept in view under cover"
+        " (default centre).",
+    },
+    "kenburns": {
+        "anyOf": [
+            {"enum": ["in", "out", "left", "right"]},
+            {
+                "type": "object",
+                "properties": {"from": _ZOOM, "to": _ZOOM, "pan": _POINT},
+                "additionalProperties": False,
+            },
+        ],
+        "description": "Slow zoom or pan eased over the time on screen: in, out, left, right,"
+        " or {from, to, pan} (zoom 1-3 towards the point pan).",
+    },
+    "tint": {
+        "type": "object",
+        "required": ["color"],
+        "properties": {
+            "color": {
+                "type": "string",
+                "pattern": TINT_COLOUR,
+                "description": "A role, ramp step (primary.300) or CSS colour.",
+            },
+            "alpha": {**_UNIT, "default": 0.3},
+        },
+        "additionalProperties": False,
+        "description": "A colour laid over the picture at alpha.",
+    },
+}
 COMMON: Json = {
     "colors": {
         "type": "array",
@@ -84,7 +136,16 @@ COMMON: Json = {
 }
 GENERIC = ("colors", "speed", "seed", "motion", "cycle", "intensity", "grain", "vignette", "scale")
 OWN: Json = {
-    "src": {"type": "string", "description": "image: a picture path."},
+    "src": {"type": "string", "description": "image: a picture path; video: a clip path."},
+    "trim": {
+        "type": "array",
+        "items": {"type": "number", "minimum": 0},
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "video: [start, end] seconds of the clip.",
+    },
+    "loop": {"type": "boolean", "description": "video: start over at the end (else hold)."},
+    **MEDIA_KNOBS,
     "repeat": _num(1, 8, 1, "conic: times the colours go round.", "integer"),
     "softness": _num(0, 1, None, "Width of the blend between the two colours."),
     "dot": {"enum": ["circle", "square", "line"], "default": "circle", "description": "Dot shape."},
@@ -165,9 +226,10 @@ BACKGROUNDS: dict[str, Background] = {
         Background(
             "image",
             0.07,
-            "A picture (src), cover-fitted, slowly panned and zoomed, tinted by colors[0].",
+            "A picture (src), cover-fitted, slowly panned and zoomed, tinted by colors[0]; with"
+            " fit, focal, kenburns or tint, placed and tinted by those instead.",
             {"src": "background.jpg"},
-            own=("src",),
+            own=("src", *MEDIA_KNOBS),
         ),
         Background(
             "radial",
@@ -236,6 +298,14 @@ BACKGROUNDS: dict[str, Background] = {
             ("at", "softness"),
             {"softness": 0.01},
         ),
+        Background(
+            "video",
+            0.0,  # the clip's bytes come from `media.media_cost`
+            "A video clip (src; speed: a playback multiplier), its frame at t, fitted, tinted,"
+            " optionally panned and zoomed.",
+            {"src": "media/loop.mp4", "fit": "cover", "tint": {"color": "bg", "alpha": 0.5}},
+            own=("src", "trim", "loop", *MEDIA_KNOBS),
+        ),
     ]
 }
 
@@ -255,7 +325,7 @@ def bg_schema() -> Json:
                 "required": ["type"],
                 "properties": FIELDS,
                 "additionalProperties": False,
-                "if": {"properties": {"type": {"const": "image"}}},
+                "if": {"properties": {"type": {"enum": ["image", "video"]}}},
                 "then": {"required": ["src"]},
             },
         ],

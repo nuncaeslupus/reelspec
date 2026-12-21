@@ -15,13 +15,15 @@ background: { type: video, src: loop.mp4 }
   + fps + size. A key's folder is complete or absent (written aside, then renamed), so a
   second resolve reuses it with no ffmpeg run.
 - Processes run from fixed argument lists, `shell=False`, with timeouts.
-- The element's (or background's) `src` becomes `{video: {dir, count, fps, size,
-  duration}}`, or `{video: None}` with `E-MEDIA`: file missing or unreadable, outside its
+- The element's (or background's) `src` becomes `{video: {dir, count, frames, fps, size,
+  duration, box}}` (`frames`: each JPEG as a data URL, since the page loads nothing from
+  disk), or `{video: None}` with `E-MEDIA`: file missing or unreadable, outside its
   folder, a format ffprobe cannot read, `trim` past the clip's end or backwards, a URL.
 - `media_cost` gives the clips' GIF bytes for `E-SIZE-BUDGET`, and `W-MEDIA-SIZE` per clip
   (`checks.static.budget_checks`).
 """
 
+import base64
 import hashlib
 import json
 import math
@@ -161,6 +163,10 @@ def extract(
     return out
 
 
+def _data_url(jpeg: Path) -> str:
+    return "data:image/jpeg;base64," + base64.b64encode(jpeg.read_bytes()).decode("ascii")
+
+
 def _trim(value: Any, clip: Clip) -> tuple[float, float]:
     if value is not None and not (isinstance(value, list | tuple) and len(value) == 2):
         raise MediaError(f"trim {value!r} is not [start, end] in seconds")
@@ -237,12 +243,13 @@ def resolve_media(board: Json, base: Path, file: FileFn) -> list[Finding]:
             found.append(Finding(_pointer([*parts, "src"]), "E-MEDIA", "error", msg, scene=scene))
             obj["src"] = {"video": None}
             continue
-        count = len(list(frames.glob("*.jpg")))
+        jpegs = sorted(frames.glob("*.jpg"))
         duration = (trim[1] - trim[0]) / speed
         obj["src"] = {
             "video": {
                 "dir": str(frames),
-                "count": count,
+                "count": len(jpegs),
+                "frames": [_data_url(f) for f in jpegs],
                 "fps": p.fps,
                 "size": list(size),
                 "duration": duration,
