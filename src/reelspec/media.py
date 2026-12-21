@@ -150,6 +150,8 @@ def extract(
     args += [f"{end - start:g}", "-i", str(path), "-an", "-vf", vf, "-q:v", "3"]
     try:
         _run([*args, str(tmp / "%05d.jpg")], EXTRACT_TIMEOUT_S)
+        if not any(tmp.glob("*.jpg")):
+            raise MediaError(f"{path.name}: the trim gives no frame at {fps} fps")
         tmp.rename(out)
     except (MediaError, OSError):
         shutil.rmtree(tmp, ignore_errors=True)
@@ -160,10 +162,14 @@ def extract(
 
 
 def _trim(value: Any, clip: Clip) -> tuple[float, float]:
+    if value is not None and not (isinstance(value, list | tuple) and len(value) == 2):
+        raise MediaError(f"trim {value!r} is not [start, end] in seconds")
     try:
         start, end = (float(v) for v in value) if value is not None else (0.0, clip.duration)
     except (TypeError, ValueError) as exc:
         raise MediaError(f"trim {value} is not [start, end] in seconds") from exc
+    if not (math.isfinite(start) and math.isfinite(end)) or start < 0:
+        raise MediaError(f"trim {value} needs finite seconds from 0")
     if start >= end:
         raise MediaError(f"trim {value} ends before it starts")
     if start >= clip.duration or end > clip.duration + TRIM_SLACK_S:
@@ -223,7 +229,7 @@ def resolve_media(board: Json, base: Path, file: FileFn) -> list[Finding]:
             trim = _trim(obj.get("trim"), clip)
             size = frame_size(clip.size, box)
             speed = obj.get("speed", 1)
-            if not isinstance(speed, int | float) or speed <= 0:
+            if not isinstance(speed, int | float) or not math.isfinite(speed) or speed <= 0:
                 raise MediaError(f"speed {speed!r} must be a number above 0")
             frames = extract(path, trim, speed, p.fps, size)
         except MediaError as exc:

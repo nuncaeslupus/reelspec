@@ -52,6 +52,9 @@ E_MEDIA_CASES: dict[str, dict[str, Any]] = {
     "trim ends past the end": {"src": "clip.mp4", "trim": [0.2, 4]},
     "trim backwards": {"src": "clip.mp4", "trim": [0.8, 0.2]},
     "speed zero": {"src": "clip.mp4", "speed": 0},
+    "speed not finite": {"src": "clip.mp4", "speed": float("nan")},
+    "trim negative start": {"src": "clip.mp4", "trim": [-1, 0.5]},
+    "trim a string": {"src": "clip.mp4", "trim": "12"},
 }
 
 
