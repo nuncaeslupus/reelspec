@@ -20,7 +20,7 @@ scenes:
           justify: center
           items:
             - { type: text, text: Yearly revenue run rate, size: 44, weight: 700 }
-            - { type: kpi, value: 4.2, prefix: "$", suffix: M, label: up from $3.5M in Q2, trend: up, delta: "+21%", start: 0.8, dur: 2.5 }
+            - { type: kpi, value: 4.2, prefix: "$", suffix: M, label: up from $3.5M in Q2, trend: up, delta: "+20%", start: 0.8, dur: 2.5 }
   - dur: 8
     canvas:
       layout: page
@@ -33,7 +33,7 @@ scenes:
           justify: center
           items:
             - { type: text, text: Revenue grew every quarter, size: 44, weight: 700, align: center }
-            - { type: growth, kind: bar, note: "+21%", series: [[Q4, 2.1], [Q1, 2.8], [Q2, 3.5], [Q3, 4.2]], start: 0.8, dur: 3.5 }
+            - { type: growth, kind: bar, note: "+20%", series: [[Q4, 2.1], [Q1, 2.8], [Q2, 3.5], [Q3, 4.2]], start: 0.8, dur: 3.5 }
   - dur: 9
     diagram:
       title: Where new revenue comes from

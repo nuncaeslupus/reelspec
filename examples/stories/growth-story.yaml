@@ -20,7 +20,7 @@ scenes:
           justify: center
           items:
             - { type: text, text: People who come back every week, size: 44, weight: 700 }
-            - { type: kpi, value: 12400, label: weekly active users, trend: up, delta: "+38%", start: 0.8, dur: 2.5 }
+            - { type: kpi, value: 12400, label: weekly active users, trend: up, delta: "+80% QoQ", start: 0.8, dur: 2.5 }
   - dur: 8
     canvas:
       layout: page
@@ -32,7 +32,7 @@ scenes:
           align: stretch
           justify: center
           items:
-            - { type: text, text: Users doubled every quarter, size: 44, weight: 700, align: center }
+            - { type: text, text: Users roughly doubled every quarter, size: 44, weight: 700, align: center }
             - { type: growth, kind: area, note: "x8 in a year", series: [[Q1, 1500], [Q2, 3200], [Q3, 6900], [Q4, 12400]], start: 0.8, dur: 3.5 }
   - dur: 8
     canvas:
