@@ -31,7 +31,12 @@ from reelspec.templates import ID_PATTERN, POS, STR, XY, Json, obj
 
 STATUSES = ["idle", "running", "done", "merged", "failed", "sent-back"]
 
-POINTS: Json = {"type": "array", "items": XY, "description": "Bend points [x, y] in px."}
+POINTS: Json = {
+    "type": "array",
+    "items": XY,
+    "minItems": 1,
+    "description": "Bend points [x, y] in px.",
+}
 BEAT: Json = {"type": "number", "minimum": 0}
 WAYPOINT = obj(["at"], at=XY, label=STR, icon=STR, beat=BEAT)
 STOP = obj(
