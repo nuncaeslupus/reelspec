@@ -29,10 +29,12 @@ from reelspec.actions import ACTIONS
 from reelspec.autostyle import seeded
 from reelspec.elements import ELEMENTS
 from reelspec.model import BoardError, Finding
+from reelspec.parts import KINDS, load_project
 from reelspec.templates import EASES, TEMPLATES, TRANSITIONS, Json, Template, build_schema
 
 EXAMPLE = "readme-demo.yaml"
 BOARDS = {"walkthrough": "walkthrough.yaml"}  # whole example boards, by name
+CATALOGUED = ("skin", "theme", "palette", "type", "background", "preset")  # `scenes` kinds
 
 
 DEFS: Json = build_schema()["$defs"]
@@ -167,6 +169,7 @@ def _describe_element(name: str) -> Json:
     return {
         "element": name,
         "doc": el.doc,
+        "source": plugins.OWNERS.get(("element", name), plugins.BUILTIN),
         "size": size,
         "actions": list(el.actions),
         "fields": fields,
@@ -192,6 +195,7 @@ def _describe_action(name: str) -> Json:
     return {
         "action": name,
         "doc": act.doc,
+        "source": plugins.OWNERS.get(("action", name), plugins.BUILTIN),
         "camera": act.camera,
         "fields": fields,
         "example": act.example,
@@ -199,7 +203,13 @@ def _describe_action(name: str) -> Json:
 
 
 def _describe_any(name: str) -> Json | None:
-    """`describe` for any registered name, or bg:<type>; None if no registry has it."""
+    """`describe` for any registered name, or bg:<type>: a project part of the working
+    directory's project first, then the registries, then any other catalogue entry (palette,
+    type set, background, preset, ...); None if nothing has it."""
+    project = load_project(Path.cwd())
+    for part_kind in KINDS:
+        if part := project.get(part_kind, name):
+            return {part_kind: name, "source": part.source, "data": part.entry}
     if name.startswith("bg:"):
         return backgrounds.describe(name[3:])
     if res := resolvers.lookup(name):
@@ -213,6 +223,9 @@ def _describe_any(name: str) -> Json | None:
         return _describe_action(name)
     if kind is not None:  # skins and themes are data: show the entry
         return {kind: name, "data": canvas.data_entry(kind, name)}
+    for listed in catalog.catalogue(Path.cwd()).values():
+        if entry := listed.get(name):
+            return {listed.name: name, "doc": entry.doc, "source": entry.source}
     return None
 
 
@@ -221,6 +234,7 @@ def _print_described(info: Json) -> None:
         print(f"{info['template']}: {info['doc']} (animation {info['anim_seconds']}s)")
     elif "element" in info:
         print(f"{info['element']}: {info['doc']} (actions: {', '.join(info['actions']) or '-'})")
+        _print_source(info)
     elif "resolver" in info:
         print(f"{info['resolver']}: {info['doc']} ({info['source']})")
         print(f"  argument: {info['argument']}")
@@ -230,6 +244,7 @@ def _print_described(info: Json) -> None:
     elif "action" in info:
         on = "camera" if info["camera"] else "elements"
         print(f"{info['action']}: {info['doc']} (on {on})")
+        _print_source(info)
     else:
         print(yaml.safe_dump(info, sort_keys=False), end="")
         return
@@ -240,20 +255,30 @@ def _print_described(info: Json) -> None:
         print(f"  example: {json.dumps(info['example'])}")
 
 
+def _print_source(info: Json) -> None:
+    if info["source"] != plugins.BUILTIN:
+        print(f"  from: {info['source']}")
+
+
 def _scenes(kind: str) -> None:
+    """One line per name of `kind`; the parts beyond the registries (palettes, type sets,
+    backgrounds, presets) and the data kinds come from the catalogue, so the working
+    directory's project parts are listed too, each with its source."""
+    if kind in CATALOGUED:
+        entries = catalog.catalogue(Path.cwd())[kind].entries
+        width = max((len(e.name) for e in entries), default=0)
+        for e in entries:
+            source = f"  [{e.source}]" if e.source != plugins.BUILTIN else ""
+            print(f"{e.name:<{width}}  {e.doc or kind}{source}")
+        return
     if kind == "template":
         docs = {t.name: t.doc for t in TEMPLATES.values()}
     elif kind == "element":
         docs = {e.name: e.doc for e in ELEMENTS.values()}
     elif kind == "action":
         docs = {a.name: a.doc for a in ACTIONS.values()}
-    elif kind == "resolver":
-        docs = {r.name: r.doc for r in resolvers.RESOLVERS.values()}
     else:
-        docs = {
-            n: str(canvas.data_entry(kind, n).get("doc", kind))
-            for n in canvas.registry_names()[kind]
-        }
+        docs = {r.name: r.doc for r in resolvers.RESOLVERS.values()}
     width = max(map(len, docs), default=0)
     for name, doc in docs.items():
         print(f"{name:<{width}}  {doc}")
@@ -514,7 +539,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"reelspec {__version__}")
     sub = parser.add_subparsers(dest="verb")
     scenes = sub.add_parser("scenes", help="list registered names with one docs line each")
-    scenes.add_argument("--kind", choices=canvas.KINDS, default="template")
+    scenes.add_argument("--kind", choices=(*canvas.KINDS, *CATALOGUED[2:]), default="template")
     describe = sub.add_parser("describe", help="fields of any registered name, with defaults")
     describe.add_argument("template", metavar="name")
     describe.add_argument("--json", action="store_true", help="machine-readable output")

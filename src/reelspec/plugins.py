@@ -18,7 +18,7 @@ def reelspec_plugin(api):    # api.version == 1
   Nothing else in a project folder is imported.
 - Its JS files (paths relative to the plugin) are read here and injected by the Session
   after the built-in scripts. They call `reelspec.register.element(name, def)`, `.action`
-  and `.transition` on the page. A background's page drawing has no hook yet.
+  `.transition` and `.background` (`{init?, draw}`, as in `runtime/backgrounds.js`) on the page.
 - A plugin's registrations apply only when it loads whole: a load error, an `api` version
   other than `API_VERSION`, a missing JS file or a name another source already has (a
   built-in or another plugin) is one `E-PLUGIN` with the plugin's path, and none apply.

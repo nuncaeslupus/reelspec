@@ -10,6 +10,8 @@ theme:
   `editorial`, `classic-serif`, `slab`, `rounded`, `condensed`, `mono-tech`, `handwritten`).
   It replaces the theme's `fonts`; `ui` follows `body` unless the set gives it. No font is
   tied to a theme, so any theme takes any set.
+- A project type set (`typesets/*.yaml` in the project folder, see `parts`) is named the same
+  way and wins over a built-in of its name.
 - `heading`, `body`, `ui`, `code`: one role's font (`google:…`, `system:…`, a font file or a
   family name, as in `fonts`), over the set's.
 - `scale` (0.8–1.4): heading sizes times this (flat key `type_scale`, CSS `--type-scale`).
@@ -24,12 +26,15 @@ theme:
 import functools
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
 from reelspec import fonts
 from reelspec.model import Finding
+
+if TYPE_CHECKING:
+    from reelspec.parts import Project
 
 Json = dict[str, Any]
 SETS_FILE = Path(__file__).with_name("typesets.yaml")
@@ -57,16 +62,23 @@ def builtin(name: str) -> Json:
     return dict(_builtins()[name])
 
 
-def apply(knobs: Json, at: str) -> tuple[Json, bool, list[Finding], str]:
+def apply(
+    knobs: Json, at: str, project: "Project | None" = None
+) -> tuple[Json, bool, list[Finding], str]:
     """The flat theme keys of `type` knobs (`fonts`, `type_scale`, `type_weights`), whether
-    `fonts` replaces the theme's (a set), E-PART findings, and the I-LOOK line."""
+    `fonts` replaces the theme's (a set: a project type set, else a built-in), E-PART
+    findings, and the I-LOOK line."""
     out: Json = {}
     errors: list[Finding] = []
     head = "type inline"
     name = knobs.get("set")
+    own = project.get("typeset", name) if project is not None else None
     fonts_of: Json = {}
     if name is not None:
-        if name in _builtins():
+        if own is not None:
+            fonts_of = {r: v for r, v in own.entry.items() if r in ROLES}
+            head = f"type set {name} ({own.source})"
+        elif name in _builtins():
             fonts_of = {r: v for r, v in builtin(name).items() if r in ROLES}
             head = f"type set {name} (built-in)"
         else:
@@ -91,11 +103,12 @@ def apply(knobs: Json, at: str) -> tuple[Json, bool, list[Finding], str]:
             msg = f"type weight {weight!r}; one of: {', '.join(WEIGHTS)}"
             errors.append(Finding(f"{at}/weight", "E-PART", "error", msg))
     inline = [k for k in knobs if k != "set" and k in KNOBS]
-    if name in _builtins():
+    is_set = own is not None or name in _builtins()
+    if is_set:
         line = head + (f"; inline: {', '.join(inline)}" if inline else "")
     else:
         line = f"{head}: {', '.join(k for k in knobs if k in KNOBS)}"
-    return out, name in _builtins(), errors, line
+    return out, is_set, errors, line
 
 
 def pin() -> None:

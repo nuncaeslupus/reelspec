@@ -19,7 +19,7 @@ from reelspec.elements_basic import COMMON
 from reelspec.elements_connect import DASH, PORTS
 from reelspec.flow_layout import GAP, NODE, Layout, edge_ends, layout
 from reelspec.model import Finding, _pointer
-from reelspec.presets import DEFAULT_PRESET, design_size, load_presets
+from reelspec.presets import design_size, of_board
 from reelspec.templates import ID_PATTERN, NUM, POS, STR, Json, obj
 
 ENTER = 0.3  # s a node takes to fade in
@@ -175,7 +175,7 @@ def _renamed(scene: Json, alias: dict[str, str]) -> None:
 def expand_flows(board: Json) -> tuple[Json, list[Finding]]:
     """The board with every `flow` expanded (see the module doc); a flow whose graph does not
     lay out stays as it is, with an `E-SCHEMA` finding."""
-    preset = load_presets().get(board.get("preset", DEFAULT_PRESET))
+    preset = of_board(board)
     theme = board.get("theme", {}).get("flow", {})
     found: list[Finding] = []
     scenes = []
