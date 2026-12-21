@@ -352,6 +352,9 @@
       if (tpl) tpl(t);
       const { st, cam } = frame(t);
       if (update.still) Object.assign(cam, { x: dw / 2, y: dh / 2, scale: 1 });
+      // at rest for measure(), an element an exit hid stands where it was last shown, not
+      // where the exit carried it (a sheet that slides out past the frame is not E-OVERFLOW)
+      if (update.still) for (const s of st) if (s.gone) Object.assign(s, { tx: s.gone.tx, ty: s.gone.ty, scale: s.gone.scale });
       update.cam = cam;
       items.forEach((it, j) => {
         const s1 = st[j], ns = it.node.style;

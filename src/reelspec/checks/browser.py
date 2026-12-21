@@ -12,6 +12,7 @@ else `en`), and every finding carries it in `locale`.
   what its clipping ancestors leave visible, so a terminal line cut off by its panel counts.
   Past the frame counts only for what a clipping `group` or a scrolled card (`shown`: its
   window) leaves visible, so marquee items and rows scrolled out of view are not reported.
+  Text an exit hid is judged where it was last shown, not where the exit carried it.
   Text a `card` or `list` box cuts off (`clipped`: the hidden extent, beyond the slack)
   counts too, even a row hidden whole, unless a `scroll` moves that box (scrolling shows it).
 - `E-FONT-MIN`: the font, scaled to the narrowest output (GIF width for GIF presets, else

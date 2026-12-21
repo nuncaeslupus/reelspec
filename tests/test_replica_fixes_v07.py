@@ -5,6 +5,8 @@
 - A scrolling card's content below the fold is clipped, not `E-OVERFLOW`: the laid-out-box
   check judges what the card leaves visible, and text a scrolled card cuts off is not
   reported; the same content in a card nothing scrolls, or a stack past the frame, still is.
+- Text an exit carried past the frame (a sheet that slides out) is judged where it was last
+  shown, not where it ends hidden; text past the frame before its exit still overflows.
 """
 
 from pathlib import Path
@@ -93,3 +95,24 @@ def test_layout_checks_judge_children_by_their_clipping_parent() -> None:
     loose = row("/scenes/0/canvas/elements/3", [100, 700, 400, 50], None)
     found = [(f.code, f.pointer) for f in layout_checks([card, below, across, loose])]
     assert found == [("E-OVERFLOW", loose["pointer"])]
+
+
+SLIDE_OUT = {"at": 1.0, "target": "sh", "action": "slide-out", "from": "bottom", "by": 120}
+
+
+def _leaving(y: int) -> list[Any]:
+    sheet = {"id": "sh", "type": "card", "at": [100, y, 300, 60]}
+    send = {"id": "go", "type": "center", "in": "sh", "at": [0, 0], "size": [260, 30],
+            "items": [{"type": "text", "text": "Send", "size": 14}]}  # fmt: skip
+    return [sheet, send]
+
+
+def test_text_slid_out_is_judged_where_it_was_last_shown(tmp_path: Path) -> None:
+    # the sheet's exit carries it 120 px down, past the frame, as it fades: hidden there
+    tl = [SLIDE_OUT]
+    assert _overflow(_write(tmp_path, _leaving(500), tl)) == []
+
+
+def test_text_past_the_frame_before_its_exit_still_overflows(tmp_path: Path) -> None:
+    tl = [SLIDE_OUT]
+    assert _overflow(_write(tmp_path, _leaving(580), tl))
