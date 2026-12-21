@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="arsenal-source-sha256" content="1078e1ead5b1313f3e4eacf53a64322dc5c2d317a64c1667729189c419482fbc">
+<meta name="arsenal-source-sha256" content="40c7fd6077aa3800269ea5b54ace00fb59701c048c452ac81317cca284a3b823">
 <title>Reelspec — Specification: reelspec — promo videos from a checked storyboard (annotatable)</title>
 <style>:root{
   --bg:#fbfaf7;--fg:#1d1c1a;--muted:#5f5c56;--line:#e3ded4;
@@ -230,7 +230,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
     <button class="btn primary" id="btn-export">Save / Export</button>
   </div>
 </div>
-<div class="statusbar"><div class="wrap"><span class="count" id="count">0 / 29 notes</span><span class="hint"> · notes save automatically; <strong>Save / Export</strong> keeps a file you can send back</span></div></div>
+<div class="statusbar"><div class="wrap"><span class="count" id="count">0 / 30 notes</span><span class="hint"> · notes save automatically; <strong>Save / Export</strong> keeps a file you can send back</span></div></div>
 <div id="warnbar"><div class="wrap"><strong>Heads up —</strong> this browser isn't storing your notes automatically (private/incognito mode or restricted file view). Tap <strong>Save / Export</strong> regularly.</div></div>
 
 <div class="wrap">
@@ -279,6 +279,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <li class="sub"><a href="#s-spec-v0-3-contracts">v0.3 contracts</a></li>
 <li class="sub"><a href="#s-spec-v0-4-contracts">v0.4 contracts</a></li>
 <li class="sub"><a href="#s-spec-v0-5-contracts">v0.5 contracts</a></li>
+<li class="sub"><a href="#s-spec-v0-6-contracts">v0.6 contracts</a></li>
 <li><a href="#s-spec-6">§6 Risks &amp; Validation</a></li>
 </ul>
 </details>
@@ -289,7 +290,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <strong>Ticket / PR</strong>: #1<br />
 <strong>Author</strong>: project owner (decisions), Claude (draft)<br />
 <strong>Revision</strong>: 8<br />
-<strong>Status</strong>: draft (revision 8, v0.6/v0.7 sections awaiting the owner); revision 7 approved 2026-12-18<br />
+<strong>Status</strong>: approved (2026-12-21, revision 8) — without annotations (the owner: "Ok to your preferences and questions. Let's go!"), taking every recommended option<br />
 <strong>Revision log</strong>:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
@@ -298,7 +299,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 - r5 — v0.3 contracts (with style variety: backgrounds, themes, motion profiles, transitions, layouts, <code>style: auto</code>, from the owner's go-ahead message) (section 5) and risks added by <code>design</code>; reading-paced text from the owner's feedback (2026-12-17)
 - r6 — v0.4 contracts: captures, <code>frame</code>, <code>box:</code> targets, brand kits (owner idea, 2026-12-18), fixes found in v0.3; Windows window capture added at approval
 - r7 — v0.5 explainer tools (sections 1–4, by <code>specify</code>): the owner's goal (2026-12-18) to replicate Anthropic article GIFs and Google-style explainers; requirements R21–R35 from the v0.5 gap study (10 references, 4 bugs, 13 missing tools) and the v0.4 follow-ups; process requirements (CI time, fast gate, review before CI); options X1–X4. Approved 2026-12-18 without annotations (the owner: "Ok, your recommendations"): scope B, X1-a, X2-a, X3-a, X4-a, replica boards stay in project files; open questions resolved and D-13, D-14 agreed at approval; v0.5 contracts (section 5) and risks (section 6) added by <code>design</code>
-- r8 — v0.6 and v0.7 (sections 1–4, by <code>specify</code>): the owner's goal (2026-12-21) of tunable, pluggable, discoverable looks and general presentation videos; requirements R36–R51, options and choices Y1–Y5, decisions D-16 to D-20</p></div>
+- r8 — v0.6 and v0.7 (sections 1–4, by <code>specify</code>): the owner's goal (2026-12-21) of tunable, pluggable, discoverable looks and general presentation videos; requirements R36–R51, options and choices Y1–Y5, decisions D-16 to D-21; approved 2026-12-21 ("Ok to your preferences and questions. Let's go!"); v0.6 contracts (section 5) and risks (section 6) added by <code>design</code></p></div>
 <div class="note" data-for="s-spec-intro"><label class="note-head" for="n-s-spec-intro"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC · intro</span></label><textarea class="note-ta" data-key="s-spec-intro" id="n-s-spec-intro" data-label="Preamble &amp; scope" data-part="Specification" rows="1" placeholder="Add a note on this section…"></textarea></div>
 </article>
 <article class="sec l2" id="s-spec-1" data-ref="SPEC §1" data-label="§1 Problem statement" data-part="Specification">
@@ -1395,10 +1396,10 @@ stories, drawspec). Each milestone is about the size of v0.5.</p>
 - Fonts in the lock grow the download. Mitigation: download on first use, cached.</p>
 <p><strong>Immediate next action</strong>: the owner reviews this spec (reader HTML) and answers the open
 questions. After approval, <code>design</code> writes <code>status/plan-v0.6.md</code>.</p>
-<p><strong>Open questions (v0.6)</strong>:
-- [ ] Split: Option A (v0.6 look and openness, v0.7 layout, media and stories), B (one milestone) or C (layout first)?
-- [ ] Theme names: the owner's "generic female" ask is covered by the mood names <code>gentle</code> and <code>elegant</code>, not by an audience name. Is that OK, or should there be other mood names?
-- [ ] Should code plugins from a project folder run only when <code>reelspec.toml</code> lists them (recommended), or always?</p>
+<p><strong>Open questions (v0.6)</strong> — all resolved at approval (2026-12-21):
+- [x] Split: Option A (v0.6 look and openness, v0.7 layout, media and stories), chosen by the owner 2026-12-21.
+- [x] Theme names (agreed 2026-12-21): the owner's "generic female" ask is covered by the mood names <code>gentle</code> and <code>elegant</code>, not by an audience name. Is that OK, or should there be other mood names?
+- [x] Code plugins from a project folder run only when <code>reelspec.toml</code> lists them (agreed 2026-12-21).</p>
 <p><strong>Decisions (r8)</strong>:</p>
 <table>
 <thead>
@@ -1431,13 +1432,19 @@ questions. After approval, <code>design</code> writes <code>status/plan-v0.6.md<
 <tr>
 <td>D-19</td>
 <td>Layout without coordinates, user images and videos</td>
-<td>agreed (owner message); milestone pending (Option A puts it in v0.7)</td>
+<td>agreed (owner message); v0.7 (D-20)</td>
 <td>2026-12-21</td>
 </tr>
 <tr>
 <td>D-20</td>
-<td>Scope split and choices Y1–Y5</td>
-<td>proposed</td>
+<td>Scope split Option A: v0.6 looks, plugins, discovery, MCP; v0.7 layout, media, stories, drawspec</td>
+<td>agreed</td>
+<td>2026-12-21</td>
+</tr>
+<tr>
+<td>D-21</td>
+<td>Choices Y1-a, Y2-a, Y3-a, Y4-a, Y5-a; mood names <code>gentle</code> and <code>elegant</code>; folder code plugins only when listed</td>
+<td>agreed</td>
 <td>2026-12-21</td>
 </tr>
 </tbody>
@@ -2534,6 +2541,218 @@ previous frame.</p>
 </ul></div>
 <div class="note" data-for="s-spec-v0-5-contracts"><label class="note-head" for="n-s-spec-v0-5-contracts"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › v0.5 contracts</span></label><textarea class="note-ta" data-key="s-spec-v0-5-contracts" id="n-s-spec-v0-5-contracts" data-label="v0.5 contracts" data-part="Specification" rows="1" placeholder="Add a note on this section…"></textarea></div>
 </article>
+<article class="sec l3" id="s-spec-v0-6-contracts" data-ref="SPEC › v0.6 contracts" data-label="v0.6 contracts" data-part="Specification">
+<h4 class="sec-h"><span class="chip">▸</span><span class="sec-title">v0.6 contracts</span></h4>
+<div class="sec-body"><p>v0.6 turns a theme into a mood with dials over seven swappable parts. Palettes become
+first-class, every part can be tuned and added from outside the package, and agents read
+the catalogue as data (R36–R46).</p>
+<h4>Look resolution (R36)</h4>
+<p><code>theme</code> keeps every v0.1–v0.5 form: a name, a path, or an inline object with <code>extends</code>.
+A <strong>look</strong> object is new:</p>
+<pre><code class="language-yaml">theme:
+  name: optimistic           # mood theme (or an old name: a named look, frames unchanged)
+  tone: dark                 # dials: tone, contrast, energy, roundness, density, depth, texture
+  energy: 0.3
+  palette: ocean             # parts: a name, a file path, or an inline object
+  type: { set: humanist, scale: 1.1 }
+  background: { type: radial, center: [0.2, 0.8] }
+  surface: glass
+  shape: { radius: 20 }
+</code></pre>
+<ul>
+<li>Order, last wins: theme defaults → dials → parts → knobs given inline → scene
+  <code>theme:</code> → element <code>style</code>.</li>
+<li><code>resolve_look()</code> returns the <strong>resolved theme</strong> in today's flat shape (<code>bg</code>, <code>panel</code>,
+  <code>ink</code>, …, <code>fonts</code>, <code>motion</code>, <code>background</code>, <code>surface</code>, <code>radius</code>, <code>transition</code>), so the
+  runtime and every v0.5 element keep reading the keys they read now.</li>
+<li><code>check --info</code> prints <code>I-LOOK</code>, one line per part with its source (built-in, project
+  file, plugin).</li>
+<li>Dials are numbers 0–1 or enums. Each theme file maps a dial to knob ranges
+  (<code>energy: {motion.profile: [soft, snappy], transition: [fade, push]}</code>), so a dial
+  means the same everywhere.</li>
+<li>The 12 old theme names are <strong>named looks</strong>: a mood theme plus fixed parts, with the
+  values of v0.5. <code>baseline_frame_hash_diffs == 0</code> holds them.</li>
+</ul>
+<h4>Palettes (R37)</h4>
+<pre><code class="language-yaml"># palettes/ocean.yaml
+ocean:
+  doc: Deep blue with a warm accent; calm and trustworthy.
+  tags: [calm, corporate]
+  primary: &quot;#0b5fff&quot;
+  secondary: &quot;#00a3a3&quot;      # optional
+  neutral: &quot;#5b6472&quot;        # optional; greys are derived from it
+  accents: [&quot;#ff8a00&quot;]      # optional
+  roles: {}                 # optional full override (v0.5 role names)
+</code></pre>
+<ul>
+<li>Derivation in OKLCH per <code>tone</code>:<ul>
+<li><code>bg</code> and <code>panel</code> come from <code>neutral</code> (light: L 0.98 / 1.0; dark: L 0.16 / 0.22).</li>
+<li><code>ink</code> and <code>dim</code> come from <code>neutral</code> and are checked for contrast <code>&gt;= 7</code> and <code>&gt;= 4.5</code>.</li>
+<li><code>accent</code> is <code>primary</code>, and <code>accent2</code> is <code>secondary</code>, else the hue rotated 150°.</li>
+<li><code>accent</code> is lightened or darkened until it has contrast <code>&gt;= 3</code> on <code>bg</code>.</li>
+<li><code>line</code>, <code>shadow</code> and the code colours (<code>k</code>, <code>s</code>, <code>n</code>) are derived from the above.</li>
+</ul>
+</li>
+<li>Ramps: <code>primary.50</code> to <code>primary.900</code> (and the same for <code>secondary</code> and <code>neutral</code>),
+  usable wherever a colour is.</li>
+<li>Colour references anywhere: a role (<code>accent</code>), a ramp step (<code>primary.300</code>), a CSS
+  colour, or <code>neutral.N</code>. Neutral colours are always allowed, even under a brand lock.</li>
+<li><code>reelspec palette from "#0b5fff,#ff8a00" [-o palettes/NAME.yaml]</code> writes a palette
+  file and prints the derived roles.</li>
+<li>Brand kits: a v0.4 <code>palette:</code> block with role names is read as <code>roles:</code>, and
+  <code>lock: [palette]</code> locks the source colours and roles.</li>
+</ul>
+<h4>Parts and their knobs (R38–R41)</h4>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Built-ins</th>
+<th>Knobs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>background</code></td>
+<td>14 v0.5 types plus <code>radial</code>, <code>conic</code>, <code>duotone</code>, <code>halftone</code>, <code>contours</code>, <code>rays</code>, <code>shapes</code>, <code>split</code> (22)</td>
+<td>common: <code>colors</code>, <code>stops</code>, <code>angle</code>, <code>center</code>, <code>radius</code>, <code>speed</code>, <code>drift</code>, <code>cycle</code>, <code>intensity</code>, <code>grain</code>, <code>vignette</code>, <code>scale</code>, <code>seed</code>, <code>motion</code>; plus each type's own</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td><code>geometric</code>, <code>humanist</code>, <code>grotesk</code>, <code>editorial</code>, <code>classic-serif</code>, <code>slab</code>, <code>rounded</code>, <code>condensed</code>, <code>mono-tech</code>, <code>handwritten</code></td>
+<td><code>set</code>, <code>scale</code> (0.8–1.4), <code>weight</code> (light, regular, bold), per-role overrides (<code>heading: google:…</code>)</td>
+</tr>
+<tr>
+<td><code>surface</code></td>
+<td><code>flat</code>, <code>shadow</code>, <code>glass</code>, <code>outline</code>, <code>glow</code></td>
+<td><code>blur</code>, <code>opacity</code>, <code>border</code>, <code>elevation</code></td>
+</tr>
+<tr>
+<td><code>shape</code></td>
+<td>—</td>
+<td><code>radius</code>, <code>stroke</code>, <code>corner</code> (round, cut, square)</td>
+</tr>
+<tr>
+<td><code>motion</code></td>
+<td>profiles <code>soft</code>, <code>snappy</code>, <code>bouncy</code>, <code>typewriter</code>, <code>minimal</code></td>
+<td>v0.3 keys plus <code>stagger</code>, <code>transition</code></td>
+</tr>
+<tr>
+<td><code>density</code></td>
+<td><code>compact</code>, <code>normal</code>, <code>airy</code></td>
+<td><code>gap</code>, <code>padding</code>, <code>text_scale</code></td>
+</tr>
+<tr>
+<td><code>skin</code> (per frame)</td>
+<td>v0.2 skins</td>
+<td><code>radius</code>, <code>shadow</code>, <code>border</code>, <code>titlebar {height, style: flat\|gradient\|bevel, align}</code>, <code>controls {shape, side, colors}</code>, colours by role</td>
+</tr>
+</tbody>
+</table>
+<p>Every type set is pinned in <code>reelspec.fonts.lock</code> (sha256 per file) and downloaded on
+first use. Every knob is in the part's schema with <code>type</code>, <code>range</code> or <code>enum</code>, <code>default</code>,
+and a doc line. That is the catalogue's source (R44).</p>
+<h4>Mood themes (R40)</h4>
+<p>Each of <code>themes/*.yaml</code> holds: <code>doc</code>, <code>tags</code>, default parts, the dial-to-knob map, and
+<code>dials</code> defaults. There are 16 themes: <code>clean</code>, <code>calm</code>, <code>bold</code>, <code>warm</code>, <code>optimistic</code>,
+<code>technical</code>, <code>elegant</code>, <code>gentle</code>, <code>playful</code>, <code>editorial</code>, <code>night</code>, <code>retro</code>, <code>minimal</code>,
+<code>natural</code>, <code>cinematic</code>, <code>futuristic</code>. <code>default</code> stays the default and stays unchanged.</p>
+<h4>Project folder and plugins (R42)</h4>
+<pre><code class="language-toml"># reelspec.toml (beside the board, or in a parent directory up to the repo root)
+[parts]
+dir = &quot;reelspec&quot;             # default; holds themes/ palettes/ backgrounds/ skins/ presets/ typesets/ styles/ media/
+[plugins]
+paths = [&quot;plugins/xpwindow&quot;] # code plugins from this project; nothing else in the folder runs
+</code></pre>
+<ul>
+<li>Data parts are YAML, one entry per name, with the same schema as built-ins. A project
+  name shadows a built-in and gives <code>I-SHADOW</code>.</li>
+<li>A code plugin is a Python package or a listed path that exposes
+  <code>reelspec_plugin(api)</code>. It is found through the entry-point group <code>reelspec.plugins</code>
+  or through <code>[plugins] paths</code>.
+  <code>python
+  def reelspec_plugin(api):            # api.version == 1
+      api.element(Element(name="ticket", doc="…", schema={...}, actions=("fade-in",),
+                          style_keys=("radius", "fill"), measure=lambda el: (320, 120)),
+                  js="ticket.js")
+      api.action(...); api.background(...); api.transition(...)
+      api.resolver(...); api.check(...); api.preset(...)</code></li>
+<li>JS files are read by the Session and injected after the built-in scripts. They call
+  <code>RS.register.element(name, def)</code> (the v0.5 runtime registry). The page still makes no
+  network request.</li>
+<li>Built-in modules register through the same <code>api</code>.</li>
+<li><code>E-PLUGIN</code> reports a load error, an <code>api</code> version mismatch, a missing JS file or a name
+  clash between two plugins, with the plugin's path.</li>
+<li><code>measure(el) -&gt; (w, h)</code> is optional in v0.6. v0.7 layout calls it.</li>
+</ul>
+<h4><code>styles:</code> and <code>class:</code> (R43)</h4>
+<pre><code class="language-yaml">styles:                        # board, scene, or a styles/ part file
+  card: { radius: 24, shadow: none }          # by element type
+  &quot;.cta&quot;: { fill: accent, font: heading }     # by class
+  &quot;#hero&quot;: { padding: 32 }                    # by id
+  variants: { pill: { radius: 999 } }         # used as `variant: pill`
+</code></pre>
+<ul>
+<li><code>Element.style_keys</code> lists the keys an element accepts. The runtime applies them
+  through one helper in <code>styles.js</code>.</li>
+<li>Specificity: type &lt; class &lt; id &lt; the element's own <code>style:</code> field.</li>
+<li>An unknown key gives <code>E-STYLE</code> (pointer, the keys allowed). An unknown variant gives
+  <code>E-STYLE</code> too.</li>
+</ul>
+<h4>Discovery and MCP (R44, R45)</h4>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Output</th>
+<th>Budget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reelspec options [PART]</code></td>
+<td>one line per entry: <code>name — doc [tags]</code>, then knobs <code>key: range (default)</code> with <code>PART</code></td>
+<td>all <code>&lt;= 2,500</code> tokens</td>
+</tr>
+<tr>
+<td><code>reelspec options --json</code></td>
+<td>the whole catalogue with sources</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>reelspec tune BOARD</code></td>
+<td>per part: current value and source, 3 nearest alternatives by tags and distance, top 3 dial moves, and <code>add your own: reelspec new KIND NAME</code></td>
+<td><code>&lt;= 600</code> tokens</td>
+</tr>
+<tr>
+<td><code>reelspec new KIND NAME</code></td>
+<td>a commented skeleton in the project folder (<code>theme</code>, <code>palette</code>, <code>background</code>, <code>skin</code>, <code>typeset</code>, <code>element</code>, <code>action</code>), and <code>reelspec.toml</code> if missing</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>reelspec looks BOARD -o sheet.png [--themes …] [--dial energy=0,1]</code></td>
+<td>grid of stills</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>MCP server (<code>reelspec mcp</code>, stdio): <code>list_scenes</code>, <code>describe</code>, <code>get_schema</code>,
+<code>get_example</code>, <code>validate_storyboard</code>, <code>render_still</code>, <code>render_sheet</code>, <code>render_video</code>,
+<code>list_options</code>, <code>tune_board</code>, <code>scaffold</code>. Each tool wraps the CLI function and returns
+the same text or JSON.</p>
+<h4>New finding codes</h4>
+<p><code>I-LOOK</code> (resolved look), <code>I-SHADOW</code> (a project part shadows a built-in), <code>E-PLUGIN</code>,
+<code>E-STYLE</code>, <code>E-PALETTE</code> (a source colour that does not parse, or a role that cannot reach
+its contrast), <code>E-PART</code> (an unknown part name or knob).</p>
+<h4>Backwards compatibility</h4>
+<ul>
+<li><code>version: 1</code> stays, and all new fields are additive.</li>
+<li>Old theme names, <code>extends</code> and v0.4 brand files resolve to the same flat theme as in
+  v0.5, so frame hashes are equal.</li>
+<li>No finding code is renamed.</li>
+</ul></div>
+<div class="note" data-for="s-spec-v0-6-contracts"><label class="note-head" for="n-s-spec-v0-6-contracts"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › v0.6 contracts</span></label><textarea class="note-ta" data-key="s-spec-v0-6-contracts" id="n-s-spec-v0-6-contracts" data-label="v0.6 contracts" data-part="Specification" rows="1" placeholder="Add a note on this section…"></textarea></div>
+</article>
 <article class="sec l2" id="s-spec-6" data-ref="SPEC §6" data-label="§6 Risks &amp; Validation" data-part="Specification">
 <h3 class="sec-h"><span class="chip">§6</span><span class="sec-title">Risks &amp; Validation</span></h3>
 <div class="sec-body"><table>
@@ -2819,6 +3038,62 @@ previous frame.</p>
 <td>High</td>
 <td>Generic text, no logos, no copied artwork; boards stay in project files (D-15); examples reviewed before publishing</td>
 <td>manual: cold reviewer checks each board</td>
+</tr>
+<tr>
+<td>(v0.6) The look model changes old frames</td>
+<td>Med</td>
+<td>High</td>
+<td>Old names are named looks with v0.5 values; the resolver output is compared key by key with v0.5's on every old theme; baselines are compared in every runtime task. Rollback: revert the task's PR</td>
+<td>gate: <code>baseline_frame_hash_diffs == 0</code></td>
+</tr>
+<tr>
+<td>(v0.6) Dials and palettes give unreadable mixes</td>
+<td>Med</td>
+<td>High</td>
+<td>Derived ink and accent are checked for contrast; a matrix test of theme × palette × tone</td>
+<td>gate: <code>contrast_failures == 0</code></td>
+</tr>
+<tr>
+<td>(v0.6) The plugin API freezes too early</td>
+<td>Med</td>
+<td>Med</td>
+<td><code>api: 1</code>; built-ins register through it (dogfood); the <code>measure</code> hook comes in advance; the fixture plugin covers every kind</td>
+<td>gate: <code>fixture_parts_missing == 0</code></td>
+</tr>
+<tr>
+<td>(v0.6) A project folder runs unexpected code</td>
+<td>Low</td>
+<td>High</td>
+<td>Only installed entry points and <code>[plugins] paths</code> run; data parts are parsed with <code>yaml.safe_load</code> only; JS is injected only from loaded plugins</td>
+<td>unit: an unlisted <code>.py</code> in the folder is never imported</td>
+</tr>
+<tr>
+<td>(v0.6) The catalogue costs agents too many tokens</td>
+<td>Med</td>
+<td>Med</td>
+<td>One line per entry; knobs only with <code>PART</code>; details in <code>describe</code></td>
+<td>gate: <code>options_tokens &lt;= 2500</code>, <code>tune_tokens &lt;= 600</code></td>
+</tr>
+<tr>
+<td>(v0.6) Agents invent knobs that do not exist</td>
+<td>Med</td>
+<td>Med</td>
+<td><code>E-PART</code> with the allowed names; the eval checks knob names against <code>options --json</code></td>
+<td>gate: <code>look_eval_passes &gt;= 4</code></td>
+</tr>
+<tr>
+<td>(v0.6) Matrix tests make CI slow</td>
+<td>High</td>
+<td>Med</td>
+<td>Contrast is computed in Python (no browser); the pixel-distance tests use 160×90 stills of one board</td>
+<td>gate: <code>ci_check_job_minutes_median &lt;= 15</code></td>
+</tr>
+<tr>
+<td>(v0.6) The font lock grows</td>
+<td>Med</td>
+<td>Low</td>
+<td>10 type sets with 2–3 families; download on first use; CI caches</td>
+<td>unit: every set is pinned</td>
 </tr>
 </tbody>
 </table></div>
@@ -3322,7 +3597,7 @@ previous frame.</p>
     // Which picture files belong to which note. Its own block, so a reader or
     // seeder from before pictures reads the notes and ignores it.
     if(files.length){lines.push('<!-- SPEC-NOTES-PICTURES');lines.push(JSON.stringify(picmap));lines.push('-->');}
-    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-v8',built:'2026-12-21T01:55Z',source:'1078e1ead5b1313f3e4eacf53a64322dc5c2d317a64c1667729189c419482fbc',items:items}));
+    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-v8',built:'2026-12-21T08:54Z',source:'40c7fd6077aa3800269ea5b54ace00fb59701c048c452ac81317cca284a3b823',items:items}));
     lines.push('<!-- SPEC-NOTES-DATA');
     lines.push(JSON.stringify(data));
     lines.push('-->');

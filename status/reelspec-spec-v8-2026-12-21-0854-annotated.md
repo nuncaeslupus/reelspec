@@ -12,7 +12,7 @@
 **Ticket / PR**: #1
 **Author**: project owner (decisions), Claude (draft)
 **Revision**: 8
-**Status**: draft (revision 8, v0.6/v0.7 sections awaiting the owner); revision 7 approved 2026-12-18
+**Status**: approved (2026-12-21, revision 8) — without annotations (the owner: "Ok to your preferences and questions. Let's go!"), taking every recommended option
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
@@ -21,7 +21,7 @@
 - r5 — v0.3 contracts (with style variety: backgrounds, themes, motion profiles, transitions, layouts, `style: auto`, from the owner's go-ahead message) (section 5) and risks added by `design`; reading-paced text from the owner's feedback (2026-12-17)
 - r6 — v0.4 contracts: captures, `frame`, `box:` targets, brand kits (owner idea, 2026-12-18), fixes found in v0.3; Windows window capture added at approval
 - r7 — v0.5 explainer tools (sections 1–4, by `specify`): the owner's goal (2026-12-18) to replicate Anthropic article GIFs and Google-style explainers; requirements R21–R35 from the v0.5 gap study (10 references, 4 bugs, 13 missing tools) and the v0.4 follow-ups; process requirements (CI time, fast gate, review before CI); options X1–X4. Approved 2026-12-18 without annotations (the owner: "Ok, your recommendations"): scope B, X1-a, X2-a, X3-a, X4-a, replica boards stay in project files; open questions resolved and D-13, D-14 agreed at approval; v0.5 contracts (section 5) and risks (section 6) added by `design`
-- r8 — v0.6 and v0.7 (sections 1–4, by `specify`): the owner's goal (2026-12-21) of tunable, pluggable, discoverable looks and general presentation videos; requirements R36–R51, options and choices Y1–Y5, decisions D-16 to D-20
+- r8 — v0.6 and v0.7 (sections 1–4, by `specify`): the owner's goal (2026-12-21) of tunable, pluggable, discoverable looks and general presentation videos; requirements R36–R51, options and choices Y1–Y5, decisions D-16 to D-21; approved 2026-12-21 ("Ok to your preferences and questions. Let's go!"); v0.6 contracts (section 5) and risks (section 6) added by `design`
 
 <!-- -->
 
@@ -781,10 +781,10 @@ v0.7 = R47–R51. Audio later.
 **Immediate next action**: the owner reviews this spec (reader HTML) and answers the open
 questions. After approval, `design` writes `status/plan-v0.6.md`.
 
-**Open questions (v0.6)**:
-- [ ] Split: Option A (v0.6 look and openness, v0.7 layout, media and stories), B (one milestone) or C (layout first)?
-- [ ] Theme names: the owner's "generic female" ask is covered by the mood names `gentle` and `elegant`, not by an audience name. Is that OK, or should there be other mood names?
-- [ ] Should code plugins from a project folder run only when `reelspec.toml` lists them (recommended), or always?
+**Open questions (v0.6)** — all resolved at approval (2026-12-21):
+- [x] Split: Option A (v0.6 look and openness, v0.7 layout, media and stories), chosen by the owner 2026-12-21.
+- [x] Theme names (agreed 2026-12-21): the owner's "generic female" ask is covered by the mood names `gentle` and `elegant`, not by an audience name. Is that OK, or should there be other mood names?
+- [x] Code plugins from a project folder run only when `reelspec.toml` lists them (agreed 2026-12-21).
 
 **Decisions (r8)**:
 
@@ -793,8 +793,9 @@ questions. After approval, `design` writes `status/plan-v0.6.md`.
 | D-16 | Goal widened: video counterpart of drawspec for any presentation (growth stories, promos, marketing), video-style not slides; supersedes D-1's "not a general video tool" | agreed (owner message) | 2026-12-21 |
 | D-17 | Looks are generic and tunable at several levels; themes by mood, not topic; fonts and backgrounds not tied to a theme; palettes understood by every part; neutral colours always allowed | agreed (owner message) | 2026-12-21 |
 | D-18 | An LLM must know the options and tell the user, including easy-to-add parts that aren't built in | agreed (owner message) | 2026-12-21 |
-| D-19 | Layout without coordinates, user images and videos | agreed (owner message); milestone pending (Option A puts it in v0.7) | 2026-12-21 |
-| D-20 | Scope split and choices Y1–Y5 | proposed | 2026-12-21 |
+| D-19 | Layout without coordinates, user images and videos | agreed (owner message); v0.7 (D-20) | 2026-12-21 |
+| D-20 | Scope split Option A: v0.6 looks, plugins, discovery, MCP; v0.7 layout, media, stories, drawspec | agreed | 2026-12-21 |
+| D-21 | Choices Y1-a, Y2-a, Y3-a, Y4-a, Y5-a; mood names `gentle` and `elegant`; folder code plugins only when listed | agreed | 2026-12-21 |
 
 <!-- -->
 
@@ -1631,6 +1632,174 @@ previous frame.
 > **✎ Notes** · `SPEC › v0.5 contracts`
 > _(your notes here — replace this line)_
 
+### v0.6 contracts
+
+v0.6 turns a theme into a mood with dials over seven swappable parts. Palettes become
+first-class, every part can be tuned and added from outside the package, and agents read
+the catalogue as data (R36–R46).
+
+#### Look resolution (R36)
+
+`theme` keeps every v0.1–v0.5 form: a name, a path, or an inline object with `extends`.
+A **look** object is new:
+
+```yaml
+theme:
+  name: optimistic           # mood theme (or an old name: a named look, frames unchanged)
+  tone: dark                 # dials: tone, contrast, energy, roundness, density, depth, texture
+  energy: 0.3
+  palette: ocean             # parts: a name, a file path, or an inline object
+  type: { set: humanist, scale: 1.1 }
+  background: { type: radial, center: [0.2, 0.8] }
+  surface: glass
+  shape: { radius: 20 }
+```
+
+- Order, last wins: theme defaults → dials → parts → knobs given inline → scene
+  `theme:` → element `style`.
+- `resolve_look()` returns the **resolved theme** in today's flat shape (`bg`, `panel`,
+  `ink`, …, `fonts`, `motion`, `background`, `surface`, `radius`, `transition`), so the
+  runtime and every v0.5 element keep reading the keys they read now.
+- `check --info` prints `I-LOOK`, one line per part with its source (built-in, project
+  file, plugin).
+- Dials are numbers 0–1 or enums. Each theme file maps a dial to knob ranges
+  (`energy: {motion.profile: [soft, snappy], transition: [fade, push]}`), so a dial
+  means the same everywhere.
+- The 12 old theme names are **named looks**: a mood theme plus fixed parts, with the
+  values of v0.5. `baseline_frame_hash_diffs == 0` holds them.
+
+#### Palettes (R37)
+
+```yaml
+# palettes/ocean.yaml
+ocean:
+  doc: Deep blue with a warm accent; calm and trustworthy.
+  tags: [calm, corporate]
+  primary: "#0b5fff"
+  secondary: "#00a3a3"      # optional
+  neutral: "#5b6472"        # optional; greys are derived from it
+  accents: ["#ff8a00"]      # optional
+  roles: {}                 # optional full override (v0.5 role names)
+```
+
+- Derivation in OKLCH per `tone`:
+  - `bg` and `panel` come from `neutral` (light: L 0.98 / 1.0; dark: L 0.16 / 0.22).
+  - `ink` and `dim` come from `neutral` and are checked for contrast `>= 7` and `>= 4.5`.
+  - `accent` is `primary`, and `accent2` is `secondary`, else the hue rotated 150°.
+  - `accent` is lightened or darkened until it has contrast `>= 3` on `bg`.
+  - `line`, `shadow` and the code colours (`k`, `s`, `n`) are derived from the above.
+- Ramps: `primary.50` to `primary.900` (and the same for `secondary` and `neutral`),
+  usable wherever a colour is.
+- Colour references anywhere: a role (`accent`), a ramp step (`primary.300`), a CSS
+  colour, or `neutral.N`. Neutral colours are always allowed, even under a brand lock.
+- `reelspec palette from "#0b5fff,#ff8a00" [-o palettes/NAME.yaml]` writes a palette
+  file and prints the derived roles.
+- Brand kits: a v0.4 `palette:` block with role names is read as `roles:`, and
+  `lock: [palette]` locks the source colours and roles.
+
+#### Parts and their knobs (R38–R41)
+
+| Part | Built-ins | Knobs |
+|------|-----------|-------|
+| `background` | 14 v0.5 types plus `radial`, `conic`, `duotone`, `halftone`, `contours`, `rays`, `shapes`, `split` (22) | common: `colors`, `stops`, `angle`, `center`, `radius`, `speed`, `drift`, `cycle`, `intensity`, `grain`, `vignette`, `scale`, `seed`, `motion`; plus each type's own |
+| `type` | `geometric`, `humanist`, `grotesk`, `editorial`, `classic-serif`, `slab`, `rounded`, `condensed`, `mono-tech`, `handwritten` | `set`, `scale` (0.8–1.4), `weight` (light, regular, bold), per-role overrides (`heading: google:…`) |
+| `surface` | `flat`, `shadow`, `glass`, `outline`, `glow` | `blur`, `opacity`, `border`, `elevation` |
+| `shape` | — | `radius`, `stroke`, `corner` (round, cut, square) |
+| `motion` | profiles `soft`, `snappy`, `bouncy`, `typewriter`, `minimal` | v0.3 keys plus `stagger`, `transition` |
+| `density` | `compact`, `normal`, `airy` | `gap`, `padding`, `text_scale` |
+| `skin` (per frame) | v0.2 skins | `radius`, `shadow`, `border`, `titlebar {height, style: flat\|gradient\|bevel, align}`, `controls {shape, side, colors}`, colours by role |
+
+Every type set is pinned in `reelspec.fonts.lock` (sha256 per file) and downloaded on
+first use. Every knob is in the part's schema with `type`, `range` or `enum`, `default`,
+and a doc line. That is the catalogue's source (R44).
+
+#### Mood themes (R40)
+
+Each of `themes/*.yaml` holds: `doc`, `tags`, default parts, the dial-to-knob map, and
+`dials` defaults. There are 16 themes: `clean`, `calm`, `bold`, `warm`, `optimistic`,
+`technical`, `elegant`, `gentle`, `playful`, `editorial`, `night`, `retro`, `minimal`,
+`natural`, `cinematic`, `futuristic`. `default` stays the default and stays unchanged.
+
+#### Project folder and plugins (R42)
+
+```toml
+# reelspec.toml (beside the board, or in a parent directory up to the repo root)
+[parts]
+dir = "reelspec"             # default; holds themes/ palettes/ backgrounds/ skins/ presets/ typesets/ styles/ media/
+[plugins]
+paths = ["plugins/xpwindow"] # code plugins from this project; nothing else in the folder runs
+```
+
+- Data parts are YAML, one entry per name, with the same schema as built-ins. A project
+  name shadows a built-in and gives `I-SHADOW`.
+- A code plugin is a Python package or a listed path that exposes
+  `reelspec_plugin(api)`. It is found through the entry-point group `reelspec.plugins`
+  or through `[plugins] paths`.
+  ```python
+  def reelspec_plugin(api):            # api.version == 1
+      api.element(Element(name="ticket", doc="…", schema={...}, actions=("fade-in",),
+                          style_keys=("radius", "fill"), measure=lambda el: (320, 120)),
+                  js="ticket.js")
+      api.action(...); api.background(...); api.transition(...)
+      api.resolver(...); api.check(...); api.preset(...)
+  ```
+- JS files are read by the Session and injected after the built-in scripts. They call
+  `RS.register.element(name, def)` (the v0.5 runtime registry). The page still makes no
+  network request.
+- Built-in modules register through the same `api`.
+- `E-PLUGIN` reports a load error, an `api` version mismatch, a missing JS file or a name
+  clash between two plugins, with the plugin's path.
+- `measure(el) -> (w, h)` is optional in v0.6. v0.7 layout calls it.
+
+#### `styles:` and `class:` (R43)
+
+```yaml
+styles:                        # board, scene, or a styles/ part file
+  card: { radius: 24, shadow: none }          # by element type
+  ".cta": { fill: accent, font: heading }     # by class
+  "#hero": { padding: 32 }                    # by id
+  variants: { pill: { radius: 999 } }         # used as `variant: pill`
+```
+
+- `Element.style_keys` lists the keys an element accepts. The runtime applies them
+  through one helper in `styles.js`.
+- Specificity: type < class < id < the element's own `style:` field.
+- An unknown key gives `E-STYLE` (pointer, the keys allowed). An unknown variant gives
+  `E-STYLE` too.
+
+#### Discovery and MCP (R44, R45)
+
+| Command | Output | Budget |
+|---------|--------|--------|
+| `reelspec options [PART]` | one line per entry: `name — doc [tags]`, then knobs `key: range (default)` with `PART` | all `<= 2,500` tokens |
+| `reelspec options --json` | the whole catalogue with sources | — |
+| `reelspec tune BOARD` | per part: current value and source, 3 nearest alternatives by tags and distance, top 3 dial moves, and `add your own: reelspec new KIND NAME` | `<= 600` tokens |
+| `reelspec new KIND NAME` | a commented skeleton in the project folder (`theme`, `palette`, `background`, `skin`, `typeset`, `element`, `action`), and `reelspec.toml` if missing | — |
+| `reelspec looks BOARD -o sheet.png [--themes …] [--dial energy=0,1]` | grid of stills | — |
+
+MCP server (`reelspec mcp`, stdio): `list_scenes`, `describe`, `get_schema`,
+`get_example`, `validate_storyboard`, `render_still`, `render_sheet`, `render_video`,
+`list_options`, `tune_board`, `scaffold`. Each tool wraps the CLI function and returns
+the same text or JSON.
+
+#### New finding codes
+
+`I-LOOK` (resolved look), `I-SHADOW` (a project part shadows a built-in), `E-PLUGIN`,
+`E-STYLE`, `E-PALETTE` (a source colour that does not parse, or a role that cannot reach
+its contrast), `E-PART` (an unknown part name or knob).
+
+#### Backwards compatibility
+
+- `version: 1` stays, and all new fields are additive.
+- Old theme names, `extends` and v0.4 brand files resolve to the same flat theme as in
+  v0.5, so frame hashes are equal.
+- No finding code is renamed.
+
+<!-- -->
+
+> **✎ Notes** · `SPEC › v0.6 contracts`
+> _(your notes here — replace this line)_
+
 ## §6 Risks & Validation
 
 | Risk | Likelihood | Impact | Mitigation | Validation |
@@ -1674,6 +1843,14 @@ previous frame.
 | (v0.5) SKILL.md grows past its cap or agents fake motion anyway | Med | Med | Details in `describe`; an "explainers" loop of at most 40 lines; agent eval v0.5 judged for faked motion | gate: `skill_md_lines <= 400`; eval `>= 4` of 5 |
 | (v0.5) The skill-workshop plugin is not installed | High | Low | Install it for the skill task, or apply its checklist by hand and record that in the PR | manual: checklist recorded in the PR |
 | (v0.5) Replicas of third-party GIFs read as copies | Low | High | Generic text, no logos, no copied artwork; boards stay in project files (D-15); examples reviewed before publishing | manual: cold reviewer checks each board |
+| (v0.6) The look model changes old frames | Med | High | Old names are named looks with v0.5 values; the resolver output is compared key by key with v0.5's on every old theme; baselines are compared in every runtime task. Rollback: revert the task's PR | gate: `baseline_frame_hash_diffs == 0` |
+| (v0.6) Dials and palettes give unreadable mixes | Med | High | Derived ink and accent are checked for contrast; a matrix test of theme × palette × tone | gate: `contrast_failures == 0` |
+| (v0.6) The plugin API freezes too early | Med | Med | `api: 1`; built-ins register through it (dogfood); the `measure` hook comes in advance; the fixture plugin covers every kind | gate: `fixture_parts_missing == 0` |
+| (v0.6) A project folder runs unexpected code | Low | High | Only installed entry points and `[plugins] paths` run; data parts are parsed with `yaml.safe_load` only; JS is injected only from loaded plugins | unit: an unlisted `.py` in the folder is never imported |
+| (v0.6) The catalogue costs agents too many tokens | Med | Med | One line per entry; knobs only with `PART`; details in `describe` | gate: `options_tokens <= 2500`, `tune_tokens <= 600` |
+| (v0.6) Agents invent knobs that do not exist | Med | Med | `E-PART` with the allowed names; the eval checks knob names against `options --json` | gate: `look_eval_passes >= 4` |
+| (v0.6) Matrix tests make CI slow | High | Med | Contrast is computed in Python (no browser); the pixel-distance tests use 160×90 stills of one board | gate: `ci_check_job_minutes_median <= 15` |
+| (v0.6) The font lock grows | Med | Low | 10 type sets with 2–3 families; download on first use; CI caches | unit: every set is pinned |
 
 <!-- -->
 
