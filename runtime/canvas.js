@@ -197,6 +197,17 @@
     // a warped element and its warp layer get compositor layers of their own from the start,
     // so warping never re-rasters (partially, so seek-order dependent) what lies around them
     for (const x of tl) if (actionOf(x.e.action).warp) byId[x.key].node.style.willChange = 'transform, opacity';
+    // a scrolled panel (a `scroll` on it, or on a cursor at it) shows what it cuts off by
+    // scrolling, so its cut is not E-OVERFLOW (reelspec.js clipped)
+    for (const x of tl) {
+      if (x.e.action !== 'scroll') continue;
+      let it = byId[x.key];
+      if (it && it.el.type === 'cursor') {
+        const moves = tl.filter((y) => y.key === x.key && y.e.action === 'move' && y.start <= x.start && typeof y.e.to === 'string');
+        it = byId[moves.length ? moves[moves.length - 1].e.to : it.el.target];
+      }
+      for (let n = it && it.content; n; n = n === it.node ? null : n.parentElement) n.dataset.scrolls = ''; // content up to node
+    }
     const owners = new Set(items.map((it) => it.node));
     const firsts = new Set();
     for (const x of tl) {
