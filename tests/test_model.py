@@ -87,11 +87,11 @@ def test_every_template_accepts_a_minimal_scene() -> None:
         assert validate(board) == [], name
 
 
-def test_registry_has_the_13_v01_templates_and_4_canvas_presets() -> None:
+def test_registry_has_the_13_v01_templates_and_5_canvas_presets() -> None:
     assert sorted(TEMPLATES) == sorted(
         ["title", "outro", "chat", "split", "terminal", "stack", "gallery"]
         + ["layers", "window", "zoom", "compare", "numbers", "board"]
-        + ["steps", "features", "device", "quote"]
+        + ["steps", "features", "device", "quote", "diagram"]
     )
     for template in TEMPLATES.values():
         assert template.doc and "\n" not in template.doc

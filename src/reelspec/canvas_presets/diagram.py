@@ -36,7 +36,7 @@ DIAGRAM = Template(
     "diagram",
     "A drawspec diagram (`spec` or `src`) under a `title`, revealed by `reveal` (default"
     " steps) in `order` over `dur` s, then a camera `tour` of its nodes at zoom `scale`.",
-    REVEAL,
+    0.3 + REVEAL + 0.4 + 2 * ZOOM + HOLD,  # the example: reveal, one node toured, back out
     obj(
         [],
         title=STR,
