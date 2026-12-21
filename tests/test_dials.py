@@ -159,3 +159,29 @@ def test_parts_unknown_knob_or_value_gives_e_part(tmp_path: Path) -> None:
     out = resolve(_board({"extends": "calm", "surface": "glass"}), tmp_path)
     assert [f for f in out.findings if f.code == "I-LOOK"] == []
     assert out.board["theme"]["surface"] == "glass"
+
+
+def test_dials_border_injection_gives_e_part(tmp_path: Path) -> None:
+    bad = "red;}html{background:url(http://x)}"
+    assert _errors({"name": "calm", "surface": {"border": bad}}, tmp_path) == [
+        ("E-PART", "/theme/surface/border")
+    ]
+    for ok in ("accent", "#336699", "rgb(10, 20, 30)", "teal", "primary.300"):
+        assert _errors({"name": "calm", "surface": {"border": ok}}, tmp_path) == [], ok
+    # a ramp step is resolved against the palette in force
+    flat = _resolved(
+        {"name": "calm", "palette": "forest", "surface": {"border": "primary.300"}}, tmp_path
+    )["theme"]
+    assert flat["surface"]["border"].startswith("#")
+
+
+def test_dials_non_numeric_blur_gives_e_part(tmp_path: Path) -> None:
+    for knobs, pointer in (
+        ({"surface": {"blur": "4px);x:url(y"}}, "/theme/surface/blur"),
+        ({"surface": {"opacity": 1.5}}, "/theme/surface/opacity"),
+        ({"surface": {"elevation": True}}, "/theme/surface/elevation"),
+        ({"density": {"gap": -1}}, "/theme/density/gap"),
+        ({"density": {"text_scale": 3}}, "/theme/density/text_scale"),
+        ({"shape": {"stroke": "2"}}, "/theme/shape/stroke"),
+    ):
+        assert _errors({"name": "calm", **knobs}, tmp_path) == [("E-PART", pointer)], knobs
