@@ -172,3 +172,15 @@ def test_crowded_static_uses_plugin_measure(monkeypatch: pytest.MonkeyPatch) -> 
     ]
     els[0]["size"] = [240, 300]
     assert crowded(board) == []
+
+
+def test_overlap_only_between_siblings_of_one_scene() -> None:
+    from reelspec.checks.browser import layout_checks
+
+    def row(scene: int) -> Json:
+        return {"pointer": f"/scenes/{scene}/canvas/elements/0", "parent": None, "type": "text",
+                "element": None, "laid": "flow", "frozen": [0, 0, 400, 100],
+                "safe": {"x": 0, "y": 0, "w": 800, "h": 450}, "inner": None}  # fmt: skip
+
+    assert [f.code for f in layout_checks([row(0), row(1)])] == []
+    assert [f.code for f in layout_checks([row(0), row(0) | {"element": "b"}])] == ["W-OVERLAP"]

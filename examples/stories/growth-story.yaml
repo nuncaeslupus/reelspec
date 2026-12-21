@@ -1,0 +1,57 @@
+version: 1
+title: yourproject, one year of growth
+preset: blog-wide
+defaults: { pace: hold, transition: fade }
+scenes:
+  - dur: 5
+    canvas:
+      layout: page
+      elements:
+        - { type: text, text: "yourproject: our first year", size: 64, weight: 700, align: center }
+  - dur: 7
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 72
+          gap: loose
+          align: center
+          justify: center
+          items:
+            - { type: text, text: People who come back every week, size: 44, weight: 700 }
+            - { type: kpi, value: 12400, label: weekly active users, trend: up, delta: "+80% QoQ", start: 0.8, dur: 2.5 }
+  - dur: 8
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 72
+          gap: loose
+          align: stretch
+          justify: center
+          items:
+            - { type: text, text: Users roughly doubled every quarter, size: 44, weight: 700, align: center }
+            - { type: growth, kind: area, note: "x8 in a year", series: [[Q1, 1500], [Q2, 3200], [Q3, 6900], [Q4, 12400]], start: 0.8, dur: 3.5 }
+  - dur: 8
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 72
+          gap: loose
+          align: center
+          justify: center
+          items:
+            - { type: text, text: How we got here, size: 44, weight: 700 }
+            - type: timeline
+              now: 3
+              start: 0.8
+              dur: 4
+              items:
+                - { date: Jan, title: Private beta }
+                - { date: Apr, title: Public launch }
+                - { date: Jul, title: Team plan }
+                - { date: Oct, title: 10k weekly users }

@@ -158,3 +158,38 @@ LISTS = {
 
 def _fields_of(tpl: Template) -> dict[str, Json]:
     return {f["name"]: f for f in _describe(tpl)["fields"]}
+
+
+STORIES = ROOT / "examples" / "stories"
+STORY_NAMES = ("growth-story", "product-launch", "team-intro", "investor-update")
+
+
+def _at_keys(node: object) -> int:
+    """`at` keys (pixel boxes) anywhere in the board, timeline entries aside (their `at` is
+    a time, not a place)."""
+    if isinstance(node, dict):
+        own = int("at" in node)
+        return own + sum(_at_keys(v) for k, v in node.items() if k != "timeline")
+    if isinstance(node, list):
+        return sum(_at_keys(v) for v in node)
+    return 0
+
+
+def test_story_examples_check_clean_and_use_no_at() -> None:
+    """v0.7 T10: the four story boards place everything with containers, `layout: page`
+    and relations (no `at`), and `check` finds nothing in them. The investor update holds
+    a drawspec diagram, so it is checked only where the `drawspec` extra is installed."""
+    import importlib.util
+
+    paths = sorted(STORIES.glob("*.yaml"))
+    assert {p.stem for p in paths} == set(STORY_NAMES)
+    with_at = sum(_at_keys(yaml.safe_load(p.read_text())) for p in paths)
+    print(f"story_examples_with_at == {with_at}")
+    assert with_at == 0
+    has_drawspec = importlib.util.find_spec("drawspec") is not None
+    for path in paths:
+        if path.stem == "investor-update" and not has_drawspec:
+            continue
+        result = run("check", str(path), "--json")
+        assert result.returncode == 0, (path.name, result.stdout, result.stderr)
+        assert json.loads(result.stdout)["findings"] == [], path.name
