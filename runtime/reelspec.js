@@ -120,19 +120,23 @@
     return ['ink', 'dim', 'accent'].filter((k) => theme[k]).reduce((best, k) => (ratio(theme[k]) > ratio(best) ? theme[k] : best), theme.dim);
   }
 
-  function applyTheme(board) {
-    const theme = board.theme || {};
-    const root = document.documentElement.style;
-    motion = window.reelspec.styles ? window.reelspec.styles.apply(theme) : null;
-    for (const [k, v] of Object.entries(THEME_VARS)) if (theme[k]) root.setProperty(v, theme[k]);
-    if (theme.radius != null) root.setProperty('--radius', theme.radius + 'px');
-    root.removeProperty('--dim-text');
+  // A theme's colours, radius and fonts as CSS variables on `style` (the page's, or a scene's).
+  function themeVars(style, theme) {
+    for (const [k, v] of Object.entries(THEME_VARS)) if (theme[k]) style.setProperty(v, theme[k]);
+    if (theme.radius != null) style.setProperty('--radius', theme.radius + 'px');
+    style.removeProperty('--dim-text');
     const quiet = quietInk(theme);
-    if (quiet) root.setProperty('--dim-text', quiet);
+    if (quiet) style.setProperty('--dim-text', quiet);
     const fonts = theme.fonts || {};
     for (const k of ['heading', 'body', 'ui', 'code']) {
-      if (fonts[k]) root.setProperty('--font-' + k, '"' + fonts[k] + '", ' + (k === 'code' ? 'monospace' : 'sans-serif'));
+      if (fonts[k]) style.setProperty('--font-' + k, '"' + fonts[k] + '", ' + (k === 'code' ? 'monospace' : 'sans-serif'));
     }
+  }
+
+  function applyTheme(board) {
+    const theme = board.theme || {};
+    motion = window.reelspec.styles ? window.reelspec.styles.apply(theme) : null;
+    themeVars(document.documentElement.style, theme);
     const desc = (f) => (f.weight ? ';font-weight:' + f.weight : '') + (f.style ? ';font-style:' + f.style : '') + (f.range ? ';unicode-range:' + f.range : '');
     const faces = (board._fonts || []).map((f) => '@font-face{font-family:"' + f.family + '";src:url(' + f.src + ')' + desc(f) + '}').join('\n');
     let style = document.getElementById('reelspec-fonts');
@@ -191,6 +195,7 @@
       const tr = kind === 'cut' ? 0 : Math.min(TRANSITION, dur / 2, i ? scenes[i - 1].dur / 2 : 0);
       const start = Math.max(0, end - tr);
       const el = document.createElement('div'); el.className = 'scene'; root.appendChild(el);
+      if (scene.theme) themeVars(el.style, { ...board.theme, ...scene.theme }); // its look (look.py)
       // a template scene is laid out in 1280x720-sized px and zoomed to the page (scale.js)
       const zoom = name === 'canvas' ? 1 : Z;
       if (zoom !== 1) el.style.zoom = zoom;
@@ -201,6 +206,7 @@
     let loop = null;
     if (defaults.loop && !FINAL_CARDS.includes(last.name)) {
       const el = document.createElement('div'); el.className = 'scene'; root.appendChild(el);
+      if (scenes[0].scene.theme) themeVars(el.style, { ...board.theme, ...scenes[0].scene.theme });
       if (scenes[0].zoom !== 1) el.style.zoom = scenes[0].zoom;
       const tr = Math.max(0, Math.min(TRANSITION, (last.dur - LOOP_HOLD) / 2, scenes[0].dur / 2));
       loop = { ...scenes[0], el, tr, start: Math.max(last.start, end - LOOP_HOLD - tr) };

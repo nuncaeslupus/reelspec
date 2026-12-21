@@ -276,53 +276,67 @@
           "additionalProperties": false
         },
         "motion": {
-          "type": "object",
-          "properties": {
-            "profile": {
+          "anyOf": [
+            {
+              "type": "string",
               "enum": [
                 "soft",
                 "snappy",
                 "bouncy",
                 "typewriter",
                 "minimal"
-              ],
-              "description": "Entrance easing and speed."
-            },
-            "ease": {
-              "enum": [
-                "linear",
-                "in",
-                "out",
-                "in-out",
-                "soft",
-                "spring",
-                "ease",
-                "ease-in",
-                "ease-out",
-                "ease-in-out"
               ]
             },
-            "enter": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9-]*( \\d+(\\.\\d+)?)?$",
-              "description": "Enter action and its seconds: 'fade-in 0.3'."
-            },
-            "exit": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9-]*( \\d+(\\.\\d+)?)?$",
-              "description": "Exit action and its seconds: 'fade-out 0.3'."
-            },
-            "scale_in": {
-              "type": "number",
-              "exclusiveMinimum": 0
-            },
-            "cursor_speed": {
-              "type": "number",
-              "exclusiveMinimum": 0,
-              "description": "Cursor speed in design px per second."
+            {
+              "type": "object",
+              "properties": {
+                "profile": {
+                  "enum": [
+                    "soft",
+                    "snappy",
+                    "bouncy",
+                    "typewriter",
+                    "minimal"
+                  ],
+                  "description": "Entrance easing and speed."
+                },
+                "ease": {
+                  "enum": [
+                    "linear",
+                    "in",
+                    "out",
+                    "in-out",
+                    "soft",
+                    "spring",
+                    "ease",
+                    "ease-in",
+                    "ease-out",
+                    "ease-in-out"
+                  ]
+                },
+                "enter": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*( \\d+(\\.\\d+)?)?$",
+                  "description": "Enter action and its seconds: 'fade-in 0.3'."
+                },
+                "exit": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*( \\d+(\\.\\d+)?)?$",
+                  "description": "Exit action and its seconds: 'fade-out 0.3'."
+                },
+                "scale_in": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "cursor_speed": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Cursor speed in design px per second."
+                }
+              },
+              "additionalProperties": false
             }
-          },
-          "additionalProperties": false
+          ]
         },
         "bg": {
           "type": "string"
@@ -368,55 +382,153 @@
         },
         "name": {
           "type": "string",
-          "description": "The theme's (or brand kit's) name."
+          "description": "The theme's (or brand kit's) name; in a look, the theme."
         },
         "palette": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bg": {
+                  "type": "string"
+                },
+                "panel": {
+                  "type": "string"
+                },
+                "ink": {
+                  "type": "string"
+                },
+                "dim": {
+                  "type": "string"
+                },
+                "accent": {
+                  "type": "string"
+                },
+                "accent2": {
+                  "type": "string"
+                },
+                "userBubble": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "string"
+                },
+                "shadow": {
+                  "type": "string"
+                },
+                "k": {
+                  "type": "string"
+                },
+                "s": {
+                  "type": "string"
+                },
+                "n": {
+                  "type": "string"
+                },
+                "ground": {
+                  "type": "string"
+                },
+                "rule": {
+                  "type": "string"
+                },
+                "primary": {
+                  "type": "string"
+                },
+                "secondary": {
+                  "type": "string"
+                },
+                "neutral": {
+                  "type": "string"
+                },
+                "doc": {
+                  "type": "string"
+                },
+                "accents": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "roles": {
+                  "type": "object"
+                }
+              },
+              "additionalProperties": false
+            }
+          ],
+          "description": "A palette name, file or object."
+        },
+        "tone": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        },
+        "contrast": {
+          "enum": [
+            "low",
+            "normal",
+            "high"
+          ]
+        },
+        "density": {
+          "enum": [
+            "compact",
+            "normal",
+            "airy"
+          ]
+        },
+        "energy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "roundness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "texture": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "type": {
           "type": "object",
-          "properties": {
-            "bg": {
-              "type": "string"
-            },
-            "panel": {
-              "type": "string"
-            },
-            "ink": {
-              "type": "string"
-            },
-            "dim": {
-              "type": "string"
-            },
-            "accent": {
-              "type": "string"
-            },
-            "accent2": {
-              "type": "string"
-            },
-            "userBubble": {
-              "type": "string"
-            },
-            "line": {
-              "type": "string"
-            },
-            "shadow": {
-              "type": "string"
-            },
-            "k": {
-              "type": "string"
-            },
-            "s": {
-              "type": "string"
-            },
-            "n": {
-              "type": "string"
-            },
-            "ground": {
-              "type": "string"
-            },
-            "rule": {
-              "type": "string"
+          "description": "Fonts by role: heading, body, ui, code."
+        },
+        "shape": {
+          "type": "object",
+          "description": "Shape knobs: radius."
+        },
+        "dials": {
+          "type": "object",
+          "description": "A theme's dial defaults."
+        },
+        "dial_map": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 1
             }
           },
-          "additionalProperties": false
+          "description": "Per dial, knob paths and their values from dial 0 to 1."
         },
         "brand": {
           "type": "object",
@@ -1779,6 +1891,17 @@
         "id": {
           "type": "string",
           "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "theme": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/theme"
+            }
+          ],
+          "description": "This scene's look."
         },
         "fit": {
           "enum": [

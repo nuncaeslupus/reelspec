@@ -64,6 +64,30 @@ NUM: Json = {"type": "number"}
 POS: Json = {"type": "number", "exclusiveMinimum": 0}
 BOOL: Json = {"type": "boolean"}
 ASSET: Json = {"$ref": "#/$defs/asset"}
+# v0.6 look (`look`): dials move several knobs at once; part knobs are checked there (E-PART)
+DIALS: dict[str, list[str] | None] = {
+    "tone": ["light", "dark"],
+    "contrast": ["low", "normal", "high"],
+    "density": ["compact", "normal", "airy"],
+    **dict.fromkeys(("energy", "roundness", "depth", "texture")),
+}
+LOOK_SCHEMA: Json = {
+    **{
+        d: {"enum": v} if v else {"type": "number", "minimum": 0, "maximum": 1}
+        for d, v in DIALS.items()
+    },  # fmt: skip
+    "type": {"type": "object", "description": "Fonts by role: heading, body, ui, code."},
+    "shape": {"type": "object", "description": "Shape knobs: radius."},
+    "dials": {"type": "object", "description": "A theme's dial defaults."},
+    "dial_map": {
+        "type": "object",
+        "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {"type": "array", "minItems": 1},
+        },
+        "description": "Per dial, knob paths and their values from dial 0 to 1.",
+    },
+}
 CODE: Json = {"$ref": "#/$defs/code"}
 XY: Json = {"type": "array", "items": NUM, "minItems": 2, "maxItems": 2}
 PAIR: Json = {"type": "array", "items": POS, "minItems": 2, "maxItems": 2}
@@ -494,12 +518,30 @@ def build_schema() -> Json:
         "dur": POS,
         "transition": {"enum": TRANSITIONS},
         "id": {"type": "string", "pattern": ID_PATTERN},
+        "theme": {"anyOf": [STR, {"$ref": "#/$defs/theme"}], "description": "This scene's look."},
         "fit": FIT_SCHEMA,
         **pacing.SCENE_SCHEMA,
     }
     colors = [*THEME_COLORS, *DRAWSPEC_COLORS]
     fonts = ["heading", "body", "ui", "code", *DRAWSPEC_FONTS]
     action_dur: Json = {**STR, "pattern": r"^[a-z][a-z0-9-]*( \d+(\.\d+)?)?$"}
+    motion = obj(
+        [],
+        profile={"enum": list(MOTION_PROFILES), "description": "Entrance easing and speed."},
+        ease={"enum": EASES},
+        enter={**action_dur, "description": "Enter action and its seconds: 'fade-in 0.3'."},
+        exit={**action_dur, "description": "Exit action and its seconds: 'fade-out 0.3'."},
+        scale_in=POS,
+        cursor_speed={**POS, "description": "Cursor speed in design px per second."},
+    )
+    palette = obj(
+        [],
+        **{c: STR for c in colors},
+        **{k: STR for k in ("primary", "secondary", "neutral", "doc")},
+        accents={"type": "array", "items": STR},
+        tags={"type": "array", "items": STR},
+        roles={"type": "object"},
+    )
     theme = obj(
         [],
         extends={**STR, "description": "A built-in theme name or a theme file path."},
@@ -513,18 +555,11 @@ def build_schema() -> Json:
             node={**PAIR, "description": "A flow node's [w, h] in px before fitting."},
             gap={**PAIR, "description": "Px between flow layers, and between nodes of one."},
         ),
-        motion=obj(
-            [],
-            profile={"enum": list(MOTION_PROFILES), "description": "Entrance easing and speed."},
-            ease={"enum": EASES},
-            enter={**action_dur, "description": "Enter action and its seconds: 'fade-in 0.3'."},
-            exit={**action_dur, "description": "Exit action and its seconds: 'fade-out 0.3'."},
-            scale_in=POS,
-            cursor_speed={**POS, "description": "Cursor speed in design px per second."},
-        ),
+        motion={"anyOf": [{**STR, "enum": list(MOTION_PROFILES)}, motion]},
         **{c: STR for c in colors},
-        name={**STR, "description": "The theme's (or brand kit's) name."},
-        palette=obj([], **{c: STR for c in colors}),
+        name={**STR, "description": "The theme's (or brand kit's) name; in a look, the theme."},
+        palette={"anyOf": [STR, palette], "description": "A palette name, file or object."},
+        **LOOK_SCHEMA,
         brand=obj(
             [],
             logo={**STR, "description": "The logo file `brand-logo` draws (board-relative)."},

@@ -1,0 +1,285 @@
+"""Looks (v0.6, R36): a theme with dials, parts and knobs, resolved to today's flat theme.
+
+```yaml
+theme:
+  name: calm                 # the theme (or `extends`); a plain string still works
+  tone: dark                 # dials: tone, contrast, energy, roundness, density, depth, texture
+  energy: 0.3
+  palette: ocean             # parts: a name, a file path or an inline object
+  type: { heading: "google:Fraunces:600" }
+  shape: { radius: 20 }
+  accent: "#ff8a00"          # a knob given inline: any flat theme key
+```
+
+- Order, last wins: the theme's keys -> dials -> parts -> knobs given inline -> the scene's
+  `theme:` -> the element's `style`. The result is the flat theme of v0.5 (`bg`, ...,
+  `fonts`, `motion`, `background`, `surface`, `radius`, `transition`), so the 12 old theme
+  names resolve to exactly their v0.5 keys.
+- `name` is the theme in a look (an object with a dial or a part) or when it names a
+  built-in theme; otherwise, beside `extends` or alone, it is a brand kit's label as in v0.5.
+- Dials: a theme's `dial_map` gives per dial the knob paths and their values from dial 0 to
+  1 (`energy: {transition: [fade, push], motion.profile: [soft, snappy]}`): numbers are
+  interpolated, other values picked by position; an enum dial (`tone`, `contrast`,
+  `density`) sits at its index. `dials` holds the theme's defaults. `tone` also picks the
+  palette's derivation; without one it follows the theme's `bg` (dark below L 0.5).
+- Parts: `palette` (a built-in name, a palette file, or an object with `primary`; see
+  `palettes`) sets the colour roles; `type` sets fonts by role; `shape` sets `radius`. A
+  v0.4 `palette: {bg, ink, ...}` stays a kit's own colours (see `theme`).
+- A scene's `theme:` is a look over the board's: its keys, dials and parts win there. The
+  scene keeps the colours, `radius` and `fonts` that differ (the page sets them on the scene),
+  its `background` and `transition` unless it sets `bg` or `transition`; with its own
+  colours its background's theme tokens become those colours. `surface` and `motion` are
+  per board: setting them in a scene is `E-PART`.
+- `I-LOOK` (info), for a look: the theme and dials at `/theme`, then one line per part with
+  its source. `E-PART`: an unknown palette or a knob a part does not take, with the knobs it
+  takes. `E-THEME` as in `theme`, at `/theme/name` or `/theme/extends`.
+"""
+
+import copy
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from reelspec import palettes
+from reelspec.canvas import registry_names
+from reelspec.model import Finding
+from reelspec.templates import DIALS, DRAWSPEC_COLORS, THEME_COLORS
+from reelspec.theme import FILE_SUFFIXES, MERGED, FileOf, ThemeError, aliases, expand
+
+Json = dict[str, Any]
+PART_KNOBS = {"type": ("heading", "body", "ui", "code"), "shape": ("radius",)}
+SCENE_KEYS = (*THEME_COLORS, "radius", "fonts")  # what the page sets on a scene's element
+PER_BOARD = ("surface", "motion")
+DEFAULT_COLORS = ("bg", "accent", "accent2", "panel")  # backgrounds.js, for colors not given
+TOKENS = {**{c: c for c in THEME_COLORS}, **DRAWSPEC_COLORS, "card": "panel"}
+
+
+def _palette_part(value: Any) -> bool:
+    return isinstance(value, str) or (isinstance(value, dict) and "primary" in value)
+
+
+def _is_look(obj: Json) -> bool:
+    return any(k in obj for k in (*DIALS, *PART_KNOBS)) or _palette_part(obj.get("palette"))
+
+
+def selector(obj: Json) -> str | None:
+    """The key that names the theme: `extends`, else `name` in a look or naming a built-in."""
+    if "extends" in obj:
+        return "extends"
+    name = obj.get("name")
+    if isinstance(name, str) and (_is_look(obj) or name in registry_names()["theme"]):
+        return "name"
+    return None
+
+
+def _position(dial: str, value: Any) -> float:
+    options = DIALS[dial]
+    return options.index(value) / (len(options) - 1) if options else float(value)
+
+
+def _at(values: list[Any], pos: float) -> Any:
+    if all(isinstance(v, int | float) for v in values) and len(values) > 1:
+        i = min(int(pos * (len(values) - 1)), len(values) - 2)
+        frac = pos * (len(values) - 1) - i
+        out = values[i] + (values[i + 1] - values[i]) * frac
+        return round(out, 6)
+    return values[round(pos * (len(values) - 1))]
+
+
+def _set(flat: Json, path: str, value: Any) -> None:
+    *heads, last = path.split(".")
+    for head in heads:
+        flat = flat.setdefault(head, {})
+    flat[last] = value
+
+
+def _tone(flat: Json, dials: Json) -> str:
+    if "tone" in dials:
+        return str(dials["tone"])
+    bg = palettes.parse_css(flat.get("bg"))
+    return "dark" if bg and palettes.to_oklch(bg)[0] < 0.5 else "light"
+
+
+def _palette(
+    value: Any, base: Path, file_of: FileOf, at: str
+) -> tuple[Json | None, str, list[Finding]]:
+    """The palette entry a part names, its source, and E-PART or E-PALETTE."""
+    if isinstance(value, dict):
+        entry, source = value, "inline"
+    elif value.endswith(FILE_SUFFIXES) or "/" in value:
+        path, why = file_of(base, value)
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) if path else None
+        except (yaml.YAMLError, UnicodeDecodeError) as exc:
+            data, why = None, str(exc)
+        one = next(iter(data.values())) if isinstance(data, dict) and len(data) == 1 else None
+        if not isinstance(one, dict):
+            msg = f"palette file {value} does not load: {why or 'one named palette expected'}"
+            return None, "", [Finding(at, "E-PART", "error", msg)]
+        entry, source = one, f"file {value}"
+    elif value in palettes.builtin_names():
+        entry, source = palettes.builtin(value), "built-in"
+    else:
+        msg = f"unknown palette {value!r}; built-in: {', '.join(palettes.builtin_names())}"
+        return None, "", [Finding(at, "E-PART", "error", msg)]
+    found = palettes.check_palette(entry, at)
+    return (None if found else entry), source, found
+
+
+def _layer(
+    under: Json, own: Json, dial_map: Json, dials: Json, base: Path, file_of: FileOf, at: str
+) -> tuple[Json, Json, list[Finding], list[Finding]]:
+    """`own` (dials, parts, knobs) over the flat theme `under`: the flat theme, the dials in
+    force, the errors and the I-LOOK lines of the parts."""
+    flat = copy.deepcopy(under)
+    parts = {p: flat.pop(p) for p in ("palette", *PART_KNOBS) if p in flat}
+    dials = {**dials, **{d: own[d] for d in DIALS if d in own}}
+    for dial, knobs in dial_map.items():
+        if dial in dials:
+            for path, values in knobs.items():
+                _set(flat, path, _at(values, _position(dial, dials[dial])))
+    parts |= {p: own[p] for p in PART_KNOBS if p in own}
+    if _palette_part(own.get("palette")):
+        parts["palette"] = own["palette"]
+    errors: list[Finding] = []
+    info: list[Finding] = []
+    if "palette" in parts:
+        entry, source, found = _palette(parts["palette"], base, file_of, f"{at}/palette")
+        errors += found
+        if entry is not None:
+            tone = _tone(flat, dials)
+            roles, found = palettes.derive(entry, tone)
+            errors += [Finding(f"{at}/palette", f.code, f.severity, f.message) for f in found]
+            flat |= roles
+            what = f"{parts['palette']} (built-in)" if source == "built-in" else source
+            info.append(Finding(f"{at}/palette", "I-LOOK", "info", f"palette {what}, tone {tone}"))
+    for part, allowed in PART_KNOBS.items():
+        knobs = parts.get(part, {})
+        for key in knobs:
+            if key not in allowed:
+                msg = f"{part} takes no knob {key!r}; knobs: {', '.join(allowed)}"
+                errors.append(Finding(f"{at}/{part}/{key}", "E-PART", "error", msg))
+        known = {k: v for k, v in knobs.items() if k in allowed}
+        if part == "type" and known:
+            flat["fonts"] = {**flat.get("fonts", {}), **known}
+        elif known:
+            flat |= known
+        if known:
+            info.append(
+                Finding(f"{at}/{part}", "I-LOOK", "info", f"{part} inline: {', '.join(known)}")
+            )
+    for key, value in own.items():
+        if key in DIALS or key in PART_KNOBS or (key == "palette" and _palette_part(value)):
+            continue
+        both = key in MERGED and isinstance(flat.get(key), dict) and isinstance(value, dict)
+        flat[key] = flat[key] | value if both else value
+    return flat, dials, errors, info
+
+
+def resolve_look(
+    raw: Any,
+    base: Path,
+    file_of: FileOf,
+    at: str = "/theme",
+    over: tuple[Json, Json, Json] | None = None,
+) -> tuple[Json, Json, Json, list[Finding]]:
+    """The flat theme of a theme or look `raw`, the theme's dial map, the dials in force, and
+    findings. `over` is the board's (flat, dial map, dials) a scene's look sits on."""
+    obj: Json = {"name": raw} if isinstance(raw, str) else dict(raw)
+    key = "name" if isinstance(raw, str) else selector(obj)
+    ref = obj.get(key) if key else None
+    own = aliases({k: v for k, v in obj.items() if k != key})
+    found: list[Finding] = []
+    if ref is None and over is not None:
+        under, dial_map, dials = over
+    else:
+        try:
+            under = expand({"extends": ref}, base, file_of) if ref else {}
+        except ThemeError as exc:
+            found.append(
+                Finding(at if isinstance(raw, str) else f"{at}/{key}", "E-THEME", "error", str(exc))
+            )
+            if isinstance(raw, str):
+                return {}, {}, {}, found
+            under = {}
+        dial_map = under.pop("dial_map", {})
+        dials = {**under.pop("dials", {}), **{d: under.pop(d) for d in DIALS if d in under}}
+    flat, dials, errors, info = _layer(under, own, dial_map, dials, base, file_of, at)
+    if _is_look(obj) and not found:
+        source = (
+            "built-in" if ref in registry_names()["theme"] else f"file {ref}" if ref else "inline"
+        )
+        head = f"theme {ref} ({source})" if ref else f"theme ({'board' if over else 'inline'})"
+        moved = [
+            f"{d} {dials[d]} -> {', '.join(dial_map[d]) if d in dial_map else 'no knob'}"
+            for d in DIALS
+            if d in dials
+        ]
+        info.insert(
+            0,
+            Finding(at, "I-LOOK", "info", head + (f"; dials: {'; '.join(moved)}" if moved else "")),
+        )
+    return flat, dial_map, dials, found + errors + (info if _is_look(obj) else [])
+
+
+def _tokens(bg: Any, flat: Json) -> Any:
+    """A background with its theme tokens as `flat`'s colours (a scene's own colours)."""
+
+    def hex_of(c: Any) -> Any:
+        return flat.get(TOKENS[c], c) if isinstance(c, str) and c in TOKENS else c
+
+    if bg == "plain":
+        return {"type": "solid", "colors": [hex_of("bg")]}
+    if not isinstance(bg, dict):
+        return hex_of(bg)
+    given = list(bg.get("colors", []))
+    return {**bg, "colors": [hex_of(c) for c in given + list(DEFAULT_COLORS[len(given) :])]}
+
+
+def _scene(
+    scene: Json, i: int, board: Json, look: tuple[Json, Json, Json], base: Path, file_of: FileOf
+) -> tuple[Json, list[Finding]]:
+    at = f"/scenes/{i}/theme"
+    raw = scene["theme"]
+    flat, _, _, found = resolve_look(raw, base, file_of, at, look)
+    top = look[0]
+    out = {k: v for k, v in scene.items() if k != "theme"}
+    if isinstance(raw, dict):
+        msg = "is per board; set it in the board's theme"
+        found += [
+            Finding(f"{at}/{k}", "E-PART", "error", f"{k} {msg}") for k in PER_BOARD if k in raw
+        ]
+    own = {k: flat[k] for k in SCENE_KEYS if k in flat and flat[k] != top.get(k)}
+    if flat.get("transition") not in (None, top.get("transition")):
+        out.setdefault("transition", flat["transition"])
+    new_bg = flat.get("background") if flat.get("background") != top.get("background") else None
+    colours = own.keys() & set(THEME_COLORS)
+    if colours or new_bg is not None:
+        bg = (
+            out.get("bg")
+            or new_bg
+            or board.get("defaults", {}).get("bg")
+            or top.get("background")
+            or "plain"
+        )
+        out["bg"] = _tokens(bg, flat) if colours else bg
+    if own:
+        out["theme"] = own
+    return out, found
+
+
+def resolve_theme(board: Json, base: Path, file_of: FileOf) -> tuple[Json, list[Finding]]:
+    """The board with its theme as one flat object, each scene's `theme:` resolved over it,
+    and the findings (E-THEME, E-PART, E-PALETTE, I-LOOK)."""
+    raw = board.get("theme")
+    if raw is None and not any("theme" in s for s in board.get("scenes", [])):
+        return board, []
+    flat, dial_map, dials, found = resolve_look(raw or {}, base, file_of)
+    scenes = []
+    for i, scene in enumerate(board.get("scenes", [])):
+        if "theme" in scene:
+            scene, more = _scene(scene, i, board, (flat, dial_map, dials), base, file_of)
+            found += more
+        scenes.append(scene)
+    return {**board, "theme": flat, "scenes": scenes}, found

@@ -26,10 +26,11 @@ from reelspec.elements_extra import qr_matrices
 from reelspec.elements_flow import expand_flows
 from reelspec.elements_frames import resolve_skins, trim_sources
 from reelspec.fonts import FontMode, embed
+from reelspec.look import resolve_theme
 from reelspec.model import Finding, _validator, parse, validate
 from reelspec.styles import apply_style
 from reelspec.templates import scene_kind
-from reelspec.theme import apply_motion, resolve_theme
+from reelspec.theme import apply_motion
 from reelspec.vars import finding as _finding
 from reelspec.vars import resolve_vars
 
@@ -205,11 +206,14 @@ class _Inliner:
             s["items"] = out
 
     def fonts(self, board: Json, mode: FontMode) -> None:
-        """theme.fonts become @font-face data (see `fonts`); each field keeps its family name."""
-        fonts = board.get("theme", {}).get("fonts", {})
-        faces, findings = embed(fonts, self.base, self.file, mode)
-        self.findings += findings
-        board["_fonts"] = faces
+        """theme.fonts (and a scene theme's) become @font-face data (see `fonts`); each field
+        keeps its family name."""
+        board["_fonts"] = []
+        scenes = [s["theme"]["fonts"] for s in board["scenes"] if "fonts" in s.get("theme", {})]
+        for fonts in [board.get("theme", {}).get("fonts", {}), *scenes]:
+            faces, findings = embed(fonts, self.base, self.file, mode)
+            self.findings += findings
+            board["_fonts"] += faces
 
 
 def inline_assets(
@@ -269,8 +273,8 @@ def resolve(
     data = expand_board(data)
     raw_theme = data.get("theme")
     data, theme_findings = resolve_theme(data, base, _file)
-    if not theme_findings:
-        theme_findings = brand.lock_checks(raw_theme, data, base, _file) + brand.fill_logos(data)
+    if not any(f.severity == "error" for f in theme_findings):  # I-LOOK is info
+        theme_findings += brand.lock_checks(raw_theme, data, base, _file) + brand.fill_logos(data)
     data, flow_findings = expand_flows(data)
     chart_refs(data)
     apply_style(data)

@@ -4,14 +4,16 @@
   `styles.yaml`). A theme file is a YAML or JSON theme object, a path relative to the
   storyboard and confined to its directory like any asset; a string that ends in `.yaml`,
   `.yml` or `.json`, or holds a `/`, is a path, any other string a name.
-- Merging: the extending theme's keys win; `fonts`, `motion` and `brand` merge key by key.
-- `palette: {bg, ink, ...}` (a brand kit's colours) is the flat colour keys, nested; a
-  brand kit is a theme with a `brand` block (see `brand`).
+- Merging: the extending theme's keys win; `fonts`, `motion`, `brand`, `dials` and `dial_map`
+  merge key by key.
+- `palette: {bg, ink, ...}` (a v0.4 brand kit's colours, its roles) is the flat colour keys,
+  nested; a brand kit is a theme with a `brand` block (see `brand`). A palette name, file or
+  object with `primary` is a v0.6 palette part, and `motion: snappy` is `{profile: snappy}`;
+  `look` resolves parts and dials over what this module merges.
 - drawspec's names (colours `ground`, `rule`; fonts `sans`, `serif`, `mono`) become
   reelspec's, unless the same layer sets reelspec's own key, so one brand file serves both.
-- `E-THEME`: an unknown name (as `theme` or `extends`), a theme file that is missing, not
-  YAML, or not a theme object, or an `extends` cycle; at `/theme` for a string theme, else
-  at `/theme/extends`. What failed is dropped; an inline theme keeps its own keys.
+- `E-THEME` (raised as `ThemeError`, reported by `look`): an unknown name, a theme file
+  that is missing, not YAML, or not a theme object, or an `extends` cycle.
 - Motion: timeline entries without `ease` take `motion.ease`; entries of the `enter` or
   `exit` action (`fade-in 0.3`) without `dur` take its seconds; `scale-in` entries without
   `from` start at `motion.scale_in` (calm: 0.96, the small scale-in of a modal).
@@ -28,14 +30,14 @@ from jsonschema import Draft202012Validator
 from reelspec.actions import ACTIONS
 from reelspec.canvas import data_entry, registry_names
 from reelspec.elements import timelines_of
-from reelspec.model import Finding
 from reelspec.templates import DRAWSPEC_COLORS, DRAWSPEC_FONTS, build_schema
 
 Json = dict[str, Any]
 FileOf = Callable[[Path, str], tuple[Path | None, str]]
 
 FILE_SUFFIXES = (".yaml", ".yml", ".json")
-MERGED = ("fonts", "motion", "brand")
+MERGED = ("fonts", "motion", "brand", "dials", "dial_map")
+PALETTE_SOURCES = {"primary", "secondary", "neutral", "accents", "roles"}
 
 
 class ThemeError(Exception):
@@ -48,12 +50,14 @@ def _theme_validator() -> Draft202012Validator:
     return Draft202012Validator({"$defs": schema["$defs"], "$ref": "#/$defs/theme"})
 
 
-def _aliases(theme: Json) -> Json:
-    """`palette` colours and drawspec's colour and font names as reelspec's flat keys; a
-    flat key of the same layer wins."""
-    if isinstance(palette := theme.get("palette"), dict):
+def aliases(theme: Json) -> Json:
+    """v0.4 `palette` colours and drawspec's colour and font names as reelspec's flat keys
+    (a flat key of the same layer wins); a motion profile name as `motion`."""
+    if isinstance(palette := theme.get("palette"), dict) and not palette.keys() & PALETTE_SOURCES:
         theme = palette | {k: v for k, v in theme.items() if k != "palette"}
     out = {k: v for k, v in theme.items() if k not in DRAWSPEC_COLORS}
+    if isinstance(motion := out.get("motion"), str):
+        out["motion"] = {"profile": motion}
     for alias, key in DRAWSPEC_COLORS.items():
         if alias in theme:
             out.setdefault(key, theme[alias])
@@ -86,35 +90,20 @@ def _load(ref: str, base: Path, file_of: FileOf) -> Json:
     return data
 
 
-def _expand(theme: Json, base: Path, file_of: FileOf, seen: tuple[str, ...] = ()) -> Json:
+def expand(theme: Json, base: Path, file_of: FileOf, seen: tuple[str, ...] = ()) -> Json:
     """`theme` over what it extends, recursively; `extends` itself is consumed."""
-    theme = _aliases(theme)
+    theme = aliases(theme)
     ref = theme.pop("extends", None)
     if ref is None:
         return theme
     if ref in seen:
         raise ThemeError(f"theme {ref!r} extends itself: {' -> '.join((*seen, ref))}")
-    parent = _expand(_load(ref, base, file_of), base, file_of, (*seen, ref))
+    parent = expand(_load(ref, base, file_of), base, file_of, (*seen, ref))
     out = parent | theme
     for key in MERGED:
         if key in parent and key in theme:
             out[key] = parent[key] | theme[key]
     return out
-
-
-def resolve_theme(board: Json, base: Path, file_of: FileOf) -> tuple[Json, list[Finding]]:
-    """The board with its theme as one merged inline object, and any E-THEME finding."""
-    raw = board.get("theme")
-    if raw is None:
-        return board, []
-    named = isinstance(raw, str)
-    try:
-        theme = _expand({"extends": raw} if named else raw, base, file_of)
-    except ThemeError as exc:
-        pointer = "/theme" if named else "/theme/extends"
-        theme = {} if named else _aliases({k: v for k, v in raw.items() if k != "extends"})
-        return {**board, "theme": theme}, [Finding(pointer, "E-THEME", "error", str(exc))]
-    return {**board, "theme": theme}, []
 
 
 def apply_motion(board: Json) -> None:
