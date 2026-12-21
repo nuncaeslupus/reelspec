@@ -129,6 +129,7 @@ T12, except AGENTS.md source-file lists (docs test) in the task that adds the fi
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
+| T1 | `layout_fixture_box_error_px <= 1` | `layout_fixture_box_error_px == 0.005` (8 container fixtures; 13 passed) | `uv run pytest tests/test_layout.py -q` | 4a0b03d (base) | linux, Python 3.13, uv | 2026-12-21 |
 
 ---
 

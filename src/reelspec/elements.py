@@ -78,6 +78,7 @@ from reelspec.elements_people import (  # noqa: E402
 )
 from reelspec.elements_run import RUN_ELEMENTS  # noqa: E402
 from reelspec.elements_uikit import UIKIT  # noqa: E402
+from reelspec.layout import LAYOUT_ELEMENTS  # noqa: E402
 from reelspec.plugins import BUILTIN, Api  # noqa: E402
 from reelspec.styles import builtin_style_keys  # noqa: E402
 
@@ -85,7 +86,7 @@ _api = Api(BUILTIN)
 for _e in [
     *BASIC_ELEMENTS, *ANNOTATIONS, *FRAMES, *UIKIT, *AI_ELEMENTS, *DATA_ELEMENTS,
     *EXTRA_ELEMENTS, *CONNECT_ELEMENTS, *FLOW_ELEMENTS, *BRAND_ELEMENTS, *VOICE_ELEMENTS,
-    *CHART_ELEMENTS, *RUN_ELEMENTS, *PEOPLE_ELEMENTS,
+    *CHART_ELEMENTS, *RUN_ELEMENTS, *PEOPLE_ELEMENTS, *LAYOUT_ELEMENTS,
 ]:  # fmt: skip
     _e = replace(_e, style_keys=_e.style_keys or builtin_style_keys(_e.name))
     _api.element(with_icons(_e) if _e.name == "icon" else _e)
