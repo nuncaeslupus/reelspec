@@ -186,6 +186,7 @@
     const root = document.getElementById('root');
     root.innerHTML = '';
     applyTheme(board);
+    window.reelspec.clips = board._media || {}; // video frames by cache key (media.py)
     const W = window.innerWidth, H = window.innerHeight, Z = window.reelspec.scale.of(W, H);
     const defaults = board.defaults || {};
     const scenes = [];

@@ -180,3 +180,22 @@ def test_media_size_warns_and_feeds_size_budget(tmp_path: Path) -> None:
     assert "E-SIZE-BUDGET" in codes  # 20 s of full-frame video is over the 5 MB GIF budget
     still = _board()
     assert [f.code for f in budget_checks(still, [20.0])] == []
+
+
+def test_media_over_the_inline_cap_is_e_media(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A clip whose frames pass MAX_FRAMES or MAX_BYTES is E-MEDIA, nothing inlined."""
+    base = _board_dir(tmp_path)
+    monkeypatch.setattr(media, "MAX_FRAMES", 5)
+    long = _board({"src": "clip.mp4"})
+    found = media.resolve_media(long, base, _file)
+    assert [(f.code, f.pointer) for f in found] == [("E-MEDIA", "/scenes/0/canvas/elements/0/src")]
+    assert "over the 5 a clip may inline" in found[0].message and "_media" not in long
+    monkeypatch.setattr(media, "MAX_FRAMES", 600)
+    monkeypatch.setattr(media, "MAX_BYTES", 1000)
+    heavy = _board({"src": "clip.mp4"})
+    found = media.resolve_media(heavy, base, _file)
+    assert [f.code for f in found] == ["E-MEDIA"] and "MB of frames" in found[0].message
+    monkeypatch.setattr(media, "MAX_BYTES", 40 * 2**20)
+    assert media.resolve_media(_board({"src": "clip.mp4"}), base, _file) == []

@@ -203,6 +203,16 @@
       if (firsts.has(x.key) || TWEENS.includes(x.e.action)) continue; // tweens keep it hidden
       firsts.add(x.key); if (actionOf(x.e.action).enter) x.first = true;
     }
+    // Each element's time on screen [from, to]: from its first entry's start when that is an
+    // `enter` (else 0) to the end of its first later `exit` (else the scene's end). Passed to
+    // update() as `shown`: a video's clock and kenburns run over it (elements/media.js).
+    for (const it of items) it.shown = [0, ctx.dur];
+    for (const x of tl) {
+      const it = byId[x.key];
+      if (!it) continue;
+      if (x.first) it.shown[0] = x.start;
+      else if (!it.left && actionOf(x.e.action).exit && x.start >= it.shown[0]) { it.shown[1] = x.end; it.left = true; }
+    }
 
     // The preset's safe area ([top, right, bottom, left] page px) in design space.
     const [sT, sR, sB, sL] = ctx.safe || [0, 0, 0, 0];
@@ -284,7 +294,7 @@
     // The flowed items' content at the scene's last frame (layout.js measures final content).
     function settled(flowed) {
       const { st } = frame(ctx.settle);
-      items.forEach((it, j) => { if (flowed.has(it) && it.update) it.update(st[j], ctx.settle, actx); });
+      items.forEach((it, j) => { if (flowed.has(it) && it.update) it.update(st[j], ctx.settle, actx, it.shown); });
     }
     const points = new Map(); // timeline entry -> {param: centre of its target}
     const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, box: b });
@@ -343,7 +353,7 @@
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';
         R.tween.unpaint(it.node);
-        if (it.update) it.update(s1, t, actx);
+        if (it.update) it.update(s1, t, actx, it.shown);
         R.tween.paint(it.node, s1, owners);
       });
       // A warp (genie) draws its element as copies in a layer on top of its root layer

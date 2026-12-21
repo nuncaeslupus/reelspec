@@ -730,7 +730,8 @@
                 "contours",
                 "rays",
                 "shapes",
-                "split"
+                "split",
+                "video"
               ]
             },
             "colors": {
@@ -848,7 +849,100 @@
             },
             "src": {
               "type": "string",
-              "description": "image: a picture path."
+              "description": "image: a picture path; video: a clip path."
+            },
+            "trim": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "video: [start, end] seconds of the clip."
+            },
+            "loop": {
+              "type": "boolean",
+              "description": "video: start over at the end (else hold)."
+            },
+            "fit": {
+              "enum": [
+                "cover",
+                "contain",
+                "fill"
+              ],
+              "description": "cover (default): fills the box, cropped; contain: whole, letterboxed; fill: stretched."
+            },
+            "focal": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "[x, y] 0-1: the point of the picture kept in view under cover (default centre)."
+            },
+            "kenburns": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "in",
+                    "out",
+                    "left",
+                    "right"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 3
+                    },
+                    "to": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 3
+                    },
+                    "pan": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ],
+              "description": "Slow zoom or pan eased over the time on screen: in, out, left, right, or {from, to, pan} (zoom 1-3 towards the point pan)."
+            },
+            "tint": {
+              "type": "object",
+              "required": [
+                "color"
+              ],
+              "properties": {
+                "color": {
+                  "type": "string",
+                  "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|hsla?|oklch|oklab)\\([0-9.,%\\s/]+\\)|[a-zA-Z][a-zA-Z0-9]*(\\.[0-9]+)?)$",
+                  "description": "A role, ramp step (primary.300) or CSS colour."
+                },
+                "alpha": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.3
+                }
+              },
+              "additionalProperties": false,
+              "description": "A colour laid over the picture at alpha."
             },
             "repeat": {
               "type": "integer",
@@ -918,7 +1012,10 @@
           "if": {
             "properties": {
               "type": {
-                "const": "image"
+                "enum": [
+                  "image",
+                  "video"
+                ]
               }
             }
           },
@@ -2310,6 +2407,7 @@
           "enum": [
             "text",
             "image",
+            "video",
             "svg",
             "html",
             "shape",
@@ -2373,7 +2471,10 @@
             "grid",
             "split",
             "overlay",
-            "center"
+            "center",
+            "kpi",
+            "growth",
+            "timeline"
           ]
         },
         "id": {
@@ -2578,15 +2679,209 @@
               "src": {
                 "$ref": "#/$defs/asset"
               },
+              "radius": {
+                "type": "number",
+                "minimum": 0
+              },
               "fit": {
                 "enum": [
                   "cover",
-                  "contain"
-                ]
+                  "contain",
+                  "fill"
+                ],
+                "description": "cover (default): fills the box, cropped; contain: whole, letterboxed; fill: stretched."
+              },
+              "focal": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "[x, y] 0-1: the point of the picture kept in view under cover (default centre)."
+              },
+              "kenburns": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "in",
+                      "out",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "to": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "pan": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "Slow zoom or pan eased over the time on screen: in, out, left, right, or {from, to, pan} (zoom 1-3 towards the point pan)."
+              },
+              "tint": {
+                "type": "object",
+                "required": [
+                  "color"
+                ],
+                "properties": {
+                  "color": {
+                    "type": "string",
+                    "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|hsla?|oklch|oklab)\\([0-9.,%\\s/]+\\)|[a-zA-Z][a-zA-Z0-9]*(\\.[0-9]+)?)$",
+                    "description": "A role, ramp step (primary.300) or CSS colour."
+                  },
+                  "alpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.3
+                  }
+                },
+                "additionalProperties": false,
+                "description": "A colour laid over the picture at alpha."
+              }
+            },
+            "required": [
+              "src"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "video"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "src": {
+                "type": "string"
+              },
+              "trim": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "speed": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "loop": {
+                "type": "boolean"
               },
               "radius": {
                 "type": "number",
                 "minimum": 0
+              },
+              "fit": {
+                "enum": [
+                  "cover",
+                  "contain",
+                  "fill"
+                ],
+                "description": "cover (default): fills the box, cropped; contain: whole, letterboxed; fill: stretched."
+              },
+              "focal": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "[x, y] 0-1: the point of the picture kept in view under cover (default centre)."
+              },
+              "kenburns": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "in",
+                      "out",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "to": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "pan": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "Slow zoom or pan eased over the time on screen: in, out, left, right, or {from, to, pan} (zoom 1-3 towards the point pan)."
+              },
+              "tint": {
+                "type": "object",
+                "required": [
+                  "color"
+                ],
+                "properties": {
+                  "color": {
+                    "type": "string",
+                    "pattern": "^(#[0-9a-fA-F]{3,8}|(rgba?|hsla?|oklch|oklab)\\([0-9.,%\\s/]+\\)|[a-zA-Z][a-zA-Z0-9]*(\\.[0-9]+)?)$",
+                    "description": "A role, ramp step (primary.300) or CSS colour."
+                  },
+                  "alpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.3
+                  }
+                },
+                "additionalProperties": false,
+                "description": "A colour laid over the picture at alpha."
               }
             },
             "required": [
@@ -6094,6 +6389,204 @@
                 "description": "[w, h] px, fill (the room left in its parent) or fit (its content)."
               }
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "kpi"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "number"
+              },
+              "prefix": {
+                "type": "string"
+              },
+              "suffix": {
+                "type": "string"
+              },
+              "format": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+                "description": "A BCP 47 locale for digit grouping and decimals, e.g. en-US, de-DE."
+              },
+              "label": {
+                "type": "string"
+              },
+              "trend": {
+                "enum": [
+                  "up",
+                  "down",
+                  "flat"
+                ]
+              },
+              "delta": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "from": {
+                "type": "number"
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "growth"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "series": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 2
+              },
+              "kind": {
+                "enum": [
+                  "line",
+                  "bar",
+                  "area"
+                ]
+              },
+              "highlight": {
+                "enum": [
+                  "last",
+                  false
+                ]
+              },
+              "note": {
+                "type": "string"
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "series"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "timeline"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "title"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
+              "orient": {
+                "enum": [
+                  "horizontal",
+                  "vertical"
+                ]
+              },
+              "now": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "items"
+            ]
           }
         },
         {

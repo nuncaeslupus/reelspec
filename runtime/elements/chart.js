@@ -39,7 +39,7 @@
     return pts[pts.length - 1][1];
   }
 
-  R.element('chart', {
+  R.element('chart', R.chartDef = { // R.chartDef: what presets over chart build on (story.js growth)
     size: [640, 400],
     build(node, el, ctx, ptr) {
       const svg = svgEl(node, 'svg', { width: '100%', height: '100%' });
