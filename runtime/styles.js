@@ -1,11 +1,14 @@
 // Style variety: motion profiles, panel surfaces and the v0.3 transitions (see styles.py).
 //
 //   reelspec.styles.apply(theme)  -> the motion profile {pr, reveal} or null; sets data-surface
+//                                    and the part knobs' CSS (surface, shape, density; styles.py)
 //   reelspec.styles.transitions   -> {kind: (e, incoming, W, H, zoom) -> {opacity, transform, clip, filter}}
 //   reelspec.profile              -> the loaded theme's profile (null: the v0.1 easing)
 //
 // A profile maps a template's entrance window [a, b] to its own curve and speed: x is the
-// share of (b - a) * k elapsed since a. Every transition is a function of the eased share e.
+// share of (b - a) * k / motion.speed elapsed since a (no profile but a speed: the v0.1 curve,
+// sped up). Part knobs become one <style> of rules over styles.css, only for knobs given, so
+// a theme without them draws as before. Every transition is a function of the eased share e.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -18,11 +21,60 @@
     minimal: { k: 0.5, f: (x) => 1 - (1 - x) * (1 - x), reveal: 'line' },
   };
 
+  const PANELS = 'html[data-knobs] :is(.panel, .result, .compare, .ai, .pill)';
+  const TEXT = 'html[data-knobs] :is(h1, h2, .sub, .url, .cap, .bub, .pill)';
+  // Knob values go into CSS text: only finite numbers and strict colours get through
+  // (look.py already refuses anything else with E-PART; this is the second lock).
+  const COLOUR = /^(#[0-9a-f]{3,8}|rgba?\([0-9.,%\s/]+\)|[a-z]+)$/i;
+  const colour = (c) => (R.util.THEME_VARS[c] ? 'var(' + R.util.THEME_VARS[c] + ')' : COLOUR.test(c) ? c : null);
+  const set = (v) => typeof v === 'number' && Number.isFinite(v);
+
+  // The CSS of the surface, shape and density knobs given (rules joined, '' for none).
+  function knobRules(theme) {
+    const s = typeof theme.surface === 'object' ? theme.surface : {};
+    const sh = theme.shape || {}, d = theme.density || {}, panel = [], rules = [];
+    if (set(s.blur)) panel.push('backdrop-filter:blur(' + s.blur + 'px)');
+    if (set(s.opacity)) panel.push('background:color-mix(in srgb,var(--panel) ' + s.opacity * 100 + '%,transparent)');
+    const border = typeof s.border === 'string' ? colour(s.border) : null;
+    if (set(sh.stroke) || border) {
+      panel.push('border:' + (set(sh.stroke) ? sh.stroke : 1) + 'px solid ' + (border || colour('line')));
+    }
+    if (set(s.elevation)) {
+      const e = s.elevation;
+      panel.push('box-shadow:' + (e > 0 ? '0 ' + Math.round(2 + 22 * e) + 'px ' + Math.round(6 + 50 * e) + 'px var(--shadow,rgba(0,0,0,.3))' : 'none'));
+    }
+    if (sh.corner === 'square' || sh.corner === 'cut') panel.push('border-radius:0');
+    if (sh.corner === 'cut') {
+      const r = 'var(--radius,16px)', f = 'calc(100% - ' + r + ')';
+      panel.push('clip-path:polygon(' + [r + ' 0', f + ' 0', '100% ' + r, '100% ' + f, f + ' 100%', r + ' 100%', '0 ' + f, '0 ' + r].join(',') + ')');
+    }
+    if (panel.length) rules.push(PANELS + '{' + panel.join(';') + '}');
+    if (set(d.gap)) {
+      rules.push('html[data-knobs] .chat{gap:' + d.gap + 'px}', 'html[data-knobs] :is(.sub, .url, .pill){margin-top:' + d.gap + 'px}',
+        'html[data-knobs] h2{margin-bottom:' + d.gap + 'px}');
+    }
+    if (set(d.padding)) rules.push('html[data-knobs] :is(pre, .bub, .pill){padding:' + d.padding + 'px ' + Math.round(d.padding * 1.4) + 'px}');
+    if (set(d.text_scale)) rules.push(TEXT + '{zoom:' + d.text_scale + '}');
+    return rules.join('\n');
+  }
+
   function apply(theme) {
     const html = document.documentElement;
-    if (theme.surface) html.dataset.surface = theme.surface; else delete html.dataset.surface;
-    const p = PROFILES[(theme.motion || {}).profile];
-    R.profile = p ? { reveal: p.reveal, pr: (t, a, b) => p.f(clamp((t - a) / ((b - a) * p.k))) } : null;
+    const surface = typeof theme.surface === 'object' ? theme.surface.style : theme.surface;
+    if (surface) html.dataset.surface = surface; else delete html.dataset.surface;
+    const css = knobRules(theme);
+    let style = document.getElementById('reelspec-knobs');
+    if (css) {
+      html.dataset.knobs = '';
+      if (!style) { style = document.createElement('style'); style.id = 'reelspec-knobs'; document.head.appendChild(style); }
+      style.textContent = css;
+    } else {
+      delete html.dataset.knobs;
+      if (style) style.remove();
+    }
+    const m = theme.motion || {}, p = PROFILES[m.profile], speed = m.speed || 1;
+    const f = p ? p.f : R.util.ease, k = (p ? p.k : 1) / speed;
+    R.profile = p || set(m.speed) ? { reveal: p && p.reveal, pr: (t, a, b) => f(clamp((t - a) / ((b - a) * k))) } : null;
     return R.profile;
   }
 

@@ -211,16 +211,55 @@
           "description": "defaults.transition unless set."
         },
         "surface": {
-          "enum": [
-            "soft",
-            "flat",
-            "hard",
-            "glass",
-            "glow",
-            "outline",
-            "pop"
+          "anyOf": [
+            {
+              "enum": [
+                "soft",
+                "flat",
+                "hard",
+                "glass",
+                "glow",
+                "outline",
+                "pop"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "style": {
+                  "enum": [
+                    "soft",
+                    "flat",
+                    "hard",
+                    "glass",
+                    "glow",
+                    "outline",
+                    "pop"
+                  ]
+                },
+                "blur": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "opacity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "elevation": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "border": {
+                  "type": "string",
+                  "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\([0-9.,%\\s/]+\\)|[a-zA-Z]+(\\.[0-9]+)?)$",
+                  "description": "A theme colour role, a palette ramp step (primary.300) or a hex, rgb() or named CSS colour."
+                }
+              }
+            }
           ],
-          "description": "How panels and cards are drawn."
+          "description": "How panels are drawn, or knobs: style, blur, opacity, border, elevation."
         },
         "fonts": {
           "type": "object",
@@ -332,6 +371,32 @@
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "description": "Cursor speed in design px per second."
+                },
+                "speed": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Entrance speed; 1 is the profile's."
+                },
+                "stagger": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Seconds between a list's targets."
+                },
+                "transition": {
+                  "enum": [
+                    "cut",
+                    "fade",
+                    "slide",
+                    "zoom",
+                    "wipe",
+                    "push",
+                    "iris",
+                    "blinds",
+                    "flip",
+                    "zoom-blur",
+                    "pixelate"
+                  ],
+                  "description": "defaults.transition unless set."
                 }
               },
               "additionalProperties": false
@@ -481,11 +546,34 @@
           ]
         },
         "density": {
-          "enum": [
-            "compact",
-            "normal",
-            "airy"
-          ]
+          "anyOf": [
+            {
+              "enum": [
+                "compact",
+                "normal",
+                "airy"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "gap": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "padding": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "text_scale": {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 2
+                }
+              }
+            }
+          ],
+          "description": "A density dial value, or knobs: gap, padding, text_scale."
         },
         "energy": {
           "type": "number",
@@ -513,7 +601,24 @@
         },
         "shape": {
           "type": "object",
-          "description": "Shape knobs: radius."
+          "properties": {
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stroke": {
+              "type": "number",
+              "minimum": 0
+            },
+            "corner": {
+              "enum": [
+                "round",
+                "cut",
+                "square"
+              ]
+            }
+          },
+          "description": "Shape knobs: radius, stroke, corner."
         },
         "dials": {
           "type": "object",

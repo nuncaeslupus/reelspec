@@ -169,6 +169,25 @@ def _unregistered(board: Any) -> tuple[list[Finding], list[Parts]]:
     return findings, muted
 
 
+def _knob_parts(board: Any) -> list[Parts]:
+    """The look parts given as knobs (board and scene themes): look.py checks each knob and
+    names it in an E-PART, so the schema's typed knobs only guide editors there."""
+    if not isinstance(board, dict):
+        return []
+    themes: list[tuple[Parts, Any]] = [(["theme"], board.get("theme"))]
+    scenes = board.get("scenes")
+    for i, scene in enumerate(scenes if isinstance(scenes, list) else []):
+        if isinstance(scene, dict):
+            themes.append((["scenes", i, "theme"], scene.get("theme")))
+    return [
+        [*at, part]
+        for at, theme in themes
+        if isinstance(theme, dict)
+        for part in KNOB_PARTS
+        if isinstance(theme.get(part), dict)
+    ]
+
+
 def validate(board: Any) -> list[Finding]:
     """Version check, then schema and E-ELEMENT findings sorted by pointer. Empty means valid."""
     if isinstance(board, dict) and "version" in board:
@@ -183,10 +202,14 @@ def validate(board: Any) -> list[Finding]:
                 )
             ]
     unknown, muted = _unregistered(board)
+    muted += _knob_parts(board)
     errors = [n for e in _validator().iter_errors(board) for n in _narrow(e)]
     errors = [e for e in errors if not any(list(e.absolute_path)[: len(m)] == m for m in muted)]
     findings = {f for f in map(_schema_finding, errors) if f} | set(unknown)
     return sorted(findings, key=lambda f: (f.pointer, f.message))
+
+
+KNOB_PARTS = ("surface", "shape", "density")
 
 
 class _Plus(str):
