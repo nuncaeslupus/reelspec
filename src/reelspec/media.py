@@ -83,15 +83,22 @@ def is_url(ref: str) -> bool:
     return bool(parts.netloc) or len(parts.scheme) > 1  # one letter is a Windows drive
 
 
-def locate(ref: str, base: Path, file: FileFn) -> tuple[Path | None, str]:
-    """The clip `ref` names: in `base`, else in the project's `media/` folder."""
-    if is_url(ref):
-        return None, f"{ref}: a URL; reelspec reads local files only (use `capture` for web)"
+def find(ref: str, base: Path, file: FileFn) -> tuple[Path | None, str]:
+    """The media file (clip or picture) `ref` names: in `base`, else in the project's
+    `media/` folder (beside `reelspec.toml`); `file` confines it to whichever folder holds it.
+    None and why (`base`'s reason) when neither has it."""
     path, why = file(base, ref)
     config = find_config(base)
     if path is None and config is not None and (config.parent / "media").is_dir():
         path, _ = file(config.parent / "media", ref)
     return path, why if path is None else ""
+
+
+def locate(ref: str, base: Path, file: FileFn) -> tuple[Path | None, str]:
+    """The clip `ref` names (see `find`); a URL is refused."""
+    if is_url(ref):
+        return None, f"{ref}: a URL; reelspec reads local files only (use `capture` for web)"
+    return find(ref, base, file)
 
 
 def _tool(name: str) -> str:

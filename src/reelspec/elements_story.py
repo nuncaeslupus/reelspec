@@ -27,9 +27,9 @@ from their props and t (frame = f(t)).
 
 A picture field (`avatar`, `photo`, a logo, `before`, `after`) is a picture file path or
 `{src, fit, focal}` (`fit`, `focal` as on `image`); `prepare` inlines it through the asset
-step (E-ASSET when missing or outside the board's folder) as `{src: <asset>, fit?, focal?}`
-and stamps each story element's `_pad` and `_gap` (px) from the board's `density` part, so
-a denser look packs them tighter.
+step (beside the board, else in `<project>/media/`; E-ASSET when in neither) as
+`{src: <asset>, fit?, focal?}` and stamps each story element's `_pad` and `_gap` (px) from
+the board's `density` part, so a denser look packs them tighter.
 
 Each times itself from `start` over `dur` s. No field takes a colour: the page paints with
 palette roles (accent, accent2, ink, dim, line, bg) and `styles:` keys restyle the box.

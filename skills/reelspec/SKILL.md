@@ -36,9 +36,9 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
 | `reelspec styles <board> -o f.png` | the board in every built-in theme, a tile each |
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
-| `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}"` | one render per row (below) |
-| `reelspec build <glob…> [--manifest .reelspec/manifest.json]` | renders only boards whose input hash changed (below) |
-| `reelspec capture web steps.yaml -o shots/` | runs Playwright steps on the user's URL; each `shot` writes `<name>.png` + `<name>.boxes.json` (below) |
+| `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}"` | one render per row (project-inputs reference) |
+| `reelspec build <glob…> [--manifest .reelspec/manifest.json]` | renders only boards whose input hash changed (project-inputs reference) |
+| `reelspec capture web steps.yaml -o shots/` | runs Playwright steps on the user's URL; each `shot` writes `<name>.png` + `<name>.boxes.json` (project-inputs reference) |
 | `reelspec capture android NAME -o shots/`, `reelspec capture ios NAME -o shots/`, `reelspec capture desktop NAME -o shots/ [--window TITLE]` | adb screencap (boxes from `uiautomator dump`, by resource-id); `xcrun simctl` of the booted Simulator (no boxes); the OS tool: `screencapture`, `grim` or `import`, ffmpeg `gdigrab` (Windows; `--window TITLE` picks one app window) |
 | `reelspec frame in.png -o out.png [--skin macos-dark]` | trims a screenshot's native title bar and borders; `--skin` draws a window skin around the content. Frame elements take `src: shot.png` with `trim: auto` |
 | `reelspec brand import tokens.css -o themes/acme.yaml [--json]` | a brand kit theme from CSS custom properties and `font-family`/`@font-face`, design-token JSON (W3C DTCG, Tokens Studio), a Tailwind theme as JSON, or a `name,value` CSV. Colours map to bg, ink, accent, panel, muted (`dim`) by name, then by contrast; each mapping and each role left unset is an `I-BRAND-MAP` info finding |
@@ -58,8 +58,9 @@ results from the cache only), `--update-fonts` (download `google:` fonts again a
 (only `REELSPEC_*`), `gh:stars`, `gh:release`, `gh:contributors`, `gh:views`, `npm:version`,
 `npm:downloads`, `pypi:version`; give live vars a `fallback`. `box:<image>#<name>` targets a
 captured box. Load [references/project-inputs.md](references/project-inputs.md) when a board
-takes live numbers, screenshots of a real UI (`capture`, `box:`, `frame`), a brand kit, or
-renders many outputs (`batch`, i18n `locales:`, `build`).
+takes live numbers, screenshots of a real UI (`capture`, `box:`, `frame`), a brand kit,
+renders many outputs (`batch`, i18n `locales:`, `build`), or sets `fit: shrink` or RTL or
+CJK text.
 
 ### Template size and scale
 
@@ -309,7 +310,9 @@ A story told in slides (a growth story, a launch, a team intro, an investor upda
 5. `check`, then `check --boxes`, then `sheet`.
 
 Rules: **containers before `at`** (`at` only for what no container or relation can place);
-**media under `media/`** beside the board or in `<project>/media/` (else `E-MEDIA`); **run
+**media under `media/`**: pictures and clips resolve beside the board, else in
+`<project>/media/` (the folder holding `reelspec.toml`), never outside those folders; a file
+in neither is `E-MEDIA` for a video, `E-ASSET` for a picture; **run
 `check --boxes` after the first `check`**: it prints `scene/id x y w h` per element, so a
 box near an edge or a `W-CROWDED` container shows before any render. Examples:
 `examples/stories/` (growth story, product launch, team intro, investor update).
@@ -320,7 +323,7 @@ box near an edge or a `W-CROWDED` container shows before any render. Examples:
 |------|-----|
 | `E-SCHEMA` | Unknown or missing field, or wrong type: match `reelspec describe`. A parse error or a field named like prose: quote text holding `,` `:` `#`. |
 | `E-VERSION` | Set `version: 1`. |
-| `E-ASSET` | File not found: fix the path (relative to the board) or create the file. |
+| `E-ASSET` | File not found beside the board (pictures also in `<project>/media/`), or outside those folders: fix the path or create the file. |
 | `E-VAR`, `E-VAR-TYPE`, `E-VAR-RESOLVE` | `{{name}}` unresolved: pass `--var name=value` or remove it. A value that does not fit its `type`/`format`, or a list var inside longer text. A `from` source failed with no `fallback`: add one. |
 | `E-TARGET` | Reference to nothing (column, scene id, zoom `focus` outside 0..1, a `box:` name not in the box file or an image not drawn in the scene): use a real one. |
 | `E-OVERFLOW` | Text does not fit: shorten it, split the scene, or widen the box (`w`, `codeW`). "card or list box cuts off": make the box 48 px per row (and its `modal`/window taller to hold it). On a canvas `at`: the element runs past the design space; move or shrink it. Laid out (containers, relations): past the safe area; `check --boxes` prints `scene/id x y w h`. Kin: `W-OVERLAP` (laid-out siblings overlap: move one, or use an `overlay`), `W-CROWDED` (a container's children need more than its box: grow it or show less). |

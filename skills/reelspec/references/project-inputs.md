@@ -2,7 +2,7 @@
 
 Load when a board takes live numbers (`vars:`, `{{name}}`), screenshots of a real UI
 (`capture`, `box:` targets, `frame`), a brand kit, or renders many outputs (`batch`, i18n,
-`build`).
+`build`), or sets `fit: shrink`, RTL or CJK text.
 
 ## Vars and resolvers
 
