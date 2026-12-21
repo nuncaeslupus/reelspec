@@ -10,10 +10,13 @@ else `en`), and every finding carries it in `locale`.
 - `E-OVERFLOW`: the text needs more room than its box (beyond `OVERFLOW_SLACK` of a line,
   which absorbs glyph overhang), or its box runs past the frame. An inline node's box is
   what its clipping ancestors leave visible, so a terminal line cut off by its panel counts.
-  Past the frame counts only for what a clipping `group` (`shown`: its window) leaves visible,
-  so marquee items scrolled out of the window are not reported.
+  Past the frame counts only for what a clipping `group` or a scrolled card (`shown`: its
+  window; a scrolled box's only vertically) leaves visible, so marquee items and rows
+  scrolled out of view are not reported, but text past a scrolled box's sides still is.
+  Text an exit hid is judged where it was last shown, not where the exit carried it.
   Text a `card` or `list` box cuts off (`clipped`: the hidden extent, beyond the slack)
-  counts too, even a row hidden whole.
+  counts too, even a row hidden whole; a box a `scroll` moves cuts off nothing vertically
+  (scrolling shows it), but sideways still counts.
 - `E-FONT-MIN`: the font, scaled to the narrowest output (GIF width for GIF presets, else
   the frame width), is below `FONT_MIN_PX`. 12 px is the smallest size that stays
   readable in a downscaled GIF; WCAG and the platforms set no pixel floor for video.
@@ -40,7 +43,10 @@ Element rows (`frozen`: an element's box in design px as the layout froze it, v0
 placed by a relation); boards placed by `at` alone are untouched:
 
 - `E-OVERFLOW`: a laid-out element's box runs past its scene's safe area (the frame when
-  the preset has none) by more than `FRAME_SLACK`.
+  the preset has none) by more than `FRAME_SLACK`. Only the part its scrolled ancestors
+  (`scrolls`: a card a `scroll` moves) leave visible on the scroll axis counts, so a
+  scrolling card's content below the fold is clipped, not overflowing; past the sides,
+  or in a card nothing scrolls, it still is.
 - `W-OVERLAP` (warning): two laid-out siblings (same parent, not an `overlay`) overlap by
   more than `FRAME_SLACK` on both axes; reported on the one a relation placed, else the later.
 - `W-CROWDED` (warning): a container's laid-out children reach past its content box (its box less
@@ -87,7 +93,7 @@ def _overflow(m: dict[str, Any], frame: tuple[int, int]) -> str | None:
             f" box holds {box['w']:.0f}x{box['h']:.0f}"
         )
     w, h = frame
-    view = m.get("shown") or box  # a clipping group's window hides the rest
+    view = m.get("shown") or box  # a clipping group's or scrolled card's window hides the rest
     x0, y0, x1, y1 = view["x"], view["y"], view["x"] + view["w"], view["y"] + view["h"]
     if (
         view["w"] > 0
@@ -147,6 +153,21 @@ def _past(b: list[float], safe: dict[str, float]) -> list[str]:
     return [side for side, hit in zip(SIDES, hits, strict=True) if hit]
 
 
+def _visible(row: dict[str, Any], by_ptr: dict[str, dict[str, Any]]) -> list[float] | None:
+    """The part of a row's frozen box its scrolled ancestors (`scrolls`) leave visible on the
+    scroll axis (vertical), as [x, y, w, h]; None when they hide it whole (content below a
+    scrolling card's fold). Sideways nothing is forgiven: scrolling never shows that."""
+    x0, y0, w, h = row["frozen"]
+    x1, y1 = x0 + w, y0 + h
+    up = by_ptr.get(row["parent"] or "")
+    while up is not None:
+        if up.get("scrolls"):
+            _, by, _, bh = up["frozen"]
+            y0, y1 = max(y0, by), min(y1, by + bh)
+        up = by_ptr.get(up["parent"] or "")
+    return [x0, y0, x1 - x0, y1 - y0] if x1 > x0 and y1 > y0 else None
+
+
 def _name(row: dict[str, Any]) -> str:
     eid = row["element"]
     return repr(eid) if eid and not eid.startswith("_") else f"the {row['type']}"
@@ -164,7 +185,7 @@ def layout_checks(rows: list[dict[str, Any]], locale: str = DEFAULT_LOCALE) -> l
         out.append(Finding(ptr, code, sev, msg, locale=locale, scene=_scene(ptr)))
 
     for r in laid:
-        if sides := _past(r["frozen"], r["safe"]):
+        if (seen := _visible(r, by_ptr)) and (sides := _past(seen, r["safe"])):
             x, y, w, h = (round(v) for v in r["frozen"])
             msg = f"laid out at [{x}, {y}, {w}, {h}], past the safe area ({', '.join(sides)});"
             add(r, "E-OVERFLOW", msg + " give it less content, a smaller size, or more room")

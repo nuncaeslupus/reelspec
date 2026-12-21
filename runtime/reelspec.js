@@ -5,7 +5,7 @@
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
 //   reelspec.measure()    -> [{pointer, locale, box, shown?, needed, text, lines, fontPx, bold, color, bg, clipped?, scale?, shrunk?, missing?, clamped?}] per marked text node,
 //                            then per canvas or overlay element {pointer, element: id|null, type, laid: flow|rel|false, frozen: [x, y, w, h],
-//                            parent: pointer|null, safe, inner?: a container's content box} (design px, frozen at load)
+//                            parent: pointer|null, safe, scrolls: a `scroll` moves its content, inner?: a container's content box} (design px, frozen at load)
 //                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //   reelspec.reads()      -> [{end, words, lines}] each scene's reading-paced reveal (reveal.js)
@@ -385,10 +385,12 @@
   }
 
   // The part of e's glyphs a `card` or `list` box ([data-clip]) cuts off, when more than a
-  // pixel: {w, h}; undefined when all of it shows.
+  // pixel: {w, h}; undefined when all of it shows. A scrolled box ([data-scrolls]) cuts off
+  // nothing vertically (scrolling shows the rest), but still does sideways.
   function clipped(e) {
     const g = textRect(e), vis = within(g, clipRect(e, '[data-clip]'));
-    const cut = { w: g.w - vis.w, h: g.h - vis.h };
+    const down = within(g, clipRect(e, '[data-clip]:not([data-scrolls])'));
+    const cut = { w: g.w - vis.w, h: g.h - down.h };
     return g.w > 0 && (cut.w > 1 || cut.h > 1) ? cut : undefined;
   }
 
@@ -419,6 +421,13 @@
     return a ? scales.get(a) : undefined;
   }
 
+  // The part of box a clipping `group` ([data-window]) leaves visible, and a scrolled box
+  // ([data-scrolls]) only vertically: scrolling never shows what runs past its sides.
+  function shownRect(e, box) {
+    const w = clipRect(e, '[data-window]'), s = clipRect(e, '[data-scrolls]');
+    return within(box, { l: w.l, r: w.r, t: Math.max(w.t, s.t), b: Math.min(w.b, s.b) });
+  }
+
   function measure() {
     const { board, scenes } = state;
     const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
@@ -431,7 +440,7 @@
         const box = inline ? within(whole, clip) : { x: r.left, y: r.top, w: e.clientWidth * z, h: e.clientHeight * z };
         out.push({
           pointer: e.dataset.pointer, locale, box,
-          shown: e.closest('[data-window]') ? within(box, clipRect(e, '[data-window]')) : undefined,
+          shown: e.closest('[data-window],[data-scrolls]') ? shownRect(e, box) : undefined,
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z, bold: parseFloat(cs.fontWeight) >= 700,
@@ -446,9 +455,10 @@
       for (const it of (sc.upd && sc.upd.items) || []) {
         if (it.implicit) continue;
         const b = it.box, pad = getComputedStyle(it.content), p = (k) => parseFloat(pad[k]) || 0;
+        const scrolls = 'scrolls' in it.node.dataset; // canvas.js marks a scrolled panel
         out.push({
           pointer: '/scenes/' + i + it.ptr, element: it.el.id || null, type: it.el.type, laid: it.laid || false,
-          frozen: [b.x, b.y, b.w, b.h], parent: it.up ? '/scenes/' + i + it.up.ptr : null, safe: sc.upd.safe,
+          frozen: [b.x, b.y, b.w, b.h], parent: it.up ? '/scenes/' + i + it.up.ptr : null, safe: sc.upd.safe, scrolls,
           inner: it.def.container ? [b.x + p('paddingLeft'), b.y + p('paddingTop'), b.w - p('paddingLeft') - p('paddingRight'), b.h - p('paddingTop') - p('paddingBottom')] : undefined,
         });
       }

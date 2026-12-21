@@ -80,6 +80,7 @@ from reelspec.elements_people import (  # noqa: E402
 from reelspec.elements_run import RUN_ELEMENTS  # noqa: E402
 from reelspec.elements_story import STORY_CHECK, STORY_ELEMENTS  # noqa: E402
 from reelspec.elements_uikit import UIKIT  # noqa: E402
+from reelspec.emphasis import with_emphasis  # noqa: E402
 from reelspec.layout import LAYOUT_ELEMENTS  # noqa: E402
 from reelspec.plugins import BUILTIN, Api  # noqa: E402
 from reelspec.styles import builtin_style_keys  # noqa: E402
@@ -91,7 +92,7 @@ for _e in [
     *CHART_ELEMENTS, *RUN_ELEMENTS, *PEOPLE_ELEMENTS, *LAYOUT_ELEMENTS, *STORY_ELEMENTS,
     *DIAGRAM_ELEMENTS,
 ]:  # fmt: skip
-    _e = replace(_e, style_keys=_e.style_keys or builtin_style_keys(_e.name))
+    _e = with_emphasis(replace(_e, style_keys=_e.style_keys or builtin_style_keys(_e.name)))
     _api.element(with_icons(_e) if _e.name == "icon" else _e)
 _api.action(POSE_ACTION)
 _api.check(STORY_CHECK)
