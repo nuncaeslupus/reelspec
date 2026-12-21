@@ -346,7 +346,7 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
 | `E-ASSET` | File not found: fix the path (relative to the board) or create the file. |
 | `E-VAR`, `E-VAR-TYPE`, `E-VAR-RESOLVE` | `{{name}}` unresolved: pass `--var name=value` or remove it. A value that does not fit its `type`/`format`, or a list var inside longer text. A `from` source failed with no `fallback`: add one. |
 | `E-TARGET` | Reference to nothing (column, scene id, zoom `focus` outside 0..1, a `box:` name not in the box file or an image not drawn in the scene): use a real one. |
-| `E-OVERFLOW` | Text does not fit: shorten it, split the scene, or widen the box (`w`, `codeW`). "card or list box cuts off": make the box 48 px per row (and its `modal`/window taller to hold it). On a canvas `at`: the element runs past the design space; move or shrink it. |
+| `E-OVERFLOW` | Text does not fit: shorten it, split the scene, or widen the box (`w`, `codeW`). "card or list box cuts off": make the box 48 px per row (and its `modal`/window taller to hold it). On a canvas `at`: the element runs past the design space; move or shrink it. Laid out (containers, relations): past the safe area; `check --boxes` prints `scene/id x y w h`. Kin: `W-OVERLAP` (laid-out siblings overlap: move one, or use an `overlay`), `W-CROWDED` (a container's children need more than its box: grow it or show less). |
 | `E-FONT-MIN` | Text too small at output width: raise `fontSize`/`size` or shorten lines; on a canvas, drop a `size` larger than the default. |
 | `E-SAFE-AREA` | Text under platform UI: move or shorten it (vertical presets keep big margins). |
 | `E-LENGTH` | Board longer than the preset allows: drop scenes or shorten `dur`. |

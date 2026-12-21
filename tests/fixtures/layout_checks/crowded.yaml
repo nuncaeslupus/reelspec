@@ -1,0 +1,16 @@
+version: 1
+title: crowded
+scenes:
+  - dur: 2
+    canvas:
+      size: [800, 450]
+      elements:
+        - type: row
+          id: strip
+          at: [40, 40]
+          size: [400, 120]
+          items:
+            - { type: shape, id: s1 }
+            - { type: shape, id: s2 }
+            - { type: shape, id: s3 }
+            - { type: shape, id: s4 }

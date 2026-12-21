@@ -132,6 +132,7 @@ T12, except AGENTS.md source-file lists (docs test) in the task that adds the fi
 | T1 | `layout_fixture_box_error_px <= 1` | `layout_fixture_box_error_px == 0.005` (8 container fixtures; 13 passed) | `uv run pytest tests/test_layout.py -q` | 4a0b03d (base) | linux, Python 3.13, uv | 2026-12-21 |
 | T4 | `e_media_recall >= 1.0` | `e_media_recall=1.00` (10/10 E-MEDIA cases: missing, 3 URL forms, outside the folders, not a video, trim past start/end, trim backwards, speed 0); 8/8 test_media; preflight full suite 967 passed | `uv run pytest tests/test_media.py -q -s` | base 4a0b03d | container, ffmpeg 6.1.1, Python 3.13 | 2026-12-21 |
 | T2 | `layout_fixture_box_error_px <= 1` | `layout_fixture_box_error_px == 0.000` (4 relation fixtures; 15 passed) | `uv run pytest tests/test_layout_relations.py -q` | d253431 (base) | linux, Python 3.13, uv | 2026-12-21 |
+| T3 | `layout_defect_recall >= 1.0` | `layout_defect_recall == 1.00` (4/4: 2 E-OVERFLOW, 1 W-OVERLAP, 1 W-CROWDED), 0 false positives on the corpus and the 8 clean layout fixtures; 5 passed; preflight full suite 1000 passed | `uv run pytest tests/test_layout_checks.py -q -s` | 7523f43 (base, on v0.7 T2) | linux, Python 3.13, uv | 2026-12-21 |
 
 ---
 

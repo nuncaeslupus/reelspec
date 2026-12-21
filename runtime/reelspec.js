@@ -3,7 +3,9 @@
 //   reelspec.anims(board) -> [seconds] each scene's animation time, without building anything
 //   reelspec.load(board)  -> Promise<{scenes: [{id, start, dur, anim}], total}>
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
-//   reelspec.measure()    -> [{pointer, locale, box, shown?, needed, text, lines, fontPx, bold, color, bg, clipped?, scale?, shrunk?, missing?, clamped?}] per marked text node
+//   reelspec.measure()    -> [{pointer, locale, box, shown?, needed, text, lines, fontPx, bold, color, bg, clipped?, scale?, shrunk?, missing?, clamped?}] per marked text node,
+//                            then per canvas or overlay element {pointer, element: id|null, type, laid: flow|rel|false, frozen: [x, y, w, h],
+//                            parent: pointer|null, safe, inner?: a container's content box} (design px, frozen at load)
 //                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //   reelspec.reads()      -> [{end, words, lines}] each scene's reading-paced reveal (reveal.js)
@@ -438,6 +440,17 @@
           clamped: clamped(e),
         });
       });
+    });
+    scenes.forEach((sc, i) => {
+      for (const it of (sc.upd && sc.upd.items) || []) {
+        if (it.implicit) continue;
+        const b = it.box, pad = getComputedStyle(it.content), p = (k) => parseFloat(pad[k]) || 0;
+        out.push({
+          pointer: '/scenes/' + i + it.ptr, element: it.el.id || null, type: it.el.type, laid: it.laid || false,
+          frozen: [b.x, b.y, b.w, b.h], parent: it.up ? '/scenes/' + i + it.up.ptr : null, safe: sc.upd.safe,
+          inner: it.def.container ? [b.x + p('paddingLeft'), b.y + p('paddingTop'), b.w - p('paddingLeft') - p('paddingRight'), b.h - p('paddingTop') - p('paddingBottom')] : undefined,
+        });
+      }
     });
     seek(state.t);
     return out;

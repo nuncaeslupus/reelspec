@@ -13,6 +13,9 @@
 - `E-LAYOUT`: two nodes of a `flow` overlap, or one of its edges crosses a node, after layout
   and `at` overrides; at the node (`.../nodes/<k>`): of a pair, the one with `at` (else the
   later); of a crossing, the edge's end with `at` (else the node crossed).
+- `W-CROWDED` (`check_file` only, no browser; the page's check is in `checks.browser`): a
+  fixed-size `stack`, `center` or `row` whose children, sized by plugins' `measure` hooks,
+  need more than it holds (see `crowded`).
 
 Canvas scenes add `E-DUP-ID`, `E-TARGET`, `E-ACTION` and `E-TIMELINE` (see `canvas`);
 `W-MOTION-CUTS` comes from `checks.motion`.
@@ -26,9 +29,10 @@ from typing import Any
 from reelspec import canvas, i18n, media, timeline
 from reelspec.backgrounds import motion_cost
 from reelspec.checks.motion import cut_checks
-from reelspec.elements import elements_of
+from reelspec.elements import ELEMENTS, elements_of
 from reelspec.estimate import estimate_gif_bytes
 from reelspec.flow_layout import Layout, edges_crossing_nodes, overlapping_nodes
+from reelspec.layout import RELATIONS
 from reelspec.model import Finding, parse
 from reelspec.presets import DEFAULT_PRESET, load_presets, of_board
 from reelspec.resolve import load_board
@@ -109,6 +113,47 @@ def layout_checks(board: Json) -> list[Finding]:
     return out
 
 
+AXIS = {"stack": 1, "center": 1, "row": 0}  # the axis a container's children flow along
+
+
+def _size(el: Json) -> Any:
+    """An element's [w, h] with no browser: a plugin's `measure` hook, else a container's own
+    `size`; None when unknown (the page measures the rest)."""
+    d = ELEMENTS.get(el.get("type", ""))
+    if d is not None and d.measure is not None:
+        return d.measure(el)
+    size = el.get("size")
+    if el.get("type") in AXIS and isinstance(size, list):
+        return size
+    return None
+
+
+def crowded(board: Json) -> list[Finding]:
+    """W-CROWDED without a browser (`check_file`): a `stack`, `center` or `row` with a fixed
+    `size` whose flowing children, every one with a known size, need more than it holds
+    along its axis, gaps and `pad` included."""
+    out: list[Finding] = []
+    for i, scene in enumerate(board["scenes"]):
+        els = elements_of(scene)
+        for parts, box in els:
+            axis, size = AXIS.get(box.get("type", "")), box.get("size")
+            if axis is None or not isinstance(size, list) or box.get("wrap") is True:
+                continue
+            kids = [el for _, el in els if el.get("in") == box.get("id") and "at" not in el]
+            kids = [el for el in kids if not any(k in el for k in RELATIONS)]
+            sizes = [_size(el) for el in kids]
+            if not kids or None in sizes:
+                continue
+            gap, pad = float(box.get("gap") or 0), float(box.get("pad") or 0)
+            need = sum(s[axis] for s in sizes) + gap * (len(kids) - 1) + 2 * pad
+            if need > size[axis] + 1:
+                msg = f"its children need {need:.0f} px along it; it holds {size[axis]:g}"
+                msg += ": grow it, wrap it, or give it fewer or smaller children"
+                ptr = "/scenes/" + "/".join(str(p) for p in [i, *parts])
+                out.append(Finding(ptr, "W-CROWDED", "warning", msg, scene=i))
+    return out
+
+
 def default_anim(scene: Json) -> float:
     """Animation seconds without a page: the latest timeline entry end (canvas and overlays),
     and for a template at least the registry's."""
@@ -183,4 +228,9 @@ def _check_locale(path: Path, variables: dict[str, Any] | None, locale: str) -> 
     resolved = load_board(path, variables, locale=locale)
     if any(f.code in ("E-SCHEMA", "E-VERSION", "E-ELEMENT") for f in resolved.findings):
         return resolved.findings
-    return resolved.findings + static_checks(resolved.board)
+    board = resolved.board
+    return (
+        resolved.findings
+        + static_checks(board)
+        + [canvas.to_source(board, f) for f in crowded(board)]
+    )

@@ -19,6 +19,8 @@ laid out by `runtime/layout.js` with CSS flex and grid, then frozen. Python only
   `at` beside a relation, two placing relations, an element placed on targets at either
   end, a child under `items:` with its own `in:`) and handed to the page as `_rel` with
   the gap in px; a relation `align` object leaves `align` (text keeps its own `align`).
+  Relations run before flows expand, so a node id a `flow` generates (`<flow>.<node>`, or
+  the bare node id when unique) is a target; `expand_flows` renames it in `_rel`.
 
 A related element leaves the flow and is placed from its target's box (the page places
 relations in dependency order after the flow froze); `align` alone keeps the element where
@@ -36,6 +38,7 @@ from typing import TYPE_CHECKING, Any
 
 from reelspec.elements import ELEMENTS, Element, Parts, elements_of
 from reelspec.elements_basic import COMMON
+from reelspec.elements_flow import node_ids
 from reelspec.templates import BOOL, ID_PATTERN, obj
 
 if TYPE_CHECKING:
@@ -343,6 +346,7 @@ def relations(board: Json) -> "list[Finding]":
             err(f"/scenes/{i}{ptr}", "a child under `items:` is in its container; drop its `in:`")
         els = elements_of(scene)
         byid = {el["id"]: el for _, el in els if isinstance(el.get("id"), str)}
+        made = node_ids(scene)  # flows expand after this: their node ids are targets too
         deps: dict[str, list[tuple[str, str, str]]] = {}  # id -> [(label, target, pointer)]
         bad: set[int] = set()
         for parts, el in els:
@@ -369,6 +373,8 @@ def relations(board: Json) -> "list[Finding]":
                     (first, f"a {el['type']} is placed on its targets; it takes no relation")
                 )
             for k, to, ptr in named:
+                if to in made:
+                    continue
                 if to not in byid:
                     problems.append((ptr, f"{k} names no element {to!r} in this scene"))
                 elif _on_targets(byid[to]):

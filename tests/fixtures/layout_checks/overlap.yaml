@@ -1,0 +1,15 @@
+version: 1
+title: overlap
+scenes:
+  - dur: 2
+    canvas:
+      size: [800, 450]
+      layout: stack
+      elements:
+        - { type: shape, id: head }
+        - type: row
+          id: band
+          items:
+            - { type: shape, id: a }
+            - { type: shape, id: b }
+        - { type: icon, id: tag, name: star, below: head, gap: 30 }
