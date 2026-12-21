@@ -216,6 +216,28 @@ def test_new_refuses_bad_and_builtin_names(tmp_path: Path) -> None:
     assert cli.main(["new", "theme", "Bad Name", "--root", str(tmp_path)]) == 2
 
 
+@pytest.mark.parametrize("sub", ["../../escape", "/tmp/escape", "5"])
+def test_new_keeps_parts_dir_inside_the_project(
+    sub: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = tmp_path / "proj"
+    root.mkdir()
+    value = sub if sub == "5" else f'"{sub}"'
+    (root / "reelspec.toml").write_text(f"[parts]\ndir = {value}\n", encoding="utf-8")
+    assert cli.main(["new", "palette", "brand", "--root", str(root)]) == 2
+    assert "[parts] dir" in capsys.readouterr().err
+    assert not list(tmp_path.rglob("brand.yaml"))
+    assert not Path("/tmp/escape/palettes/brand.yaml").exists()
+
+
+@pytest.mark.parametrize("theme", [5, ["clean"]])
+def test_tune_rejects_a_theme_that_is_not_a_name_or_mapping(
+    theme: Any, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["tune", str(_board(tmp_path, {**BOARD, "theme": theme}))]) == 2
+    assert "theme must be a name or a mapping" in capsys.readouterr().err
+
+
 def test_looks_sheet_has_a_tile_per_theme_and_dial_value(tmp_path: Path) -> None:
     board = _board(tmp_path, BOARD)
     tiles = catalog.look_tiles(BOARD, tmp_path, [], [])
