@@ -71,6 +71,10 @@ Do these by hand; the audit only checks they exist.
   pull request: Scorecard's SAST check scores 0 without it.
 - **Hero image**: one wide still (PNG/SVG) under the badges that shows the
   result at a glance, rendered from the tool's own output where it can be.
+  `scaffold --hero` writes `tools/hero.py`: the bundled engineering sheet, filled
+  from `docs/hero.toml`, or `--hero <path>` to copy the owner's own generator
+  instead. The choice is saved as `hero` in `arsenal/config.toml`, so each owner
+  keeps one style across repos.
 - **A first tagged release**: Best Practices `version_tags` stays unmet until one
   exists.
 - **"Why this, not X"** section: a table of the real alternatives, what each

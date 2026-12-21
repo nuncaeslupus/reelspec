@@ -2228,6 +2228,49 @@
             "text"
           ]
         },
+        "diagram": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "spec": {
+              "type": "object"
+            },
+            "src": {
+              "type": "string"
+            },
+            "reveal": {
+              "enum": [
+                "all",
+                "nodes",
+                "edges",
+                "steps"
+              ]
+            },
+            "order": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "dur": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tour": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "scale": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
         "canvas": {
           "$ref": "#/$defs/canvas"
         },
@@ -2390,6 +2433,11 @@
         },
         {
           "required": [
+            "diagram"
+          ]
+        },
+        {
+          "required": [
             "canvas"
           ]
         }
@@ -2480,7 +2528,8 @@
             "logo-wall",
             "feature-grid",
             "before-after",
-            "cta"
+            "cta",
+            "diagram"
           ]
         },
         "id": {
@@ -7218,6 +7267,51 @@
               "text",
               "button"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "diagram"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "spec": {
+                "type": "object",
+                "description": "A drawspec document (kind, nodes, edges, ...)."
+              },
+              "src": {
+                "type": "string"
+              },
+              "reveal": {
+                "enum": [
+                  "all",
+                  "nodes",
+                  "edges",
+                  "steps"
+                ]
+              },
+              "order": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
           }
         },
         {

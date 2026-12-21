@@ -18,6 +18,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
   "tests/test_voice_morph.py",
   "tests/test_layout_checks.py",
   "tests/test_replica_fixes_v07.py",
+  "tests/test_diagram.py",
 ]
 "runtime/backgrounds.js" = ["tests/test_backgrounds.py", "tests/test_media_render.py", "tests/test_v01_compat.py", "tests/test_openness.py"]
 "runtime/boxes.js" = ["tests/test_boxes.py", "tests/test_v01_compat.py"]
@@ -84,6 +85,9 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "tests/fixtures/layout_checks/*" = ["tests/test_layout_checks.py"]
 "src/reelspec/elements_chart.py" = ["tests/test_chart.py", "tests/test_docs.py"]
 "runtime/elements/chart.js" = ["tests/test_chart.py", "tests/test_story_a.py"]
+"src/reelspec/elements_diagram.py" = ["tests/test_diagram.py", "tests/test_docs.py"]
+"src/reelspec/canvas_presets/diagram.py" = ["tests/test_diagram.py", "tests/test_canvas_presets.py", "tests/test_docs.py"]
+"runtime/elements/diagram.js" = ["tests/test_diagram.py"]
 "src/reelspec/elements_story.py" = ["tests/test_story_a.py", "tests/test_story_b.py", "tests/test_docs.py"]
 "runtime/elements/story.js" = ["tests/test_story_a.py", "tests/test_story_b.py", "tests/test_emphasis.py"]
 "src/reelspec/emphasis.py" = ["tests/test_emphasis.py", "tests/test_docs.py"]

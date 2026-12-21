@@ -33,11 +33,13 @@ from typing import Any
 
 from reelspec import palettes, plugins, typesets
 from reelspec.actions import ACTIONS
-from reelspec.backgrounds import BACKGROUNDS, FIELDS
+from reelspec.backgrounds import BACKGROUNDS, FIELDS, MEDIA_KNOBS
 from reelspec.backgrounds import knobs as bg_knobs
 from reelspec.canvas import data_entry, registry_names
 from reelspec.elements import ELEMENTS
 from reelspec.elements_frames import SKIN_KNOBS
+from reelspec.elements_story import STORY_ELEMENTS
+from reelspec.layout import CONTAINERS, RELATIONS, ROOTS, SLOTS
 from reelspec.look import DIAL_MAP, KNOB_BOUNDS, KNOB_ENUMS, PART_KNOBS, selector
 from reelspec.parts import CONFIG, Project, _inside, find_config, load_project
 from reelspec.presets import load_presets
@@ -76,6 +78,26 @@ HOW = {
     "action": "timeline: {action: NAME}; `describe NAME` for params",
     "resolver": "{{NAME ARG}} in any text",
     "check": "runs in `check`",
+}
+# Placing and filling a board (v0.7): the names an agent reaches for before `at`, one line
+# each in the whole listing; their fields are in `describe NAME`.
+CONTAINER_KEYS = ("gap", "pad", "align", "justify", "wrap", "size")
+VIDEO_KNOBS = ("trim", "speed", "loop")
+BOARD = {
+    "layout": (f"canvas: {{layout: NAME}}; page slots: {', '.join(SLOTS)}", list(ROOTS)),
+    "containers": (
+        f"children in `items:` or `in: ID`; keys: {', '.join(CONTAINER_KEYS)}",
+        list(CONTAINERS),
+    ),
+    "relations": ("ID on any element (align: {to, edge}), with `gap`", [*RELATIONS, "align"]),
+    "media": (
+        f"image, video, their backgrounds; video: {', '.join(VIDEO_KNOBS)}",
+        list(MEDIA_KNOBS),
+    ),
+    "story": (
+        "elements; `describe element:NAME`",
+        [e.name for e in STORY_ELEMENTS] + ["diagram"],
+    ),
 }
 SURFACE_DOCS = {
     "soft": "Soft drop shadows, no borders (the base look).",
@@ -438,6 +460,7 @@ def options_text(cat: dict[str, Part], part: str | None = None) -> str:
             lines.append(
                 f"{p.name} ({len(p.entries)}): {', '.join([*added, f'`options {p.name}`'])}"
             )
+    lines += (f"{key}: {', '.join(names)} — {how}" for key, (how, names) in BOARD.items())
     kinds = "|".join(NEW_KINDS)
     lines.append(f"Add your own: reelspec new {kinds} NAME (project folder, no code change).")
     return "\n".join(lines) + "\n"
@@ -452,7 +475,8 @@ def _add_own(part: str) -> str:
 
 def options_json(cat: dict[str, Part], part: str | None = None) -> Json:
     chosen = [cat[part]] if part else list(cat.values())
-    return {"parts": {p.name: asdict(p) for p in chosen}}
+    board = {} if part else {"board": {k: {"how": h, "names": n} for k, (h, n) in BOARD.items()}}
+    return {"parts": {p.name: asdict(p) for p in chosen}, **board}
 
 
 # --- tune -------------------------------------------------------------------------------------

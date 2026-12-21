@@ -161,7 +161,7 @@
       parent.appendChild(node);
       const made = def.build(node, el, ctx, ctx.scenePtr + spec.ptr) || {};
       if (el._style) R.styles.element(node, el._style);
-      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, homeOf: made.home, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
+      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, homeOf: made.home, parts: made.parts, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
       items.push(item);
       if (item.key != null) byId[item.key] = item;
       return item;
@@ -234,6 +234,9 @@
     // Geometry once, before any seek: at / in / % against the parent's content box, then
     // containers flowed and frozen (layout.js), then targeted elements on their targets (in
     // dependency order).
+    // `<diagram id>#<part>`: the part's rest box (diagram.js), else undefined
+    const partBox = (ref) => { const i = ref.indexOf('#'), it = i > 0 && byId[ref.slice(0, i)]; return it && it.partBoxes && it.partBoxes.get(ref.slice(i + 1)); };
+    const owner = (ref) => (typeof ref === 'string' && partBox(ref) ? ref.slice(0, ref.indexOf('#')) : ref);
     function layout() {
       if (tpl) { tpl.layout?.(); tpl(ctx.settle); } // the template's own layout, then at rest, so its field boxes are final
       const o = world.getBoundingClientRect();
@@ -251,6 +254,13 @@
       }
       R.layout.pass({ items, world, s, safe, kz, dw, dh, state: flowState, settle: settled }); // containers and `layout:` (layout.js)
       for (const it of items) it.box = boxOf(it.node.getBoundingClientRect());
+      // a diagram's parts (`<id>#<part>` targets, diagram.js): their groups' union box, at rest
+      for (const it of items.filter((x) => x.parts)) {
+        it.partBoxes = new Map([...it.parts()].map(([id, gs]) => {
+          const rs = gs.map((g) => g.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
+          return [id, boxOf({ left: l, top: t, width: Math.max(...rs.map((r) => r.right)) - l, height: Math.max(...rs.map((r) => r.bottom)) - t })];
+        }));
+      }
       const placing = new Set(), placed = new Set();
 
       // A field pointer's box: an element's, else the union of the template's text under it
@@ -273,6 +283,7 @@
         if (Array.isArray(target)) return { x: target[0], y: target[1], w: target[2] || 0, h: target[3] || 0 };
         if (target.startsWith('/')) return pointerBox(target);
         if (target.startsWith('box:')) return boxOf(R.boxRect(target, ctx.scene, sceneEl));
+        if (partBox(target)) return partBox(target);
         if (!byId[target]) throw new Error('overlay target names no element: ' + JSON.stringify(target));
         return place(byId[target]);
       }
@@ -313,9 +324,9 @@
     const named = (ref) => (it) => (ref.startsWith('/') ? it.ptr && (ref === it.ptr || ref.startsWith(it.ptr + '/')) : it.key === ref);
     const actx = {
       W: dw, H: dh,
-      box: (id) => { if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; },
+      box: (id) => { if (partBox(id)) return partBox(id); if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; },
       point: (e, f) => points.get(e)[f],
-      state: (ref) => (typeof ref === 'string' ? cur[items.findIndex(named(ref))] : undefined),
+      state: (ref) => (typeof ref === 'string' ? cur[items.findIndex(named(owner(ref)))] : undefined),
       camAt: (e) => { const x = tl.find((y) => y.e === e); return frame(x.start, x).cam; }, // the camera as e starts
     };
 

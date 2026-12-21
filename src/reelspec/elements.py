@@ -65,6 +65,7 @@ from reelspec.elements_annotations import ANNOTATIONS  # noqa: E402
 from reelspec.elements_basic import BASIC_ELEMENTS  # noqa: E402  (entries need Element)
 from reelspec.elements_chart import CHART_ELEMENTS  # noqa: E402
 from reelspec.elements_connect import CONNECT_ELEMENTS  # noqa: E402
+from reelspec.elements_diagram import DIAGRAM_ELEMENTS  # noqa: E402
 from reelspec.elements_extra import EXTRA_ELEMENTS  # noqa: E402
 from reelspec.elements_flow import FLOW_ELEMENTS  # noqa: E402
 from reelspec.elements_frames import FRAMES  # noqa: E402
@@ -89,6 +90,7 @@ for _e in [
     *BASIC_ELEMENTS, *ANNOTATIONS, *FRAMES, *UIKIT, *AI_ELEMENTS, *DATA_ELEMENTS,
     *EXTRA_ELEMENTS, *CONNECT_ELEMENTS, *FLOW_ELEMENTS, *BRAND_ELEMENTS, *VOICE_ELEMENTS,
     *CHART_ELEMENTS, *RUN_ELEMENTS, *PEOPLE_ELEMENTS, *LAYOUT_ELEMENTS, *STORY_ELEMENTS,
+    *DIAGRAM_ELEMENTS,
 ]:  # fmt: skip
     _e = with_emphasis(replace(_e, style_keys=_e.style_keys or builtin_style_keys(_e.name)))
     _api.element(with_icons(_e) if _e.name == "icon" else _e)
