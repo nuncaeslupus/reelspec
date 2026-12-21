@@ -1,0 +1,12 @@
+brand-base:
+  doc: The company's base theme; calm with wider corners.
+  tags: [corporate, calm]
+  extends: calm
+  radius: 18
+brand:
+  doc: The company's look; extends the project's brand-base by name.
+  tags: [corporate]
+  extends: brand-base
+  palette: harbor
+  type: { set: brand-type }
+  background: tide

@@ -73,7 +73,7 @@ def tiles_sheet(
             out.findings = list(resolved.findings)
             if _blocked(out.findings, force):
                 return out
-            preset = pick_preset(resolved.board, preset_name)
+            preset = pick_preset(resolved.board, preset_name, path.parent)
             session = session or stack.enter_context(Session(preset.size))
             try:
                 tl = timeline.load(session, page_board(resolved.board, preset))

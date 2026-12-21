@@ -1,0 +1,4 @@
+# The openness fixture (v0.6 T15): a project folder of data parts under parts/. The code
+# parts come from the pip package in pkg/ (entry point `reelspec.plugins`), not from here.
+[parts]
+dir = "parts"

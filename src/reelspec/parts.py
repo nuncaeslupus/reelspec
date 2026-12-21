@@ -15,7 +15,9 @@ paths = ["plugins/xpwindow"] # code plugins (see `plugins`); nothing else in the
 - YAML is read with `safe_load` only, and no Python file in the folder is ever imported:
   code runs only from a plugin listed under `[plugins] paths` or installed as a package.
 - A project name wins over a built-in of the same kind and gives `I-SHADOW` (info).
-  `look` resolves project themes (`theme: house`, `extends: house`) and palettes by name.
+  `look` resolves project themes (`theme: house`, `extends: house`), palettes, type sets
+  (`type: {set: NAME}`) and backgrounds by name; `resolve` a board's `preset` and `bg` names
+  (see `resolve.project_names`); `scenes --kind`, `describe` and `options` list them.
 - `E-PART`: a `reelspec.toml` that is not TOML or has a wrong `dir` or `paths` (not a
   string or a list of strings, or outside the config's directory), a part file that is not
   safe YAML or not a mapping of named mappings, or a name given twice in one kind.

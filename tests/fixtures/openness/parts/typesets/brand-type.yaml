@@ -1,0 +1,4 @@
+brand-type:
+  doc: The company's heading and body fonts (installed system fonts, no download).
+  heading: "DejaVu Serif"
+  body: "DejaVu Sans"

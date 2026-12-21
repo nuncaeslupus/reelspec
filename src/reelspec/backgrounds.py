@@ -10,10 +10,20 @@ Knobs (v0.6, R38): `colors` take theme roles (`accent`), ramp steps (`primary.30
 strength, grain, vignette, zoom); the placing knobs (`stops`, `angle`, `center`, `radius`,
 `drift`) reach the types that list them in `uses`; a type may add its own (`own`). Unset
 knobs leave a v0.5 type's frames unchanged.
+
+A background name (v0.6, R42) stands for its object wherever a `bg` or a theme's `background`
+is a string: a project background part (`backgrounds/*.yaml`: a `bg` object plus `doc` and
+`tags`), else a registered type, built-in or a plugin's (`{type: name}`). A plugin type draws
+on the page through `reelspec.register.background(name, {init?, draw})`, as the built-ins do.
 """
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+from jsonschema import Draft202012Validator
+
+if TYPE_CHECKING:
+    from reelspec.parts import Project
 
 Json = dict[str, Any]
 SPEEDS = ["slow", "medium", "fast"]
@@ -250,6 +260,22 @@ def bg_schema() -> Json:
             },
         ],
     }
+
+
+def named(value: Any, project: "Project") -> tuple[Any, str, str]:
+    """A background name as its object, with its source (`project <file>` or `type`), and
+    why a project part is not a background object (else ""); other values as they are."""
+    if not isinstance(value, str):
+        return value, "", ""
+    part = project.get("background", value)
+    if part is not None:
+        obj = {k: v for k, v in part.entry.items() if k not in ("doc", "tags")}
+        errors = Draft202012Validator(bg_schema()["anyOf"][1]).iter_errors(obj)
+        why = "; ".join(sorted(e.message for e in errors))
+        return obj, part.source, why
+    if value in BACKGROUNDS:
+        return {"type": value}, "type", ""
+    return value, "", ""
 
 
 def knobs(name: str) -> list[str]:

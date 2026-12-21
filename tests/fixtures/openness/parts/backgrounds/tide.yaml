@@ -1,0 +1,6 @@
+tide:
+  doc: A slow radial wash in the brand colours, centred low left.
+  tags: [calm]
+  type: radial
+  colors: ["primary.200", "bg"]
+  center: [0.25, 0.8]

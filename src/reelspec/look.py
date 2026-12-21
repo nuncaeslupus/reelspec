@@ -34,8 +34,10 @@ theme:
   knobs: `styles`). A theme's own parts sit under the dials. A v0.4 `palette: {bg, ink,
   ...}` stays a kit's own colours (see `theme`).
 - `motion.transition` becomes the theme's `transition`.
-- Project parts (see `parts`): a theme or palette name from the board's project folder wins
-  over a built-in of that name; a project theme may `extends` another project theme.
+- Project parts (see `parts`): a theme, palette, type set (`type: {set: NAME}`) or
+  background name from the board's project folder wins over a built-in of that name; a
+  project theme may `extends` another project theme. A background name (project part or
+  type, see `backgrounds.named`) becomes its object, with an I-LOOK line.
 - A scene's `theme:` is a look over the board's: its keys, dials and parts win there. The
   scene keeps the colours, `radius` and `fonts` that differ (the page sets them on the scene),
   its `background` and `transition` unless it sets `bg` or `transition`; with its own
@@ -61,8 +63,8 @@ from typing import Any
 
 import yaml
 
-from reelspec import palettes, typesets
-from reelspec.backgrounds import BACKGROUNDS
+from reelspec import palettes, plugins, typesets
+from reelspec.backgrounds import BACKGROUNDS, named
 from reelspec.canvas import registry_names
 from reelspec.model import Finding
 from reelspec.parts import Project, load_project
@@ -434,7 +436,9 @@ def _layer(
     flat = copy.deepcopy(under)
     palette = flat.pop("palette", None)
     theme_parts = {p: flat.pop(p) for p in PART_KNOBS if isinstance(flat.get(p), dict)}
-    errors, _ = _apply_parts(flat, theme_parts, at)  # the theme's own parts sit under the dials
+    errors, info = _apply_parts(
+        flat, theme_parts, at, project
+    )  # the theme's parts: under the dials
     dials = {**dials, **{d: own[d] for d in DIALS if d in own and _is_dial(d, own[d])}}
     origins: dict[str, str] = {}
     for dial, knobs in {**DIAL_MAP, **dial_map}.items():
@@ -445,7 +449,6 @@ def _layer(
                     origins[path] = f"{at}/dial_map/{dial}/{path}"
     if _palette_part(own.get("palette")):
         palette = own["palette"]
-    info: list[Finding] = []
     entry: Json | None = None
     if palette is not None:
         entry, source, found = _palette(palette, base, file_of, f"{at}/palette", project)
@@ -457,7 +460,7 @@ def _layer(
             flat |= roles
             what = f"{palette} (built-in)" if source == "built-in" else source
             info.append(Finding(f"{at}/palette", "I-LOOK", "info", f"palette {what}, tone {tone}"))
-    found, more = _apply_parts(flat, {p: v for p, v in own.items() if _is_part(p, v)}, at)
+    found, more = _apply_parts(flat, {p: v for p, v in own.items() if _is_part(p, v)}, at, project)
     errors += found
     info += more
     border = flat["surface"].get("border") if isinstance(flat.get("surface"), dict) else None
@@ -474,11 +477,24 @@ def _layer(
         flat[key] = flat[key] | value if both else value
     if isinstance(flat.get("motion"), dict) and "transition" in flat["motion"]:
         flat["transition"] = flat["motion"].pop("transition")
+    name = flat.get("background")
+    obj, source, why = named(name, project)
+    if why:
+        msg = f"{source}: background {name} is not a background: {why}"
+        errors.append(Finding(f"{at}/background", "E-PART", "error", msg))
+        flat.pop("background")
+    elif source:
+        flat["background"] = obj
+        what = plugins.OWNERS.get(("background", str(name)), plugins.BUILTIN)
+        what = what if source == "type" else source
+        info.append(Finding(f"{at}/background", "I-LOOK", "info", f"background {name} ({what})"))
     errors += check_flat(flat, at, origins)
     return flat, dials, errors, info
 
 
-def _apply_parts(flat: Json, parts: Json, at: str) -> tuple[list[Finding], list[Finding]]:
+def _apply_parts(
+    flat: Json, parts: Json, at: str, project: Project
+) -> tuple[list[Finding], list[Finding]]:
     """Each part's knobs onto `flat`: fonts by role, `radius` (other shape knobs under
     `shape`), surface and density knobs under their name; E-PART for a knob or value a part
     does not take, and an I-LOOK line per part."""
@@ -503,7 +519,7 @@ def _apply_parts(flat: Json, parts: Json, at: str) -> tuple[list[Finding], list[
             continue
         line = f"{part} inline: {', '.join(known)}"
         if part == "type":
-            keys, whole, found, line = typesets.apply(known, f"{at}/type")
+            keys, whole, found, line = typesets.apply(known, f"{at}/type", project)
             errors += found
             fonts_of = keys.pop("fonts", {})
             flat["fonts"] = fonts_of if whole else {**flat.get("fonts", {}), **fonts_of}
@@ -582,11 +598,16 @@ def resolve_look(
         }
     flat, dials, errors, info = _layer(under, own, dial_map, dials, base, file_of, at, project)
     errors = map_errors + errors
-    if _is_look(obj) and not found:
-        part = project.get("theme", ref)
+    part = project.get("theme", ref)
+    shown = _is_look(obj) or part is not None  # a project theme names its source, look or not
+    if shown and not found:
         builtin = "built-in" if ref in registry_names()["theme"] else f"file {ref}"
         source = (part.source if part else builtin) if ref else "inline"
         head = f"theme {ref} ({source})" if ref else f"theme ({'board' if over else 'inline'})"
+        parent = part.entry.get("extends") if part else None
+        while (up := project.get("theme", parent)) is not None and parent != ref:
+            head += f", extends {parent} ({up.source})"
+            parent = up.entry.get("extends")
         maps = {**DIAL_MAP, **dial_map}
         moved = [
             f"{d} {dials[d]} -> {', '.join(maps[d]) if d in maps else 'no knob'}"
@@ -597,7 +618,8 @@ def resolve_look(
             0,
             Finding(at, "I-LOOK", "info", head + (f"; dials: {'; '.join(moved)}" if moved else "")),
         )
-    return flat, dial_map, dials, found + errors + (info if _is_look(obj) else [])
+    named_bg = [f for f in info if f.pointer == f"{at}/background"]  # a name, look or not
+    return flat, dial_map, dials, found + errors + (info if shown else named_bg)
 
 
 def _tokens(bg: Any, flat: Json) -> Any:

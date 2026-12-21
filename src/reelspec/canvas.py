@@ -25,6 +25,8 @@
 `E-ELEMENT` (unknown element type) comes from `model.validate`, beside the schema.
 """
 
+import copy
+import functools
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -39,7 +41,7 @@ from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.elements_connect import endpoint_error, group_errors
 from reelspec.elements_run import index_errors, self_span
 from reelspec.model import Finding, _pointer
-from reelspec.presets import DEFAULT_PRESET, design_size, load_presets
+from reelspec.presets import DEFAULT_PRESET, design_size, of_board
 from reelspec.resolvers import RESOLVERS
 from reelspec.templates import TEMPLATES
 
@@ -53,10 +55,16 @@ KINDS = ("template", "element", "action", "skin", "theme", "resolver")
 Json = dict[str, Any]
 
 
-def _data_files(kind: str) -> list[dict[str, Json]]:
-    """The YAML data files of a kind (`skins/*.yaml`, `themes/*.yaml`), one dict each."""
+@functools.cache
+def _parsed(kind: str) -> list[dict[str, Json]]:
     paths = sorted((DATA / f"{kind}s").glob("*.yaml"))
     return [yaml.safe_load(p.read_text(encoding="utf-8")) or {} for p in paths]
+
+
+def _data_files(kind: str) -> list[dict[str, Json]]:
+    """The YAML data files of a kind (`skins/*.yaml`, `themes/*.yaml`), one dict each: the
+    package's files, parsed once per process, as a copy the caller may change."""
+    return copy.deepcopy(_parsed(kind))
 
 
 def data_entry(kind: str, name: str) -> Json:
@@ -369,7 +377,7 @@ def canvas_checks(board: Json) -> list[Finding]:
     """E-DUP-ID, E-TARGET, E-ACTION and E-TIMELINE for a schema-valid board, and E-OVERFLOW
     for a canvas element placed past its design space (`presets.design_size` by default)."""
     name = board.get("preset", DEFAULT_PRESET)
-    p = load_presets().get(name)
+    p = of_board(board)
     default = design_size(p) if p else (0, 0)
     out = [f for i, s in enumerate(board["scenes"]) for f in _scene_checks(i, s)]
     if p:

@@ -73,7 +73,7 @@ def input_hash(
         resolved = load_board(path, variables, font_mode, loc)
         strings = path.parent / "i18n" / f"{loc}.yaml"
         per_locale[loc] = {
-            "preset": render.pick_preset(resolved.board, preset_name).name,
+            "preset": render.pick_preset(resolved.board, preset_name, path.parent).name,
             "i18n": _sha(strings.read_bytes()) if strings.is_file() else None,
             "board": resolved.board,
         }

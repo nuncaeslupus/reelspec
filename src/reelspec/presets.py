@@ -1,4 +1,9 @@
-"""Output presets (size, fps, limits) loaded from the bundled presets.yaml."""
+"""Output presets (size, fps, limits) loaded from the bundled presets.yaml.
+
+A project preset (`presets/*.yaml` in the project folder, see `parts`) takes the same keys
+but `source` and `verified`; `resolve` copies the one a board names into `_preset`, so every
+later step finds it through `of_board` without the project.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +16,7 @@ from typing import Any
 import yaml
 
 DEFAULT_PRESET = "readme-gif"
+OWN = "_preset"  # a board's project preset, set by `resolve`
 
 
 @dataclass(frozen=True)
@@ -39,8 +45,8 @@ def _build(name: str, raw: dict[str, Any]) -> Preset:
         budget_bytes=int(raw["budget_bytes"]),
         safe_area=(int(top), int(right), int(bottom), int(left)),
         outputs=tuple(raw["outputs"]),
-        source=str(raw["source"]),
-        verified=raw["verified"],
+        source=str(raw.get("source", "project")),
+        verified=raw.get("verified", dt.date.min),
         max_seconds=raw.get("max_seconds"),
         note=raw.get("note"),
     )
@@ -57,6 +63,35 @@ def load_presets() -> dict[str, Preset]:
 def preset(name: str) -> Preset:
     """One preset by name; raises KeyError for an unknown name."""
     return load_presets()[name]
+
+
+def of_board(board: Any) -> Preset | None:
+    """The preset a board names: its project preset (`_preset`), else a registered one."""
+    name = board.get("preset", DEFAULT_PRESET)
+    own = board.get(OWN)
+    if isinstance(own, dict) and own.get("name") == name:
+        return _build(name, own)
+    return load_presets().get(name)
+
+
+def own_entry(name: str, entry: dict[str, Any], source: str) -> dict[str, Any]:
+    """A project preset's `_preset` value (JSON-safe); raises KeyError, TypeError or
+    ValueError for a preset that does not build."""
+    raw = {k: v for k, v in entry.items() if k not in ("doc", "tags", "verified")}
+    raw |= {"name": name, "source": source}
+    _build(name, raw)
+    return raw
+
+
+def as_entry(p: Preset) -> dict[str, Any]:
+    """`p` as a `_preset` value (JSON-safe), for a board checked under another preset."""
+    raw = {k: getattr(p, k) for k in ("name", "fps", "gif_width", "budget_bytes", "source")}
+    return raw | {
+        "size": list(p.size),
+        "safe_area": list(p.safe_area),
+        "outputs": list(p.outputs),
+        "max_seconds": p.max_seconds,
+    }
 
 
 def output_width(p: Preset) -> int:
