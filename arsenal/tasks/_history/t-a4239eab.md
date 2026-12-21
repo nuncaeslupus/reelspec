@@ -6,6 +6,7 @@ priority: 1
 deps: [t-d0911164, t-941cf2be]
 tags: [v0.7]
 touches: [src/reelspec/elements_story.py, runtime/elements/story.js, tests/test_story_b.py]
+status: merged
 ---
 
 ## Description

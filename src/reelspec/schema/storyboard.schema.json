@@ -2523,6 +2523,12 @@
             "kpi",
             "growth",
             "timeline",
+            "quote",
+            "team",
+            "logo-wall",
+            "feature-grid",
+            "before-after",
+            "cta",
             "diagram"
           ]
         },
@@ -6635,6 +6641,581 @@
             },
             "required": [
               "items"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "quote"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "author": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "avatar": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff]|[Ss][Vv][Gg])$",
+                    "description": "A picture file (PNG, JPEG, WebP, GIF, AVIF, SVG) beside the storyboard."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "pattern": "\\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff]|[Ss][Vv][Gg])$",
+                        "description": "A picture file (PNG, JPEG, WebP, GIF, AVIF, SVG) beside the storyboard."
+                      },
+                      "fit": {
+                        "enum": [
+                          "cover",
+                          "contain",
+                          "fill"
+                        ],
+                        "description": "cover (default): fills the box, cropped; contain: whole, letterboxed; fill: stretched."
+                      },
+                      "focal": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "[x, y] 0-1: the point of the picture kept in view under cover (default centre)."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "src"
+                    ]
+                  }
+                ]
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "team"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "people": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string"
+                    },
+                    "photo": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "\\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff]|[Ss][Vv][Gg])$",
+                          "description": "A picture file (PNG, JPEG, WebP, GIF, AVIF, SVG) beside the storyboard."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "\\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff]|[Ss][Vv][Gg])$",
+                              "description": "A picture file (PNG, JPEG, WebP, GIF, AVIF, SVG) beside the storyboard."
+                            },
+                            "fit": {
+                              "enum": [
+                                "cover",
+                                "contain",
+                                "fill"
+                              ],
+                              "description": "cover (default): fills the box, cropped; contain: whole, letterboxed; fill: stretched."
+                            },
+                            "focal": {
+                              "type": "array",
+                              "items": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              "minItems": 2,
+                              "maxItems": 2,
+                              "description": "[x, y] 0-1: the point of the picture kept in view under cover (default centre)."
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "src"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "name"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
+              "cols": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "people"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "logo-wall"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "logos": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "\\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff]|[Ss][Vv][Gg])$",
+                      "description": "A picture file (PNG, JPEG, WebP, GIF, AVIF, SVG) beside the storyboard."
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "src": {
+                          "type": "string",
+                          "pattern": "\\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff]|[Ss][Vv][Gg])$",
+                          "description": "A picture file (PNG, JPEG, WebP, GIF, AVIF, SVG) beside the storyboard."
+                        },
+                        "fit": {
+                          "enum": [
+                            "cover",
+                            "contain",
+                            "fill"
+                          ],
+                          "description": "cover (default): fills the box, cropped; contain: whole, letterboxed; fill: stretched."
+                        },
+                        "focal": {
+                          "type": "array",
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "description": "[x, y] 0-1: the point of the picture kept in view under cover (default centre)."
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "src"
+                      ]
+                    }
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 24
+              },
+              "cols": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8
+              },
+              "marquee": {
+                "type": "boolean"
+              },
+              "speed": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "logos"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "feature-grid"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "icon": {
+                      "enum": [
+                        "check",
+                        "x",
+                        "plus",
+                        "minus",
+                        "arrow-right",
+                        "arrow-left",
+                        "arrow-up",
+                        "arrow-down",
+                        "chevron-right",
+                        "search",
+                        "star",
+                        "heart",
+                        "user",
+                        "mail",
+                        "lock",
+                        "file",
+                        "folder",
+                        "play",
+                        "info",
+                        "alert",
+                        "link",
+                        "clock",
+                        "send",
+                        "bell",
+                        "book-open",
+                        "bot",
+                        "brain",
+                        "calendar",
+                        "camera",
+                        "chart-column",
+                        "chart-line",
+                        "chart-pie",
+                        "cloud",
+                        "code",
+                        "cpu",
+                        "credit-card",
+                        "database",
+                        "download",
+                        "globe",
+                        "hard-drive",
+                        "house",
+                        "key",
+                        "laptop",
+                        "map-pin",
+                        "map",
+                        "message-circle",
+                        "message-square",
+                        "mic",
+                        "monitor",
+                        "package",
+                        "pencil",
+                        "phone",
+                        "refresh-cw",
+                        "server",
+                        "settings",
+                        "shield",
+                        "shopping-cart",
+                        "smartphone",
+                        "sparkles",
+                        "tag",
+                        "terminal",
+                        "trash-2",
+                        "upload",
+                        "users",
+                        "video",
+                        "wifi",
+                        "zap"
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "title"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
+              "cols": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "items"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "before-after"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "before": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "\\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff]|[Ss][Vv][Gg])$",
+                        "description": "A picture file (PNG, JPEG, WebP, GIF, AVIF, SVG) beside the storyboard."
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "src": {
+                            "type": "string",
+                            "pattern": "\\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff]|[Ss][Vv][Gg])$",
+                            "description": "A picture file (PNG, JPEG, WebP, GIF, AVIF, SVG) beside the storyboard."
+                          },
+                          "fit": {
+                            "enum": [
+                              "cover",
+                              "contain",
+                              "fill"
+                            ],
+                            "description": "cover (default): fills the box, cropped; contain: whole, letterboxed; fill: stretched."
+                          },
+                          "focal": {
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "minItems": 2,
+                            "maxItems": 2,
+                            "description": "[x, y] 0-1: the point of the picture kept in view under cover (default centre)."
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "src"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "id"
+                    ]
+                  }
+                ]
+              },
+              "after": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "\\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff]|[Ss][Vv][Gg])$",
+                        "description": "A picture file (PNG, JPEG, WebP, GIF, AVIF, SVG) beside the storyboard."
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "src": {
+                            "type": "string",
+                            "pattern": "\\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff]|[Ss][Vv][Gg])$",
+                            "description": "A picture file (PNG, JPEG, WebP, GIF, AVIF, SVG) beside the storyboard."
+                          },
+                          "fit": {
+                            "enum": [
+                              "cover",
+                              "contain",
+                              "fill"
+                            ],
+                            "description": "cover (default): fills the box, cropped; contain: whole, letterboxed; fill: stretched."
+                          },
+                          "focal": {
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "minItems": 2,
+                            "maxItems": 2,
+                            "description": "[x, y] 0-1: the point of the picture kept in view under cover (default centre)."
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "src"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "id"
+                    ]
+                  }
+                ]
+              },
+              "split": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "labels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "before",
+              "after"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "cta"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "button": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "text",
+              "button"
             ]
           }
         },

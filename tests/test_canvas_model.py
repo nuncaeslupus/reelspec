@@ -163,10 +163,10 @@ def test_v01_boards_still_validate(path: Path) -> None:
     assert check_file(path) == []
 
 
-# v0.7 containers named in the spec after two templates, and the drawspec `diagram` element
-# and its preset: the scene key and the element `type` never meet, so these names are shared
-# (and only these).
-SHARED = {"stack", "split", "diagram"}
+# v0.7 containers, the `quote` story element and the drawspec `diagram` element, named in the
+# spec after templates: the scene key and the element `type` never meet, so these names are
+# shared (and only these).
+SHARED = {"stack", "split", "quote", "diagram"}
 
 
 def test_names_unique_across_registries() -> None:
