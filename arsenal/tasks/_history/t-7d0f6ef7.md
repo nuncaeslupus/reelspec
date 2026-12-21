@@ -6,6 +6,7 @@ priority: 5
 deps: [t-240b9435]
 tags: [v0.7]
 touches: [src/reelspec/checks/browser.py, src/reelspec/render.py, src/reelspec/cli.py, tests/test_layout_checks.py]
+status: merged
 ---
 
 ## Description
