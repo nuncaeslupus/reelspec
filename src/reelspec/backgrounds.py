@@ -303,7 +303,9 @@ def moving(bg: Any) -> bool:
 
 
 def _cost(bg: Any) -> float:
-    return BACKGROUNDS[bg["type"]].cost if moving(bg) else 0.0
+    if not moving(bg) or bg["type"] == "video":  # a clip's bytes: `media.media_cost`
+        return 0.0
+    return BACKGROUNDS[bg["type"]].cost
 
 
 def motion_cost(board: Json, durs: list[float]) -> float:

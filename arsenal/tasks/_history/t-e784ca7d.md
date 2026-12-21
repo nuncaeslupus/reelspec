@@ -5,6 +5,7 @@ label: "v0.7 T4: Media cache"
 priority: 5
 tags: [v0.7]
 touches: [src/reelspec/media.py, src/reelspec/resolve.py, src/reelspec/checks/static.py, tests/test_media.py, tests/fixtures/media/]
+status: merged
 ---
 
 ## Description
