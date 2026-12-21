@@ -191,7 +191,9 @@ def layout_checks(rows: list[dict[str, Any]], locale: str = DEFAULT_LOCALE) -> l
     for i, a in enumerate(laid):
         for b in laid[i + 1 :]:
             parent = by_ptr.get(a["parent"] or "")
-            if a["parent"] != b["parent"] or (parent and parent["type"] == "overlay"):
+            if a["parent"] != b["parent"] or _scene(a["pointer"]) != _scene(b["pointer"]):
+                continue  # root elements have no parent: siblings only within one scene
+            if parent and parent["type"] == "overlay":
                 continue
             (ax, ay, aw, ah), (bx, by, bw, bh) = a["frozen"], b["frozen"]
             ow, oh = min(ax + aw, bx + bw) - max(ax, bx), min(ay + ah, by + bh) - max(ay, by)

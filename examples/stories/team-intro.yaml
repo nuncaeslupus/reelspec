@@ -1,0 +1,42 @@
+version: 1
+title: Meet the yourproject team
+preset: blog-wide
+defaults: { pace: hold, transition: fade }
+scenes:
+  - dur: 5
+    canvas:
+      layout: page
+      elements:
+        - { type: text, text: Meet the people behind yourproject, size: 56, weight: 700, align: center }
+  - dur: 9
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 72
+          gap: loose
+          align: center
+          justify: center
+          items:
+            - { type: text, text: "Four of us, one small office", size: 44, weight: 700 }
+            - type: team
+              cols: 4
+              start: 0.8
+              dur: 3
+              people:
+                - { name: Avery Lane, role: Founder }
+                - { name: Jordan Park, role: Engineering }
+                - { name: Riley Moss, role: Design }
+                - { name: Casey Hart, role: Support }
+  - dur: 9
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 72
+          align: center
+          justify: center
+          items:
+            - { type: quote, text: "We build the tool we always wanted to use, and we answer every message ourselves.", author: The yourproject team, start: 0.6, dur: 4 }
