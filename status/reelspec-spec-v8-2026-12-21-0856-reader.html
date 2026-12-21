@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="arsenal-source-sha256" content="40c7fd6077aa3800269ea5b54ace00fb59701c048c452ac81317cca284a3b823">
+<meta name="arsenal-source-sha256" content="64696e8397272dbf59bc9e0a49054d4d615cc10ae4dd1cb214eabd72293c49cd">
 <title>Reelspec — Specification: reelspec — promo videos from a checked storyboard (annotatable)</title>
 <style>:root{
   --bg:#fbfaf7;--fg:#1d1c1a;--muted:#5f5c56;--line:#e3ded4;
@@ -2671,12 +2671,24 @@ paths = [&quot;plugins/xpwindow&quot;] # code plugins from this project; nothing
   <code>reelspec_plugin(api)</code>. It is found through the entry-point group <code>reelspec.plugins</code>
   or through <code>[plugins] paths</code>.
   <code>python
-  def reelspec_plugin(api):            # api.version == 1
-      api.element(Element(name="ticket", doc="…", schema={...}, actions=("fade-in",),
-                          style_keys=("radius", "fill"), measure=lambda el: (320, 120)),
-                  js="ticket.js")
-      api.action(...); api.background(...); api.transition(...)
-      api.resolver(...); api.check(...); api.preset(...)</code></li>
+  def reelspec_plugin(api):  # api.version == 1
+      api.element(
+          Element(
+              name="ticket",
+              doc="…",
+              schema={...},
+              actions=("fade-in",),
+              style_keys=("radius", "fill"),
+              measure=lambda el: (320, 120),
+          ),
+          js="ticket.js",
+      )
+      api.action(...)
+      api.background(...)
+      api.transition(...)
+      api.resolver(...)
+      api.check(...)
+      api.preset(...)</code></li>
 <li>JS files are read by the Session and injected after the built-in scripts. They call
   <code>RS.register.element(name, def)</code> (the v0.5 runtime registry). The page still makes no
   network request.</li>
@@ -3597,7 +3609,7 @@ its contrast), <code>E-PART</code> (an unknown part name or knob).</p>
     // Which picture files belong to which note. Its own block, so a reader or
     // seeder from before pictures reads the notes and ignores it.
     if(files.length){lines.push('<!-- SPEC-NOTES-PICTURES');lines.push(JSON.stringify(picmap));lines.push('-->');}
-    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-v8',built:'2026-12-21T08:54Z',source:'40c7fd6077aa3800269ea5b54ace00fb59701c048c452ac81317cca284a3b823',items:items}));
+    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-v8',built:'2026-12-21T08:56Z',source:'64696e8397272dbf59bc9e0a49054d4d615cc10ae4dd1cb214eabd72293c49cd',items:items}));
     lines.push('<!-- SPEC-NOTES-DATA');
     lines.push(JSON.stringify(data));
     lines.push('-->');

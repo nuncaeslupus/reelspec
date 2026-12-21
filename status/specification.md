@@ -1591,12 +1591,24 @@ paths = ["plugins/xpwindow"] # code plugins from this project; nothing else in t
   `reelspec_plugin(api)`. It is found through the entry-point group `reelspec.plugins`
   or through `[plugins] paths`.
   ```python
-  def reelspec_plugin(api):            # api.version == 1
-      api.element(Element(name="ticket", doc="…", schema={...}, actions=("fade-in",),
-                          style_keys=("radius", "fill"), measure=lambda el: (320, 120)),
-                  js="ticket.js")
-      api.action(...); api.background(...); api.transition(...)
-      api.resolver(...); api.check(...); api.preset(...)
+  def reelspec_plugin(api):  # api.version == 1
+      api.element(
+          Element(
+              name="ticket",
+              doc="…",
+              schema={...},
+              actions=("fade-in",),
+              style_keys=("radius", "fill"),
+              measure=lambda el: (320, 120),
+          ),
+          js="ticket.js",
+      )
+      api.action(...)
+      api.background(...)
+      api.transition(...)
+      api.resolver(...)
+      api.check(...)
+      api.preset(...)
   ```
 - JS files are read by the Session and injected after the built-in scripts. They call
   `RS.register.element(name, def)` (the v0.5 runtime registry). The page still makes no

@@ -1,10 +1,6 @@
-# Reelspec — Specification (annotated edition)
+# Reelspec — Specification
 
-> Generated 2026-12-21. This is the document with a **note slot** after every section that has text of its own. Read it in any Markdown app. To annotate, replace the `_(your notes…)_` placeholder under any section. When done, send the file back — notes are acted on.
-
----
-
-# Specification
+> Readable copy of the specification: the document and its pictures. Generated 2026-12-21. The annotatable version is [`reelspec-spec-v8-2026-12-21-0856-reader.html`](reelspec-spec-v8-2026-12-21-0856-reader.html).
 
 ## Preamble & scope
 
@@ -22,11 +18,6 @@
 - r6 — v0.4 contracts: captures, `frame`, `box:` targets, brand kits (owner idea, 2026-12-18), fixes found in v0.3; Windows window capture added at approval
 - r7 — v0.5 explainer tools (sections 1–4, by `specify`): the owner's goal (2026-12-18) to replicate Anthropic article GIFs and Google-style explainers; requirements R21–R35 from the v0.5 gap study (10 references, 4 bugs, 13 missing tools) and the v0.4 follow-ups; process requirements (CI time, fast gate, review before CI); options X1–X4. Approved 2026-12-18 without annotations (the owner: "Ok, your recommendations"): scope B, X1-a, X2-a, X3-a, X4-a, replica boards stay in project files; open questions resolved and D-13, D-14 agreed at approval; v0.5 contracts (section 5) and risks (section 6) added by `design`
 - r8 — v0.6 and v0.7 (sections 1–4, by `specify`): the owner's goal (2026-12-21) of tunable, pluggable, discoverable looks and general presentation videos; requirements R36–R51, options and choices Y1–Y5, decisions D-16 to D-21; approved 2026-12-21 ("Ok to your preferences and questions. Let's go!"); v0.6 contracts (section 5) and risks (section 6) added by `design`
-
-<!-- -->
-
-> **✎ Notes** · `SPEC · intro`
-> _(your notes here — replace this line)_
 
 ## §1 Problem statement
 
@@ -55,11 +46,6 @@ checks and low token cost.
 - [ ] `sheet` produces one PNG `<= 300 KB` showing every scene, for visual review by an LLM.
 - [ ] A fresh agent, given only the skill, writes a storyboard that passes `check` on the first or second try in 4 of 5 trial prompts (judged by a recorded eval run).
 - [ ] Skill tool names and MCP tool names mirror drawspec's (`list_scenes`, `get_example`, `get_schema`, `validate_storyboard`, `render_*`).
-
-<!-- -->
-
-> **✎ Notes** · `SPEC §1`
-> _(your notes here — replace this line)_
 
 ### v0.5 problem (r7)
 
@@ -93,11 +79,6 @@ video stays a costly one-off, which is what reelspec exists to remove.
 - [ ] CI stays fast: the `check` CI job takes `<= 15 min` (median of the last 3 runs on the default branch when v0.5 is done; today about 11 min with `pytest -n auto`), with the 20-minute timeout unchanged.
 - [ ] Push discipline: every v0.5 task PR ran `claude-arsenal/bin/fast_gate.sh` before each push and had a cold review verdict before its first CI run; median CI runs per task PR `<= 2` (counted from the PR timelines).
 - [ ] Skill: `skills/reelspec/SKILL.md` stays `<= 400` lines (now 337; details go to `describe`) and passes the skill-workshop rules, or, if that plugin is not installed, the arsenal skills-listing audit plus a manual pass over the skill-workshop checklist, recorded in the PR.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.5 problem (r7)`
-> _(your notes here — replace this line)_
 
 ### v0.6 problem (r8)
 
@@ -155,11 +136,6 @@ previous thread; issue #162 (v0.5 replica gap). Ideas covered: I-8, I-17, I-20, 
 - [ ] [v0.7] Stories: agent eval with 5 general prompts (the story boards above, given a short brief and stock clips) passes `check` within 2 tries on `>= 4` of 5, and a cold reviewer scores each pass `>= 3`.
 - [ ] [v0.7] drawspec: a `diagram` scene renders a drawspec document with node-by-node reveal, sharing the active palette and type set.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.6 problem (r8)`
-> _(your notes here — replace this line)_
-
 ## §2 Systems & Impact
 
 | System | Type | Role | Needs changes? | Impact | Severity |
@@ -174,11 +150,6 @@ previous thread; issue #162 (v0.5 replica gap). Ideas covered: I-8, I-17, I-20, 
 | npm / PyPI | Infrastructure | distribution | Yes | depends on D-8 | Low |
 
 **Risk of inaction**: every demo stays a one-off; tokens and inconsistent results repeat on each repo.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC §2`
-> _(your notes here — replace this line)_
 
 ### v0.5 systems (r7)
 
@@ -197,11 +168,6 @@ previous thread; issue #162 (v0.5 replica gap). Ideas covered: I-8, I-17, I-20, 
 | drawspec | Dependent | planned `diagram` scene (R16) | No in v0.5 (option below) | shared theme only | Low |
 
 **Risk of inaction (v0.5)**: Google-style explainers stay at 2–3 of 5, every flow or chart is hand-built at 100–240 lines, and agents keep faking motion with many elements.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.5 systems (r7)`
-> _(your notes here — replace this line)_
 
 ### v0.6 systems (r8)
 
@@ -226,21 +192,11 @@ previous thread; issue #162 (v0.5 replica gap). Ideas covered: I-8, I-17, I-20, 
 their own parts, and agents can't tell users what is possible. reelspec stays a
 repo-demo tool.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.6 systems (r8)`
-> _(your notes here — replace this line)_
-
 ## §3 Options
 
 Storyboard format and features are fixed by D-1 to D-7. The open choice is the stack (D-8).
 In every option the frame is drawn by an HTML/JS page in Chromium (as in promo.cjs);
 the options differ in the language of everything around it.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC §3`
-> _(your notes here — replace this line)_
 
 ### Option A: Keep promo.cjs, add a schema (Conservative)
 
@@ -250,11 +206,6 @@ the options differ in the language of everything around it.
 - **Tradeoffs**: fastest start; a single file cannot hold plugins, presets, i18n and captures; no MCP story.
 - **Compatibility**: keeps current scene names (contradicts D-6).
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › Option A: Keep promo.cjs, add a schema (Conservative)`
-> _(your notes here — replace this line)_
-
 ### Option B: Python core, like drawspec (Recommended)
 
 - **Description**: Python package (`reelspec`, uv, typed) with CLI, validator, presets, resolvers, checks, MCP server; Playwright for Python drives the JS runtime page; ffmpeg encodes.
@@ -263,11 +214,6 @@ the options differ in the language of everything around it.
 - **Tradeoffs**: same toolchain, layout, schema style, MCP shape and arsenal python skills as drawspec, so the two tools stay comparable and drawspec can be imported in-process for diagram scenes; two languages (Python + runtime JS); `npx` users install via `uvx`/`pipx` instead.
 - **Compatibility**: new format (D-6).
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › Option B: Python core, like drawspec (Recommended)`
-> _(your notes here — replace this line)_
-
 ### Option C: TypeScript core on Node
 
 - **Description**: one language end to end; Playwright, MCP SDK and npm are native; schema generated from types.
@@ -275,11 +221,6 @@ the options differ in the language of everything around it.
 - **Effort**: Medium
 - **Tradeoffs**: single language and smooth `npx`; diverges from drawspec's conventions and tooling; drawspec only reachable as a subprocess.
 - **Compatibility**: new format (D-6).
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Option C: TypeScript core on Node`
-> _(your notes here — replace this line)_
 
 ### Comparison
 
@@ -290,11 +231,6 @@ the options differ in the language of everything around it.
 | Completeness | Low | Full | Full |
 | Compatibility with drawspec conventions | Low | High | Medium |
 | Maintenance | Poor | Good (one toolchain with drawspec) | Good |
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Comparison`
-> _(your notes here — replace this line)_
 
 ### v0.5 options (r7)
 
@@ -360,11 +296,6 @@ The layout sits behind `layout: layered` so X1-b or X1-c can be added later as o
 
 - **X4-a Move them to v0.6 (Recommended).** v0.5 serves the owner's 2026-12-18 goal; MCP is a thin layer over the existing verbs and the plugin API is safer once the new names have settled.
 - **X4-b Keep them in v0.5** (Option C above).
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.5 options (r7)`
-> _(your notes here — replace this line)_
 
 ### v0.6 options (r8)
 
@@ -449,11 +380,6 @@ public API, not configuration.
   - MCP mirrors these (`list_options`, `describe_option`, `tune_board`, `scaffold`).
   - SKILL.md gains a short rule: after the first preview, always show the tuning menu (built-in knobs plus easy additions), and on "I don't like it", run `tune`.
 - **Y5-b Prose lists in SKILL.md.** These cost tokens every session, drift from the code and break the line cap.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.6 options (r8)`
-> _(your notes here — replace this line)_
 
 ## §4 Recommendation
 
@@ -601,11 +527,6 @@ v0.4 captures and `frame`; v0.5 explainer tools (r7, below); v0.6 MCP, plugin AP
 | D-9 | Repo follows claude-arsenal | agreed | 2026-12-16 |
 | D-10 | R19 extended and R20 animated-explainer style added, from 15 studied references | agreed | 2026-12-17 |
 
-<!-- -->
-
-> **✎ Notes** · `SPEC §4`
-> _(your notes here — replace this line)_
-
 ### v0.5 recommendation (r7)
 
 **Recommended option** (chosen by the owner, 2026-12-18): Option B with X1-a, X2-a, X3-a and X4-a. It is the smallest scope
@@ -701,11 +622,6 @@ its approval, seed the v0.5 tasks, wave 1 first.
 | D-14 | Auto-layout X1-a, people and icons X2-a, charts X3-a | agreed | 2026-12-18 |
 | D-15 | Replica boards stay in project files as eval fixtures; generic ones may become examples after review | agreed | 2026-12-18 |
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.5 recommendation (r7)`
-> _(your notes here — replace this line)_
-
 ### v0.6 recommendation (r8)
 
 **Recommended option**: Option A with Y1-a, Y2-a, Y3-a, Y4-a and Y5-a. It answers the
@@ -797,20 +713,10 @@ questions. After approval, `design` writes `status/plan-v0.6.md`.
 | D-20 | Scope split Option A: v0.6 looks, plugins, discovery, MCP; v0.7 layout, media, stories, drawspec | agreed | 2026-12-21 |
 | D-21 | Choices Y1-a, Y2-a, Y3-a, Y4-a, Y5-a; mood names `gentle` and `elegant`; folder code plugins only when listed | agreed | 2026-12-21 |
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.6 recommendation (r8)`
-> _(your notes here — replace this line)_
-
 ## §5 Contracts
 
 reelspec has no network API or database in v0.1. Its contracts are the storyboard format,
 the CLI, the Python ↔ runtime-page bridge, the presets file and the findings format.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC §5`
-> _(your notes here — replace this line)_
 
 ### Storyboard (input)
 
@@ -834,11 +740,6 @@ the CLI, the Python ↔ runtime-page bridge, the presets file and the findings f
 - **Paths** are relative to the storyboard file. `{{var}}` placeholders resolve from `--var` in v0.1 (resolvers in v0.3).
 - **Backwards compatible**: `version: 1` is fixed for the 0.x line; any breaking field change bumps `version` and the loader rejects unknown versions with `E-VERSION`.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › Storyboard (input)`
-> _(your notes here — replace this line)_
-
 ### Findings (output of check, and of load errors)
 
 ```json
@@ -851,11 +752,6 @@ the CLI, the Python ↔ runtime-page bridge, the presets file and the findings f
 
 - `severity`: `error` (fails `check`, exit 1) or `warning` (exit 0, printed).
 - v0.1 codes: `E-SCHEMA`, `E-VERSION`, `E-ASSET`, `E-VAR`, `E-TARGET`, `E-OVERFLOW`, `E-FONT-MIN`, `E-SAFE-AREA`, `E-LENGTH`, `E-SIZE-BUDGET`, `E-RUNTIME`, `W-READING-TIME`. Codes are stable: new ones are added, none renamed.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Findings (output of check, and of load errors)`
-> _(your notes here — replace this line)_
 
 ### CLI
 
@@ -873,11 +769,6 @@ the CLI, the Python ↔ runtime-page bridge, the presets file and the findings f
 `still`, `sheet` and `render` run `check` first and stop on errors (`--force` overrides).
 Common flags: `--var k=v` (repeatable), `--preset`, `--json`.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › CLI`
-> _(your notes here — replace this line)_
-
 ### Python ↔ runtime page
 
 | Caller | Callee | Protocol | Contract | Failure handling |
@@ -888,11 +779,6 @@ Common flags: `--var k=v` (repeatable), `--preset`, `--json`.
 
 The board passed to `load` is the resolved board: vars substituted, assets inlined,
 every scene carries its `dur`: Python asks the page for animation times (`anims`), adds reading time, and passes the result to `load`. Reading time counts whitespace-separated words of the default locale (per-locale and CJK counting arrive with i18n in v0.3).
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Python ↔ runtime page`
-> _(your notes here — replace this line)_
 
 ### Presets file
 
@@ -914,19 +800,9 @@ readme-gif:
 Every preset carries a `source` URL and a `verified` date (the open question on sizes is
 closed by T3).
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › Presets file`
-> _(your notes here — replace this line)_
-
 ### Database migrations
 
 None: reelspec stores no data.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Database migrations`
-> _(your notes here — replace this line)_
 
 ### v0.2 contracts
 
@@ -1147,11 +1023,6 @@ field pointer or region.
   T3, T11 and T14. A matching baseline of `check --json` output guards the findings.
 - No code is renamed; the schema `$id` stays `…/schema/v1/storyboard.json`.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.2 contracts`
-> _(your notes here — replace this line)_
-
 ### v0.3 contracts
 
 v0.3 adds live data and many outputs from one board: typed variables with resolvers (R8),
@@ -1318,11 +1189,6 @@ each part of the look can be swapped on its own:
   (frame hashes equal).
 - No code is renamed. Every new finding code is new.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.3 contracts`
-> _(your notes here — replace this line)_
-
 ### v0.4 contracts
 
 v0.4 brings in real images and company styles. It adds captures with box files, `frame`
@@ -1417,11 +1283,6 @@ reelspec capture android|ios|desktop NAME -o shots/
 - **Non-localized boards** carry no `locale` on findings.
 - **The `button` seek-order raster difference** is fixed without changing v0.1 hashes.
 - **The README GIF** is committed and rebuilt by `build`.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.4 contracts`
-> _(your notes here — replace this line)_
 
 ### v0.5 contracts
 
@@ -1627,11 +1488,6 @@ previous frame.
 - Replica boards stay in project files as eval fixtures (D-15); none is published
   without review.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.5 contracts`
-> _(your notes here — replace this line)_
-
 ### v0.6 contracts
 
 v0.6 turns a theme into a mood with dials over seven swappable parts. Palettes become
@@ -1736,12 +1592,24 @@ paths = ["plugins/xpwindow"] # code plugins from this project; nothing else in t
   `reelspec_plugin(api)`. It is found through the entry-point group `reelspec.plugins`
   or through `[plugins] paths`.
   ```python
-  def reelspec_plugin(api):            # api.version == 1
-      api.element(Element(name="ticket", doc="…", schema={...}, actions=("fade-in",),
-                          style_keys=("radius", "fill"), measure=lambda el: (320, 120)),
-                  js="ticket.js")
-      api.action(...); api.background(...); api.transition(...)
-      api.resolver(...); api.check(...); api.preset(...)
+  def reelspec_plugin(api):  # api.version == 1
+      api.element(
+          Element(
+              name="ticket",
+              doc="…",
+              schema={...},
+              actions=("fade-in",),
+              style_keys=("radius", "fill"),
+              measure=lambda el: (320, 120),
+          ),
+          js="ticket.js",
+      )
+      api.action(...)
+      api.background(...)
+      api.transition(...)
+      api.resolver(...)
+      api.check(...)
+      api.preset(...)
   ```
 - JS files are read by the Session and injected after the built-in scripts. They call
   `RS.register.element(name, def)` (the v0.5 runtime registry). The page still makes no
@@ -1795,11 +1663,6 @@ its contrast), `E-PART` (an unknown part name or knob).
   v0.5, so frame hashes are equal.
 - No finding code is renamed.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › v0.6 contracts`
-> _(your notes here — replace this line)_
-
 ## §6 Risks & Validation
 
 | Risk | Likelihood | Impact | Mitigation | Validation |
@@ -1851,9 +1714,3 @@ its contrast), `E-PART` (an unknown part name or knob).
 | (v0.6) Agents invent knobs that do not exist | Med | Med | `E-PART` with the allowed names; the eval checks knob names against `options --json` | gate: `look_eval_passes >= 4` |
 | (v0.6) Matrix tests make CI slow | High | Med | Contrast is computed in Python (no browser); the pixel-distance tests use 160×90 stills of one board | gate: `ci_check_job_minutes_median <= 15` |
 | (v0.6) The font lock grows | Med | Low | 10 type sets with 2–3 families; download on first use; CI caches | unit: every set is pinned |
-
-<!-- -->
-
-> **✎ Notes** · `SPEC §6`
-> _(your notes here — replace this line)_
-
