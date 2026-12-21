@@ -198,3 +198,10 @@ def test_events_and_edits_that_name_nothing_are_e_target() -> None:
         "/scenes/0/canvas/elements/0/events/0/slot",
         "/scenes/0/canvas/elements/1/edits/0/line",
     ]
+
+
+def test_empty_point_lists_are_rejected() -> None:
+    # run.js treats [] as given ([] is truthy) while `check` would not: the schema forbids it
+    stop = {"outcome": "fail", "reroute": []}
+    bad = validate(_board(_run(stops=[stop])))
+    assert bad and bad[0].code == "E-SCHEMA"

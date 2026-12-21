@@ -4414,6 +4414,7 @@
                         "minItems": 2,
                         "maxItems": 2
                       },
+                      "minItems": 1,
                       "description": "Bend points [x, y] in px."
                     },
                     "reroute": {
@@ -4426,6 +4427,7 @@
                         "minItems": 2,
                         "maxItems": 2
                       },
+                      "minItems": 1,
                       "description": "Bend points [x, y] in px."
                     },
                     "detour": {
@@ -4489,6 +4491,7 @@
                         "minItems": 2,
                         "maxItems": 2
                       },
+                      "minItems": 1,
                       "description": "Bend points [x, y] in px."
                     }
                   },
@@ -4508,6 +4511,7 @@
                   "minItems": 2,
                   "maxItems": 2
                 },
+                "minItems": 1,
                 "description": "Bend points [x, y] in px."
               },
               "route": {
