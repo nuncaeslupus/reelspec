@@ -1776,8 +1776,10 @@ ship in `examples/stories/`: growth story, product launch, team intro, investor 
 - The board's resolved palette and type set are passed as a drawspec theme (the
   `theme.py` name mapping, in reverse), so diagram and video match.
 - `reveal: all | nodes | edges | steps`, in `order` or drawspec's order. drawspec SVG
-  carries no ids today (checked with 0.6.0), so the reveal masks come from node boxes
-  read from drawspec's scene API; `<diagram id>#<node id>` is a camera and connector target.
+  carries no ids today (checked with 0.6.0), so drawspec gains `data-id` on each node and
+  edge group (`data-id="a"`, `data-id="a->b"`), released before T8 and pinned as the
+  minimum version (owner's choice, 2026-12-21). The page reveals and targets those groups;
+  `<diagram id>#<node id>` is a camera and connector target.
 - A `diagram` canvas preset (one diagram, title, camera tour) is the "scene" form.
 
 #### Replica gap (R51, issue #162)
@@ -1864,7 +1866,7 @@ ship in `examples/stories/`: growth story, product launch, team intro, investor 
 | (v0.7) Laid-out scenes look crowded or misaligned | Med | Med | Gap from `density`; `W-OVERLAP`, `W-CROWDED`; owner preview sheet before merge | gate: `layout_fixture_box_error_px <= 1`; manual sheet verdict |
 | (v0.7) Video makes GIFs huge and renders slow | High | Med | Frames extracted once at fps and ≤ 2× box, cached by hash; `W-MEDIA-SIZE` feeds `E-SIZE-BUDGET`; MP4 recommended for video-heavy boards | perf: 10 s board with a video background renders `<= 90 s` on CI |
 | (v0.7) ffmpeg on user files is an attack surface | Low | Med | Local paths only (no URLs), ffprobe before extract, fixed argument lists (no shell), timeouts | unit: URL and missing-file `E-MEDIA`; extract runs with `shell=False` |
-| (v0.7) drawspec changes its output or API | Med | Med | Pinned optional extra; diagram tests skip with a reason when it is missing; a contract test on node boxes | unit: fixture diagram node boxes equal the expected ones |
+| (v0.7) drawspec changes its output or drops `data-id` | Med | Med | Minimum version pinned; a drawspec test keeps `data-id` on every node and edge; reelspec diagram tests skip with a reason when drawspec is missing | unit: fixture diagram has a `data-id` group per node and edge |
 | (v0.7) Story elements look generic or like slides | Med | Med | Motion per element (count-up, draw-on, wipe); preview sheet to the owner before merge; example boards reviewed | manual: owner sheet verdict |
 | (v0.7) Replica scores stay noisy | High | Med | Two cold reviewers per replica, mean, third on a gap over 1 | gate: `replica_mean_score >= 3.5` and `replica_min_score >= 3` |
 | (v0.7) CI time grows with media and layout tests | High | Med | Tiny fixture clips (≤ 1 s, 160×90); layout fixtures as one page; fast gate per push | gate: `ci_check_job_minutes_median <= 15` |

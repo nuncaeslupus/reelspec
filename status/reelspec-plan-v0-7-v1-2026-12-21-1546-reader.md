@@ -1,6 +1,6 @@
 # Reelspec — Specification
 
-> Readable copy of the specification: the document and its pictures. Generated 2026-12-21. The annotatable version is [`reelspec-plan-v0-7-v1-2026-12-21-1539-reader.html`](reelspec-plan-v0-7-v1-2026-12-21-1539-reader.html).
+> Readable copy of the specification: the document and its pictures. Generated 2026-12-21. The annotatable version is [`reelspec-plan-v0-7-v1-2026-12-21-1546-reader.html`](reelspec-plan-v0-7-v1-2026-12-21-1546-reader.html).
 
 ## Preamble & scope
 
@@ -10,7 +10,7 @@
 **Revision**: 1
 **Status**: draft — awaiting the owner
 **Revision log**:
-- r1 — first draft, from spec r8 (R47–R51, split A) and the r9 contracts
+- r1 — first draft, from spec r8 (R47–R51, split A) and the r9 contracts; T8 uses a drawspec `data-id` change (owner's choice)
 
 ## Technical solution
 
@@ -84,7 +84,7 @@ T12, except AGENTS.md source-file lists (docs test) in the task that adds the fi
 | T5 | `video` element and background; `fit`, `focal`, `kenburns`, `tint` on video and images; frame index from t | runtime | L | T4 | runtime/elements/media.js, backgrounds.py, runtime/backgrounds.js, elements_basic.py, tests/test_media_render.py | `reverse_seek_diffs == 0` | `test_video_frame_index_matches_trim_speed_loop`; `test_video_reverse_seek_equal`; `test_image_focal_keeps_point_in_view_under_cover`; `test_tint_rejects_css_injection` |
 | T6 | Story elements I: `kpi`, `growth`, `timeline` (style keys, `measure`, palette roles) | runtime | M | T1 | elements_story.py, runtime/elements/story.js, tests/test_story_a.py | `reverse_seek_diffs == 0` | `test_kpi_count_up_reaches_value_and_formats_locale`; `test_growth_highlights_last_point`; `test_story_a_reverse_seek_equal` |
 | T7 | Story elements II: `quote`, `team`, `logo-wall`, `feature-grid`, `before-after`, `cta` | runtime | L | T5, T6 | elements_story.py, runtime/elements/story.js, tests/test_story_b.py | `reverse_seek_diffs == 0` | `test_team_initials_when_no_photo`; `test_before_after_wipe_at_split`; `test_story_b_reverse_seek_equal` |
-| T8 | drawspec `diagram` element and preset: optional extra, palette and type set passed through, node boxes, `reveal`, `<id>#<node>` targets, `E-DIAGRAM` | core, runtime | M | T3 | elements_diagram.py, runtime/elements/diagram.js, pyproject.toml, tests/test_diagram.py | `diagram_node_box_error_px <= 1` | `test_diagram_node_boxes_match_drawspec_scene`; `test_diagram_reveal_nodes_in_order`; `test_diagram_without_drawspec_gives_e_diagram_hint` |
+| T8 | drawspec `diagram` element and preset: optional extra (min version with `data-id`), palette and type set passed through, `reveal` by `data-id` group, `<id>#<node>` targets, `E-DIAGRAM`. Starts with a drawspec PR adding `data-id` to node and edge groups, released | core, runtime | M | T3 | drawspec repo (emit), elements_diagram.py, runtime/elements/diagram.js, pyproject.toml, tests/test_diagram.py | `diagram_groups_missing == 0` | `test_diagram_every_node_and_edge_has_data_id_group`; `test_diagram_reveal_nodes_in_order`; `test_diagram_without_drawspec_gives_e_diagram_hint` |
 | T9 | Discovery: containers, relations, media knobs and story elements in `options`, `describe` and MCP | core | S | T7, T8 | catalog.py, mcp_server.py, tests/test_catalog.py | `options_tokens <= 2500` | `test_options_lists_v07_names_under_cap`; `test_describe_kpi_has_example_that_checks` |
 | T10 | Example boards in `examples/stories/` (growth story, product launch, team intro, investor update), no coordinates; README GIF candidates | examples | M | T9 | examples/stories/, tests/test_examples.py | `story_examples_with_at == 0` | `test_story_examples_check_clean_and_use_no_at` |
 | T11 | Replica gap (#162): `emphasis: accent\|series`; P1, P4, P7 dense scenes rebuilt with layout; P8 beat order; two cold reviewers per replica | eval | L | T3, T6 | elements (emphasis), evals/v0.7/replicas/ | `replica_mean_score >= 3.5` | `test_emphasis_series_colours_meet_contrast`; manual: two cold verdicts per replica committed |
@@ -93,7 +93,7 @@ T12, except AGENTS.md source-file lists (docs test) in the task that adds the fi
 
 ### Dependency graph
 
-![diagram](reelspec-plan-v0-7-v1-2026-12-21-1539-img/01-dependency-graph-diagram.svg)
+![diagram](reelspec-plan-v0-7-v1-2026-12-21-1546-img/01-dependency-graph-diagram.svg)
 
 ## Evidence log
 
