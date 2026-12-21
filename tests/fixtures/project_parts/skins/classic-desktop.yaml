@@ -1,0 +1,25 @@
+# A user skin built from data only (v0.6 R41): a classic desktop window with raised bevels,
+# a horizontal gradient title bar and square bevelled controls. Generic shapes and colours,
+# no vendor artwork. `extends` starts from a built-in window skin; every other key is a knob.
+classic-desktop:
+  doc: Classic desktop window with bevelled edges and a gradient title bar.
+  kind: window
+  extends: windows-light
+  radius: 0
+  shadow: none
+  border: { width: 3, style: bevel }
+  titlebar:
+    height: 26
+    style: gradient
+    angle: 90
+    align: left
+    controls: { side: right, shape: square }
+  colors:
+    chrome: "#0a246a"
+    chrome2: "#a6caf0"
+    title_ink: "#ffffff"
+    content: "#d4d0c8"
+    ink: "#000000"
+    line: "#808080"
+    highlight: "#ffffff"
+    shade: "#404040"

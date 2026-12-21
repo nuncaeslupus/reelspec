@@ -507,7 +507,10 @@ def _canvas_defs() -> Json:
                 "id": ident,
                 "at": at,
                 "in": ident,
-                "skin": STR,
+                "skin": {
+                    "anyOf": [STR, {"type": "object"}],
+                    "description": "A skin name, or {extends: name, ...knobs} to tune one.",
+                },
                 "class": {
                     "anyOf": [STR, {"type": "array", "items": STR}],
                     "description": "Class names that `styles:` rules `.name` select.",
