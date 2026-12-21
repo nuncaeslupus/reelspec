@@ -44,6 +44,8 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "src/reelspec/look.py" = ["tests/test_openness.py", "tests/test_look.py", "tests/test_dials.py", "tests/test_parts.py", "tests/test_themes.py", "tests/test_brand.py", "tests/test_docs.py"]
 "src/reelspec/palettes/*" = ["tests/test_palettes.py", "tests/test_matrix.py"]
 "tests/fixtures/project_parts/*" = ["tests/test_parts.py"]
+"src/reelspec/media.py" = ["tests/test_media.py", "tests/test_checks_static.py", "tests/test_docs.py"]
+"tests/fixtures/media/*" = ["tests/test_media.py"]
 "src/reelspec/plugins.py" = ["tests/test_openness.py", "tests/test_plugins.py", "tests/test_parts.py", "tests/test_docs.py"]
 "tests/fixtures/plugin_pkg/*" = ["tests/test_plugins.py"]
 "tests/fixtures/openness/*" = ["tests/test_openness.py"]
@@ -69,7 +71,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
   "tests/test_template_anims.py",
   "tests/test_v01_compat.py",
 ]
-"src/reelspec/checks/static.py" = ["tests/test_checks_static.py", "tests/test_flow.py"]
+"src/reelspec/checks/static.py" = ["tests/test_checks_static.py", "tests/test_flow.py", "tests/test_media.py"]
 "src/reelspec/flow_layout.py" = ["tests/test_flow_layout.py", "tests/test_flow.py", "tests/test_docs.py"]
 "src/reelspec/elements_flow.py" = ["tests/test_flow.py", "tests/test_docs.py"]
 "src/reelspec/layout.py" = ["tests/test_layout.py", "tests/test_canvas_model.py", "tests/test_docs.py", "tests/test_v01_compat.py"]
