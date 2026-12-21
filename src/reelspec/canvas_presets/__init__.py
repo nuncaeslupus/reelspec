@@ -9,10 +9,11 @@ fields.
 """
 
 from reelspec.canvas_presets.device import DEVICE
+from reelspec.canvas_presets.diagram import DIAGRAM
 from reelspec.canvas_presets.features import FEATURES
 from reelspec.canvas_presets.quote import QUOTE
 from reelspec.canvas_presets.steps import STEPS
 from reelspec.templates import TEMPLATES, Template
 
-PRESET_TEMPLATES: list[Template] = [STEPS, FEATURES, DEVICE, QUOTE]
+PRESET_TEMPLATES: list[Template] = [STEPS, FEATURES, DEVICE, QUOTE, DIAGRAM]
 TEMPLATES.update((t.name, t) for t in PRESET_TEMPLATES)

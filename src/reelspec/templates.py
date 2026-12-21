@@ -443,6 +443,7 @@ TEXT_FIELDS: dict[str, tuple[str, ...]] = {
     "features": ("title", "caption", "items/*/title", "items/*/text"),
     "device": ("title", "text", "caption"),
     "quote": ("text", "author", "role"),
+    "diagram": ("title", "spec/nodes/*/text"),
 }
 
 

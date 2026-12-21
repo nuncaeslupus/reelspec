@@ -127,7 +127,7 @@ def test_options_json_lists_every_part_with_sources(
     data = json.loads(_out(capsys, "options", "element", "--json"))
     ticket = next(e for e in data["parts"]["element"]["entries"] if e["name"] == "ticket")
     assert ticket["source"] == str(FIXTURES / "plugin_pkg" / "ticketing")
-    assert "element (77): ticket, `options element`" in _out(capsys, "options")
+    assert "element (78): ticket, `options element`" in _out(capsys, "options")
 
 
 def test_tune_board_under_600_tokens_lists_three_alternatives_per_part(
@@ -250,3 +250,88 @@ def test_looks_sheet_has_a_tile_per_theme_and_dial_value(tmp_path: Path) -> None
     pairs = catalog.look_tiles(BOARD, tmp_path, ["clean", "calm"], ["energy=0,1"])
     labels = [label for label, _ in pairs]
     assert labels == ["clean energy=0.0", "clean energy=1.0", "calm energy=0.0", "calm energy=1.0"]
+
+
+def test_options_lists_v07_names_under_cap(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Containers, relations, media knobs and story elements are named in the whole listing
+    (and under `board` in JSON), and the listing stays under the cap."""
+    monkeypatch.chdir(tmp_path)
+    text = _out(capsys, "options")
+    board = json.loads(_out(capsys, "options", "--json"))["board"]
+    used = tokens(text)
+    print(f"options_tokens = {used} ({len(text)} chars)")
+    assert used <= 2500
+    want = {
+        "layout": ["stack", "row", "grid", "page"],
+        "containers": ["stack", "row", "grid", "split", "overlay", "center"],
+        "relations": ["below", "above", "beside", "near", "align"],
+        "media": ["fit", "focal", "kenburns", "tint"],
+        "story": [
+            *("kpi", "growth", "timeline", "quote", "team", "logo-wall", "feature-grid"),
+            *("before-after", "cta", "diagram"),
+        ],
+    }
+    assert {k: v["names"] for k, v in board.items()} == want
+    for key, names in want.items():
+        assert re.search(rf"^{key}: {re.escape(', '.join(names))} — ", text, re.M), key
+    for name in [*want["containers"], *want["story"]]:
+        assert name in ELEMENTS, name
+    for knob in [*want["media"], *catalog.VIDEO_KNOBS]:
+        assert knob in ELEMENTS["video"].schema["properties"], knob
+    for key in catalog.CONTAINER_KEYS:
+        assert key in ELEMENTS["row"].schema["properties"], key
+
+
+STORY = catalog.BOARD["story"][1]
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40"/></svg>'
+
+
+@pytest.mark.parametrize("name", [*catalog.BOARD["containers"][1], *STORY])
+def test_describe_kpi_has_example_that_checks(
+    name: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Every v0.7 element (`kpi` first among the story ones) describes its fields, how it is
+    placed, and an example that passes `check` on a laid-out canvas."""
+    if name == "diagram":
+        pytest.importorskip("drawspec")
+    monkeypatch.chdir(tmp_path)
+    info = json.loads(_out(capsys, "describe", f"element:{name}", "--json"))
+    assert info["element"] == name
+    assert {"below", "slot", "in"} <= set(info["place"])
+    example = info["example"]
+    assert example and example["type"] == name
+    board = {
+        "version": 1,
+        "title": "t",
+        "preset": "readme-mp4",
+        "scenes": [{"canvas": {"size": [1920, 1080], "layout": "stack", "elements": [example]}}],
+    }
+    for picture in re.findall(r'"([\w-]+\.(?:png|jpg|svg))"', json.dumps(example)):
+        if picture.endswith(".svg"):
+            (tmp_path / picture).write_text(SVG, encoding="utf-8")
+        else:
+            Image.new("RGB", (64, 48), "gray").save(tmp_path / picture)
+    cli.main(["check", str(_board(tmp_path, board))])
+    errors = [line for line in capsys.readouterr().err.splitlines() if line.startswith("error")]
+    assert errors == []
+
+
+@pytest.mark.parametrize("name", ["quote", "stack", "split", "diagram"])
+def test_describe_shared_name_points_at_the_element(
+    name: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A name that is a template and an element: the bare name is the template and names
+    `element:NAME`; the prefix picks either; an unknown prefixed name is unknown."""
+    bare = json.loads(_out(capsys, "describe", name, "--json"))
+    assert bare["template"] == name and bare["also"] == [f"element:{name}"]
+    assert f"also: `reelspec describe element:{name}`" in _out(capsys, "describe", name)
+    assert json.loads(_out(capsys, "describe", f"element:{name}", "--json"))["element"] == name
+    picked = json.loads(_out(capsys, "describe", f"template:{name}", "--json"))
+    assert picked["template"] == name and "also" not in picked
+    assert cli.main(["describe", "element:no-such"]) == 2
+    assert cli.main(["describe", "action:quote"]) == 2

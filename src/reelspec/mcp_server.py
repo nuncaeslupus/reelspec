@@ -63,7 +63,10 @@ def list_scenes(kind: str = "template") -> str:
 def describe(name: str) -> str:
     """Fields of any registered name, with defaults, as JSON (`reelspec describe NAME --json`).
 
-    Backgrounds are `bg:<type>`."""
+    Backgrounds are `bg:<type>`. A name that is both a template and an element (`quote`,
+    `stack`, `split`, `diagram`) gives the template and `also: ["element:NAME"]`; pass
+    `element:NAME` (or `template:`, `action:`) to pick one. Elements list `place`: the keys
+    that lay them out without `at`."""
     return _cli(["describe", name, "--json"])
 
 
@@ -133,6 +136,8 @@ def render_video(
 def list_options(part: str | None = None, as_json: bool = False) -> str:
     """The look catalogue: parts, entries, knobs and dials (`reelspec options [PART] [--json]`).
 
+    The whole listing also names what places and fills a board (`board` in JSON): layout
+    roots and page slots, containers, relations, media knobs and story elements.
     Show the user these options, and that `scaffold` adds their own."""
     return _cli(["options", *([part] if part else []), *_opts(json=as_json)])
 

@@ -22,6 +22,7 @@ from reelspec.boxes import resolve_boxes
 from reelspec.canvas import expand_board, to_source
 from reelspec.elements import elements_of
 from reelspec.elements_chart import chart_refs
+from reelspec.elements_diagram import resolve_diagrams
 from reelspec.elements_extra import qr_matrices
 from reelspec.elements_flow import expand_flows
 from reelspec.elements_frames import resolve_skins, trim_sources
@@ -287,7 +288,8 @@ def resolve(
     checked (`layout`), then
     `flow`s laid out (see `elements_flow`),
     then chart `ref`s made targets (see `elements_chart`), then `styles:` (see `styles`),
-    then frame skins, then video clips (see `media`),
+    then frame skins, then video clips (see `media`), then drawspec diagrams
+    (see `elements_diagram`),
     then `box:` targets (see `boxes`), then assets and fonts, then plugin checks.
     With a `locales` header the board gets `_locale` and every finding its `locale`."""
     loc = locale or i18n.valid(raw)[0]
@@ -325,6 +327,7 @@ def resolve(
     qr_findings = qr_matrices(data)
     skin_findings = resolve_skins(data, base) + trim_sources(data, base, _file)
     skin_findings += media.resolve_media(data, base, _file)
+    skin_findings += resolve_diagrams(data, base, _file)
     resolve_boxes(data, base, _file)
     board, asset_findings = inline_assets(data, base, font_mode)
     if localised:

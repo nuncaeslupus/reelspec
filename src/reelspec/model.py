@@ -227,11 +227,27 @@ _Loader.yaml_implicit_resolvers["+"].insert(0, _Loader.yaml_implicit_resolvers["
 _Loader.add_constructor("tag:reelspec:plus", lambda loader, node: _Plus(node.value))
 
 
-def _settle(node: Any, path: tuple[Any, ...] = ()) -> Any:
-    if isinstance(node, dict):
-        return {k: _settle(v, (*path, k)) for k, v in node.items()}
-    if isinstance(node, list):
-        return [_settle(v, (*path, i)) for i, v in enumerate(node)]
+MAX_DEPTH = 100  # deeper than any board needs, shallow enough for the recursive checks
+
+
+class _Shape(Exception):
+    """A board value that is cyclic (a YAML alias inside its own anchor) or too deep."""
+
+    def __init__(self, path: tuple[Any, ...], why: str) -> None:
+        super().__init__(why)
+        self.path, self.why = path, why
+
+
+def _settle(node: Any, path: tuple[Any, ...] = (), open_: frozenset[int] = frozenset()) -> Any:
+    if isinstance(node, dict | list):
+        if id(node) in open_:
+            raise _Shape(path, "a YAML alias here repeats an anchor that contains it (a cycle)")
+        if len(path) >= MAX_DEPTH:
+            raise _Shape(path, f"nested more than {MAX_DEPTH} levels deep")
+        inner = open_ | {id(node)}
+        if isinstance(node, dict):
+            return {k: _settle(v, (*path, k), inner) for k, v in node.items()}
+        return [_settle(v, (*path, i), inner) for i, v in enumerate(node)]
     if isinstance(node, _Plus):
         if path[-3:-2] == ("timeline",) and path[-1] == "at":
             return str(node)
@@ -246,7 +262,14 @@ def parse(path: Path) -> Any:
     """Read a storyboard file (JSON by suffix, else YAML) without validating it."""
     text = path.read_text(encoding="utf-8")
     try:
-        return json.loads(text) if path.suffix == ".json" else _settle(yaml.load(text, _Loader))
+        return _settle(json.loads(text) if path.suffix == ".json" else yaml.load(text, _Loader))
+    except _Shape as exc:
+        raise BoardError(
+            [Finding(_pointer(list(exc.path)), "E-SCHEMA", "error", f"{path.name}: {exc.why}")]
+        ) from exc
+    except RecursionError as exc:  # the YAML or JSON parser itself, before `_settle`
+        msg = f"cannot parse {path.name}: nested too deeply"
+        raise BoardError([Finding("", "E-SCHEMA", "error", msg)]) from exc
     except (json.JSONDecodeError, yaml.YAMLError) as exc:
         raise BoardError(
             [Finding("", "E-SCHEMA", "error", f"cannot parse {path.name}: {exc}\n{QUOTE_HINT}")]
