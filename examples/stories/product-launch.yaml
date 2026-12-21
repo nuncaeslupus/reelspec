@@ -1,0 +1,48 @@
+version: 1
+title: yourproject 2.0 launch
+preset: blog-wide
+defaults: { pace: hold, transition: fade }
+scenes:
+  - dur: 5
+    canvas:
+      layout: page
+      elements:
+        - { type: text, text: Introducing yourproject 2.0, size: 64, weight: 700, align: center }
+  - dur: 8
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 72
+          gap: loose
+          align: center
+          justify: center
+          items:
+            - { type: text, text: Three things we rebuilt, size: 44, weight: 700 }
+            - type: feature-grid
+              cols: 3
+              start: 0.8
+              dur: 2.5
+              items:
+                - { icon: zap, title: Faster, text: Pages open in half the time }
+                - { icon: lock, title: Private, text: Your data stays on your side }
+                - { icon: users, title: Shared, text: Invite your whole team }
+  - dur: 8
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 72
+          gap: loose
+          align: center
+          justify: center
+          items:
+            - { type: text, text: "Settings, before and after", size: 44, weight: 700 }
+            - { type: before-after, before: media/before.png, after: media/after.png, labels: [Before, After], start: 0.8, dur: 3 }
+  - dur: 6
+    canvas:
+      layout: page
+      elements:
+        - { type: cta, text: Try yourproject 2.0 today, button: Get started, url: example.com, start: 0.5, dur: 1.5 }

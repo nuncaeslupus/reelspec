@@ -6,6 +6,7 @@ priority: 5
 deps: [t-3ef26a38]
 tags: [v0.7]
 touches: [examples/stories/, tests/test_examples.py]
+status: merged
 ---
 
 ## Description
