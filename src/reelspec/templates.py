@@ -76,7 +76,11 @@ LOOK_SCHEMA: Json = {
         d: {"enum": v} if v else {"type": "number", "minimum": 0, "maximum": 1}
         for d, v in DIALS.items()
     },  # fmt: skip
-    "type": {"type": "object", "description": "Fonts by role: heading, body, ui, code."},
+    "type": {
+        "type": "object",
+        "description": "Type part: set (a type set), scale (0.8-1.4), weight (light, regular,"
+        " bold), and fonts by role: heading, body, ui, code.",
+    },
     "shape": {"type": "object", "description": "Shape knobs: radius."},
     "dials": {"type": "object", "description": "A theme's dial defaults."},
     "dial_map": {

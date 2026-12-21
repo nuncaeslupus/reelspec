@@ -8,13 +8,13 @@
   --font-code: 'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace;
 }
 * { box-sizing: border-box; margin: 0 }
-html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-body) }
+html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-weight: var(--weight-body, 400) }
 #root { position: absolute; inset: 0; overflow: hidden }
 ::highlight(reelspec-hide) { color: transparent; text-shadow: none } /* text not yet read (reveal.js) */
-.scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 56px }
+.scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 56px; font-weight: var(--weight-body, 400) }
 .bgglow { position: absolute; inset: -20%; background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--ac) 22%, transparent), transparent 45%), radial-gradient(circle at 80% 90%, color-mix(in srgb, var(--ac2) 16%, transparent), transparent 45%) }
-h1 { font-family: var(--font-heading); font-size: 62px; font-weight: 800; letter-spacing: -1.5px; text-align: center; line-height: 1.1 }
-h2 { font-family: var(--font-heading); font-size: 34px; font-weight: 700; letter-spacing: -.5px; text-align: center; margin-bottom: 22px }
+h1 { font-family: var(--font-heading); font-size: calc(62px * var(--type-scale, 1)); font-weight: var(--weight-h1, 800); letter-spacing: -1.5px; text-align: center; line-height: 1.1 }
+h2 { font-family: var(--font-heading); font-size: calc(34px * var(--type-scale, 1)); font-weight: var(--weight-h2, 700); letter-spacing: -.5px; text-align: center; margin-bottom: 22px }
 .sub { font-size: 28px; color: var(--dim-text, var(--dim)); margin-top: 18px; text-align: center }
 .hl { background: linear-gradient(90deg, var(--ac), var(--ac2)); -webkit-background-clip: text; background-clip: text; color: transparent }
 .mono, pre, kbd { font-family: var(--font-code) }

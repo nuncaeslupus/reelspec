@@ -131,6 +131,8 @@
     for (const k of ['heading', 'body', 'ui', 'code']) {
       if (fonts[k]) style.setProperty('--font-' + k, '"' + fonts[k] + '", ' + (k === 'code' ? 'monospace' : 'sans-serif'));
     }
+    if (theme.type_scale != null) style.setProperty('--type-scale', theme.type_scale); // type part (typesets.py)
+    for (const [k, w] of Object.entries(theme.type_weights || {})) style.setProperty('--weight-' + k, w);
   }
 
   function applyTheme(board) {
