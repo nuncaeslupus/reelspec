@@ -1,0 +1,4 @@
+cards:
+  doc: Rounder cards and an accent call to action.
+  card: { radius: 24 }
+  ".cta": { fill: accent }

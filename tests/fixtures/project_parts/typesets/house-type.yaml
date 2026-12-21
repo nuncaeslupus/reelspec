@@ -1,0 +1,4 @@
+house-type:
+  doc: The company's heading and body fonts.
+  heading: "google:Fraunces:600"
+  body: "google:Inter:400"

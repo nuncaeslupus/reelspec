@@ -1,0 +1,5 @@
+corporate:
+  doc: The company colours; a deep green with an orange accent.
+  tags: [corporate]
+  primary: "#1f7a4d"
+  accents: ["#ff8a00"]

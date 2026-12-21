@@ -1,0 +1,4 @@
+wash:
+  doc: A slow two-tone wash in the brand colours.
+  type: gradient
+  colors: ["primary.200", accent]
