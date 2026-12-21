@@ -590,6 +590,7 @@ def build_schema() -> Json:
     theme = obj(
         [],
         extends={**STR, "description": "A built-in theme name or a theme file path."},
+        tags={"type": "array", "items": STR, "description": "Mood tags (catalogue only)."},
         radius={"type": "number", "minimum": 0},
         background={"$ref": "#/$defs/bg", "description": "defaults.bg unless the board sets one."},
         transition={"enum": TRANSITIONS, "description": "defaults.transition unless set."},

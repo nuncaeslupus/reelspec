@@ -1,0 +1,310 @@
+# Mood themes (v0.6 R40): generic looks named by mood, not topic. Each is default parts
+# (palette, type, surface, background, motion) plus dials that move several knobs at once.
+# Swap any part (`palette: forest`, `type: {set: slab}`, `background: {type: radial}`) or move a
+# dial (`tone: dark`, `energy: 0.9`, `texture: 0`) and the rest of the mood stays.
+#
+# Per theme: `doc` and `tags` (the catalogue), the default parts, `dials` (the defaults) and
+# `dial_map` (per dial, knob paths and their values from dial 0 to 1; an enum dial such as
+# `tone` sits at its index). A dial a theme does not map keeps its common meaning (`look`'s
+# DIAL_MAP: roundness -> radius, density -> spacing, depth -> elevation). `tone` picks the
+# palette's light or dark roles and, here, the background's colours, so a dark variant is one
+# line. `texture` picks the background's pattern, `contrast` its strength and the panel stroke,
+# `energy` the motion profile, speed and transition.
+#
+# `calm` and `playful` are also v0.5 names: they keep their v0.5 keys (frames unchanged) and
+# add dials only, which change nothing until a board sets one.
+
+clean:
+  doc: Bright and tidy; white space, one cool accent, a neutral sans, quick fades.
+  tags: [clean, modern, neutral, bright, product]
+  palette: ocean
+  type: { set: grotesk }
+  surface: { style: soft, elevation: 0.4 }
+  background: { type: radial, colors: [primary.300, white], center: [1.0, 0.0], radius: 0.9, motion: none }
+  dials: { tone: light, energy: 0.5, roundness: 0.35, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[primary.300, white], [primary.800, bg]] }
+    energy: &energy-soft
+      motion.speed: [0.7, 1, 1.6]
+      motion.profile: [minimal, soft, snappy]
+      transition: [fade, fade, slide]
+    texture: { background.type: [solid, radial, grid], background.grain: [0, 0, 0.1] }
+    contrast: { shape.stroke: [0, null, 2], background.intensity: [0.5, 1, 1] }
+
+calm:
+  doc: Quiet and warm; soft neutral ground, a serif heading, slow fades.
+  tags: [calm, warm, quiet, soft, trustworthy]
+  bg: "#f5f1ea"
+  panel: "#fffdf9"
+  ink: "#2b2622"
+  dim: "#5f574f"
+  accent: "#b5562f"
+  accent2: "#3f6f5a"
+  userBubble: "#6b4f36"
+  line: "#ddd5c8"
+  shadow: "rgba(60, 45, 30, .12)"
+  k: "#8a4b2a"
+  s: "#3f6f5a"
+  n: "#9a5b13"
+  radius: 12
+  fonts: { heading: DejaVu Serif }
+  motion: { ease: soft, enter: fade-in 0.3, exit: fade-out 0.3, scale_in: 0.96, cursor_speed: 900 }
+  dial_map:
+    tone:
+      bg: ["#f5f1ea", "#1f1b17"]
+      panel: ["#fffdf9", "#2b2620"]
+      ink: ["#2b2622", "#f3ece2"]
+      dim: ["#5f574f", "#c4b8a8"]
+      accent: ["#b5562f", "#e8916a"]
+      accent2: ["#3f6f5a", "#86bda0"]
+      userBubble: ["#6b4f36", "#8a6a4c"]
+      line: ["#ddd5c8", "#3d362e"]
+      shadow: ["rgba(60, 45, 30, .12)", "rgba(0, 0, 0, .4)"]
+      k: ["#8a4b2a", "#f0a37a"]
+      s: ["#3f6f5a", "#8fc7a8"]
+      n: ["#9a5b13", "#e3b464"]
+    texture:
+      background:
+        - null
+        - { type: aurora, colors: [bg, accent2, accent], intensity: 0.5, motion: none }
+        - { type: duotone, colors: [bg, accent2], angle: 150, softness: 0.6, intensity: 0.8, motion: none }
+    energy: *energy-soft
+
+bold:
+  doc: Loud and confident; saturated colour fields, heavy condensed type, hard cards, pushes.
+  tags: [bold, confident, loud, strong, launch]
+  palette: vivid
+  type: { set: condensed, weight: bold }
+  surface: { style: hard }
+  background: { type: split, colors: [bg, primary.500], at: 0.5, angle: 70, motion: none }
+  dials: { tone: light, energy: 0.8, roundness: 0, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[bg, primary.500], [bg, primary.600]] }
+    energy: &energy-lively
+      motion.speed: [0.7, 1, 1.6]
+      motion.profile: [soft, snappy, bouncy]
+      transition: [fade, slide, push]
+    texture: { background.type: [solid, split, halftone], background.grain: [0, 0, 0.15] }
+    contrast: { shape.stroke: [0, null, 3], background.intensity: [0.5, 1, 1] }
+
+warm:
+  doc: Friendly and human; peach and clay tones, an open humanist sans, soft glow.
+  tags: [warm, friendly, human, cosy, inviting]
+  palette: sand
+  type: { set: humanist }
+  surface: { style: soft, elevation: 0.6 }
+  background: { type: duotone, colors: [bg, secondary.500], angle: 120, softness: 0.5, motion: none }
+  dials: { tone: light, energy: 0.4, roundness: 0.5, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[bg, secondary.500], [bg, secondary.700]] }
+    energy: *energy-soft
+    texture: { background.type: [solid, duotone, mesh], background.grain: [0, 0.1, 0.25] }
+    contrast: { shape.stroke: [0, null, 2], background.intensity: [0.5, 1, 1] }
+
+optimistic:
+  doc: Sunny and upbeat; bright lime and orange, round geometric sans, bouncy entrances.
+  tags: [optimistic, sunny, upbeat, cheerful, energetic]
+  palette: citrus
+  type: { set: geometric }
+  surface: { style: pop }
+  background: { type: radial, colors: [secondary.400, secondary.300, bg], center: [0.5, 1.0], radius: 1.1, motion: none }
+  dials: { tone: light, energy: 0.7, roundness: 0.6, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[secondary.400, secondary.300, bg], [secondary.600, secondary.800, bg]] }
+    energy: *energy-lively
+    texture: { background.type: [solid, radial, rays] }
+    contrast: { shape.stroke: [0, null, 2], background.intensity: [0.5, 1, 1] }
+
+technical:
+  doc: Precise and analytical; slate and indigo, a monospace-led type set, grid paper, quick cuts.
+  tags: [technical, precise, analytical, engineering, data]
+  palette: slate
+  type: { set: mono-tech }
+  surface: { style: outline }
+  background: { type: split, colors: [bg, primary.600], at: 0.72, angle: 180, motion: none }
+  dials: { tone: light, energy: 0.5, roundness: 0.15, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[bg, primary.600], [bg, primary.300]] }
+    energy: *energy-soft
+    texture: { background.type: [solid, split, grid] }
+    contrast: { shape.stroke: [0, 1, 2], background.intensity: [0.5, 1, 1] }
+
+elegant:
+  doc: Refined and premium; deep wine with gold, a display serif, glass panels, slow fades.
+  tags: [elegant, refined, premium, luxury, graceful]
+  palette: plum
+  type: { set: editorial, weight: light }
+  surface: { style: glass, blur: 12 }
+  background: { type: duotone, colors: [bg, secondary.500], angle: 35, softness: 0.4, motion: none }
+  dials: { tone: dark, energy: 0.2, roundness: 0.2, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[bg, secondary.200], [bg, secondary.500]] }
+    energy: *energy-soft
+    texture: { background.type: [solid, duotone, contours] }
+    contrast: { shape.stroke: [0, null, 1], background.intensity: [0.5, 1, 1] }
+
+gentle:
+  doc: Soft and caring; lilac and mint pastels, rounded letters, airy spacing, slow fades.
+  tags: [gentle, soft, caring, kind, delicate]
+  palette: pastel
+  type: { set: rounded }
+  surface: { style: soft, elevation: 0.3 }
+  background: { type: radial, colors: [primary.500, primary.300, bg], center: [0.15, 0.2], radius: 2.2, motion: none }
+  dials: { tone: light, energy: 0.2, roundness: 0.8, density: airy, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[primary.500, primary.300, bg], [primary.700, primary.800, bg]] }
+    energy: *energy-soft
+    texture: { background.type: [solid, radial, mesh] }
+    contrast: { shape.stroke: [0, null, 2], background.intensity: [0.4, 1, 1] }
+
+playful:
+  doc: Fun and lively; bubblegum pastels, round friendly type, chunky cards, bouncy entrances.
+  tags: [playful, fun, lively, young, colourful]
+  bg: "#ffb3d3"
+  panel: "#ffffff"
+  ink: "#2b1650"
+  dim: "#5c3f82"
+  accent: "#c8104f"
+  accent2: "#6a4cff"
+  userBubble: "#6a4cff"
+  line: "#f2a9c9"
+  shadow: "rgba(120, 40, 90, .18)"
+  k: "#d01f64"
+  s: "#16804f"
+  n: "#6a2fe0"
+  radius: 24
+  surface: pop
+  transition: iris
+  background: { type: blobs, colors: [bg, "#ff9e7a", "#b49cff", "#7fe8c8"], seed: 4, motion: none }
+  fonts: { heading: "google:Fredoka:600,700", body: "google:Nunito:400,700", ui: "google:Nunito:400,700", code: "google:JetBrains Mono:400" }
+  motion: { profile: bouncy }
+  dial_map:
+    tone:
+      bg: ["#ffb3d3", "#3a1430"]
+      panel: ["#ffffff", "#4c1d42"]
+      ink: ["#2b1650", "#fff0f7"]
+      dim: ["#5c3f82", "#f0c4dc"]
+      accent: ["#c8104f", "#ff78ab"]
+      accent2: ["#6a4cff", "#ab9bff"]
+      userBubble: ["#6a4cff", "#6a4cff"]
+      line: ["#f2a9c9", "#6a2d5a"]
+      shadow: ["rgba(120, 40, 90, .18)", "rgba(0, 0, 0, .35)"]
+      k: ["#d01f64", "#ff8fbf"]
+      s: ["#16804f", "#7fe8b0"]
+      n: ["#6a2fe0", "#c7a8ff"]
+      background.colors: [[bg, "#ff9e7a", "#b49cff", "#7fe8c8"], [bg, "#a8336a", "#5a3fb0", "#2a8f78"]]
+    texture: { background.type: [solid, blobs, conic] }
+    energy: *energy-lively
+
+editorial:
+  doc: Story-led and confident; paper white with an ink-black band, a display serif, crisp wipes.
+  tags: [editorial, magazine, story, journalistic, classic]
+  palette: graphite
+  type: { set: editorial }
+  surface: { style: flat }
+  background: { type: split, colors: [bg, neutral.900], at: 0.74, angle: 0, motion: none }
+  dials: { tone: light, energy: 0.4, roundness: 0, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[bg, neutral.900], [bg, neutral.100]] }
+    energy:
+      motion.speed: [0.7, 1, 1.6]
+      motion.profile: [minimal, typewriter, snappy]
+      transition: [fade, wipe, push]
+    texture: { background.type: [solid, split, halftone] }
+    contrast: { shape.stroke: [0, 1, 2], background.intensity: [0.5, 1, 1] }
+
+night:
+  doc: Dark and atmospheric; deep blue-black with soft points of light, a clean sans, slow motion.
+  tags: [night, dark, atmospheric, moody, quiet]
+  palette: midnight
+  type: { set: geometric, weight: light }
+  surface: { style: glass, blur: 10 }
+  background: { type: radial, colors: [primary.600, bg], center: [0.5, 0.0], radius: 1.6, motion: none }
+  dials: { tone: dark, energy: 0.3, roundness: 0.4, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[primary.200, bg], [primary.600, bg]] }
+    energy: *energy-soft
+    texture: { background.type: [solid, radial, bokeh] }
+    contrast: { shape.stroke: [0, null, 1], background.intensity: [0.4, 1, 1] }
+
+retro:
+  doc: Nostalgic and crafted; mustard, clay and olive stripes, a slab heading, flips.
+  tags: [retro, nostalgic, vintage, crafted, seventies]
+  palette: terracotta
+  type: { set: slab }
+  surface: { style: hard }
+  background: { type: conic, colors: [bg, primary.300, secondary.300], center: [0.0, 1.0], repeat: 3, motion: none }
+  dials: { tone: light, energy: 0.5, roundness: 0.3, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[bg, primary.300, secondary.300], [bg, primary.700, secondary.700]] }
+    energy:
+      motion.speed: [0.7, 1, 1.6]
+      motion.profile: [soft, typewriter, bouncy]
+      transition: [fade, flip, blinds]
+    texture: { background.type: [solid, conic, stripes], background.grain: [0, 0.15, 0.3] }
+    contrast: { shape.stroke: [0, 2, 3], background.intensity: [0.5, 1, 1] }
+
+minimal:
+  doc: Spare and quiet; grey on grey, one accent, thin type, no pattern, minimal motion.
+  tags: [minimal, simple, spare, neutral, quiet]
+  palette: graphite
+  type: { set: grotesk, weight: light }
+  surface: { style: flat }
+  background: { type: split, colors: [bg, neutral.400], at: 0.5, angle: 90, motion: none }
+  dials: { tone: light, energy: 0.1, roundness: 0.15, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[bg, neutral.400], [bg, neutral.700]] }
+    energy:
+      motion.speed: [0.7, 1, 1.6]
+      motion.profile: [minimal, minimal, soft]
+      transition: [cut, fade, fade]
+    texture: { background.type: [solid, split, dots] }
+    contrast: { shape.stroke: [0, 1, 2] }
+
+natural:
+  doc: Organic and calm; leaf greens and moss, a humanist sans, soft contour lines.
+  tags: [natural, organic, green, fresh, sustainable]
+  palette: forest
+  type: { set: humanist }
+  surface: { style: soft, elevation: 0.3 }
+  background: { type: duotone, colors: [bg, primary.400], angle: 160, softness: 0.5, motion: none }
+  dials: { tone: light, energy: 0.3, roundness: 0.6, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[bg, primary.400], [bg, primary.800]] }
+    energy: *energy-soft
+    texture: { background.type: [solid, duotone, contours], background.grain: [0, 0.1, 0.2] }
+    contrast: { shape.stroke: [0, null, 2], background.intensity: [0.5, 1, 1] }
+
+cinematic:
+  doc: Dramatic and filmic; a dark stage with a warm light pool, a wide serif, slow zooms.
+  tags: [cinematic, dramatic, filmic, story, moody]
+  palette: sunset
+  type: { set: classic-serif }
+  surface: { style: flat }
+  background: { type: radial, colors: [primary.600, bg], center: [0.3, 0.35], radius: 0.9, vignette: 0.6, motion: none }
+  dials: { tone: dark, energy: 0.3, roundness: 0.1, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[primary.200, bg], [primary.600, bg]] }
+    energy:
+      motion.speed: [0.7, 1, 1.6]
+      motion.profile: [minimal, soft, snappy]
+      transition: [fade, zoom, zoom-blur]
+    texture: { background.type: [solid, radial, noise], background.grain: [0, 0.2, 0.35] }
+    contrast: { shape.stroke: [0, null, 1], background.vignette: [0.2, 0.6, 0.9] }
+
+futuristic:
+  doc: Sleek and forward; electric cyan on deep teal, a technical sans, glowing panels, zoom cuts.
+  tags: [futuristic, sleek, tech, sci-fi, digital]
+  palette: teal
+  type: { set: grotesk }
+  surface: { style: glow }
+  background: { type: conic, colors: [bg, secondary.700, primary.600], center: [0.7, 0.4], repeat: 3, motion: none }
+  dials: { tone: dark, energy: 0.7, roundness: 0.25, texture: 0.5 }
+  dial_map:
+    tone: { background.colors: [[bg, secondary.200, primary.200], [bg, secondary.700, primary.600]] }
+    energy:
+      motion.speed: [0.7, 1, 1.6]
+      motion.profile: [soft, snappy, snappy]
+      transition: [fade, zoom, pixelate]
+    texture: { background.type: [solid, conic, grid] }
+    contrast: { shape.stroke: [0, 1, 2], background.intensity: [0.5, 1, 1] }

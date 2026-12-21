@@ -75,7 +75,7 @@ def _load(ref: str, base: Path, file_of: FileOf) -> Json:
         names = registry_names()["theme"]
         if ref not in names:
             raise ThemeError(f"unknown theme {ref!r}; built-in themes: {', '.join(names)}")
-        return {k: v for k, v in data_entry("theme", ref).items() if k != "doc"}
+        return {k: v for k, v in data_entry("theme", ref).items() if k not in ("doc", "tags")}
     path, why = file_of(base, ref)
     if path is None:
         raise ThemeError(f"theme file does not load: {why}")
