@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="arsenal-source-sha256" content="64696e8397272dbf59bc9e0a49054d4d615cc10ae4dd1cb214eabd72293c49cd">
+<meta name="arsenal-source-sha256" content="57568f772ca8624e9c708d8a1151a2c2e18b6e1dc618e2ddeb0fb0f81ace9506">
 <title>Reelspec — Specification: reelspec — promo videos from a checked storyboard (annotatable)</title>
 <style>:root{
   --bg:#fbfaf7;--fg:#1d1c1a;--muted:#5f5c56;--line:#e3ded4;
@@ -230,7 +230,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
     <button class="btn primary" id="btn-export">Save / Export</button>
   </div>
 </div>
-<div class="statusbar"><div class="wrap"><span class="count" id="count">0 / 30 notes</span><span class="hint"> · notes save automatically; <strong>Save / Export</strong> keeps a file you can send back</span></div></div>
+<div class="statusbar"><div class="wrap"><span class="count" id="count">0 / 31 notes</span><span class="hint"> · notes save automatically; <strong>Save / Export</strong> keeps a file you can send back</span></div></div>
 <div id="warnbar"><div class="wrap"><strong>Heads up —</strong> this browser isn't storing your notes automatically (private/incognito mode or restricted file view). Tap <strong>Save / Export</strong> regularly.</div></div>
 
 <div class="wrap">
@@ -280,6 +280,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <li class="sub"><a href="#s-spec-v0-4-contracts">v0.4 contracts</a></li>
 <li class="sub"><a href="#s-spec-v0-5-contracts">v0.5 contracts</a></li>
 <li class="sub"><a href="#s-spec-v0-6-contracts">v0.6 contracts</a></li>
+<li class="sub"><a href="#s-spec-v0-7-contracts">v0.7 contracts</a></li>
 <li><a href="#s-spec-6">§6 Risks &amp; Validation</a></li>
 </ul>
 </details>
@@ -289,8 +290,8 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <div class="sec-body"><p><strong>Date</strong>: 2026-12-16<br />
 <strong>Ticket / PR</strong>: #1<br />
 <strong>Author</strong>: project owner (decisions), Claude (draft)<br />
-<strong>Revision</strong>: 8<br />
-<strong>Status</strong>: approved (2026-12-21, revision 8) — without annotations (the owner: "Ok to your preferences and questions. Let's go!"), taking every recommended option<br />
+<strong>Revision</strong>: 9<br />
+<strong>Status</strong>: r9 draft (v0.7 contracts and risks) — awaiting the owner; r8 approved 2026-12-21<br />
 <strong>Revision log</strong>:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
@@ -299,7 +300,8 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 - r5 — v0.3 contracts (with style variety: backgrounds, themes, motion profiles, transitions, layouts, <code>style: auto</code>, from the owner's go-ahead message) (section 5) and risks added by <code>design</code>; reading-paced text from the owner's feedback (2026-12-17)
 - r6 — v0.4 contracts: captures, <code>frame</code>, <code>box:</code> targets, brand kits (owner idea, 2026-12-18), fixes found in v0.3; Windows window capture added at approval
 - r7 — v0.5 explainer tools (sections 1–4, by <code>specify</code>): the owner's goal (2026-12-18) to replicate Anthropic article GIFs and Google-style explainers; requirements R21–R35 from the v0.5 gap study (10 references, 4 bugs, 13 missing tools) and the v0.4 follow-ups; process requirements (CI time, fast gate, review before CI); options X1–X4. Approved 2026-12-18 without annotations (the owner: "Ok, your recommendations"): scope B, X1-a, X2-a, X3-a, X4-a, replica boards stay in project files; open questions resolved and D-13, D-14 agreed at approval; v0.5 contracts (section 5) and risks (section 6) added by <code>design</code>
-- r8 — v0.6 and v0.7 (sections 1–4, by <code>specify</code>): the owner's goal (2026-12-21) of tunable, pluggable, discoverable looks and general presentation videos; requirements R36–R51, options and choices Y1–Y5, decisions D-16 to D-21; approved 2026-12-21 ("Ok to your preferences and questions. Let's go!"); v0.6 contracts (section 5) and risks (section 6) added by <code>design</code></p></div>
+- r8 — v0.6 and v0.7 (sections 1–4, by <code>specify</code>): the owner's goal (2026-12-21) of tunable, pluggable, discoverable looks and general presentation videos; requirements R36–R51, options and choices Y1–Y5, decisions D-16 to D-21; approved 2026-12-21 ("Ok to your preferences and questions. Let's go!"); v0.6 contracts (section 5) and risks (section 6) added by <code>design</code>
+- r9 — v0.7 contracts (section 5) and risks (section 6) by <code>design</code>, refining R47–R51: containers as elements, relations, layout once per scene, media cache, story elements, drawspec diagram, replica scoring</p></div>
 <div class="note" data-for="s-spec-intro"><label class="note-head" for="n-s-spec-intro"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC · intro</span></label><textarea class="note-ta" data-key="s-spec-intro" id="n-s-spec-intro" data-label="Preamble &amp; scope" data-part="Specification" rows="1" placeholder="Add a note on this section…"></textarea></div>
 </article>
 <article class="sec l2" id="s-spec-1" data-ref="SPEC §1" data-label="§1 Problem statement" data-part="Specification">
@@ -2765,6 +2767,184 @@ its contrast), <code>E-PART</code> (an unknown part name or knob).</p>
 </ul></div>
 <div class="note" data-for="s-spec-v0-6-contracts"><label class="note-head" for="n-s-spec-v0-6-contracts"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › v0.6 contracts</span></label><textarea class="note-ta" data-key="s-spec-v0-6-contracts" id="n-s-spec-v0-6-contracts" data-label="v0.6 contracts" data-part="Specification" rows="1" placeholder="Add a note on this section…"></textarea></div>
 </article>
+<article class="sec l3" id="s-spec-v0-7-contracts" data-ref="SPEC › v0.7 contracts" data-label="v0.7 contracts" data-part="Specification">
+<h4 class="sec-h"><span class="chip">▸</span><span class="sec-title">v0.7 contracts</span></h4>
+<div class="sec-body"><p>v0.7 places elements without coordinates, brings the user's own images and videos in,
+adds story elements for presentations and marketing, renders drawspec diagrams as a
+scene, and closes the replica gap (R47–R51). These contracts refine the r8 outline.</p>
+<h4>Layout (R47)</h4>
+<p>Containers are elements. Children come inline under <code>items:</code>, or by <code>in: &lt;container id&gt;</code>
+as today; the loader turns <code>items:</code> into <code>in:</code> with list order, so there is one internal
+form and timelines target children by <code>id</code> as before.</p>
+<pre><code class="language-yaml">canvas:
+  layout: page                 # root container: stack | row | grid | page (default: none = v0.6 absolute)
+  elements:
+    - { type: heading, slot: top, text: &quot;Q3 in numbers&quot; }
+    - type: row
+      slot: main
+      gap: loose               # density step (tight | normal | loose) or px
+      align: center            # start | center | end | stretch
+      items:
+        - { type: kpi, id: rev, value: 4.2, suffix: &quot;M&quot;, trend: up }
+        - { type: kpi, id: users, value: 120000, trend: up }
+    - { type: quote, slot: aside, text: &quot;…&quot;, author: &quot;…&quot; }
+    - { type: label, text: &quot;+38%&quot;, below: rev, align: center }
+</code></pre>
+<ul>
+<li>Containers: <code>stack</code> (column), <code>row</code>, <code>grid</code> (<code>cols</code>, <code>rows</code> or <code>min: 240</code>), <code>split</code>
+  (<code>ratio: 0.6</code>, two children), <code>overlay</code> (children on top of each other), <code>center</code>.
+  Keys: <code>gap</code>, <code>pad</code>, <code>align</code>, <code>justify</code>, <code>wrap</code>, and <code>size</code> (<code>[w, h]</code>, <code>fill</code> or <code>fit</code>).</li>
+<li><code>page</code> is a grid with slots <code>top</code>, <code>main</code>, <code>aside</code>, <code>bottom</code>; an empty slot takes no space.</li>
+<li>Relations on any element: <code>below</code>, <code>above</code>, <code>beside</code> (<code>side: left|right</code>), <code>near</code>
+  (side chosen to stay in the safe area) and <code>align: {to: id, edge: left|center|right|top|middle|bottom}</code>,
+  each with an optional <code>gap</code>. A related element leaves the flow and is placed from the box
+  of its target.</li>
+<li><code>at</code> still wins: an element with <code>at</code> is absolute inside its parent, as in v0.6.</li>
+<li>The default gap comes from the <code>density</code> part (T7 of v0.6), so a denser look packs tighter.</li>
+<li>Layout is computed <strong>once per scene, at t = 0, with final content</strong> (full text, last
+  count-up value, every list item). Actions animate with transforms and opacity only, so
+  boxes never move with t and frame = f(t) holds.</li>
+<li>Order: CSS flex/grid in the page → read boxes → relations in dependency order →
+  boxes frozen. A relation cycle or a relation to an unknown id is <code>E-LAYOUT</code> with the cycle.</li>
+<li>Boards with no <code>layout</code>, <code>items</code>, <code>slot</code> or relation render exactly as in v0.6
+  (<code>baseline_frame_hash_diffs == 0</code>).</li>
+</ul>
+<h4>Boxes read back (R47)</h4>
+<ul>
+<li><code>Session.measure()</code> returns every element's frozen box <code>[x, y, w, h]</code> in design space.</li>
+<li><code>check</code> uses them: <code>E-OVERFLOW</code> for a laid-out element past the safe area, <code>W-OVERLAP</code>
+  for siblings that overlap outside an <code>overlay</code>, <code>W-CROWDED</code> when a container's content
+  needs more than its box at the smallest allowed font (<code>fit: shrink</code> first).</li>
+<li>Camera <code>focus</code>, connectors, cursors and <code>box:</code>-style targets take laid-out ids unchanged.</li>
+<li><code>reelspec check BOARD --boxes</code> prints <code>scene/id x y w h</code>, one line each (an agent reads
+  where things landed without a still).</li>
+<li>A plugin's <code>measure</code> hook (v0.6 API) gives the size for static checks when no browser runs.</li>
+</ul>
+<h4>Media (R48)</h4>
+<pre><code class="language-yaml">- { type: video, src: demo.mp4, trim: [2.5, 8], speed: 1.25, loop: true,
+    fit: cover, focal: [0.6, 0.4], kenburns: in, tint: { color: primary, alpha: 0.25 } }
+background: { type: video, src: media/loop.mp4, fit: cover, tint: { color: bg, alpha: 0.5 } }
+- { type: image, src: team.jpg, fit: cover, focal: [0.5, 0.3], kenburns: { from: 1.0, to: 1.15, pan: [0.4, 0.5] } }
+</code></pre>
+<ul>
+<li><code>src</code> is a local path, resolved against the board's folder, then <code>&lt;project&gt;/media/</code>
+  (the folder that holds <code>reelspec.toml</code>). URLs are refused (<code>E-MEDIA</code>); web content
+  comes through <code>capture</code>.</li>
+<li><code>fit</code>: <code>cover | contain | fill</code>; <code>focal</code>: the point kept in view under <code>cover</code>, 0–1.</li>
+<li><code>kenburns</code>: <code>in | out | left | right</code> or <code>{from, to, pan}</code>, eased over the element's time on screen.</li>
+<li><code>tint</code>: a colour reference (role, ramp step or CSS colour, validated in Python) and alpha.</li>
+<li>Video frames are extracted by ffmpeg at the render fps and at most 2× the drawn box,
+  into the cache keyed by <code>sha256(file) + trim + speed + fps + size</code>. The page shows frame
+  <code>floor((t − start) × speed × fps)</code> (modulo the clip with <code>loop</code>, held on the last frame
+  without). Audio is dropped (D-3).</li>
+<li><code>E-MEDIA</code>: file missing or unreadable, format ffprobe cannot read, <code>trim</code> past the
+  clip's end, or a URL. <code>W-MEDIA-SIZE</code>: the clip's estimated share of the GIF budget
+  (it feeds <code>E-SIZE-BUDGET</code> as well).</li>
+</ul>
+<h4>Story elements (R49)</h4>
+<p>Each is a plugin-API element with a schema fragment, docs line, style keys, <code>measure</code>,
+reverse-seek-safe draw and palette roles only (no raw colours in the defaults):</p>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Key fields</th>
+<th>Motion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kpi</code></td>
+<td><code>value</code>, <code>from</code>, <code>prefix</code>, <code>suffix</code>, <code>format</code> (locale), <code>label</code>, <code>trend: up\|down\|flat</code>, <code>delta</code></td>
+<td>count-up, trend arrow in</td>
+</tr>
+<tr>
+<td><code>growth</code></td>
+<td><code>series</code> (<code>[[label, value], …]</code>), <code>highlight: last</code>, <code>note</code>, <code>kind: line\|bar\|area</code></td>
+<td>draws on, last point pulses; a preset over <code>chart</code></td>
+</tr>
+<tr>
+<td><code>timeline</code></td>
+<td><code>items: [{date, title, text}]</code>, <code>orient: horizontal\|vertical</code>, <code>now: &lt;index&gt;</code></td>
+<td>line draws, milestones pop in turn</td>
+</tr>
+<tr>
+<td><code>quote</code></td>
+<td><code>text</code>, <code>author</code>, <code>role</code>, <code>avatar</code> (image)</td>
+<td>text reveal, author fades</td>
+</tr>
+<tr>
+<td><code>team</code></td>
+<td><code>people: [{name, role, photo}]</code> (initials when no photo), <code>cols</code></td>
+<td>staggered in</td>
+</tr>
+<tr>
+<td><code>logo-wall</code></td>
+<td><code>logos: [src …]</code>, <code>cols</code>, <code>marquee: false</code></td>
+<td>staggered or marquee (no built-in vendor logos, R6)</td>
+</tr>
+<tr>
+<td><code>feature-grid</code></td>
+<td><code>items: [{icon, title, text}]</code> (Lucide subset), <code>cols</code></td>
+<td>staggered in</td>
+</tr>
+<tr>
+<td><code>before-after</code></td>
+<td><code>before</code>, <code>after</code> (image or element id), <code>split: 0.5</code></td>
+<td>wipe handle moves</td>
+</tr>
+<tr>
+<td><code>cta</code></td>
+<td><code>text</code>, <code>button</code>, <code>url</code> (shown as text)</td>
+<td>button pulse</td>
+</tr>
+</tbody>
+</table>
+<p>The agent turns a brief into a board; reelspec has no LLM inside. Four example boards
+ship in <code>examples/stories/</code>: growth story, product launch, team intro, investor update.</p>
+<h4>drawspec diagram (R50)</h4>
+<pre><code class="language-yaml">- { type: diagram, src: flow.json, reveal: nodes, order: [api, queue, worker] }
+</code></pre>
+<ul>
+<li><code>spec:</code> (inline drawspec document) or <code>src:</code> (a <code>.json</code>/<code>.yaml</code> file). Rendered to SVG
+  by the <code>drawspec</code> package, an optional extra (<code>reelspec[drawspec]</code>, pinned); without it,
+  <code>E-DIAGRAM</code> with the install hint. drawspec's own validation errors come back as
+  <code>E-DIAGRAM</code> with their pointer under the element's.</li>
+<li>The board's resolved palette and type set are passed as a drawspec theme (the
+  <code>theme.py</code> name mapping, in reverse), so diagram and video match.</li>
+<li><code>reveal: all | nodes | edges | steps</code>, in <code>order</code> or drawspec's order. drawspec SVG
+  carries no ids today (checked with 0.6.0), so the reveal masks come from node boxes
+  read from drawspec's scene API; <code>&lt;diagram id&gt;#&lt;node id&gt;</code> is a camera and connector target.</li>
+<li>A <code>diagram</code> canvas preset (one diagram, title, camera tour) is the "scene" form.</li>
+</ul>
+<h4>Replica gap (R51, issue #162)</h4>
+<ul>
+<li>Palette emphasis: <code>emphasis: accent | series</code> on lists, tiles, stages and connectors
+  colours items from the palette's series ramp (colour-coded stages) or picks the accent
+  for one highlighted item; contrast checked as in the v0.6 matrix.</li>
+<li>The dense secondary scenes of P1, P4 and P7 are rebuilt with layout containers, and
+  P8's beat order is fixed. Boards stay in project files (D-15).</li>
+<li>Steadier scoring: two cold reviewers per replica, same rubric and frame times, score =
+  their mean; a gap over 1 point triggers a third.</li>
+</ul>
+<h4>Discovery and docs</h4>
+<ul>
+<li><code>options</code> and <code>describe</code> list containers, relations, media knobs and story elements;
+  the <code>options</code> cap stays <code>&lt;= 2,500</code> tokens (details stay in <code>describe</code>).</li>
+<li>The skill gets a "presentations" loop (brief → outline → board with layout, no
+  coordinates), and rules: containers before <code>at</code>, media under <code>media/</code>, check <code>--boxes</code>
+  after the first <code>check</code>.</li>
+</ul>
+<h4>New finding codes (v0.7)</h4>
+<p><code>E-LAYOUT</code>, <code>W-OVERLAP</code>, <code>W-CROWDED</code>, <code>E-MEDIA</code>, <code>W-MEDIA-SIZE</code>, <code>E-DIAGRAM</code>.</p>
+<h4>Backwards compatibility (v0.7)</h4>
+<ul>
+<li><code>version: 1</code> stays; every field is additive. A v0.6 board renders byte-identical.</li>
+<li><code>at</code>, <code>in</code>, groups, connectors and camera targets keep their meaning.</li>
+<li>drawspec stays optional; the core install does not grow.</li>
+</ul></div>
+<div class="note" data-for="s-spec-v0-7-contracts"><label class="note-head" for="n-s-spec-v0-7-contracts"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › v0.7 contracts</span></label><textarea class="note-ta" data-key="s-spec-v0-7-contracts" id="n-s-spec-v0-7-contracts" data-label="v0.7 contracts" data-part="Specification" rows="1" placeholder="Add a note on this section…"></textarea></div>
+</article>
 <article class="sec l2" id="s-spec-6" data-ref="SPEC §6" data-label="§6 Risks &amp; Validation" data-part="Specification">
 <h3 class="sec-h"><span class="chip">§6</span><span class="sec-title">Risks &amp; Validation</span></h3>
 <div class="sec-body"><table>
@@ -3107,6 +3287,69 @@ its contrast), <code>E-PART</code> (an unknown part name or knob).</p>
 <td>10 type sets with 2–3 families; download on first use; CI caches</td>
 <td>unit: every set is pinned</td>
 </tr>
+<tr>
+<td>(v0.7) Layout changes old frames</td>
+<td>Med</td>
+<td>High</td>
+<td>Layout code runs only for boards that use <code>layout</code>, <code>items</code>, <code>slot</code> or a relation; baselines compared in every runtime task. Rollback: revert the task's PR</td>
+<td>gate: <code>baseline_frame_hash_diffs == 0</code></td>
+</tr>
+<tr>
+<td>(v0.7) Boxes move with t (text reveal, count-up) and break frame = f(t)</td>
+<td>Med</td>
+<td>High</td>
+<td>Layout once per scene at t = 0 with final content; actions use transforms and opacity only</td>
+<td>unit: <code>reverse_seek_diffs == 0</code>, laid-out boxes equal at t = 0 and t = end</td>
+</tr>
+<tr>
+<td>(v0.7) Laid-out scenes look crowded or misaligned</td>
+<td>Med</td>
+<td>Med</td>
+<td>Gap from <code>density</code>; <code>W-OVERLAP</code>, <code>W-CROWDED</code>; owner preview sheet before merge</td>
+<td>gate: <code>layout_fixture_box_error_px &lt;= 1</code>; manual sheet verdict</td>
+</tr>
+<tr>
+<td>(v0.7) Video makes GIFs huge and renders slow</td>
+<td>High</td>
+<td>Med</td>
+<td>Frames extracted once at fps and ≤ 2× box, cached by hash; <code>W-MEDIA-SIZE</code> feeds <code>E-SIZE-BUDGET</code>; MP4 recommended for video-heavy boards</td>
+<td>perf: 10 s board with a video background renders <code>&lt;= 90 s</code> on CI</td>
+</tr>
+<tr>
+<td>(v0.7) ffmpeg on user files is an attack surface</td>
+<td>Low</td>
+<td>Med</td>
+<td>Local paths only (no URLs), ffprobe before extract, fixed argument lists (no shell), timeouts</td>
+<td>unit: URL and missing-file <code>E-MEDIA</code>; extract runs with <code>shell=False</code></td>
+</tr>
+<tr>
+<td>(v0.7) drawspec changes its output or API</td>
+<td>Med</td>
+<td>Med</td>
+<td>Pinned optional extra; diagram tests skip with a reason when it is missing; a contract test on node boxes</td>
+<td>unit: fixture diagram node boxes equal the expected ones</td>
+</tr>
+<tr>
+<td>(v0.7) Story elements look generic or like slides</td>
+<td>Med</td>
+<td>Med</td>
+<td>Motion per element (count-up, draw-on, wipe); preview sheet to the owner before merge; example boards reviewed</td>
+<td>manual: owner sheet verdict</td>
+</tr>
+<tr>
+<td>(v0.7) Replica scores stay noisy</td>
+<td>High</td>
+<td>Med</td>
+<td>Two cold reviewers per replica, mean, third on a gap over 1</td>
+<td>gate: <code>replica_mean_score &gt;= 3.5</code> and <code>replica_min_score &gt;= 3</code></td>
+</tr>
+<tr>
+<td>(v0.7) CI time grows with media and layout tests</td>
+<td>High</td>
+<td>Med</td>
+<td>Tiny fixture clips (≤ 1 s, 160×90); layout fixtures as one page; fast gate per push</td>
+<td>gate: <code>ci_check_job_minutes_median &lt;= 15</code></td>
+</tr>
 </tbody>
 </table></div>
 <div class="note" data-for="s-spec-6"><label class="note-head" for="n-s-spec-6"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC §6</span></label><textarea class="note-ta" data-key="s-spec-6" id="n-s-spec-6" data-label="§6 Risks &amp; Validation" data-part="Specification" rows="1" placeholder="Add a note on this section…"></textarea></div>
@@ -3131,7 +3374,7 @@ its contrast), <code>E-PART</code> (an unknown part name or knob).</p>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>var SPEC_SEED_NOTES={};var SPEC_SEED_PICTURES={};</script>
 <script>(function(){
-  var NS = 'reelspec-spec-v8:';
+  var NS = 'reelspec-spec-v9:';
   // A reviewed copy (--bake) shows only the notes it was built with: nothing from
   // this browser's storage, nothing editable.
   var BAKED = false;
@@ -3557,7 +3800,7 @@ its contrast), <code>E-PART</code> (an unknown part name or knob).</p>
   function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
   function stamp(){var d=new Date();return today()+'-'+pad(d.getHours())+pad(d.getMinutes());}
   // Named like the reader, <repo>-<doc>-v<N>-<YYYY-MM-DD-HHMM>-notes.md, stamped at export.
-  function exportBase(){return 'reelspec-spec-v8-'+stamp()+'-notes';}
+  function exportBase(){return 'reelspec-spec-v9-'+stamp()+'-notes';}
 
   // With pictures the export is a .zip holding `<base>.md` and `<base>-img/NN.ext`,
   // the Markdown linking each picture by that path: a session reads the notes and
@@ -3605,11 +3848,11 @@ its contrast), <code>E-PART</code> (an unknown part name or knob).</p>
     if(verdicts.length){lines.push('## Verdicts','');
       verdicts.forEach(function(v){lines.push('- **'+v[0]+'** `'+v[1]+'`: '+v[2]);});lines.push('');}
     // Which page wrote this, so an import into a different page can say so.
-    lines.push('<!-- SPEC-NOTES-DOC reelspec-spec-v8 -->');
+    lines.push('<!-- SPEC-NOTES-DOC reelspec-spec-v9 -->');
     // Which picture files belong to which note. Its own block, so a reader or
     // seeder from before pictures reads the notes and ignores it.
     if(files.length){lines.push('<!-- SPEC-NOTES-PICTURES');lines.push(JSON.stringify(picmap));lines.push('-->');}
-    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-v8',built:'2026-12-21T08:56Z',source:'64696e8397272dbf59bc9e0a49054d4d615cc10ae4dd1cb214eabd72293c49cd',items:items}));
+    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-v9',built:'2026-12-21T15:39Z',source:'57568f772ca8624e9c708d8a1151a2c2e18b6e1dc618e2ddeb0fb0f81ace9506',items:items}));
     lines.push('<!-- SPEC-NOTES-DATA');
     lines.push(JSON.stringify(data));
     lines.push('-->');
@@ -3881,8 +4124,8 @@ its contrast), <code>E-PART</code> (an unknown part name or knob).</p>
       }catch(err){obj=null;}
       if(!obj){toast('Could not read notes from that file');return;}
       var dm=/^<!-- SPEC-NOTES-DOC (\S+) -->/m.exec(txt);
-      if(dm&&dm[1]!=='reelspec-spec-v8'&&
-         !confirm('That file holds notes for '+dm[1]+', not for this page (reelspec-spec-v8). Import anyway?'))return;
+      if(dm&&dm[1]!=='reelspec-spec-v9'&&
+         !confirm('That file holds notes for '+dm[1]+', not for this page (reelspec-spec-v9). Import anyway?'))return;
       return Promise.all([picturesFrom(txt,got.bin,got.bad),picsReady]).then(function(all){var pf=all[0];
         var r=applyData(obj,pf.pics);
         // Verdicts and compare pairs come back from the review-notes block.

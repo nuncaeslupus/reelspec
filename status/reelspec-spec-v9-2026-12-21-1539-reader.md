@@ -1,14 +1,14 @@
 # Reelspec — Specification
 
-> Readable copy of the specification: the document and its pictures. Generated 2026-12-21. The annotatable version is [`reelspec-spec-v8-2026-12-21-0856-reader.html`](reelspec-spec-v8-2026-12-21-0856-reader.html).
+> Readable copy of the specification: the document and its pictures. Generated 2026-12-21. The annotatable version is [`reelspec-spec-v9-2026-12-21-1539-reader.html`](reelspec-spec-v9-2026-12-21-1539-reader.html).
 
 ## Preamble & scope
 
 **Date**: 2026-12-16
 **Ticket / PR**: #1
 **Author**: project owner (decisions), Claude (draft)
-**Revision**: 8
-**Status**: approved (2026-12-21, revision 8) — without annotations (the owner: "Ok to your preferences and questions. Let's go!"), taking every recommended option
+**Revision**: 9
+**Status**: r9 draft (v0.7 contracts and risks) — awaiting the owner; r8 approved 2026-12-21
 **Revision log**:
 - r1 — first draft, from the exploration and design drafts in the project thread
 - r2 — all thread decisions folded in as R1–R18; D-8 agreed (Python); approved by the owner
@@ -18,6 +18,7 @@
 - r6 — v0.4 contracts: captures, `frame`, `box:` targets, brand kits (owner idea, 2026-12-18), fixes found in v0.3; Windows window capture added at approval
 - r7 — v0.5 explainer tools (sections 1–4, by `specify`): the owner's goal (2026-12-18) to replicate Anthropic article GIFs and Google-style explainers; requirements R21–R35 from the v0.5 gap study (10 references, 4 bugs, 13 missing tools) and the v0.4 follow-ups; process requirements (CI time, fast gate, review before CI); options X1–X4. Approved 2026-12-18 without annotations (the owner: "Ok, your recommendations"): scope B, X1-a, X2-a, X3-a, X4-a, replica boards stay in project files; open questions resolved and D-13, D-14 agreed at approval; v0.5 contracts (section 5) and risks (section 6) added by `design`
 - r8 — v0.6 and v0.7 (sections 1–4, by `specify`): the owner's goal (2026-12-21) of tunable, pluggable, discoverable looks and general presentation videos; requirements R36–R51, options and choices Y1–Y5, decisions D-16 to D-21; approved 2026-12-21 ("Ok to your preferences and questions. Let's go!"); v0.6 contracts (section 5) and risks (section 6) added by `design`
+- r9 — v0.7 contracts (section 5) and risks (section 6) by `design`, refining R47–R51: containers as elements, relations, layout once per scene, media cache, story elements, drawspec diagram, replica scoring
 
 ## §1 Problem statement
 
@@ -1663,6 +1664,151 @@ its contrast), `E-PART` (an unknown part name or knob).
   v0.5, so frame hashes are equal.
 - No finding code is renamed.
 
+### v0.7 contracts
+
+v0.7 places elements without coordinates, brings the user's own images and videos in,
+adds story elements for presentations and marketing, renders drawspec diagrams as a
+scene, and closes the replica gap (R47–R51). These contracts refine the r8 outline.
+
+#### Layout (R47)
+
+Containers are elements. Children come inline under `items:`, or by `in: <container id>`
+as today; the loader turns `items:` into `in:` with list order, so there is one internal
+form and timelines target children by `id` as before.
+
+```yaml
+canvas:
+  layout: page                 # root container: stack | row | grid | page (default: none = v0.6 absolute)
+  elements:
+    - { type: heading, slot: top, text: "Q3 in numbers" }
+    - type: row
+      slot: main
+      gap: loose               # density step (tight | normal | loose) or px
+      align: center            # start | center | end | stretch
+      items:
+        - { type: kpi, id: rev, value: 4.2, suffix: "M", trend: up }
+        - { type: kpi, id: users, value: 120000, trend: up }
+    - { type: quote, slot: aside, text: "…", author: "…" }
+    - { type: label, text: "+38%", below: rev, align: center }
+```
+
+- Containers: `stack` (column), `row`, `grid` (`cols`, `rows` or `min: 240`), `split`
+  (`ratio: 0.6`, two children), `overlay` (children on top of each other), `center`.
+  Keys: `gap`, `pad`, `align`, `justify`, `wrap`, and `size` (`[w, h]`, `fill` or `fit`).
+- `page` is a grid with slots `top`, `main`, `aside`, `bottom`; an empty slot takes no space.
+- Relations on any element: `below`, `above`, `beside` (`side: left|right`), `near`
+  (side chosen to stay in the safe area) and `align: {to: id, edge: left|center|right|top|middle|bottom}`,
+  each with an optional `gap`. A related element leaves the flow and is placed from the box
+  of its target.
+- `at` still wins: an element with `at` is absolute inside its parent, as in v0.6.
+- The default gap comes from the `density` part (T7 of v0.6), so a denser look packs tighter.
+- Layout is computed **once per scene, at t = 0, with final content** (full text, last
+  count-up value, every list item). Actions animate with transforms and opacity only, so
+  boxes never move with t and frame = f(t) holds.
+- Order: CSS flex/grid in the page → read boxes → relations in dependency order →
+  boxes frozen. A relation cycle or a relation to an unknown id is `E-LAYOUT` with the cycle.
+- Boards with no `layout`, `items`, `slot` or relation render exactly as in v0.6
+  (`baseline_frame_hash_diffs == 0`).
+
+#### Boxes read back (R47)
+
+- `Session.measure()` returns every element's frozen box `[x, y, w, h]` in design space.
+- `check` uses them: `E-OVERFLOW` for a laid-out element past the safe area, `W-OVERLAP`
+  for siblings that overlap outside an `overlay`, `W-CROWDED` when a container's content
+  needs more than its box at the smallest allowed font (`fit: shrink` first).
+- Camera `focus`, connectors, cursors and `box:`-style targets take laid-out ids unchanged.
+- `reelspec check BOARD --boxes` prints `scene/id x y w h`, one line each (an agent reads
+  where things landed without a still).
+- A plugin's `measure` hook (v0.6 API) gives the size for static checks when no browser runs.
+
+#### Media (R48)
+
+```yaml
+- { type: video, src: demo.mp4, trim: [2.5, 8], speed: 1.25, loop: true,
+    fit: cover, focal: [0.6, 0.4], kenburns: in, tint: { color: primary, alpha: 0.25 } }
+background: { type: video, src: media/loop.mp4, fit: cover, tint: { color: bg, alpha: 0.5 } }
+- { type: image, src: team.jpg, fit: cover, focal: [0.5, 0.3], kenburns: { from: 1.0, to: 1.15, pan: [0.4, 0.5] } }
+```
+
+- `src` is a local path, resolved against the board's folder, then `<project>/media/`
+  (the folder that holds `reelspec.toml`). URLs are refused (`E-MEDIA`); web content
+  comes through `capture`.
+- `fit`: `cover | contain | fill`; `focal`: the point kept in view under `cover`, 0–1.
+- `kenburns`: `in | out | left | right` or `{from, to, pan}`, eased over the element's time on screen.
+- `tint`: a colour reference (role, ramp step or CSS colour, validated in Python) and alpha.
+- Video frames are extracted by ffmpeg at the render fps and at most 2× the drawn box,
+  into the cache keyed by `sha256(file) + trim + speed + fps + size`. The page shows frame
+  `floor((t − start) × speed × fps)` (modulo the clip with `loop`, held on the last frame
+  without). Audio is dropped (D-3).
+- `E-MEDIA`: file missing or unreadable, format ffprobe cannot read, `trim` past the
+  clip's end, or a URL. `W-MEDIA-SIZE`: the clip's estimated share of the GIF budget
+  (it feeds `E-SIZE-BUDGET` as well).
+
+#### Story elements (R49)
+
+Each is a plugin-API element with a schema fragment, docs line, style keys, `measure`,
+reverse-seek-safe draw and palette roles only (no raw colours in the defaults):
+
+| Element | Key fields | Motion |
+|---|---|---|
+| `kpi` | `value`, `from`, `prefix`, `suffix`, `format` (locale), `label`, `trend: up\|down\|flat`, `delta` | count-up, trend arrow in |
+| `growth` | `series` (`[[label, value], …]`), `highlight: last`, `note`, `kind: line\|bar\|area` | draws on, last point pulses; a preset over `chart` |
+| `timeline` | `items: [{date, title, text}]`, `orient: horizontal\|vertical`, `now: <index>` | line draws, milestones pop in turn |
+| `quote` | `text`, `author`, `role`, `avatar` (image) | text reveal, author fades |
+| `team` | `people: [{name, role, photo}]` (initials when no photo), `cols` | staggered in |
+| `logo-wall` | `logos: [src …]`, `cols`, `marquee: false` | staggered or marquee (no built-in vendor logos, R6) |
+| `feature-grid` | `items: [{icon, title, text}]` (Lucide subset), `cols` | staggered in |
+| `before-after` | `before`, `after` (image or element id), `split: 0.5` | wipe handle moves |
+| `cta` | `text`, `button`, `url` (shown as text) | button pulse |
+
+The agent turns a brief into a board; reelspec has no LLM inside. Four example boards
+ship in `examples/stories/`: growth story, product launch, team intro, investor update.
+
+#### drawspec diagram (R50)
+
+```yaml
+- { type: diagram, src: flow.json, reveal: nodes, order: [api, queue, worker] }
+```
+
+- `spec:` (inline drawspec document) or `src:` (a `.json`/`.yaml` file). Rendered to SVG
+  by the `drawspec` package, an optional extra (`reelspec[drawspec]`, pinned); without it,
+  `E-DIAGRAM` with the install hint. drawspec's own validation errors come back as
+  `E-DIAGRAM` with their pointer under the element's.
+- The board's resolved palette and type set are passed as a drawspec theme (the
+  `theme.py` name mapping, in reverse), so diagram and video match.
+- `reveal: all | nodes | edges | steps`, in `order` or drawspec's order. drawspec SVG
+  carries no ids today (checked with 0.6.0), so the reveal masks come from node boxes
+  read from drawspec's scene API; `<diagram id>#<node id>` is a camera and connector target.
+- A `diagram` canvas preset (one diagram, title, camera tour) is the "scene" form.
+
+#### Replica gap (R51, issue #162)
+
+- Palette emphasis: `emphasis: accent | series` on lists, tiles, stages and connectors
+  colours items from the palette's series ramp (colour-coded stages) or picks the accent
+  for one highlighted item; contrast checked as in the v0.6 matrix.
+- The dense secondary scenes of P1, P4 and P7 are rebuilt with layout containers, and
+  P8's beat order is fixed. Boards stay in project files (D-15).
+- Steadier scoring: two cold reviewers per replica, same rubric and frame times, score =
+  their mean; a gap over 1 point triggers a third.
+
+#### Discovery and docs
+
+- `options` and `describe` list containers, relations, media knobs and story elements;
+  the `options` cap stays `<= 2,500` tokens (details stay in `describe`).
+- The skill gets a "presentations" loop (brief → outline → board with layout, no
+  coordinates), and rules: containers before `at`, media under `media/`, check `--boxes`
+  after the first `check`.
+
+#### New finding codes (v0.7)
+
+`E-LAYOUT`, `W-OVERLAP`, `W-CROWDED`, `E-MEDIA`, `W-MEDIA-SIZE`, `E-DIAGRAM`.
+
+#### Backwards compatibility (v0.7)
+
+- `version: 1` stays; every field is additive. A v0.6 board renders byte-identical.
+- `at`, `in`, groups, connectors and camera targets keep their meaning.
+- drawspec stays optional; the core install does not grow.
+
 ## §6 Risks & Validation
 
 | Risk | Likelihood | Impact | Mitigation | Validation |
@@ -1714,3 +1860,12 @@ its contrast), `E-PART` (an unknown part name or knob).
 | (v0.6) Agents invent knobs that do not exist | Med | Med | `E-PART` with the allowed names; the eval checks knob names against `options --json` | gate: `look_eval_passes >= 4` |
 | (v0.6) Matrix tests make CI slow | High | Med | Contrast is computed in Python (no browser); the pixel-distance tests use 160×90 stills of one board | gate: `ci_check_job_minutes_median <= 15` |
 | (v0.6) The font lock grows | Med | Low | 10 type sets with 2–3 families; download on first use; CI caches | unit: every set is pinned |
+| (v0.7) Layout changes old frames | Med | High | Layout code runs only for boards that use `layout`, `items`, `slot` or a relation; baselines compared in every runtime task. Rollback: revert the task's PR | gate: `baseline_frame_hash_diffs == 0` |
+| (v0.7) Boxes move with t (text reveal, count-up) and break frame = f(t) | Med | High | Layout once per scene at t = 0 with final content; actions use transforms and opacity only | unit: `reverse_seek_diffs == 0`, laid-out boxes equal at t = 0 and t = end |
+| (v0.7) Laid-out scenes look crowded or misaligned | Med | Med | Gap from `density`; `W-OVERLAP`, `W-CROWDED`; owner preview sheet before merge | gate: `layout_fixture_box_error_px <= 1`; manual sheet verdict |
+| (v0.7) Video makes GIFs huge and renders slow | High | Med | Frames extracted once at fps and ≤ 2× box, cached by hash; `W-MEDIA-SIZE` feeds `E-SIZE-BUDGET`; MP4 recommended for video-heavy boards | perf: 10 s board with a video background renders `<= 90 s` on CI |
+| (v0.7) ffmpeg on user files is an attack surface | Low | Med | Local paths only (no URLs), ffprobe before extract, fixed argument lists (no shell), timeouts | unit: URL and missing-file `E-MEDIA`; extract runs with `shell=False` |
+| (v0.7) drawspec changes its output or API | Med | Med | Pinned optional extra; diagram tests skip with a reason when it is missing; a contract test on node boxes | unit: fixture diagram node boxes equal the expected ones |
+| (v0.7) Story elements look generic or like slides | Med | Med | Motion per element (count-up, draw-on, wipe); preview sheet to the owner before merge; example boards reviewed | manual: owner sheet verdict |
+| (v0.7) Replica scores stay noisy | High | Med | Two cold reviewers per replica, mean, third on a gap over 1 | gate: `replica_mean_score >= 3.5` and `replica_min_score >= 3` |
+| (v0.7) CI time grows with media and layout tests | High | Med | Tiny fixture clips (≤ 1 s, 160×90); layout fixtures as one page; fast gate per push | gate: `ci_check_job_minutes_median <= 15` |
