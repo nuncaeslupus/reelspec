@@ -1,0 +1,16 @@
+version: 1
+title: stack
+scenes:
+  - dur: 2
+    canvas:
+      size: [800, 450]
+      elements:
+        - type: stack
+          id: s
+          at: [100, 50]
+          gap: 10
+          pad: 20
+          align: start
+          items:
+            - { type: shape, id: a }
+            - { type: icon, id: b, name: check }

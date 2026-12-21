@@ -2367,7 +2367,13 @@
             "sessions",
             "edit-list",
             "person",
-            "hand"
+            "hand",
+            "stack",
+            "row",
+            "grid",
+            "split",
+            "overlay",
+            "center"
           ]
         },
         "id": {
@@ -2446,6 +2452,15 @@
         },
         "style": {
           "description": "Style keys over every `styles:` rule (a mapping)."
+        },
+        "slot": {
+          "enum": [
+            "top",
+            "main",
+            "aside",
+            "bottom"
+          ],
+          "description": "Its slot on a `layout: page` canvas (default main)."
         }
       },
       "allOf": [
@@ -5202,6 +5217,632 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "stack"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/element"
+                },
+                "description": "Children inline; the same as elements with `in: <this id>`."
+              },
+              "gap": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space between children: a density step or px."
+              },
+              "pad": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space inside the box: a density step or px (default 0)."
+              },
+              "align": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "stretch"
+                ],
+                "description": "Children across the flow."
+              },
+              "justify": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "between",
+                  "around",
+                  "evenly"
+                ],
+                "description": "Children along the flow."
+              },
+              "wrap": {
+                "type": "boolean"
+              },
+              "size": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 4000
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                ],
+                "description": "[w, h] px, fill (the room left in its parent) or fit (its content)."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "row"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/element"
+                },
+                "description": "Children inline; the same as elements with `in: <this id>`."
+              },
+              "gap": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space between children: a density step or px."
+              },
+              "pad": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space inside the box: a density step or px (default 0)."
+              },
+              "align": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "stretch"
+                ],
+                "description": "Children across the flow."
+              },
+              "justify": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "between",
+                  "around",
+                  "evenly"
+                ],
+                "description": "Children along the flow."
+              },
+              "wrap": {
+                "type": "boolean"
+              },
+              "size": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 4000
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                ],
+                "description": "[w, h] px, fill (the room left in its parent) or fit (its content)."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "grid"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/element"
+                },
+                "description": "Children inline; the same as elements with `in: <this id>`."
+              },
+              "gap": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space between children: a density step or px."
+              },
+              "pad": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space inside the box: a density step or px (default 0)."
+              },
+              "align": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "stretch"
+                ],
+                "description": "Children across the flow."
+              },
+              "justify": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "between",
+                  "around",
+                  "evenly"
+                ],
+                "description": "Children along the flow."
+              },
+              "wrap": {
+                "type": "boolean"
+              },
+              "size": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 4000
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                ],
+                "description": "[w, h] px, fill (the room left in its parent) or fit (its content)."
+              },
+              "cols": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 24
+              },
+              "rows": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 24
+              },
+              "min": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 4000
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "split"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/element"
+                },
+                "description": "Children inline; the same as elements with `in: <this id>`."
+              },
+              "gap": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space between children: a density step or px."
+              },
+              "pad": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space inside the box: a density step or px (default 0)."
+              },
+              "align": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "stretch"
+                ],
+                "description": "Children across the flow."
+              },
+              "justify": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "between",
+                  "around",
+                  "evenly"
+                ],
+                "description": "Children along the flow."
+              },
+              "wrap": {
+                "type": "boolean"
+              },
+              "size": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 4000
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                ],
+                "description": "[w, h] px, fill (the room left in its parent) or fit (its content)."
+              },
+              "ratio": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "exclusiveMaximum": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "overlay"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/element"
+                },
+                "description": "Children inline; the same as elements with `in: <this id>`."
+              },
+              "gap": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space between children: a density step or px."
+              },
+              "pad": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space inside the box: a density step or px (default 0)."
+              },
+              "align": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "stretch"
+                ],
+                "description": "Children across the flow."
+              },
+              "justify": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "between",
+                  "around",
+                  "evenly"
+                ],
+                "description": "Children along the flow."
+              },
+              "wrap": {
+                "type": "boolean"
+              },
+              "size": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 4000
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                ],
+                "description": "[w, h] px, fill (the room left in its parent) or fit (its content)."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "center"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/element"
+                },
+                "description": "Children inline; the same as elements with `in: <this id>`."
+              },
+              "gap": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space between children: a density step or px."
+              },
+              "pad": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "tight",
+                      "normal",
+                      "loose"
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4000
+                  }
+                ],
+                "description": "Space inside the box: a density step or px (default 0)."
+              },
+              "align": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "stretch"
+                ],
+                "description": "Children across the flow."
+              },
+              "justify": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "between",
+                  "around",
+                  "evenly"
+                ],
+                "description": "Children along the flow."
+              },
+              "wrap": {
+                "type": "boolean"
+              },
+              "size": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 4000
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                ],
+                "description": "[w, h] px, fill (the room left in its parent) or fit (its content)."
+              }
+            }
+          }
         }
       ],
       "unevaluatedProperties": false
@@ -6566,6 +7207,15 @@
         },
         "bg": {
           "$ref": "#/$defs/bg"
+        },
+        "layout": {
+          "enum": [
+            "stack",
+            "row",
+            "grid",
+            "page"
+          ],
+          "description": "Root container: elements without `at` flow in the safe area (default: none, placed by `at`)."
         },
         "elements": {
           "type": "array",

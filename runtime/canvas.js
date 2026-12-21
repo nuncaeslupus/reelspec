@@ -209,8 +209,10 @@
     const sx = Math.max(0, (sL - ox) / k), sy = Math.max(0, (sT - oy) / k);
     const safe = { x: sx, y: sy, w: Math.min(dw, (ctx.W - sR - ox) / k) - sx, h: Math.min(dh, (ctx.H - sB - oy) / k) - sy };
 
+    const flowState = {}; // layout.js's root and slots, kept between layout passes
     // Geometry once, before any seek: at / in / % against the parent's content box, then
-    // targeted elements on their targets (in dependency order).
+    // containers flowed and frozen (layout.js), then targeted elements on their targets (in
+    // dependency order).
     function layout() {
       if (tpl) { tpl.layout?.(); tpl(ctx.settle); } // the template's own layout, then at rest, so its field boxes are final
       const o = world.getBoundingClientRect();
@@ -226,6 +228,7 @@
         if (w != null) st.width = w + 'px';
         if (h != null) st.height = h + 'px';
       }
+      R.layout.pass({ items, world, s, safe, kz, dw, dh, state: flowState, settle: settled }); // containers and `layout:` (layout.js)
       for (const it of items) it.box = boxOf(it.node.getBoundingClientRect());
       const placing = new Set(), placed = new Set();
 
@@ -277,6 +280,11 @@
         const fs = actionOf(x.e.action).targets || [];
         if (fs.length) points.set(x.e, Object.fromEntries(fs.filter((f) => x.e[f] != null).map((f) => [f, centre(anchor(x.e[f]))])));
       }
+    }
+    // The flowed items' content at the scene's last frame (layout.js measures final content).
+    function settled(flowed) {
+      const { st } = frame(ctx.settle);
+      items.forEach((it, j) => { if (flowed.has(it) && it.update) it.update(st[j], ctx.settle, actx); });
     }
     const points = new Map(); // timeline entry -> {param: centre of its target}
     const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, box: b });

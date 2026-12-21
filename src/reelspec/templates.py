@@ -517,6 +517,10 @@ def _canvas_defs() -> Json:
                 },
                 "variant": {**STR, "description": "A named style set from `styles: variants`."},
                 "style": {"description": "Style keys over every `styles:` rule (a mapping)."},
+                "slot": {
+                    "enum": ["top", "main", "aside", "bottom"],
+                    "description": "Its slot on a `layout: page` canvas (default main).",
+                },
             },  # fmt: skip
             "allOf": [_when("type", e.name, e.schema) for e in ELEMENTS.values()],
             "unevaluatedProperties": False,
@@ -547,6 +551,11 @@ def _canvas_defs() -> Json:
             ["elements"],
             size={"type": "array", "items": POS, "minItems": 2, "maxItems": 2},
             bg={"$ref": "#/$defs/bg"},
+            layout={
+                "enum": ["stack", "row", "grid", "page"],
+                "description": "Root container: elements without `at` flow in the safe area"
+                " (default: none, placed by `at`).",
+            },
             elements=elements,
             timeline=timeline,
         ),

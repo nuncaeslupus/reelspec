@@ -1,0 +1,21 @@
+version: 1
+title: nested
+scenes:
+  - dur: 2
+    canvas:
+      size: [800, 450]
+      elements:
+        - type: stack
+          id: s
+          at: [40, 40]
+          gap: 10
+          align: start
+          items:
+            - type: row
+              id: r
+              gap: 10
+              items:
+                - { type: icon, id: i1, name: check }
+                - { type: icon, id: i2, name: star }
+            - { type: shape, id: a }
+            - { type: shape, id: abs, at: [300, 0] }

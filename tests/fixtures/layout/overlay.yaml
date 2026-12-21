@@ -1,0 +1,15 @@
+version: 1
+title: overlay
+scenes:
+  - dur: 2
+    canvas:
+      size: [800, 450]
+      elements:
+        - type: overlay
+          id: o
+          at: [100, 100, 300, 200]
+          align: center
+          justify: center
+          items:
+            - { type: shape, id: a }
+            - { type: icon, id: b, name: check }

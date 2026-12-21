@@ -163,10 +163,17 @@ def test_v01_boards_still_validate(path: Path) -> None:
     assert check_file(path) == []
 
 
+# v0.7 containers named in the spec after two templates: the scene key and the element
+# `type` never meet, so these two names are shared (and only these).
+SHARED = {"stack", "split"}
+
+
 def test_names_unique_across_registries() -> None:
     by_kind = canvas.registry_names()
     names = [n for kind in by_kind.values() for n in kind]
-    assert len(names) == len(set(names))
+    shared = {n for n in names if names.count(n) > 1}
+    assert shared == SHARED
+    assert all(set(by_kind["template"]) & set(by_kind["element"]) >= {n} for n in SHARED)
     assert by_kind["template"] == list(TEMPLATES)
     # frame elements are `frame-<name>`, never the bare template-like name
     assert not set(by_kind["element"]) & {"window", "terminal", "device", "browser"}
@@ -175,7 +182,7 @@ def test_names_unique_across_registries() -> None:
 @pytest.mark.usefixtures("registry")
 def test_fixture_names_do_not_clash_with_templates() -> None:
     names = [n for kind in canvas.registry_names().values() for n in kind]
-    assert len(names) == len(set(names))
+    assert {n for n in names if names.count(n) > 1} == SHARED
     assert canvas.kind_of("pulse") == "action"
     assert canvas.kind_of("text") == "element"
     assert canvas.kind_of("title") == "template"
