@@ -150,6 +150,28 @@ Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
 
 ## v0.6 (in progress)
 
+- **Looks you can tune**: a theme is now a mood (`clean`, `calm`, `bold`, `warm`,
+  `optimistic`, `technical`, `elegant`, `gentle`, `playful`, `editorial`, `night`, `retro`,
+  `minimal`, `natural`, `cinematic`, `futuristic`) moved by dials (`tone`, `contrast`,
+  `energy`, `roundness`, `density`, `depth`, `texture`) over parts you can swap or tune:
+  palette, type set, background (22 types, each with knobs such as a radial gradient's
+  `center`, `stops` and `speed`), surface, shape, motion and density. One mood gives very
+  different videos; the old theme names still draw the same frames.
+  ```yaml
+  theme: { name: optimistic, tone: dark, energy: 0.3, palette: ocean, background: { type: radial, center: [0.2, 0.8] } }
+  ```
+- **Your colours**: `reelspec palette from "#0b5fff,#ff8a00" -o palettes/acme.yaml` derives
+  every role (light and dark, contrast-checked) and a ramp from your brand colours; use it
+  with `palette: palettes/acme.yaml`. White or grey grounds stay available whatever the palette.
+- **Find and compare**: `reelspec options [PART]` lists every part and knob, `reelspec tune
+  board.yaml` suggests alternatives for what a board uses, `reelspec looks board.yaml -o
+  looks.png --dial energy=0,1` draws the board across themes and dials. Ask your agent
+  "I don't like it": the skill has it offer three concrete changes and one of your own.
+- **Add your own**: `reelspec new palette|theme|background|skin|typeset|element|action NAME`
+  writes a commented part into a project folder (`reelspec.toml`); elements and actions are
+  small Python plugins with their own page code. `styles:` with `class:` and `variant:`
+  restyles single elements.
+- **MCP**: `reelspec mcp` serves the same verbs as MCP tools (`pip install 'reelspec[mcp]'`).
 - **Agent runs**: `run` draws a line from a start to a goal with tool calls as `stops`; the
   head pauses at each, and its `outcome` (`allow`, `ask` with an allow/deny prompt, `block`,
   `pass`, `fail`) decides what follows: a `detour` through named files and back, a `reroute`

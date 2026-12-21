@@ -7,7 +7,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 
 | Path | Holds |
 |------|-------|
-| `src/reelspec/cli.py`, `__main__.py` | the CLI verbs (`scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet`, `styles`, `render`, `batch`, `build`; `capture`, `frame`, `brand` and `palette` register from their own modules) |
+| `src/reelspec/cli.py`, `__main__.py` | the CLI verbs (`scenes`, `describe`, `schema`, `example`, `check`, `still`, `sheet`, `styles`, `render`, `batch`, `build`; `capture`, `frame`, `brand`, `palette`, `options`, `tune`, `new`, `looks` and `mcp` register from their own modules) |
 | `src/reelspec/templates.py` | template registry: schema fragment, docs line, example per template; builds the JSON Schema |
 | `src/reelspec/layouts.py`, `runtime/layouts.js`, `runtime/layouts.css` | template `layout:` variants (first is the default, v0.1 frame); the page sets `data-layout` and places the parts |
 | `src/reelspec/sizes.py`, `runtime/scale.js` | template scale to the preset (1 at 1280x720; landscape `min(W/1280, H/720)`, vertical `min(W/720, H/1280)`, never below 1) and size knobs `width`/`height` (px or `%` of the safe area), `scale` |
@@ -19,7 +19,6 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/brand_import.py` | `brand import` (CSS via tinycss2, DTCG/Tokens Studio JSON, Tailwind JSON, CSV -> theme YAML; roles by keyword then contrast; `I-BRAND-MAP`) and `brand template` |
 | `src/reelspec/palettes.py`, `src/reelspec/palettes/*.yaml` | palettes (R37): OKLCH maths, roles per tone and ramps (`primary.50`–`900`) from a few source colours, contrast fixes (ink 7, dim 4.5, accent 3), colour references (role, ramp step, CSS), `E-PALETTE`, `palette from`; the built-in palettes |
 | `src/reelspec/look.py` | looks (R36): `resolve_theme` over a theme's keys, dials (`DIAL_MAP` under each theme's `dial_map`), parts (`palette`, `type`, `shape`, `surface`, `density`) and inline knobs, a scene's `theme:` over the board's, `I-LOOK`, `E-PART` |
-| `src/reelspec/look.py` | looks (R36): `resolve_theme` over a theme's keys, dials (`dial_map`), parts (`palette`, `type`, `shape`) and inline knobs, a scene's `theme:` over the board's, `I-LOOK`, `E-PART` |
 | `src/reelspec/parts.py` | project parts (R42): `reelspec.toml` found from the board up to the repo root, `[parts] dir` of data parts by kind (themes, palettes, backgrounds, skins, presets, typesets, styles, media; safe YAML only), `[plugins] paths` listed (never imported here), `I-SHADOW`, `E-PART` |
 | `src/reelspec/plugins.py` | plugin API v1 (R42): `reelspec_plugin(api)` from the `reelspec.plugins` entry points or `[plugins] paths`, `reelspec_api = 1`; `api.element/action/background/transition/resolver/check/preset` (built-in elements and actions register through it too), plugin JS injected by the Session after the built-ins (`reelspec.register.*` on the page), `E-PLUGIN` with the plugin's path |
 | `src/reelspec/catalog.py` | discovery (R44): the look catalogue from the registries (built-in, project, plugin sources); `reelspec options [PART] [--json]`, `tune BOARD` (3 nearest alternatives per part, top dial moves), `new KIND NAME` (commented part or plugin skeleton), `looks BOARD -o f.png` (themes × dials sheet via `styles_sheet.tiles_sheet`) |
@@ -29,7 +28,6 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`; the 16 mood themes of `moods.yaml` (R40): doc, tags, palette, type, surface, background, dial defaults and dial maps, `calm` and `playful` keeping their v0.5 keys; the v0.3 looks in `styles.yaml`; OS, browser, device, terminal skins) |
 | `src/reelspec/themes/*.yaml`, `skins/*.yaml` | theme and skin data (`default`, `calm`, the v0.3 looks in `styles.yaml`; OS, browser, device, terminal skins) |
 | `src/reelspec/styles.py`, `runtime/styles.js`, `runtime/styles.css` | motion profiles, theme `surface`, the v0.3 transitions, the CSS of surface, shape, density and motion knobs (`speed`, `stagger`); a theme's `transition`/`background` fill the board defaults; `styles:`/`class:`/`variant:` (R43: style keys per element, type < class < id < variant < own `style:`, `E-STYLE`) resolved to `_style`, drawn by `styles.element` |
-| `src/reelspec/styles.py`, `runtime/styles.js`, `runtime/styles.css` | motion profiles, theme `surface`, the v0.3 transitions, the CSS of surface, shape, density and motion knobs (`speed`, `stagger`); a theme's `transition`/`background` fill the board defaults |
 | `src/reelspec/autostyle.py`, `styles_sheet.py` | `style: auto` (seeded pick of theme, bg, transition, layouts; `I-STYLE`); `reelspec styles` theme sheet |
 | `src/reelspec/backgrounds.py` | `bg` types (schema, `describe bg:<type>`, GIF cost per type); drawn by `runtime/backgrounds.js` as f(t, seed) |
 | `src/reelspec/canvas.py` | canvas scenes: `"+s"` times, targets, `E-DUP-ID`/`E-ACTION`/`E-TIMELINE`, canvas-preset expansion, one name space for every registry |
@@ -58,8 +56,8 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `examples/walkthrough.yaml`, `examples/reelspec.fonts.lock` | the v0.2 walkthrough (`reelspec example walkthrough`) and its pinned Google Fonts |
 | `examples/live-stars.yaml`, `examples/batch/`, `examples/i18n/`, `examples/styles/` | v0.3 examples (live var, batch rows, four locales, distinct looks); `test_v03_examples_check_clean` keeps them clean |
 | `examples/explainers/` | v0.5 explainer boards (`flow.yaml`, `chart.yaml`, `call.yaml`); `test_v05_examples_check_clean` keeps them clean |
-| `skills/reelspec/SKILL.md`, `llms.txt` | agent-facing docs; must name every CLI verb, registered name, style name and (SKILL.md) finding code |
-| `status/specification.md`, `status/plan.md`, `status/plan-v0.2.md` … `status/plan-v0.5.md` | spec (contracts in section 5) and plans |
+| `skills/reelspec/SKILL.md`, `llms.txt` | agent-facing docs; must name every CLI verb, registered name, style name, v0.6 part, dial and `new` kind, and (SKILL.md) finding code; SKILL.md holds the look rules (brand colours first, tuning menu, "I don't like it") and stays ≤ 400 lines, details live in `options` and `describe` |
+| `status/specification.md`, `status/plan.md`, `status/plan-v0.2.md` … `status/plan-v0.6.md` | spec (contracts in section 5) and plans |
 
 ## Commands
 
@@ -80,6 +78,12 @@ v0.4 verbs, to try by hand (tests use fake device tools):
 - `reelspec frame in.png -o out.png --skin macos-dark` (`trim: auto` on frame elements)
 - `reelspec brand import acme.css -o themes/acme.yaml`, `reelspec brand template`
 - targets `box:<image>#<name>` (`boxes.py`)
+
+v0.6 verbs (`catalog.py`, `mcp_server.py`):
+
+- `reelspec palette from "#0b5fff,#ff8a00" -o reelspec/palettes/acme.yaml`
+- `reelspec options [PART] [--json]`, `reelspec tune board.yaml`, `reelspec looks board.yaml -o looks.png --dial energy=0,1`
+- `reelspec new KIND NAME` (writes into the project folder and `reelspec.toml`), `reelspec mcp` (extra `reelspec[mcp]`)
 
 Browser tests need Chromium for Playwright; ffmpeg on PATH for `render`.
 
@@ -105,6 +109,8 @@ Browser tests need Chromium for Playwright; ffmpeg on PATH for `render`.
   group) and in JS (`runtime/elements/*.js` / `runtime/actions/*.js`); a test asserts both
   registries list the same names. Add it to SKILL.md and llms.txt, regenerate the schema.
 - **New skin or theme**: an entry in `skins/*.yaml` / `themes/*.yaml` with a `doc` line;
-  names are unique across templates, elements, actions, skins and themes.
+  names are unique across templates, elements, actions, skins and themes. A new part, knob
+  or dial needs its doc line and range in the schema: `options` and `tune` read them, so an
+  agent finds it without new prose.
 - **New defect check**: add a board to `examples/defects/` that raises exactly that code.
 - Tests first; keep code lean and typed. No personal names in files (write "the owner").
