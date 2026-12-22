@@ -5,10 +5,17 @@ as the fallback, `demo/storyboard.json` (the bundled `demo/promo.cjs`). Both
 render to `demo/demo.mp4` and `demo/demo.gif`, and every frame is a pure function
 of time, so a render is reproducible.
 
-## Taste rules
+## Decide what to show first
 
-- **The title scene says what the tool does**, in one line a stranger understands.
-- **One idea per scene**: one input and its result, one question and its answer.
+Read reelspec's
+[promo guide](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/skills/reelspec/references/promo-guide.md)
+before writing any scene, whichever engine renders it: how to read the repo, choose
+3 to 5 features, agree a plain-words outline with the user, and keep the video clear.
+It is the one copy of that advice. If it cannot be fetched, keep its core: say what
+the tool is for first, follow one real story, one idea per scene.
+
+## Rules for a README demo
+
 - **Input on the left, its result on the same row on the right** (`split`), so the
   eye reads cause then effect without searching.
 - **Slow pace**: in reelspec set `defaults: {pace: hold}` (all text at once, held

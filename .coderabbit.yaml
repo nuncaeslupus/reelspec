@@ -20,3 +20,4 @@ reviews:
     - "!.claude/skills/showcase/**"
     - "!.claude/skills/skill-workshop/**"
     - "!.claude/skills/specify/**"
+    - "!.claude/skills/tool-server/**"

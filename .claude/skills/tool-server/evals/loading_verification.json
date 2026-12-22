@@ -1,0 +1,19 @@
+{
+  "skill": "tool-server",
+  "canary": "tool-server-loaded-2026-12-22-44224a64-a3d54c38a50ae542",
+  "negative_control": "the official MCP Registry scores each tool description from 1 to 5 and issues a badge",
+  "load_prompts": [
+    "Build an MCP server for this library",
+    "Review the tool descriptions of our MCP server",
+    "Glama gave our MCP server a B, how do we raise the score?",
+    "Publish this server to the official MCP Registry from CI",
+    "Claim our mcprush listing and add its badge",
+    "/tool-server audit yourproject-mcp"
+  ],
+  "no_load_prompts": [
+    "Put the badges in the right order at the top of the README",
+    "Publish this package to PyPI",
+    "Connect Claude to the Slack MCP server",
+    "Turn on secret scanning for this public repo"
+  ]
+}
