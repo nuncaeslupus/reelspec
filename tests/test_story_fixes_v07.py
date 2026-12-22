@@ -464,6 +464,8 @@ def test_a_shrunk_flows_labels_fit_their_cards(session: Session, check: Any) -> 
     board = _board([_page(half)])
     assert not [f for f in check(board) if f[0] == "E-OVERFLOW"]
     assert 12 <= _font(session, label) < 20
+    lead = label.replace("Expansion", "Lead")
+    assert _font(session, lead) == _font(session, label)  # one size for the whole flow
     _load(session, _board([_page(_padded(_flow()))]))  # its cards still hold them: no change
     assert _font(session, label) == 20
 

@@ -155,13 +155,14 @@
     return (p) => ({ x: x + p.x * k, y: y + p.y * k, k });
   }
 
-  // A node's label in its scaled-down card: the largest size that fits it, never below `least`
-  // px, the smallest legible one (a label too long even then is an E-OVERFLOW).
-  function fitLabel(node, least) {
-    const parts = [...node.querySelectorAll('[data-box], [data-box] > :first-child')];
+  // The labels of a flow's scaled-down cards: the largest size at which each fits its card, one
+  // for the flow, never below `least` px, the smallest legible one (a label too long even then
+  // is an E-OVERFLOW).
+  function fitLabels(nodes, least) {
+    const parts = nodes.flatMap((n) => [...n.querySelectorAll('[data-box], [data-box] > :first-child')]);
     const over = () => parts.some((e) => e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight);
     for (let size = NODE_TEXT; size >= Math.min(least, NODE_TEXT); size--) {
-      node.style.setProperty('--node-text', size + 'px');
+      for (const n of nodes) n.style.setProperty('--node-text', size + 'px');
       if (!over()) return;
     }
   }
@@ -171,7 +172,7 @@
     const { items, world, kz, safe } = env, o = world.getBoundingClientRect();
     const boxOf = (it) => { const r = it.node.getBoundingClientRect(); return { x: (r.left - o.left) / kz, y: (r.top - o.top) / kz, w: r.width / kz, h: r.height / kz }; };
     const byId = new Map(items.filter((it) => it.key != null).map((it) => [it.key, it]));
-    const done = new Set(), busy = new Set();
+    const done = new Set(), busy = new Set(), small = new Map(); // small: a scaled-down flow's place -> its cards
     const target = (id) => { const t = byId.get(id); if (!t) throw new Error('layout relation names no element: ' + JSON.stringify(id)); return t; };
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
     function place(it) {
@@ -189,7 +190,7 @@
           const [x, y, w, h] = it.el.at, p = onSpot(boxOf(spot), spot.el._spot)({ x, y });
           it.at = [p.x, p.y];
           Object.assign(it.node.style, { left: p.x + 'px', top: p.y + 'px', width: w * p.k + 'px', height: h * p.k + 'px' });
-          if (p.k < 1) fitLabel(it.node, Math.ceil(env.fontMin / kz));
+          if (p.k < 1) small.set(spot, [...(small.get(spot) || []), it.node]);
         }
       }
       const r = relOf(it);
@@ -248,6 +249,7 @@
     }
     for (const it of items) if (it.el._on) place(it);
     for (const it of related) place(it);
+    for (const nodes of small.values()) fitLabels(nodes, Math.ceil(env.fontMin / kz));
   }
 
   function pass(env) {
