@@ -409,27 +409,9 @@
   // The opaque colour behind e's text: the background colours and filled SVG shapes painted
   // under the centre of its glyphs, from e down (topmost first, within its scene), composited
   // down to the first opaque one (white below all); e's own ancestors when nothing is hit
-  // there. Over a drawn background (samples()), a list of colours, one per point. A layer's alpha counts the opacity of its ancestors that are not e's (those fade
+  // there. A layer's alpha counts the opacity of its ancestors that are not e's (those fade
   // text and backdrop alike). null when a picture, canvas, gradient or unparsed colour is in
   // the way: not measurable.
-  const over = (layers, base) => layers.reduceRight((under, c) => under.map((u, i) => c[i] * c[3] + u * (1 - c[3])), base);
-  // The colours of the background layer drawn in `host` (backgrounds.js: a scene's own, or the
-  // board's in the body) under the box g, on a grid of points; null without one.
-  const GRID = [8, 3];
-  function samples(g, host) {
-    const cv = host.querySelector(':scope > canvas.bg-layer');
-    if (!cv || !(g.w > 0)) return null;
-    const r = cv.getBoundingClientRect(), out = [];
-    try {
-      const px = cv.getContext('2d');
-      for (let i = 0; i < GRID[0]; i++) for (let j = 0; j < GRID[1]; j++) {
-        const x = (g.x + g.w * (i + 0.5) / GRID[0] - r.left) * cv.width / r.width, y = (g.y + g.h * (j + 0.5) / GRID[1] - r.top) * cv.height / r.height;
-        const c = px.getImageData(Math.max(0, Math.min(cv.width - 1, Math.floor(x))), Math.max(0, Math.min(cv.height - 1, Math.floor(y))), 1, 1).data;
-        if (c[3] === 255) out.push([c[0], c[1], c[2]]);
-      }
-    } catch (e) { return null; }
-    return out.length ? out : null;
-  }
   const PICTURES = 'img, video, canvas, iframe, image, foreignObject';
   function backdrop(e, scene) {
     const g = textRect(e);
@@ -448,12 +430,9 @@
       if (!c) return null;
       const a = c[3] * (shape ? parseFloat(cs.fillOpacity) : 1) * fade(n);
       if (a > 0) layers.push([c[0], c[1], c[2], a]);
-      if (a < 1) continue;
-      // a scene's or the page's colour is the base of the background drawn over it
-      const drawn = n.contains(scene) ? samples(g, n === scene ? n : document.body) : null;
-      return drawn ? drawn.map((c) => over(layers.slice(0, -1), c)) : over(layers, [255, 255, 255]);
+      if (a >= 1) break;
     }
-    return over(layers, [255, 255, 255]);
+    return layers.reduceRight((under, c) => under.map((u, i) => c[i] * c[3] + u * (1 - c[3])), [255, 255, 255]);
   }
 
   // The part of e's glyphs a `card` or `list` box ([data-clip]) cuts off, when more than a
@@ -524,7 +503,6 @@
     const scales = cv ? cv.textScales() : null;
     if (cv) cv.still = true; // boxes at camera scale 1
     sc.upd(Math.max(sc.dur, sc.anim));
-    window.reelspec.bg.seek(sc.start + sc.dur); // what its text sits on (samples())
     fn(scales);
     if (cv) cv.still = false;
     [st.visibility, st.opacity, st.transform, st.clipPath] = saved;
@@ -567,7 +545,8 @@
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z, bold: parseFloat(cs.fontWeight) >= 700,
-          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), cropped: cropped(e, sc.el), covered: covered(e, sc), scale: scales ? scaleOf(scales, e) : undefined,
+          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), cropped: cropped(e, sc.el), covered: covered(e, sc), gone: faded(e, sc.el) || undefined,
+          scale: scales ? scaleOf(scales, e) : undefined,
           shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
           missing: window.reelspec.i18n.missing(e, board) || undefined,
           clamped: clamped(e),

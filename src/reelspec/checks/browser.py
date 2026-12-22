@@ -35,10 +35,8 @@ else `en`), and every finding carries it in `locale`.
   board with `locales`.
 - `W-CONTRAST` (warning): the text colour against its measured background (the page's
   background colours and filled shapes painted under the text, topmost first, composited
-  down to the background; over a drawn background, its colours at the settled frame on a grid
-  of points under the text, the worst `CONTRAST_SHARE` of them left out) is below
-  `CONTRAST_MIN` (WCAG 2 AA), or `CONTRAST_LARGE` for large text: from `LARGE_PX` up, or
-  `LARGE_BOLD_PX` when bold (WCAG's
+  down to the background) is below `CONTRAST_MIN` (WCAG 2 AA), or
+  `CONTRAST_LARGE` for large text: from `LARGE_PX` up, or `LARGE_BOLD_PX` when bold (WCAG's
   18 pt and 14 pt bold, at 96 dpi). Skipped where the background is not measurable
   (a gradient or picture behind the text) or the text is transparent (gradient fill).
 
@@ -123,7 +121,6 @@ WHOLE = frozenset(
 
 CONTRAST_MIN = 4.5
 CONTRAST_LARGE = 3.0
-CONTRAST_SHARE = 0.25  # of a text over a drawn background that may read worse than that
 LARGE_PX = 24.0
 LARGE_BOLD_PX = 18.66
 
@@ -158,6 +155,8 @@ def _overflow(m: dict[str, Any], frame: tuple[int, int]) -> str | None:
     w, h = frame
     view = m.get("shown") or box  # a clipping group's or scrolled card's window hides the rest
     x0, y0, x1, y1 = view["x"], view["y"], view["x"] + view["w"], view["y"] + view["h"]
+    if m.get("gone") and (x1 <= 0 or y1 <= 0 or x0 >= w or y0 >= h):
+        return None  # carried off the frame and faded out: it left on purpose
     if (
         view["w"] > 0
         and view["h"] > 0
@@ -193,13 +192,9 @@ def _contrast(m: dict[str, Any]) -> str | None:
     if not color or not bg or color[3] <= 0:
         return None
     a = color[3]
-    points = bg if isinstance(bg[0], list) else [bg]
-    ratios = []
-    for under in points:
-        ink = [c * a + b * (1 - a) for c, b in zip(color[:3], under, strict=True)]
-        hi, lo = sorted((_luminance(ink), _luminance(under)), reverse=True)
-        ratios.append((hi + 0.05) / (lo + 0.05))
-    ratio = sorted(ratios)[int(len(ratios) * CONTRAST_SHARE)]
+    ink = [c * a + b * (1 - a) for c, b in zip(color[:3], bg, strict=True)]
+    hi, lo = sorted((_luminance(ink), _luminance(bg)), reverse=True)
+    ratio = (hi + 0.05) / (lo + 0.05)
     large = m["fontPx"] >= (LARGE_BOLD_PX if m.get("bold") else LARGE_PX)
     need = CONTRAST_LARGE if large else CONTRAST_MIN
     if ratio >= need:
