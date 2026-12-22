@@ -47,6 +47,16 @@ class PageError(Exception):
         self.finding = Finding("", "E-RUNTIME", "error", message)
 
 
+class BrowserMissing(OSError):
+    """No Chromium to draw with; the message says how to install the matching one."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Chromium is not installed; run `playwright install chromium` in reelspec's "
+            "environment, or `uvx --from reelspec playwright install chromium`"
+        )
+
+
 def page_html() -> str:
     """index.html with its stylesheet and scripts inlined, for `set_content`."""
     html = (RUNTIME_DIR / "index.html").read_text(encoding="utf-8")
@@ -79,9 +89,11 @@ def launch(pw: Playwright) -> Browser:
     try:
         return pw.chromium.launch()
     except PlaywrightError as exc:
-        exe = _installed_chromium()
-        if exe is None or "Executable doesn't exist" not in str(exc):
+        if "Executable doesn't exist" not in str(exc):
             raise
+        exe = _installed_chromium()
+        if exe is None:
+            raise BrowserMissing from exc
         return pw.chromium.launch(executable_path=exe)
 
 
@@ -134,6 +146,13 @@ class Session:
         return self._page
 
     def open(self) -> None:
+        try:
+            self._open()
+        except BaseException:  # a driver left running breaks the next session in this thread
+            self.close()
+            raise
+
+    def _open(self) -> None:
         self._pw = sync_playwright().start()
         self._browser = launch(self._pw)
         width, height = self.size
@@ -171,11 +190,13 @@ class Session:
         self._navigate()
 
     def close(self) -> None:
-        if self._browser is not None:
-            self._browser.close()
-        if self._pw is not None:
-            self._pw.stop()
-        self._pw = self._browser = self._context = self._page = None
+        try:
+            if self._browser is not None:
+                self._browser.close()
+        finally:
+            if self._pw is not None:
+                self._pw.stop()
+            self._pw = self._browser = self._context = self._page = None
 
     def _raise_page_errors(self) -> None:
         if self.errors:

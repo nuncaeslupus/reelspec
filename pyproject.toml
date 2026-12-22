@@ -1,10 +1,32 @@
 [project]
 name = "reelspec"
-version = "0.7.0"
+version = "0.7.1"
 description = "Storyboards an agent can check, rendered to GIF and MP4."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
+authors = [{ name = "nuncaeslupus" }]
+keywords = [
+    "storyboard",
+    "promo-video",
+    "gif",
+    "mp4",
+    "motion-graphics",
+    "demo",
+    "llm",
+    "mcp",
+    "agent",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Video",
+    "Topic :: Software Development :: Documentation",
+]
 dependencies = [
     "jsonschema>=4.23",
     "pyyaml>=6.0",
@@ -13,6 +35,12 @@ dependencies = [
     "segno>=1.6",
     "tinycss2>=1.3",
 ]
+
+[project.urls]
+Homepage = "https://github.com/nuncaeslupus/reelspec"
+Repository = "https://github.com/nuncaeslupus/reelspec"
+Issues = "https://github.com/nuncaeslupus/reelspec/issues"
+Changelog = "https://github.com/nuncaeslupus/reelspec/releases"
 
 [project.scripts]
 reelspec = "reelspec.cli:main"
@@ -47,6 +75,9 @@ packages = ["src/reelspec"]
 [tool.hatch.build.targets.wheel.force-include]
 "runtime" = "reelspec/runtime"
 "LICENSES" = "reelspec/LICENSES"  # notices for vendored assets (src/reelspec/assets/icons)
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "runtime", "LICENSES"]  # what the wheel is built from
 
 [tool.ruff]
 line-length = 100
