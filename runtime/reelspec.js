@@ -125,7 +125,7 @@
   }
 
   // Display serifs whose currency signs do not read at a glance: big numbers take the body font.
-  const FIGURELESS = ['Playfair Display'];
+  const FIGURELESS = /playfair[- ]display/i; // as named, or as embedded (reelspec-heading-...)
   // A theme's colours, radius and fonts as CSS variables on `style` (the page's, or a scene's).
   function themeVars(style, theme) {
     for (const [k, v] of Object.entries(THEME_VARS)) if (theme[k]) style.setProperty(v, theme[k]);
@@ -137,7 +137,7 @@
     for (const k of ['heading', 'body', 'ui', 'code']) {
       if (fonts[k]) style.setProperty('--font-' + k, '"' + fonts[k] + '", ' + (k === 'code' ? 'monospace' : 'sans-serif'));
     }
-    if (fonts.heading) style.setProperty('--font-figures', FIGURELESS.includes(fonts.heading) ? 'var(--font-body)' : 'var(--font-heading)');
+    if (fonts.heading) style.setProperty('--font-figures', FIGURELESS.test(fonts.heading) ? 'var(--font-body)' : 'var(--font-heading)');
     if (theme.type_scale != null) style.setProperty('--type-scale', theme.type_scale); // type part (typesets.py)
     for (const [k, w] of Object.entries(theme.type_weights || {})) style.setProperty('--weight-' + k, w);
   }
