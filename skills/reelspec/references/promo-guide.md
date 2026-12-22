@@ -26,14 +26,21 @@ user asks for wins.
    it. Get the user's OK. Changing a line here is cheaper than changing a scene.
 5. **Build it** with the loop in the skill: board, `check`, `sheet`, then `render`.
 
-Length: 15-30 s for a README GIF, up to about 60 s for a video with a player.
+Length: 15-40 s for a README GIF, up to about 60 s for a video with a player.
 
 ## Making it clear
 
 - **Start with why.** The first scene says what the product is for, in words a stranger
-  understands. A name and a logo alone do not.
+  understands. A name and a logo alone do not. Bring in the logo and name first, then move
+  them up to make room for one short sentence; leave out the subtitle.
 - **Tell one real story.** Pick one believable use and follow it from the request to the
   result. A list of features with nothing happening is hard to remember.
+- **Mark the wrong way as wrong.** If you show life without the product, say so from the
+  first frame: a red X beside a "Without …" title and red labels on what goes wrong. Then
+  open the right way with a green check and "With …". Otherwise people take the bad example
+  for the product.
+- **Say what people gain, not what is refused.** "You don't need to write coordinates" tells
+  more than "coordinates are refused".
 - **Make the steps visible.** Give each step a big title or its own scene, and show how far
   along the story is (a row of boxes, the current one lit).
 - **One idea per scene, little text.** If a scene needs two sentences, it is two scenes.
