@@ -18,6 +18,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
   "tests/test_voice_morph.py",
   "tests/test_layout_checks.py",
   "tests/test_replica_fixes_v07.py",
+  "tests/test_story_fixes_v07.py",
   "tests/test_diagram.py",
 ]
 "runtime/backgrounds.js" = ["tests/test_backgrounds.py", "tests/test_media_render.py", "tests/test_v01_compat.py", "tests/test_openness.py"]
@@ -88,11 +89,11 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "src/reelspec/elements_diagram.py" = ["tests/test_diagram.py", "tests/test_docs.py"]
 "src/reelspec/canvas_presets/diagram.py" = ["tests/test_diagram.py", "tests/test_canvas_presets.py", "tests/test_docs.py"]
 "runtime/elements/diagram.js" = ["tests/test_diagram.py"]
-"src/reelspec/elements_story.py" = ["tests/test_story_a.py", "tests/test_story_b.py", "tests/test_docs.py"]
-"runtime/elements/story.js" = ["tests/test_story_a.py", "tests/test_story_b.py", "tests/test_emphasis.py"]
+"src/reelspec/elements_story.py" = ["tests/test_story_a.py", "tests/test_story_b.py", "tests/test_docs.py", "tests/test_story_fixes_v07.py"]
+"runtime/elements/story.js" = ["tests/test_story_a.py", "tests/test_story_b.py", "tests/test_emphasis.py", "tests/test_story_fixes_v07.py"]
 "src/reelspec/emphasis.py" = ["tests/test_emphasis.py", "tests/test_docs.py"]
 "tests/fixtures/flow/*" = ["tests/test_flow_layout.py"]
-"src/reelspec/checks/browser.py" = ["tests/test_replica_fixes_v07.py", "tests/test_layout_checks.py", "tests/test_checks_browser.py", "tests/test_checks_v05.py"]
+"src/reelspec/checks/browser.py" = ["tests/test_story_fixes_v07.py", "tests/test_replica_fixes_v07.py", "tests/test_layout_checks.py", "tests/test_checks_browser.py", "tests/test_checks_v05.py"]
 "src/reelspec/capture/*" = ["tests/test_capture_devices.py", "tests/test_capture_web.py"]
 "docs/*" = ["tests/test_docs.py"]
 "*.md" = ["tests/test_docs.py"]

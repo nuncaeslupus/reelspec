@@ -47,6 +47,18 @@ placed by a relation); boards placed by `at` alone are untouched:
   (`scrolls`: a card a `scroll` moves) leave visible on the scroll axis counts, so a
   scrolling card's content below the fold is clipped, not overflowing; past the sides,
   or in a card nothing scrolls, it still is.
+- `E-OVERFLOW` on a story element (`elements_story.STORY`), laid out or placed by `at`
+  (v0.7 T13): its content reaches past its box by more than `SPILL_SLACK` (`spill`: the
+  node's scroll size beyond its client size; a node that clips its content spills nothing),
+  e.g. a `team` whose cards cannot shrink to its width, a `kpi` suffix wider than its box.
+  Story elements only: decorations (a tilted sticker, a sparkle burst) reach past their box
+  by design. Not reported again when its own text already has an `E-OVERFLOW`.
+- `W-EDGE` (warning, v0.7 T13): what a laid-out element paints (`ink`: its text, fills,
+  borders, pictures and SVG shapes) comes closer to a frame edge than the edge margin: the
+  preset's safe-area margin on that side, at least `EDGE_SHARE` of the frame's shorter side
+  (`EDGE_MIN_PX` at least). The element sits flush against the edge; give its parent `pad`.
+  Containers paint nothing of their own here, and an element with an `E-OVERFLOW` gets no
+  `W-EDGE` too.
 - `W-OVERLAP` (warning): two laid-out siblings (same parent, not an `overlay`) overlap by
   more than `FRAME_SLACK` on both axes; reported on the one a relation placed, else the later.
 - `W-CROWDED` (warning): a container's laid-out children reach past its content box (its box less
@@ -56,6 +68,7 @@ placed by a relation); boards placed by `at` alone are untouched:
 
 from typing import Any
 
+from reelspec.elements_story import STORY
 from reelspec.model import Finding, Severity
 from reelspec.presets import Preset, design_size, output_width
 
@@ -63,6 +76,9 @@ DEFAULT_LOCALE = "en"
 FONT_MIN_PX = 12.0
 OVERFLOW_SLACK = 0.5  # of the font size
 FRAME_SLACK = 1.0  # px, for subpixel layout
+SPILL_SLACK = 2.0  # px of content past an element's box, for glyph overhang and rounding
+EDGE_SHARE = 0.03  # the least margin to a frame edge, of the frame's shorter side
+EDGE_MIN_PX = 12.0
 
 CONTRAST_MIN = 4.5
 CONTRAST_LARGE = 3.0
@@ -173,8 +189,29 @@ def _name(row: dict[str, Any]) -> str:
     return repr(eid) if eid and not eid.startswith("_") else f"the {row['type']}"
 
 
-def layout_checks(rows: list[dict[str, Any]], locale: str = DEFAULT_LOCALE) -> list[Finding]:
-    """E-OVERFLOW, W-OVERLAP and W-CROWDED from the element rows of `measure()` (module doc)."""
+def _edges(row: dict[str, Any]) -> list[str]:
+    """The frame edges a row's ink comes closer to than the edge margin (module doc)."""
+    if not row.get("ink") or not row.get("size"):
+        return []
+    (x, y, w, h), (fw, fh), safe = row["ink"], row["size"], row["safe"]
+    least = max(EDGE_MIN_PX, EDGE_SHARE * min(fw, fh))
+    margins = (
+        max(safe["y"], least),
+        max(fw - safe["x"] - safe["w"], least),
+        max(fh - safe["y"] - safe["h"], least),
+        max(safe["x"], least),
+    )
+    gaps = (y, fw - x - w, fh - y - h, x)
+    hits = [g < m - FRAME_SLACK for g, m in zip(gaps, margins, strict=True)]
+    return [side for side, hit in zip(SIDES, hits, strict=True) if hit]
+
+
+def layout_checks(
+    rows: list[dict[str, Any]], locale: str = DEFAULT_LOCALE, texts: tuple[str, ...] = ()
+) -> list[Finding]:
+    """E-OVERFLOW, W-EDGE, W-OVERLAP and W-CROWDED from the element rows of `measure()`
+    (module doc); `texts`: pointers of text already `E-OVERFLOW`, whose element's spill is
+    not reported again."""
     out: list[Finding] = []
     laid = [r for r in rows if r["laid"] and r["frozen"][2] > 0 and r["frozen"][3] > 0]
     by_ptr = {r["pointer"]: r for r in rows}
@@ -189,6 +226,25 @@ def layout_checks(rows: list[dict[str, Any]], locale: str = DEFAULT_LOCALE) -> l
             x, y, w, h = (round(v) for v in r["frozen"])
             msg = f"laid out at [{x}, {y}, {w}, {h}], past the safe area ({', '.join(sides)});"
             add(r, "E-OVERFLOW", msg + " give it less content, a smaller size, or more room")
+    over = {f.pointer for f in out}
+    for r in rows:
+        sx, sy = r.get("spill") or (0, 0)
+        if (
+            r["type"] not in STORY
+            or r["pointer"] in over
+            or any(t.startswith(r["pointer"] + "/") for t in texts)
+        ):
+            continue  # story elements only; once per element
+        if sx > SPILL_SLACK or sy > SPILL_SLACK:
+            x, y, w, h = (round(v) for v in r["frozen"])
+            msg = f"its content reaches {sx:.0f} px right and {sy:.0f} px down past its box"
+            msg += f" [{x}, {y}, {w}, {h}]; give it a bigger box, or less in it"
+            add(r, "E-OVERFLOW", msg)
+            over.add(r["pointer"])
+    for r in laid:
+        if r["pointer"] not in over and r.get("inner") is None and (sides := _edges(r)):
+            msg = f"what it draws touches the frame's {', '.join(sides)} edge;"
+            add(r, "W-EDGE", msg + " give its container `pad`, or the canvas a padded `stack`")
     for i, a in enumerate(laid):
         for b in laid[i + 1 :]:
             parent = by_ptr.get(a["parent"] or "")
@@ -291,4 +347,5 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
                 sev: Severity = SEVERITY.get(code[0], "error")
                 out.append(Finding(at, code, sev, msg, locale=locale, scene=_scene(at)))
     locale = next((m["locale"] for m in measures if "locale" in m), DEFAULT_LOCALE)
-    return out + layout_checks(rows, locale)
+    texts = tuple(f.pointer for f in out if f.code == "E-OVERFLOW")
+    return out + layout_checks(rows, locale, texts)

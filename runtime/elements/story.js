@@ -7,13 +7,14 @@
 // Sizes: kpi and timeline take their content's size, so a grid or stack stretches them and a
 // row gives them their natural width; the layout pass draws them at their last frame first,
 // and a kpi keeps room for the wider of its `from` and `value` text. growth fills its box
-// (at least 480 x 300 when flowed; 640 x 400 at [x, y]). Hooks for tests: [data-kpi-value],
-// [data-kpi-trend], [data-kpi-delta], [data-growth-pulse], [data-growth-note],
+// (at least 360 x 300 when flowed; 640 x 400 at [x, y]). Hooks for tests: [data-kpi-value],
+// [data-kpi-trend], [data-kpi-delta], [data-growth-pulse], [data-growth-note], [data-growth-value],
 // [data-milestone] (past | now | next) with its [data-dot].
 //
 // II: pictures arrive as {src: asset, fit?, focal?} (elements_story.prepare) and are drawn by
 // R.media.picture; padding and gaps are the element's `_pad` and `_gap` (the density part).
-// Cards (team, feature-grid) and logo cells sit in a grid of `cols`; quote and cta take their
+// Cards (team, feature-grid) and logo cells sit at most `cols` to a line, shrinking to the box
+// and then wrapping (grid()); quote and cta take their
 // content's size; before-after fills its box like growth; a marquee logo-wall fills its
 // width. Hooks: [data-quote-word], [data-quote-author], [data-person] with [data-photo] or
 // [data-initials] and [data-person-name], [data-logo], [data-marquee], [data-feature],
@@ -101,10 +102,14 @@
     },
   });
 
-  // ---- growth: chart (R.chartDef) draws the series; the last point pulses, the note fades in
+  // ---- growth: chart (R.chartDef) draws the series; each value is written on its bar (or on
+  // the last point of a line or area) as it is drawn; the last point pulses, the note fades in.
+  // On bars the pulse sits above the value, clear of the bar, and the axis leaves room for it.
   const KIND = { line: 'line', area: 'area', bar: 'column' };
   const PULSE = 1.2; // s per pulse
   const NOTE_IN = 0.4;
+  const VALUE_PX = 24, LIFT = 10; // a value's font size and its gap above the bar or point
+  const PLOT_PAD = [12, 36]; // chart.js's plot padding above and below, with axes
 
   // The value axis: 0 (or the lowest value) to a round end a tenth above the highest, in
   // steps of 1, 2, 2.5 or 5 x 10^k, about four of them (chart's own end can double the top).
@@ -118,53 +123,78 @@
 
   R.element('growth', {
     build(node, el, ctx, ptr) {
-      const size = box(el) ? 'width:100%;height:100%' : el.at ? 'width:640px;height:400px' : 'width:100%;height:100%;min-width:480px;min-height:300px';
+      const size = box(el) ? 'width:100%;height:100%' : el.at ? 'width:640px;height:400px' : 'width:100%;height:100%;min-width:360px;min-height:300px';
       const root = div(node, 'position:relative;box-sizing:border-box;' + size, 'box');
       const chart = R.chartDef.build(root, el, ctx, ptr);
       const over = svgEl(root, 'svg', { width: '100%', height: '100%' });
       over.style.cssText = 'position:absolute;inset:0;overflow:visible;pointer-events:none';
       const labelPtr = ptr + '/labels/';
+      const values = (el.series || []).map((s) => finite(s[1], 0)), shown = el.values !== false;
+      const fmt = numberFormat(el.format, Math.max(0, ...values.map(decimals)));
+      const valueText = (v) => (el.prefix || '') + fmt.format(v) + (el.suffix || '');
+      const label = (x, y, k, text, attrs) => {
+        const e = svgEl(over, 'text', { x, y, 'font-family': 'var(--font-ui)', 'font-weight': 700, 'font-size': VALUE_PX, ...attrs });
+        e.textContent = text;
+        if (k != null) { e.dataset.growthValue = ''; e.dataset.pointer = ptr + '/series/' + k + '/1'; }
+        return e;
+      };
       return {
         update(st, t, actx) {
-          const p = st.props, series = p.series || [], n = series.length;
+          const p = st.props, n = values.length;
           const bars = p.kind === 'bar', start = p.start || 0, dur = p.dur != null ? p.dur : 1.2;
           const last = p.highlight !== false;
-          const lag = bars && n > 1 ? dur * 0.5 / (n - 1) : 0;
-          const values = series.map((s) => finite(s[1], 0)), [lo, hi, ticks] = axis(values);
+          const lag = bars && n > 1 ? dur * 0.5 / (n - 1) : 0, rise = dur - lag * (n - 1);
+          const w = root.clientWidth, h = root.clientHeight;
+          // room above the tallest value for what is written over it and the pulse, so neither
+          // leaves the box: on bars the value and the pulse, on a line its value and the note
+          const said = (shown ? 1 : 0) + (p.note != null ? 1 : 0), plotH = h - PLOT_PAD[0] - PLOT_PAD[1];
+          const room = bars ? (shown ? LIFT + VALUE_PX : 0) + (last ? 46 : 0) : said ? 12 + 30 * said : 0;
+          const top = Math.max(...values), lo0 = Math.min(0, ...values), f = plotH > 0 ? Math.max(0.5, 1 - (room - PLOT_PAD[0]) / plotH) : 1;
+          const [lo, hi, ticks] = axis(room > PLOT_PAD[0] ? [...values, lo0 + (top - lo0) / f / 1.1] : values);
           chart.update({ ...st, props: {
-            kind: KIND[p.kind] || 'line', data: values, axes: { y: [lo, hi], ticks }, labels: series.map((s) => String(s[0])),
-            reveal: bars ? 'rise' : 'sweep', start, dur: bars ? dur - lag * (n - 1) : dur, stagger: lag, highlight: last ? n - 1 : undefined,
+            kind: KIND[p.kind] || 'line', data: values, axes: { y: [lo, hi], ticks }, labels: (p.series || []).map((s) => String(s[0])),
+            reveal: bars ? 'rise' : 'sweep', start, dur: bars ? rise : dur, stagger: lag, highlight: last ? n - 1 : undefined,
           } }, t, actx);
-          for (const label of root.querySelectorAll('text[data-pointer]')) {
-            const ptrOf = label.dataset.pointer;
-            if (ptrOf.startsWith(labelPtr)) label.dataset.pointer = ptr + '/series/' + ptrOf.slice(labelPtr.length) + '/0';
+          for (const lab of root.querySelectorAll('text[data-pointer]')) {
+            const ptrOf = lab.dataset.pointer;
+            if (ptrOf.startsWith(labelPtr)) lab.dataset.pointer = ptr + '/series/' + ptrOf.slice(labelPtr.length) + '/0';
           }
           over.replaceChildren();
-          const w = root.clientWidth, h = root.clientHeight;
           over.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-          if (t < start + dur) return; // pulse and note once drawn
-          // the last point: the end of the line's path, or the top of the last column
+          // each bar's value, in as its bar stops rising; the last in accent
+          const tops = bars ? values.map((_, k) => root.querySelector('[data-bar="0-' + k + '"]').getBBox()) : [];
+          if (bars && shown) {
+            tops.forEach((b, k) => {
+              label(b.x + b.width / 2, b.y - LIFT, k, valueText(values[k]), { 'text-anchor': 'middle',
+                fill: k === n - 1 && last ? 'var(--ac)' : DIM_TEXT, opacity: out(prog(t, start + lag * k + rise, NOTE_IN)) });
+            });
+          }
+          if (t < start + dur) return; // the line's value, pulse and note once drawn
+          // the last point: the end of the line's path, or above the last column (and its value)
           let x, y;
           if (bars) {
-            const b = root.querySelector('[data-bar="0-' + (n - 1) + '"]').getBBox();
-            [x, y] = [b.x + b.width / 2, b.y];
+            const b = tops[n - 1];
+            [x, y] = [b.x + b.width / 2, b.y - (shown ? LIFT + VALUE_PX : 0) - 24];
           } else {
             const d = root.querySelector('[data-series="0"]').getAttribute('d');
             [x, y] = d.slice(d.lastIndexOf(d.includes('L') ? 'L' : 'M') + 1).split(' ').map(Number);
           }
           if (last) {
-            const phase = ((t - start - dur) % PULSE) / PULSE;
-            svgEl(over, 'circle', { 'data-growth-pulse': '', cx: x, cy: y, r: 10 + 22 * out(phase), fill: 'none',
+            const phase = ((t - start - dur) % PULSE) / PULSE, grow = bars ? 12 : 22;
+            svgEl(over, 'circle', { 'data-growth-pulse': '', cx: x, cy: y, r: (bars ? 8 : 10) + grow * out(phase), fill: 'none',
               stroke: 'var(--ac)', 'stroke-width': 3, opacity: 0.7 * (1 - phase) });
-            svgEl(over, 'circle', { cx: x, cy: y, r: 7, fill: 'var(--ac)' });
+            svgEl(over, 'circle', { cx: x, cy: y, r: bars ? 6 : 7, fill: 'var(--ac)' });
           }
-          if (p.note != null) {
-            const below = y - 30 < 24;
-            const note = svgEl(over, 'text', { 'data-growth-note': '', 'data-pointer': ptr + '/note', x: x - 14, y: below ? y + 44 : y - 22,
-              'text-anchor': 'end', fill: 'var(--ac)', 'font-family': 'var(--font-ui)', 'font-weight': 700, 'font-size': 26,
-              opacity: out(prog(t, start + dur, NOTE_IN)) });
-            note.textContent = p.note;
-          }
+          // beside the point (line, area: its value, then the note above it), or left of the pulse (bars)
+          const a = out(prog(t, start + dur, NOTE_IN)), lines = [];
+          if (!bars && shown) lines.push([n - 1, valueText(values[n - 1])]);
+          if (p.note != null) lines.push([null, p.note]);
+          const below = !bars && y - 30 * lines.length < 24;
+          lines.forEach(([k, text], j) => {
+            const ty = bars ? y + 9 : below ? y + 44 + 30 * j : y - 22 - 30 * j;
+            const e = label(bars ? x - 22 : x - 14, ty, k, text, { 'text-anchor': 'end', fill: 'var(--ac)', 'font-size': 26, opacity: a });
+            if (k == null) { e.dataset.growthNote = ''; e.dataset.pointer = ptr + '/note'; }
+          });
         },
       };
     },
@@ -243,11 +273,17 @@
     const p = R.media.picture(parent, { type: 'image', src: pic.src, fit: pic.fit || fit, focal: pic.focal, radius }, ctx);
     p.update(null, 0); // a still: show its one frame
   }
-  // a grid of `n` cells in `cols` columns with the element's gap
-  function grid(node, el, n, most, minW) {
-    const cols = Math.max(1, Math.min(Number.isInteger(el.cols) ? el.cols : Math.min(n, most), n));
-    return div(node, 'display:grid;box-sizing:border-box;width:100%;height:100%;align-content:center;gap:' + gapOf(el) + 'px;'
-      + 'grid-template-columns:repeat(' + cols + ',minmax(' + minW + 'px,1fr))', 'box');
+  // `n` cells, at most `cols` to a line, centred: `cols` cells of `minW` wide where there is
+  // room; in a narrower box (a page slot, a split) the cells shrink to `floor`, then wrap to
+  // more lines, so the cards fit the box. Returns [root, cell(css, data) -> a new cell].
+  function grid(node, el, n, most, minW, floor) {
+    const cols = Math.max(1, Math.min(Number.isInteger(el.cols) ? el.cols : Math.min(n, most), n)), gap = gapOf(el);
+    const lane = (cols - 1) * gap;
+    const root = div(node, 'display:flex;flex-wrap:wrap;justify-content:center;align-content:center;box-sizing:border-box;'
+      + 'width:' + (cols * minW + lane) + 'px;max-width:100%;height:100%;margin:0 auto;gap:' + gap + 'px', 'box');
+    const cell = (css, data) => div(root, css + ';box-sizing:border-box;flex:1 1 ' + floor + 'px;min-width:' + floor + 'px;'
+      + 'max-width:calc((100% - ' + lane + 'px) / ' + cols + ')', data);
+    return [root, cell];
   }
   // cards in turn: card k comes in at start + lag * k, all in by start + dur
   function stagger(cards, p, t, dflt) {
@@ -298,12 +334,13 @@
     const w = String(name).trim().split(/\s+/).filter(Boolean), first = (s) => Array.from(s)[0] || '';
     return (first(w[0] || '') + (w.length > 1 ? first(w[w.length - 1]) : '')).toUpperCase();
   };
+  const FACE = 112; // px, a photo or the initials
   R.element('team', {
     build(node, el, ctx) {
-      const people = el.people || [], root = grid(node, el, people.length, 4, 200);
+      const people = el.people || [], [root, cell] = grid(node, el, people.length, 4, 200, FACE + 2 * pad(el));
       const cards = people.map((person) => {
-        const card = div(root, CARD + ';display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:' + pad(el) + 'px', 'person');
-        const face = div(card, 'position:relative;width:112px;height:112px;margin-bottom:6px;border-radius:50%;overflow:hidden;flex:0 0 auto');
+        const card = cell(CARD + ';display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:' + pad(el) + 'px', 'person');
+        const face = div(card, 'position:relative;width:' + FACE + 'px;height:' + FACE + 'px;margin-bottom:6px;border-radius:50%;overflow:hidden;flex:0 0 auto');
         if (person.photo && person.photo.src) { face.dataset.photo = ''; picture(face, person.photo, ctx, 'cover', 999); }
         else {
           face.style.cssText += ';display:flex;align-items:center;justify-content:center;background:var(--ac);color:' + R.onPaint('var(--ac)')
@@ -321,7 +358,7 @@
   });
 
   // ---- logo-wall: the given logos in a grid, staggered in, or one row scrolling left
-  const LOGO = [180, 72], MARQUEE_W = 2400; // a marquee repeats its logos past this width
+  const LOGO = [180, 72], LOGO_MIN = 112, MARQUEE_W = 2400; // a marquee repeats its logos past this width
   R.element('logo-wall', {
     build(node, el, ctx) {
       const logos = el.logos || [], gap = gapOf(el), cellPad = pad(el) / 2;
@@ -330,8 +367,9 @@
         return c;
       };
       if (!el.marquee) {
-        const root = grid(node, el, logos.length, 5, LOGO[0]);
-        const cells = logos.map((pic) => { const c = cell(root); if (pic && pic.src) picture(c, pic, ctx, 'contain', 0); return c; });
+        const [, gridCell] = grid(node, el, logos.length, 5, LOGO[0] + 2 * cellPad, LOGO_MIN + 2 * cellPad);
+        const css = 'position:relative;height:' + (LOGO[1] + 2 * cellPad) + 'px;padding:' + cellPad + 'px';
+        const cells = logos.map((pic) => { const c = gridCell(css, 'logo'); if (pic && pic.src) picture(c, pic, ctx, 'contain', 0); return c; });
         return { update(st, t) { stagger(cells, st.props, t, 0.5 + 0.1 * (cells.length - 1)); } };
       }
       const root = div(node, 'position:relative;overflow:hidden;box-sizing:border-box;width:100%;height:100%;display:flex;align-items:center;'
@@ -354,12 +392,12 @@
   // ---- feature-grid: icon, title and text cards staggered in
   R.element('feature-grid', {
     build(node, el) {
-      const items = el.items || [], root = grid(node, el, items.length, 3, 260);
+      const items = el.items || [], [root, cell] = grid(node, el, items.length, 3, 260, 200);
       root.style.color = 'var(--ink)';
       const cards = items.map((it, k) => {
         // emphasis.py: a colour per card (series) or for one card (accent): its icon tile, top edge and tint
         const ec = (el._emph && el._emph[k]) || null, c = ec || 'var(--ac)';
-        const card = div(root, CARD + ';display:flex;flex-direction:column;gap:8px;padding:' + pad(el) + 'px'
+        const card = cell(CARD + ';display:flex;flex-direction:column;gap:8px;padding:' + pad(el) + 'px'
           + (ec ? ';border-top:6px solid ' + ec + ';background:color-mix(in srgb,' + ec + ' ' + (el.emphasis === 'accent' ? 16 : 7) + '%,var(--panel))' : ''), 'feature');
         if (it.icon) {
           const tile = div(card, 'width:52px;height:52px;margin-bottom:8px;border-radius:14px;display:flex;align-items:center;justify-content:center;'

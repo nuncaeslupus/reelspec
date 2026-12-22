@@ -446,7 +446,7 @@
       }
       return out;
     }
-    Object.assign(update, { layout, items, textScales, motion, safe, k: kz, still: false, cam: null });
+    Object.assign(update, { layout, items, textScales, motion, safe, size: [dw, dh], k: kz, still: false, cam: null });
     return update;
   }
   const build = (s, sceneEl, ctx) => engine(s, sceneEl, ctx, null);

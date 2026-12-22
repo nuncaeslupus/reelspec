@@ -124,7 +124,7 @@ def test_growth_highlights_last_point(session: Session) -> None:
     # chart's label pointers point at the growth's series
     ptrs = (
         '() => [...document.querySelectorAll(\'[data-el="g"] text[data-pointer]'
-        ":not([data-growth-note])')].map((n) => n.dataset.pointer)"
+        ":not([data-growth-note]):not([data-growth-value])')].map((n) => n.dataset.pointer)"
     )
     want = [f"/scenes/0/canvas/elements/0/series/{i}/0" for i in range(4)]
     assert session.page.evaluate(ptrs) == want
