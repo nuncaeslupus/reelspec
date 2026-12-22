@@ -1,0 +1,46 @@
+# The reelspec logo, animated by reelspec: five lines of text slide in from the left, get
+# pressed like the play button they draw, and the name comes out. `at` gives exact positions
+# because the lines are artwork; ordinary scenes use containers instead (examples/stories/).
+version: 1
+title: reelspec logo
+description: Five lines slide in from the left, are pressed like a play button, and the name reelspec appears.
+preset: readme-mp4
+theme: { extends: night, bg: "#171026", ink: "#f7f4fd", accent: "#ff6b5b" }
+defaults: { pace: hold, bg: { type: solid, colors: ["#171026"] } }
+scenes:
+  - id: logo
+    dur: 4.2
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: ring, type: shape, kind: ellipse, fill: none, stroke: accent, stroke-width: 6, at: [515.2, 235.2, 249.6, 249.6] }
+        - { id: line1, type: shape, kind: rect, radius: 17.3, fill: ink, at: [540.16, 251.84, 70.93, 34.61] }
+        - { id: line2, type: shape, kind: rect, radius: 17.3, fill: ink, at: [540.16, 297.27, 135.28, 34.61] }
+        - { id: line3, type: shape, kind: rect, radius: 17.3, fill: accent, at: [540.16, 342.69, 199.68, 34.61] }
+        - { id: line4, type: shape, kind: rect, radius: 17.3, fill: ink, at: [540.16, 388.12, 135.28, 34.61] }
+        - { id: line5, type: shape, kind: rect, radius: 17.3, fill: ink, at: [540.16, 433.55, 70.93, 34.61] }
+        - { id: mark, type: group, items: [line1, line2, line3, line4, line5] }
+        - { id: name, type: svg, src: name.svg, at: [384.58, 257.6, 734.84, 217.6] }
+      timeline:
+        - { at: 0, target: ring, action: set, opacity: 0 }
+        - { at: 0.10, target: line1, action: slide-in, from: left, by: 900, dur: 0.6, ease: out }
+        - { at: 0.21, target: line2, action: slide-in, from: left, by: 900, dur: 0.6, ease: out }
+        - { at: 0.32, target: line3, action: slide-in, from: left, by: 900, dur: 0.6, ease: out }
+        - { at: 0.43, target: line4, action: slide-in, from: left, by: 900, dur: 0.6, ease: out }
+        - { at: 0.54, target: line5, action: slide-in, from: left, by: 900, dur: 0.6, ease: out }
+        # The press.
+        - { at: 1.3, target: mark, action: animate, to: { scale: 0.8 }, dur: 0.15, ease: in-out }
+        - { at: 1.45, target: mark, action: animate, to: { scale: 1 }, dur: 0.45, ease: spring }
+        - { at: 1.45, target: line1, action: animate, to: { fill: accent }, dur: 0.1 }
+        - { at: 1.45, target: line2, action: animate, to: { fill: accent }, dur: 0.1 }
+        - { at: 1.45, target: line4, action: animate, to: { fill: accent }, dur: 0.1 }
+        - { at: 1.45, target: line5, action: animate, to: { fill: accent }, dur: 0.1 }
+        - { at: 1.85, target: line1, action: animate, to: { fill: ink }, dur: 0.4 }
+        - { at: 1.85, target: line2, action: animate, to: { fill: ink }, dur: 0.4 }
+        - { at: 1.85, target: line4, action: animate, to: { fill: ink }, dur: 0.4 }
+        - { at: 1.85, target: line5, action: animate, to: { fill: ink }, dur: 0.4 }
+        - { at: 1.45, target: ring, action: set, opacity: 0.8 }
+        - { at: 1.45, target: ring, action: animate, to: { scale: 2, opacity: 0 }, dur: 0.6, ease: out }
+        # The name.
+        - { at: 1.95, target: mark, action: animate, to: { at: [137.54, 251.84], scale: 0.7692 }, dur: 0.6, ease: in-out }
+        - { at: 2.15, target: name, action: wipe-in, from: left, dur: 0.5, ease: in-out }

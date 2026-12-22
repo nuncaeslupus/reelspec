@@ -193,3 +193,8 @@ def test_story_examples_check_clean_and_use_no_at() -> None:
         result = run("check", str(path), "--json")
         assert result.returncode == 0, (path.name, result.stdout, result.stderr)
         assert json.loads(result.stdout)["findings"] == [], path.name
+
+
+def test_logo_example_checks_clean() -> None:
+    result = run("check", str(ROOT / "examples" / "logo" / "board.yaml"), "--json")
+    assert result.returncode == 0, result.stdout + result.stderr

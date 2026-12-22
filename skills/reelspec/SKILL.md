@@ -185,7 +185,9 @@ the `reelspec.plugins` entry point; nothing else runs. A load error is `E-PLUGIN
 Place elements with containers (`layout: page` + `stack`, `row`, `grid`, `split`), not
 coordinates: a scene of text, numbers, cards, a process or one app window needs no `at`, and
 hand-placed boxes drift, clip and break on another preset. Follow Presentations below for
-these. Keep `at` for a cursor, a loose decoration, or the long walkthrough here.
+these. Keep `at` for a cursor, a loose decoration, the long walkthrough here, or artwork whose
+exact shape matters, such as a logo (`examples/logo/board.yaml`); even there, let actions
+(`slide-in`, `animate` with `scale`) do the moving.
 
 A product walkthrough is one long `canvas` scene: `elements` placed in design-space px and a
 `timeline` of actions, so the camera stays continuous. Run `reelspec example walkthrough`.
