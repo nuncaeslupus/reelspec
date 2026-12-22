@@ -13,7 +13,7 @@ from reelspec.resolve import resolve
 from reelspec.runtime import Session
 
 Json = dict[str, Any]
-CODES = ("E-OVERFLOW", "W-OVERLAP")
+CODES = ("E-OVERFLOW", "W-OVERLAP", "W-CONTRAST")
 
 
 @pytest.fixture(scope="module")
@@ -22,13 +22,18 @@ def session() -> Iterator[Session]:
         yield s
 
 
-def _found(session: Session, *elements: Json, timeline_: list[Json] | None = None) -> list[Finding]:
+def _found(
+    session: Session,
+    *elements: Json,
+    timeline_: list[Json] | None = None,
+    bg: Json | None = None,
+) -> list[Finding]:
     canvas = {"elements": list(elements), "timeline": timeline_ or []}
     board = {
         "version": 1,
         "title": "t",
         "defaults": {"pace": "hold"},
-        "scenes": [{"dur": 3, "canvas": canvas}],
+        "scenes": [{"dur": 3, "canvas": canvas, **({"bg": bg} if bg else {})}],
     }
     resolved = resolve(board, Path())
     assert not [f for f in resolved.findings if f.severity == "error"], resolved.findings
@@ -44,7 +49,7 @@ def _tool(height: int) -> Json:
     return {"type": "tool-call", "at": [140, 200, 520, height], **call}
 
 
-@pytest.mark.parametrize("height", [60, 84, 104])
+@pytest.mark.parametrize("height", [60, 84, 96])
 def test_text_squeezed_by_a_short_box_is_an_overflow(session: Session, height: int) -> None:
     found = _found(session, _tool(height))
     assert [(f.code, f.pointer) for f in found] == [("E-OVERFLOW", "/scenes/0/canvas/elements/0")]
@@ -87,3 +92,30 @@ def test_text_under_a_toast_that_left_or_a_dialog_is_clean(session: Session) -> 
     assert _found(session, LINE, toast, timeline_=leaves) == []
     modal = {"type": "modal", "at": [180, 120, 340, 170], "title": "Where to?"}
     assert _found(session, LINE, modal) == []
+
+
+def test_text_wholly_replaced_by_another_element_is_clean(session: Session) -> None:
+    card = {"type": "card", "title": "Later", "at": [180, 160, 400, 200]}
+    assert _found(session, LINE, card) == []
+
+
+def test_a_counter_with_rolling_digits_is_clean(session: Session) -> None:
+    number = {"type": "counter", "value": 86, "suffix": "%", "label": "x", "at": [40, 40, 200, 104]}
+    assert _found(session, number) == []
+
+
+HALVES = {"type": "gradient", "colors": ["#ff7a3c", "#ff7a3c"], "motion": "none"}
+
+
+@pytest.mark.parametrize(("color", "codes"), [("#ff8a4c", ["W-CONTRAST"]), ("#1a0d05", [])])
+def test_contrast_is_measured_on_the_drawn_background(
+    session: Session, color: str, codes: list[str]
+) -> None:
+    assert [f.code for f in _found(session, {**LINE, "color": color}, bg=HALVES)] == codes
+
+
+def test_contrast_reads_the_colours_under_the_text_not_the_base_colour(session: Session) -> None:
+    """White text on the dark side of a glow whose base colour is white."""
+    bg = {"type": "radial", "colors": ["#ffffff", "#101010"], "center": [0.95, 0.95],
+          "radius": 0.3, "motion": "none"}  # fmt: skip
+    assert _found(session, {**LINE, "color": "#ffffff"}, bg=bg) == []

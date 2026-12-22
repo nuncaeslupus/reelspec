@@ -35,8 +35,10 @@ else `en`), and every finding carries it in `locale`.
   board with `locales`.
 - `W-CONTRAST` (warning): the text colour against its measured background (the page's
   background colours and filled shapes painted under the text, topmost first, composited
-  down to the background) is below `CONTRAST_MIN` (WCAG 2 AA), or
-  `CONTRAST_LARGE` for large text: from `LARGE_PX` up, or `LARGE_BOLD_PX` when bold (WCAG's
+  down to the background; over a drawn background, its colours at the settled frame on a grid
+  of points under the text, the worst `CONTRAST_SHARE` of them left out) is below
+  `CONTRAST_MIN` (WCAG 2 AA), or `CONTRAST_LARGE` for large text: from `LARGE_PX` up, or
+  `LARGE_BOLD_PX` when bold (WCAG's
   18 pt and 14 pt bold, at 96 dpi). Skipped where the background is not measurable
   (a gradient or picture behind the text) or the text is transparent (gradient fill).
 
@@ -67,8 +69,8 @@ placed by a relation); boards placed by `at` alone are untouched:
   `W-EDGE` too.
 - `W-OVERLAP` (warning): two laid-out siblings (same parent, not an `overlay`) overlap by
   more than `FRAME_SLACK` on both axes; reported on the one a relation placed, else the later.
-  On a text: an opaque box of another element hides `COVER_SHARE` of it or more once the scene
-  has settled (`covered`), however the two were placed. Layers meant to cover (a `modal`, a
+  On a text: an opaque box of another element hides part of it, within `COVER_SHARE`, once the
+  scene has settled (`covered`), however the two were placed. Layers meant to cover (a `modal`, a
   `popup`, a `callout`, a cursor) do not count.
 - `W-CROWDED` (warning): a container's laid-out children reach past its content box (its box less
   `pad`): they need more room than it has, after `fit: shrink` made its text as small as
@@ -85,7 +87,9 @@ DEFAULT_LOCALE = "en"
 FONT_MIN_PX = 12.0
 OVERFLOW_SLACK = 0.5  # of the font size
 CROP_SLACK = 0.3  # of the font size: a tight line box hides no more than that of its glyph box
-COVER_SHARE = 0.25  # of a text's width hidden by another element
+# Of a text's width hidden by another element: less is a graze, more is one element put over
+# another on purpose to replace it.
+COVER_SHARE = (0.25, 0.8)
 FRAME_SLACK = 1.0  # px, for subpixel layout
 SPILL_SLACK = 2.0  # px of content past an element's box, for glyph overhang and rounding
 EDGE_SHARE = 0.03  # the least margin to a frame edge, of the frame's shorter side
@@ -119,6 +123,7 @@ WHOLE = frozenset(
 
 CONTRAST_MIN = 4.5
 CONTRAST_LARGE = 3.0
+CONTRAST_SHARE = 0.25  # of a text over a drawn background that may read worse than that
 LARGE_PX = 24.0
 LARGE_BOLD_PX = 18.66
 
@@ -188,9 +193,13 @@ def _contrast(m: dict[str, Any]) -> str | None:
     if not color or not bg or color[3] <= 0:
         return None
     a = color[3]
-    ink = [c * a + b * (1 - a) for c, b in zip(color[:3], bg, strict=True)]
-    hi, lo = sorted((_luminance(ink), _luminance(bg)), reverse=True)
-    ratio = (hi + 0.05) / (lo + 0.05)
+    points = bg if isinstance(bg[0], list) else [bg]
+    ratios = []
+    for under in points:
+        ink = [c * a + b * (1 - a) for c, b in zip(color[:3], under, strict=True)]
+        hi, lo = sorted((_luminance(ink), _luminance(under)), reverse=True)
+        ratios.append((hi + 0.05) / (lo + 0.05))
+    ratio = sorted(ratios)[int(len(ratios) * CONTRAST_SHARE)]
     large = m["fontPx"] >= (LARGE_BOLD_PX if m.get("bold") else LARGE_PX)
     need = CONTRAST_LARGE if large else CONTRAST_MIN
     if ratio >= need:
@@ -397,7 +406,7 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
         if missing := m.get("missing"):
             cps = ", ".join(f"U+{ord(c):04X}" for c in missing)
             found.append(("W-GLYPH-MISSING", f"no font draws {cps}; add a font that has it"))
-        if (cover := m.get("covered")) and cover["share"] >= COVER_SHARE:
+        if (cover := m.get("covered")) and COVER_SHARE[0] <= cover["share"] <= COVER_SHARE[1]:
             msg = f"{cover['by']} covers {cover['share']:.0%} of this text at the end of the scene;"
             found.append(("W-OVERLAP", msg + " move one of them, or fade one out"))
         if (contrast := _contrast(m)) is not None:

@@ -132,6 +132,7 @@
     for (const [k, label, x] of [['allow', 'Allow', -40], ['deny', 'Deny', 40]]) {
       const pill = svgEl('rect', { x: x - 34, y: -h + 32, width: 68, height: 24, rx: 12, 'stroke-width': 1.5, 'data-part': k });
       const tx = text(label, x, -h + 44, 13);
+      tx.style.stroke = 'none'; // no line crosses a pill, and a lit one's white text would melt into the halo
       g.append(pill, tx); pills[k] = { pill, tx };
     }
     return { g, frame: g.firstChild, title, pills };

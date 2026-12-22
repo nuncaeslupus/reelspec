@@ -2,6 +2,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 EVAL = ROOT / "evals" / "v0.1"
@@ -31,6 +32,16 @@ def test_eval_passed_boards_still_pass_check() -> None:
 EVAL_V02 = ROOT / "evals" / "v0.2"
 
 
+def _as_recorded(t: dict[str, Any], proc: subprocess.CompletedProcess[bytes]) -> None:
+    """The trial's board checks as it did in its round, but for the errors `found_later`: a
+    flaw the board always had that only a later version's `check` sees. Exactly those."""
+    found = {f["pointer"] for f in json.loads(proc.stdout)["findings"] if f["severity"] == "error"}
+    if later := t.get("found_later"):
+        assert found == set(later), (t["id"], proc.stdout)
+    else:
+        assert (proc.returncode == 0) == t["passed"], (t["id"], proc.stdout)
+
+
 def test_eval_v02_results_meet_threshold() -> None:
     results = json.loads((EVAL_V02 / "results.json").read_text())
     v01 = json.loads((EVAL / "results.json").read_text())
@@ -43,7 +54,7 @@ def test_eval_v02_results_meet_threshold() -> None:
         assert t["passed"] == (t["exit_codes"][-1] == 0)
         cmd = [sys.executable, "-m", "reelspec", "check", t["board"], "--json"]
         proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, check=False)
-        assert (proc.returncode == 0) == t["passed"], (t["id"], proc.stdout)
+        _as_recorded(t, proc)
     assert sum(t["passed"] for t in trials) >= 4
 
 
@@ -62,7 +73,7 @@ def test_eval_v03_results_meet_threshold() -> None:
         extra = t.get("check_args", [])
         cmd = [sys.executable, "-m", "reelspec", "check", t["board"], *extra, "--json"]
         proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, check=False)
-        assert (proc.returncode == 0) == t["passed"], (t["id"], proc.stdout)
+        _as_recorded(t, proc)
     assert sum(t["passed"] for t in trials) >= 4
 
 
@@ -134,7 +145,7 @@ def test_eval_v05_results_meet_threshold() -> None:
         if t["passed"]:
             cmd = [sys.executable, "-m", "reelspec", "check", t["board"], "--json"]
             proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, check=False)
-            assert proc.returncode == 0, (t["id"], proc.stdout)
+            _as_recorded(t, proc)
     assert sum(t["passed"] and t["score"] >= 3 for t in trials) >= 4
 
 

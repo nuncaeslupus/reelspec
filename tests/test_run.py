@@ -87,6 +87,17 @@ def test_run_block_ends_it_and_ask_lights_its_choice(session: Session) -> None:
     assert "scale(0)" not in session.page.evaluate(SCALE, "badge1")  # the shield shows
 
 
+def test_run_prompt_labels_have_no_halo(session: Session) -> None:
+    """A lit pill's white text would melt into a halo in the background colour (2026-12)."""
+    _load(session, _run(stops=[{"label": "Edit", "outcome": "ask"}]))
+    strokes = session.page.evaluate(
+        "() => [...document.querySelectorAll(`[data-el='r'] text`)]"
+        ".filter((e) => ['Allow', 'Deny'].includes(e.textContent))"
+        ".map((e) => getComputedStyle(e).stroke)"
+    )
+    assert strokes == ["none", "none"]
+
+
 def test_run_fail_reroutes_then_passes(session: Session) -> None:
     stop = {"at": [300, 300], "outcome": "fail", "reroute": [[100, 400], [300, 400]]}
     tl = _load(session, _run(stops=[stop]))

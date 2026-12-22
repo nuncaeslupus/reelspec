@@ -124,6 +124,8 @@
     return ['ink', 'dim', 'accent'].filter((k) => theme[k]).reduce((best, k) => (ratio(theme[k]) > ratio(best) ? theme[k] : best), theme.dim);
   }
 
+  // Display serifs whose currency signs do not read at a glance: big numbers take the body font.
+  const FIGURELESS = ['Playfair Display'];
   // A theme's colours, radius and fonts as CSS variables on `style` (the page's, or a scene's).
   function themeVars(style, theme) {
     for (const [k, v] of Object.entries(THEME_VARS)) if (theme[k]) style.setProperty(v, theme[k]);
@@ -135,6 +137,7 @@
     for (const k of ['heading', 'body', 'ui', 'code']) {
       if (fonts[k]) style.setProperty('--font-' + k, '"' + fonts[k] + '", ' + (k === 'code' ? 'monospace' : 'sans-serif'));
     }
+    if (fonts.heading) style.setProperty('--font-figures', FIGURELESS.includes(fonts.heading) ? 'var(--font-body)' : 'var(--font-heading)');
     if (theme.type_scale != null) style.setProperty('--type-scale', theme.type_scale); // type part (typesets.py)
     for (const [k, w] of Object.entries(theme.type_weights || {})) style.setProperty('--weight-' + k, w);
   }
@@ -406,9 +409,27 @@
   // The opaque colour behind e's text: the background colours and filled SVG shapes painted
   // under the centre of its glyphs, from e down (topmost first, within its scene), composited
   // down to the first opaque one (white below all); e's own ancestors when nothing is hit
-  // there. A layer's alpha counts the opacity of its ancestors that are not e's (those fade
+  // there. Over a drawn background (samples()), a list of colours, one per point. A layer's alpha counts the opacity of its ancestors that are not e's (those fade
   // text and backdrop alike). null when a picture, canvas, gradient or unparsed colour is in
   // the way: not measurable.
+  const over = (layers, base) => layers.reduceRight((under, c) => under.map((u, i) => c[i] * c[3] + u * (1 - c[3])), base);
+  // The colours of the background layer drawn in `host` (backgrounds.js: a scene's own, or the
+  // board's in the body) under the box g, on a grid of points; null without one.
+  const GRID = [8, 3];
+  function samples(g, host) {
+    const cv = host.querySelector(':scope > canvas.bg-layer');
+    if (!cv || !(g.w > 0)) return null;
+    const r = cv.getBoundingClientRect(), out = [];
+    try {
+      const px = cv.getContext('2d');
+      for (let i = 0; i < GRID[0]; i++) for (let j = 0; j < GRID[1]; j++) {
+        const x = (g.x + g.w * (i + 0.5) / GRID[0] - r.left) * cv.width / r.width, y = (g.y + g.h * (j + 0.5) / GRID[1] - r.top) * cv.height / r.height;
+        const c = px.getImageData(Math.max(0, Math.min(cv.width - 1, Math.floor(x))), Math.max(0, Math.min(cv.height - 1, Math.floor(y))), 1, 1).data;
+        if (c[3] === 255) out.push([c[0], c[1], c[2]]);
+      }
+    } catch (e) { return null; }
+    return out.length ? out : null;
+  }
   const PICTURES = 'img, video, canvas, iframe, image, foreignObject';
   function backdrop(e, scene) {
     const g = textRect(e);
@@ -427,9 +448,12 @@
       if (!c) return null;
       const a = c[3] * (shape ? parseFloat(cs.fillOpacity) : 1) * fade(n);
       if (a > 0) layers.push([c[0], c[1], c[2], a]);
-      if (a >= 1) break;
+      if (a < 1) continue;
+      // a scene's or the page's colour is the base of the background drawn over it
+      const drawn = n.contains(scene) ? samples(g, n === scene ? n : document.body) : null;
+      return drawn ? drawn.map((c) => over(layers.slice(0, -1), c)) : over(layers, [255, 255, 255]);
     }
-    return layers.reduceRight((under, c) => under.map((u, i) => c[i] * c[3] + u * (1 - c[3])), [255, 255, 255]);
+    return over(layers, [255, 255, 255]);
   }
 
   // The part of e's glyphs a `card` or `list` box ([data-clip]) cuts off, when more than a
@@ -444,9 +468,9 @@
 
   // How much of the height of e's glyphs a clipping box other than a `card` or `list` one
   // hides, e's own box and up to its scene (px): a line squeezed by a panel too short for
-  // it. Faded text and what a scroll or a clipping group moves are not cut.
+  // it. Faded text, a counter's rolling digits (most aria-hidden, out of view) and what a scroll or a clipping group moves are not cut.
   function cropped(e, sceneEl) {
-    if (e.closest('[data-window],[data-scrolls],[data-clip]') || faded(e, sceneEl)) return undefined;
+    if (e.closest('[data-window],[data-scrolls],[data-clip]') || e.querySelector('[aria-hidden="true"]') || faded(e, sceneEl)) return undefined;
     const g = textRect(e), cut = g.h - within(g, clipRect({ parentElement: e }, null, sceneEl)).h;
     return g.w > 0 && cut > 1 ? cut : undefined;
   }
@@ -498,6 +522,7 @@
     const scales = cv ? cv.textScales() : null;
     if (cv) cv.still = true; // boxes at camera scale 1
     sc.upd(Math.max(sc.dur, sc.anim));
+    window.reelspec.bg.seek(sc.start + sc.dur); // what its text sits on (samples())
     fn(scales);
     if (cv) cv.still = false;
     [st.visibility, st.opacity, st.transform, st.clipPath] = saved;

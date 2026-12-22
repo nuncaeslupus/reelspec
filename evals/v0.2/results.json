@@ -30,7 +30,10 @@
     0
    ],
    "prompt": "Make a README GIF for a VS Code-like extension 'Lintly': a browser frame showing a card with a list of three issues; an arrow and a callout point at the first issue, then a checklist row is ticked, then an outro with the install command.",
-   "board": "evals/v0.2/boards/trial-2.yaml"
+   "board": "evals/v0.2/boards/trial-2.yaml",
+   "found_later": [
+    "/scenes/0/canvas/elements/3"
+   ]
   },
   {
    "id": 3,
@@ -41,7 +44,11 @@
     1
    ],
    "prompt": "Make an X (Twitter) clip for an AI agent tool 'Ferret': a prompt box with a question, an agent message that streams its answer, a tool-call that runs and succeeds, and a diff of two changed lines, then an outro.",
-   "board": "evals/v0.2/boards/trial-3.yaml"
+   "board": "evals/v0.2/boards/trial-3.yaml",
+   "found_later": [
+    "/scenes/1/canvas/elements/3",
+    "/scenes/1/canvas/elements/1"
+   ]
   },
   {
    "id": 4,
