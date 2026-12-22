@@ -262,6 +262,10 @@ def test_registry_manifest_matches_the_package() -> None:
     assert manifest["version"] == package["version"] == project["version"]
     assert package["identifier"] == project["name"]
     assert len(manifest["description"]) <= 100
+    # A client runs `uvx <runtimeArguments> reelspec@<version> mcp`; uvx refuses `--from` there.
+    assert [(a["name"], a["value"]) for a in package["runtimeArguments"]] == [
+        ("--with", *project["optional-dependencies"]["mcp"])
+    ]
     assert f"<!-- mcp-name: {manifest['name']} -->" in (root / "README.md").read_text()
 
 

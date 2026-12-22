@@ -3,7 +3,7 @@
     uv run python scripts/mcp_smoke.py DIR COMMAND [ARG...]
 
 DIR is the server's working directory as seen here (mount it when the server is a container);
-the example board is written there. Exits non-zero if a tool is missing or refuses.
+the example board is written there. Exits non-zero if a call is refused.
 """
 
 import sys

@@ -17,8 +17,8 @@
       "runtimeArguments": [
         {
           "type": "named",
-          "name": "--from",
-          "value": "reelspec[mcp]"
+          "name": "--with",
+          "value": "mcp>=2.4,<3"
         }
       ],
       "transport": {
