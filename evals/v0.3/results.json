@@ -61,7 +61,10 @@
     0
    ],
    "prompt": "Make a blog walkthrough of a browser extension 'Snip': a browser frame with an extension popup that scales in, holds a QR code for snip.example.com and a model badge, then a sparkle burst on the popup and an outro.",
-   "board": "evals/v0.3/boards/trial-5.yaml"
+   "board": "evals/v0.3/boards/trial-5.yaml",
+   "found_later": [
+    "/scenes/0/canvas/elements/3"
+   ]
   }
  ]
 }

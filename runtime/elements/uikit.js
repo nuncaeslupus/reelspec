@@ -13,6 +13,8 @@
   const PANEL = 'background:var(--panel);border:1px solid ' + LINE + ';border-radius:14px';
   const SHADOW = '0 18px 44px rgba(0,0,0,.3)';
   const ROW = 48; // fixed row height, so rows slide by exact px
+  // A big number: the heading font, its digits of one height on the baseline and one width.
+  const FIGURES = 'font-family:var(--font-figures, var(--font-heading));font-variant-numeric:lining-nums tabular-nums';
   const OK = '#22a06b', BAD = '#e5484d';
   // A signal colour as text: mixed toward the ink, so it reads on light and dark surfaces alike.
   const inked = (c) => 'color-mix(in srgb, ' + c + ' 60%, var(--ink))';
@@ -281,5 +283,5 @@
     };
   }, { targets: ['target'] });
 
-  R.uikit = { div, tag, kit, whole, composer, check, PANEL, LINE, SHADOW, VIEW, OK, BAD, inked };
+  R.uikit = { div, tag, kit, whole, composer, check, PANEL, LINE, SHADOW, VIEW, OK, BAD, FIGURES, inked };
 })();

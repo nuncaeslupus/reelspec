@@ -570,3 +570,13 @@ def test_growth_axis_ends_in_a_low_box_and_for_zeros(
     session.seek(3.3)
     texts = "() => [...document.querySelectorAll('[text-anchor=end]')].map((e) => e.textContent)"
     assert session.page.evaluate(texts)[-1] == end
+
+
+def test_big_numbers_leave_a_display_serif(session: Session) -> None:
+    """Playfair Display's "$" does not read at a glance: a kpi takes the body font there."""
+    scene = {"dur": 3, "theme": "elegant", **_page({"type": "kpi", "value": 4.2, "prefix": "$"})}
+    _load(session, _board([scene]))
+    font = session.page.evaluate(
+        "() => getComputedStyle(document.querySelector('[data-kpi-value]')).fontFamily"
+    )
+    assert "franklin" in font.lower(), font

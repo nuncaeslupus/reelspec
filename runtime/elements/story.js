@@ -56,13 +56,15 @@
   const TREND = { up: 'var(--ac)', down: 'var(--ac2)', flat: DIM_TEXT };
   const TREND_IN = 0.4; // s
 
+  const FIGURES = R.uikit.FIGURES;
+
   R.element('kpi', {
     build(node, el) {
       const root = div(node, 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;padding:' + pad(el) / 2 + 'px ' + pad(el) + 'px;'
         + 'text-align:center;color:var(--ink);font-family:var(--font-heading);width:100%;height:100%', 'box');
       const line = div(root, 'display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 14px;white-space:pre'); // the trend wraps under a narrow cell's value
       // the shown value over a hidden copy of the widest text, so the box never grows with t
-      const num = div(line, 'display:grid;font-size:calc(72px * ' + SCALE + ');font-weight:800;line-height:1.05;letter-spacing:-1px;font-variant-numeric:tabular-nums');
+      const num = div(line, 'display:grid;font-size:calc(72px * ' + SCALE + ');font-weight:800;line-height:1.05;letter-spacing:-1px;' + FIGURES);
       const ghost = div(num, 'grid-area:1/1;visibility:hidden');
       const shown = div(num, 'grid-area:1/1', 'kpiValue');
       const d = Math.max(decimals(finite(el.value, 0)), decimals(finite(el.from, 0)));

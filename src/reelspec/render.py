@@ -3,7 +3,8 @@
 check: resolve.load_board -> timeline.load -> run_checks (static, timeline, browser).
 
 render: resolve.load_board -> timeline.load -> run_checks (stop on errors unless force) ->
-seek(i / fps) for every frame, JPEG into a temp dir -> encode once -> temp dir removed.
+seek(i / fps) for every frame (on `jobs` pages at once, see frames.py), JPEG into a temp dir
+-> encode once -> temp dir removed.
 """
 
 import hashlib
@@ -16,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from reelspec import encode, i18n, timeline
+from reelspec import encode, frames, i18n, timeline
 from reelspec.canvas import to_source
 from reelspec.checks.browser import FONT_MIN_PX, box_lines, browser_checks
 from reelspec.checks.motion import fast_checks
@@ -50,7 +51,6 @@ __all__ = [
     "still",
 ]
 
-JPEG_QUALITY = 90
 # Findings that leave no board to draw: --force cannot get past them.
 FATAL = frozenset({"E-SCHEMA", "E-VERSION", "E-ELEMENT"})
 
@@ -66,6 +66,7 @@ class Outcome:
     frame_hashes: list[str] = field(default_factory=list)  # sha256 of each JPEG frame
     total: float = 0.0
     scenes: list[timeline.SceneTime] = field(default_factory=list)  # set once the page loads
+    page: dict[str, Any] = field(default_factory=dict)  # the board as the page loaded it
     frames_dir: Path = Path()
     page_requests: int = 0  # requests the page made beyond its runtime files (render only)
     boxes: list[str] = field(default_factory=list)  # `scene/id x y w h` per element (check --boxes)
@@ -156,11 +157,13 @@ def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -
     """Load the page and run the checks; False if the page threw (the static errors that
     explain it recorded, else the page's finding)."""
     try:
-        tl = timeline.load(session, page_board(resolved.board, preset))
+        board = page_board(resolved.board, preset)
+        tl = timeline.load(session, board)
     except PageError as exc:
         static = [f for f in static_checks(resolved.board) if f.severity == "error"]
         out.findings += static or [exc.finding]
         return False
+    out.page = timeline.with_durs(board, tl)
     out.total = tl.total
     out.scenes = tl.scenes
     out.findings = run_checks(session, resolved, tl, preset, out)
@@ -238,10 +241,12 @@ def render(
     font_mode: FontMode = "online",
     locale: str | None = None,
     session: Session | None = None,
+    jobs: int | None = None,
 ) -> Outcome:
     """Render each chosen locale (`--locale X` or `all`; default: the board's first) with
     `render_one`. With several, each base gets `.<locale>` unless it names `{{locale}}`, and
-    the outputs are keyed `<locale>.<fmt>`. `session` reuses an open browser (batch)."""
+    the outputs are keyed `<locale>.<fmt>`. `session` reuses an open browser (batch); `jobs`
+    pages draw at once (default: `frames.job_count`)."""
     chosen = locales(path, locale)
     multi = len(chosen) > 1
     base = base or path.with_suffix("")
@@ -257,12 +262,22 @@ def render(
             font_mode,
             locale=chosen[0],
             session=session,
+            jobs=jobs,
         )
     merged = Outcome()
     for loc in chosen:
         b = i18n.output_base(base, loc, True)
         one = render_one(
-            path, b, formats, preset_name, force, variables, font_mode, locale=loc, session=session
+            path,
+            b,
+            formats,
+            preset_name,
+            force,
+            variables,
+            font_mode,
+            locale=loc,
+            session=session,
+            jobs=jobs,
         )
         merged.findings += one.findings
         merged.outputs |= {f"{loc}.{fmt}": p for fmt, p in one.outputs.items()}
@@ -280,6 +295,7 @@ def render_one(
     font_mode: FontMode = "online",
     locale: str | None = None,
     session: Session | None = None,
+    jobs: int | None = None,
 ) -> Outcome:
     """Render `path` in one locale to `<base>.<fmt>`; outputs stay empty when findings stop
     the render. `session` reuses an open browser (batch); by default it opens its own."""
@@ -293,24 +309,28 @@ def render_one(
     with _session(preset, session) as session:
         if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
             return out
-        frames = Path(tempfile.mkdtemp(prefix="reelspec-frames-"))
-        out.frames_dir = frames
+        folder = Path(tempfile.mkdtemp(prefix="reelspec-frames-"))
+        out.frames_dir = folder
         try:
             count = math.floor(out.total * preset.fps + 1e-9) + 1
-            for i in range(count):
-                session.seek(min(i / preset.fps, out.total))
-                jpeg = session.screenshot("jpeg", JPEG_QUALITY)
-                (frames / (encode.FRAME_PATTERN % (i + 1))).write_bytes(jpeg)
-                out.frame_hashes.append(hashlib.sha256(jpeg).hexdigest())
+            hashes = [""] * count
+
+            def save(i: int, jpeg: bytes) -> None:
+                (folder / (encode.FRAME_PATTERN % (i + 1))).write_bytes(jpeg)
+                hashes[i] = hashlib.sha256(jpeg).hexdigest()
+
+            times = [min(i / preset.fps, out.total) for i in range(count)]
+            asked = frames.draw(session, out.page, times, save, frames.job_count(jobs, count))
+            out.frame_hashes = hashes
             targets = {fmt: base.with_name(f"{base.name}.{fmt}") for fmt in chosen}
-            encode.encode(frames, preset.fps, preset.gif_width, targets)
+            encode.encode(folder, preset.fps, preset.gif_width, targets)
             out.outputs = targets
-            out.page_requests = len(session.requests)
+            out.page_requests = len(session.requests) + asked
         except PageError as exc:
             out.findings.append(exc.finding)
             out.frame_hashes = []
         finally:
-            shutil.rmtree(frames, ignore_errors=True)
+            shutil.rmtree(folder, ignore_errors=True)
     return out
 
 

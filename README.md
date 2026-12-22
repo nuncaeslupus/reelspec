@@ -58,7 +58,8 @@ A release goes to PyPI and the MCP registry when a merged PR bumps `version` in
 `pyproject.toml` and CI passes on main.
 
 It drives Chromium through Playwright (`playwright install chromium` in the tool's
-environment if none is found) and needs `ffmpeg` on PATH for `render`.
+environment if none is found) and needs `ffmpeg` on PATH for `render`. `render` draws frames on
+several browser pages at once, one per CPU core up to 4; `--jobs N` or `REELSPEC_JOBS` changes that.
 
 Verbs: `scenes`, `describe <template>`, `schema`, `example [template]`,
 `check <board> [--json]`, `still <board> --t <s> -o f.png`, `sheet <board> -o f.png`,
@@ -200,6 +201,8 @@ Presentations: a story told in slides, written without coordinates.
   `align`) place every element. Exact positions (`at`) are optional: they are for artwork
   whose shape matters, such as the animated logo in `examples/logo/`, not for ordinary scenes.
   `reelspec check board.yaml --boxes` prints where each element landed (`scene/id x y w h`).
+  `check` also reports text a short box cuts off, a field its dialog cuts off, text partly under
+  another element.
 - **Media**: `image` and `video` elements and backgrounds take your photos and clips from
   `media/` (`trim`, `speed`, `loop`, `fit`, `focal`, `kenburns`, `tint`).
 - **Story elements**: `kpi`, `growth`, `timeline`, `quote`, `team`, `logo-wall`,
