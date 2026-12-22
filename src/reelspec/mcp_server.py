@@ -1,40 +1,142 @@
 """`reelspec mcp`: a stdio MCP server whose tools wrap the CLI verbs (R45).
 
 Each tool runs `cli.main` with the verb's arguments and answers with what the verb
-prints: its stdout, or its stderr when stdout is empty (`wrote …` lines). An exit code
-the verb treats as failure becomes a tool error carrying the verb's message. The `mcp`
+prints: its stdout, or its stderr when stdout is empty. The drawing tools answer with the
+files written and the findings left, and `render_still` / `render_sheet` add the picture.
+A refused call is an error result whose text is always the same JSON, `REFUSAL`. The `mcp`
 package is the optional extra `reelspec[mcp]`; the core install does not need it.
 """
 
 import argparse
+import base64
 import contextlib
 import io
+import json
+import re
 import sys
+import tempfile
 import threading
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
+    from mcp.types import CallToolResult
 
 INSTALL = "reelspec: the MCP server needs the extra: pip install 'reelspec[mcp]'"
+REFUSAL = (
+    "A refused call is an error result with JSON text "
+    '`{"ok": false, "error": "BoardError", "message": "...", "findings": [{"pointer": '
+    '"/scenes/0/title", "code": "E-SCHEMA", "severity": "error", "message": "..."}]}`: '
+    "`error` is BoardError (fix the storyboard), UsageError or InvalidArgument (fix the "
+    "call), RenderError or InternalError; `pointer` is a JSON pointer into the storyboard, "
+    "empty for the whole call; `findings` is never empty."
+)
+MAX_FINDINGS = 50  # listed in one refusal; its message says how many were left out
+IMAGE_EDGE = 1568  # px, longest side of a picture in a reply; the file keeps its full size
+IMAGE_BYTES = 700_000  # a larger PNG goes as JPEG: some clients refuse replies over 1 MB
+_LINE = re.compile(r"(error|warning|info) ([A-Z]+-\S+) (\S*): (.*)")  # cli.print_findings
 _LOCK = threading.Lock()  # verbs print through sys.stdout/sys.stderr, which are process-wide
 
 
-def _cli(argv: list[str], ok: tuple[int, ...] = (0,)) -> str:
-    """Run one CLI verb; its printed answer, or a ToolError when it exits outside `ok`."""
-    from mcp.server.mcpserver.exceptions import ToolError
+class Refused(Exception):
+    """A verb said no: `body` is what the caller gets."""
 
+    def __init__(self, error: str, message: str, findings: list[dict[str, Any]] | None = None):
+        super().__init__(message)
+        if findings:
+            message = f"{len(findings)} problem{'s' * (len(findings) > 1)}; see `findings`"
+            if (left := len(findings) - MAX_FINDINGS) > 0:
+                message += f" (the first {MAX_FINDINGS} are listed, {left} left out)"
+        else:
+            findings = [{"pointer": "", "code": error, "severity": "error", "message": message}]
+        self.body = {
+            "ok": False,
+            "error": error,
+            "message": message,
+            "findings": findings[:MAX_FINDINGS],
+        }
+
+
+def _findings(out: str, err: str) -> list[dict[str, Any]]:
+    """What a verb found: its `--json` stdout, else the `CODE pointer: message` lines."""
+    with contextlib.suppress(ValueError, KeyError, TypeError):
+        return list(json.loads(out)["findings"])
+    found = [m.groups() for m in map(_LINE.fullmatch, err.splitlines()) if m]
+    return [
+        {"pointer": "" if at == "/" else at, "code": code, "severity": severity, "message": text}
+        for severity, code, at, text in found
+    ]
+
+
+def _run(argv: list[str], ok: tuple[int, ...] = (0,)) -> tuple[str, str]:
+    """Run one CLI verb: its stdout and stderr, or `Refused` when it exits outside `ok`."""
     from reelspec.cli import main
 
     out, err = io.StringIO(), io.StringIO()
     with _LOCK, contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         try:
             code = main(argv)
-        except SystemExit as exc:  # argparse rejects a value
-            code = exc.code if isinstance(exc.code, int) else 2
+        except SystemExit as exc:  # argparse rejects a value; its last line says which
+            message = (err.getvalue().strip().splitlines() or [f"exit {exc.code}"])[-1]
+            raise Refused("InvalidArgument", message.partition("error: ")[2] or message) from exc
+    stdout, stderr = out.getvalue(), err.getvalue()
     if code not in ok:
-        raise ToolError(err.getvalue().strip() or out.getvalue().strip() or f"exit {code}")
-    return out.getvalue() or err.getvalue()
+        findings = _findings(stdout, stderr)
+        if any(f["severity"] == "error" for f in findings):
+            raise Refused("BoardError", stderr, findings)
+        message = (stderr.strip() or stdout.strip() or f"exit {code}").removeprefix("reelspec: ")
+        raise Refused("UsageError" if code == 2 else "RenderError", message)
+    return stdout, stderr
+
+
+def _cli(argv: list[str], ok: tuple[int, ...] = (0,)) -> str:
+    """One CLI verb's printed answer."""
+    out, err = _run(argv, ok)
+    return out or err
+
+
+def _draw(argv: list[str]) -> dict[str, Any]:
+    """A drawing verb's answer: the files it wrote and the findings that did not stop it."""
+    out, err = _run([*argv, "--json"])
+    files = [line[6:] for line in err.splitlines() if line.startswith("wrote ")]
+    return {"ok": True, "files": files, "findings": _findings(out, "")}
+
+
+def _picture(path: Path) -> tuple[bytes, str]:
+    """The picture for a reply, and its MIME type: at most IMAGE_EDGE px and IMAGE_BYTES."""
+    from PIL import Image
+
+    with Image.open(path) as image:
+        if max(image.size) <= IMAGE_EDGE and path.stat().st_size <= IMAGE_BYTES:
+            return path.read_bytes(), "image/png"
+        small = image.convert("RGB")
+    small.thumbnail((IMAGE_EDGE, IMAGE_EDGE))
+    png, jpeg = io.BytesIO(), io.BytesIO()
+    small.save(png, "PNG")
+    if png.tell() <= IMAGE_BYTES:
+        return png.getvalue(), "image/png"
+    small.save(jpeg, "JPEG", quality=85)
+    return jpeg.getvalue(), "image/jpeg"
+
+
+def _draw_picture(argv: list[str], out: str | None) -> "CallToolResult":
+    """`_draw` plus the picture itself; without `out` the picture is only in the reply."""
+    from mcp.types import CallToolResult, ImageContent, TextContent
+
+    with tempfile.TemporaryDirectory(prefix="reelspec-mcp-") as tmp:
+        path = Path(out) if out else Path(tmp) / "picture.png"
+        body = _draw([*argv, "-o", str(path)])
+        data, mime = _picture(path)
+    if not out:
+        body["files"] = []
+    return CallToolResult(
+        content=[
+            TextContent(type="text", text=json.dumps(body, indent=2)),
+            ImageContent(type="image", data=base64.b64encode(data).decode(), mime_type=mime),
+        ],
+        structured_content=body,
+    )
 
 
 def _opts(**flags: Any) -> list[str]:
@@ -44,7 +146,7 @@ def _opts(**flags: Any) -> list[str]:
         flag = "--" + name.replace("_", "-")
         if value is True:
             argv.append(flag)
-        elif value not in (None, False):
+        elif value is not None and value is not False:  # 0 is a value (`t=0`)
             argv += [flag, str(value)]
     return argv
 
@@ -95,28 +197,30 @@ def validate_storyboard(
 def render_still(
     board: str,
     t: float,
-    out: str,
+    out: str | None = None,
     preset: str | None = None,
     force: bool = False,
     vars: dict[str, str] | None = None,
     offline: bool = False,
-) -> str:
-    """PNG of the frame at time `t` seconds (`reelspec still BOARD --t T -o OUT`)."""
+) -> Any:
+    """See the frame at time `t` seconds (`reelspec still`): the picture comes in the reply,
+    with `files` and `findings` as JSON. Pass `out` (FILE.png) to also write it full size."""
     flags = _opts(t=t, preset=preset, force=force, offline=offline)
-    return _cli(["still", board, "-o", out, *flags, *_vars(vars)])
+    return _draw_picture(["still", board, *flags, *_vars(vars)], out)
 
 
 def render_sheet(
     board: str,
-    out: str,
+    out: str | None = None,
     preset: str | None = None,
     force: bool = False,
     vars: dict[str, str] | None = None,
     offline: bool = False,
-) -> str:
-    """Contact-sheet PNG, one tile per scene (`reelspec sheet BOARD -o OUT`)."""
+) -> Any:
+    """See the contact sheet, one tile per scene (`reelspec sheet`): the picture comes in the
+    reply, with `files` and `findings` as JSON. Pass `out` (FILE.png) to also write it."""
     flags = _opts(preset=preset, force=force, offline=offline)
-    return _cli(["sheet", board, "-o", out, *flags, *_vars(vars)])
+    return _draw_picture(["sheet", board, *flags, *_vars(vars)], out)
 
 
 def render_video(
@@ -127,10 +231,11 @@ def render_video(
     force: bool = False,
     vars: dict[str, str] | None = None,
     offline: bool = False,
-) -> str:
-    """Render to `<out>.gif` / `<out>.mp4`; `formats` is a comma list (`reelspec render`)."""
+) -> dict[str, Any]:
+    """Render to `<out>.gif` / `<out>.mp4`; `formats` is a comma list (`reelspec render`).
+    Answers with the `files` written and the `findings` left; look with `render_sheet`."""
     flags = _opts(format=formats, preset=preset, force=force, offline=offline)
-    return _cli(["render", board, *(["-o", out] if out else []), *flags, *_vars(vars)])
+    return _draw(["render", board, *(["-o", out] if out else []), *flags, *_vars(vars)])
 
 
 def list_options(part: str | None = None, as_json: bool = False) -> str:
@@ -168,12 +273,39 @@ TOOLS = (
 )
 
 
+def _refusal(exc: Exception) -> Refused:
+    """The `Refused` behind an error the SDK raised for a tool call."""
+    from mcp.server.mcpserver.exceptions import UnexpectedToolError
+    from pydantic import ValidationError
+
+    cause = exc.__cause__
+    if isinstance(cause, Refused):
+        return cause
+    if isinstance(cause, ValidationError):  # the call's arguments do not fit the tool
+        wrong = [f"`{'.'.join(map(str, e['loc']))}`: {e['msg']}" for e in cause.errors()]
+        return Refused("InvalidArgument", "; ".join(wrong))
+    if isinstance(exc, UnexpectedToolError):
+        return Refused("InternalError", f"{type(cause).__name__}: {cause}")
+    return Refused("InvalidArgument", str(exc))
+
+
 def server() -> "MCPServer":
     from mcp.server.mcpserver import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+    from mcp.types import CallToolResult, TextContent
 
     from reelspec import __version__
 
-    mcp = MCPServer("reelspec", version=__version__)
+    class Server(MCPServer):
+        async def call_tool(self, *args: Any, **kwargs: Any) -> Any:
+            """The tool's answer; a failure is an error result in the `REFUSAL` shape."""
+            try:
+                return await super().call_tool(*args, **kwargs)
+            except ToolError as exc:
+                text = json.dumps(_refusal(exc).body, indent=2)
+                return CallToolResult(content=[TextContent(type="text", text=text)], is_error=True)
+
+    mcp = Server("reelspec", version=__version__, instructions=REFUSAL)
     for fn in TOOLS:
         mcp.add_tool(fn)
     return mcp

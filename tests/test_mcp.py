@@ -1,9 +1,12 @@
 """`reelspec mcp`: every tool wraps a CLI verb and answers with the same text or JSON."""
 
+import base64
+import io
 import json
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -12,9 +15,10 @@ import pytest
 
 pytest.importorskip("mcp")
 
-from mcp.types import TextContent  # noqa: E402
+from mcp.types import CallToolResult, ImageContent, TextContent  # noqa: E402
+from PIL import Image  # noqa: E402
 
-from reelspec import mcp_server  # noqa: E402
+from reelspec import mcp_server, runtime  # noqa: E402
 from reelspec.cli import main  # noqa: E402
 
 TOOLS = {
@@ -32,15 +36,35 @@ TOOLS = {
 }
 
 
-def _call(tool: str, /, **args: Any) -> str:
-    async def go() -> str:
+def _result(tool: str, /, **args: Any) -> CallToolResult:
+    async def go() -> CallToolResult:
         result = await mcp_server.server().call_tool(tool, args)
-        assert not getattr(result, "is_error", False), result
-        content = result.content  # type: ignore[union-attr]
-        assert isinstance(content[0], TextContent)
-        return content[0].text
+        assert isinstance(result, CallToolResult)
+        return result
 
     return anyio.run(go)
+
+
+def _text(result: CallToolResult) -> str:
+    assert isinstance(result.content[0], TextContent)
+    return result.content[0].text
+
+
+def _call(tool: str, /, **args: Any) -> str:
+    result = _result(tool, **args)
+    assert not result.is_error, result
+    return _text(result)
+
+
+def _refused(tool: str, /, **args: Any) -> dict[str, Any]:
+    """The body of a refused call, checked for the one shape every refusal has."""
+    result = _result(tool, **args)
+    assert result.is_error, result
+    body: dict[str, Any] = json.loads(_text(result))
+    assert set(body) == {"ok", "error", "message", "findings"} and body["ok"] is False
+    assert body["findings"] and body["message"]
+    assert all({"pointer", "code", "severity", "message"} <= set(f) for f in body["findings"])
+    return body
 
 
 def _cli(argv: list[str], capsys: pytest.CaptureFixture[str]) -> str:
@@ -97,14 +121,102 @@ def test_mcp_scaffold_writes_part(tmp_path: Path) -> None:
     assert list(tmp_path.rglob("ours*"))
 
 
-def test_mcp_usage_error_is_a_tool_error(tmp_path: Path) -> None:
-    async def go() -> Any:
-        return await mcp_server.server().call_tool(
-            "render_still", {"board": str(tmp_path / "none.json"), "t": 0.1, "out": "x.png"}
-        )
+def test_mcp_usage_error_is_a_structured_refusal(tmp_path: Path) -> None:
+    body = _refused("render_still", board=str(tmp_path / "none.json"), t=0.1)
+    assert body["error"] == "UsageError" and "none.json" in body["message"]
+    late = _refused("render_still", board=str(_board(tmp_path)), t=99)
+    assert late["error"] == "UsageError" and "outside the board" in late["message"]
+    assert _refused("describe", name="nope")["error"] == "UsageError"
 
-    with pytest.raises(Exception, match="none.json"):
-        anyio.run(go)
+
+def test_mcp_refused_render_locates_each_finding(tmp_path: Path) -> None:
+    board = str(_board(tmp_path, "{{missing}}"))
+    checked = json.loads(_call("validate_storyboard", board=board))["findings"]
+    calls: dict[str, dict[str, Any]] = {"render_still": {"t": 0}, "render_sheet": {}}
+    for tool, args in {**calls, "render_video": {"out": str(tmp_path / "v")}}.items():
+        body = _refused(tool, board=board, **args)
+        assert body["error"] == "BoardError"
+        found = {(f["code"], f["pointer"]) for f in body["findings"]}
+        assert ("E-VAR", "/scenes/0/title/text") in found
+        assert found <= {(f["code"], f["pointer"]) for f in checked}
+
+
+def test_mcp_text_only_verb_refusal_is_located(tmp_path: Path) -> None:
+    path = tmp_path / "board.yaml"
+    path.write_text("scenes: [")
+    body = _refused("tune_board", board=str(path))
+    assert body["error"] == "BoardError"
+    assert body["findings"][0]["code"].startswith("E-")
+
+
+def test_mcp_wrong_arguments_and_crashes_keep_the_shape(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    board = str(_board(tmp_path))
+    assert "`t`" in _refused("render_still", board=board)["message"]
+    assert _refused("list_scenes", kind="nope")["error"] == "InvalidArgument"
+    assert _refused("no_such_tool")["error"] == "InvalidArgument"
+
+    def crash(argv: list[str]) -> int:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr("reelspec.cli.main", crash)
+    body = _refused("get_schema")
+    assert body["error"] == "InternalError" and body["message"] == "RuntimeError: boom"
+
+
+def test_mcp_refusal_caps_its_findings() -> None:
+    finding = {"pointer": "", "code": "E-X", "severity": "error", "message": "m"}
+    body: dict[str, Any] = mcp_server.Refused("BoardError", "", [finding] * 60).body
+    assert len(body["findings"]) == mcp_server.MAX_FINDINGS
+    assert "60 problems" in body["message"] and "10 left out" in body["message"]
+
+
+def test_mcp_missing_browser_says_how_to_install(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path / "none"))
+    monkeypatch.setattr(runtime, "_installed_chromium", lambda: None)
+    body = _refused("render_still", board=str(_board(tmp_path)), t=0)
+    assert body["error"] == "UsageError" and "playwright install chromium" in body["message"]
+
+
+def _image(result: CallToolResult) -> Image.Image:
+    block = result.content[1]
+    assert isinstance(block, ImageContent)
+    image = Image.open(io.BytesIO(base64.b64decode(block.data)))
+    assert image.get_format_mimetype() == block.mime_type
+    return image
+
+
+def test_mcp_still_and_sheet_come_back_in_the_reply(tmp_path: Path) -> None:
+    board = str(_board(tmp_path))
+    before = set(tmp_path.iterdir())
+    still = _result("render_still", board=board, t=0.2)
+    assert _image(still).size == (1280, 720)
+    assert json.loads(_text(still))["files"] == []
+    assert _image(_result("render_sheet", board=board)).width > 0
+    assert set(tmp_path.iterdir()) == before
+
+
+def test_mcp_large_picture_is_shrunk_for_the_reply(tmp_path: Path) -> None:
+    path = tmp_path / "noise.png"
+    Image.effect_noise((3000, 1500), 90).save(path)
+    data, mime = mcp_server._picture(path)
+    assert mime == "image/jpeg"
+    assert max(Image.open(io.BytesIO(data)).size) == mcp_server.IMAGE_EDGE
+
+
+def test_registry_manifest_matches_the_package() -> None:
+    """The MCP registry checks server.json against PyPI: name in the README, same version."""
+    root = Path(__file__).resolve().parents[1]
+    manifest = json.loads((root / "server.json").read_text())
+    project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
+    (package,) = manifest["packages"]
+    assert manifest["version"] == package["version"] == project["version"]
+    assert package["identifier"] == project["name"]
+    assert len(manifest["description"]) <= 100
+    assert f"<!-- mcp-name: {manifest['name']} -->" in (root / "README.md").read_text()
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
@@ -117,8 +229,8 @@ def test_mcp_render_tools_write_files(tmp_path: Path) -> None:
     }
     failing = []
     for name, (args, path) in calls.items():
-        text = _call(name, board=board, **args)
-        if not (path.exists() and f"wrote {path}" in text):
+        answer = json.loads(_call(name, board=board, **args))
+        if not (path.exists() and answer["ok"] and answer["files"] == [str(path)]):
             failing.append(name)
     print(f"mcp_tools_failing == {len(failing)} (render)")
     assert failing == []

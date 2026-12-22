@@ -26,7 +26,7 @@ import yaml
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page, Route, sync_playwright
 
-from reelspec.runtime import launch
+from reelspec.runtime import BrowserMissing, launch
 
 VERBS = ("goto", "click", "type", "wait", "shot")
 DEFAULT_SIZE = (1280, 800)
@@ -171,7 +171,7 @@ def capture_web(steps: Steps, out: Path, *, timeout_ms: int = TIMEOUT_MS) -> lis
     with sync_playwright() as pw:
         try:
             browser = launch(pw)
-        except PlaywrightError as exc:
+        except (PlaywrightError, BrowserMissing) as exc:
             raise StepsError(f"browser launch: {str(exc).splitlines()[0]}") from exc
         try:
             context = browser.new_context(viewport={"width": width, "height": height})

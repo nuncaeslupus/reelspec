@@ -277,7 +277,8 @@ def test_readme_gif_is_built_by_build_within_budget() -> None:
     `sources.sha256` matches the board and the files it names (not reelspec's version, so a
     release needs no rebuild), within the readme-gif budget."""
     gif = "examples/readme/board.gif"
-    assert f"]({gif})" in README.read_text()
+    raw = "https://raw.githubusercontent.com/nuncaeslupus/reelspec/main"  # PyPI needs full URLs
+    assert f"]({raw}/{gif})" in README.read_text()
     entry = json.loads(README_MANIFEST.read_text())["boards"]["examples/readme/board.yaml"]
     assert entry["outputs"] == [gif]
     digest = readme_sources_hash(README_BOARD)
