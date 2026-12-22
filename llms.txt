@@ -30,6 +30,7 @@ Verbs: `reelspec scenes [--kind template|element|action|skin|theme|resolver]`, `
 ## Docs
 
 - [Skill](skills/reelspec/SKILL.md): the write → check → sheet → render loop, verbs, vars, batch, i18n, look (tuning menu, own parts and plugins), templates, canvas, finding codes with fixes, presets
+- [Promo guide](skills/reelspec/references/promo-guide.md): read before a promo or a repo demo; from reading the product to an agreed outline, and what makes the video clear
 - [AGENTS.md](AGENTS.md): repository layout, commands, tests and rules for contributors
 - [README](README.md): overview and install
 

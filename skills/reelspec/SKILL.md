@@ -11,6 +11,8 @@ renders it. Every frame is a pure function of time, so the same board gives the 
 CANARY: reelspec-loaded-2026-12-22-4c1b9b80716af447
 
 References: load [the index](references/_index.md) when unsure which one a task needs.
+Before a promo, a repo demo or a launch video, load [references/promo-guide.md](references/promo-guide.md):
+read the product, choose 3-5 features, agree a plain-words outline, then the loop below.
 
 ## Loop
 

@@ -17,35 +17,48 @@
   <img src="https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/docs/hero.png" width="100%" alt="reelspec engineering sheet: the logo and wordmark, a YAML storyboard in a code window, and on a film strip the frames reelspec renders from it, in the default, paper and retro-terminal themes">
 </p>
 
-Promo videos from a JSON storyboard: scenes in, MP4 and GIF out.
+**Demo and promo videos as code: your AI agent writes a short text file, and reelspec checks
+it and turns it into a GIF or MP4.**
 
 ![reelspec demo: an agent asked for a demo, YAML typed on the left coming alive on the right, window, button, zoom and click, four themes with their effects](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/examples/readme/board.gif)
 
 The GIF above is [`examples/readme/board.yaml`](https://github.com/nuncaeslupus/reelspec/blob/main/examples/readme/board.yaml), rendered by
 `reelspec build examples/readme/board.yaml --format gif --manifest examples/readme/manifest.json`.
 
-reelspec turns a short `storyboard.json` (a title, a chat with an agent, code beside its
-result, a pile of cards, a zoom, a before/after wipe, a bar race, a task board, a closing
-line) into a polished promotional video. It is made to be written by an AI agent and run
-in CI, so a project's demo video is rebuilt from its own real output on every release.
+## Why reelspec
 
-> Status: v0.5 in progress. The Python package (`reelspec`) checks, previews and renders
-> storyboards; see `status/specification.md` and the plans in `status/`. `promo.cjs` stays until
-> v0.1 ships.
+A good demo video explains a project in seconds, but it is slow to make by hand and out of
+date by the next release. reelspec keeps the video as a text file in your repo, the
+storyboard, so it is reliable and easy to change:
+
+- **Reliable.** The same storyboard always gives the same video. Before rendering,
+  `reelspec check` finds text that does not fit, scenes too short to read and files over
+  the size limit, and says where to fix each one.
+- **Easy to change.** New wording, colours or version number? Edit a line and render again.
+  Changes show up in a diff, and CI can rebuild the video on every release.
+- **Made for agents.** Scenes, windows, charts, cursors and themes are ready-made parts that
+  an agent finds and combines from the command line or over MCP. reelspec has no AI inside
+  and needs no API key.
+
+**Who it is for:** maintainers who want a README demo, teams announcing a release, and anyone
+who asks an AI agent for a video and wants to be able to correct it.
+
+**When to use it:** README GIFs, launch and release videos, social clips, product
+walkthroughs, and short presentations such as a growth story or an investor update.
+
+**When not to:** to edit footage you already have, or to record your screen live.
 
 ## How it works
 
-1. **Storyboard.** A JSON list of scenes with their text, colours and durations.
-2. **Real output.** Your build step writes the results to show (SVGs, screenshots,
-   documents) next to the storyboard. The video never shows a mock-up.
-3. **Render.** Every frame is a pure function of time. A headless browser (Playwright)
-   steps through the frames and ffmpeg encodes the MP4 and the GIF.
-4. **Live numbers.** `--var name=value` fills `{{name}}` anywhere in the storyboard, so
-   counts, versions and prices stay correct by themselves.
-
-```bash
-node promo.cjs demo/storyboard.json --out demo/demo --gif-width 800 --var kinds=50
-```
+1. **Ask.** Tell your agent what the video is for. The
+   [promo guide](https://github.com/nuncaeslupus/reelspec/blob/main/skills/reelspec/references/promo-guide.md)
+   has it read your project, choose what to show and agree an outline with you first.
+2. **Write.** The agent writes the storyboard: a YAML or JSON list of scenes that uses your
+   project's real output and screenshots.
+3. **Check.** `reelspec check` reports problems, and `reelspec sheet` draws one picture per
+   scene to look at.
+4. **Render.** A headless browser draws every frame and ffmpeg encodes the GIF and MP4.
+   `--var version=1.4.0` fills `{{version}}`, so numbers stay correct by themselves.
 
 ## Usage
 
@@ -153,7 +166,7 @@ function of t.
 Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
 `examples/explainers/call.yaml`.
 
-## v0.6 (in progress)
+## v0.6
 
 - **Looks you can tune**: a theme is now a mood (`clean`, `calm`, `bold`, `warm`,
   `optimistic`, `technical`, `elegant`, `gentle`, `playful`, `editorial`, `night`, `retro`,
@@ -191,7 +204,7 @@ Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
   remove (the list closes up), reword or add a line. Example:
   `examples/explainers/edit-list.yaml`.
 
-## v0.7 (in progress)
+## v0.7
 
 Presentations: a story told in slides, written without coordinates.
 
@@ -213,8 +226,8 @@ intro, an investor update with a diagram).
 ## Origin
 
 reelspec grew out of the showcase skill of
-[claude-arsenal](https://github.com/nuncaeslupus/claude-arsenal), which ships the same
-engine for repositories that switch on `demo = "on"`.
+[claude-arsenal](https://github.com/nuncaeslupus/claude-arsenal), which now recommends
+reelspec for README demos.
 
 ## Licence
 
