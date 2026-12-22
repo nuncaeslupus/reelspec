@@ -3596,6 +3596,17 @@
                   "auto",
                   "none"
                 ]
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 4000
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "[w, h] px in a container, without `at`."
               }
             }
           }
@@ -3627,6 +3638,17 @@
                   "auto",
                   "none"
                 ]
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 4000
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "[w, h] px in a container, without `at`."
               }
             }
           }
@@ -3664,6 +3686,17 @@
                   "auto",
                   "none"
                 ]
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 4000
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "[w, h] px in a container, without `at`."
               }
             }
           }
@@ -3698,6 +3731,17 @@
                   "auto",
                   "none"
                 ]
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 4000
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "[w, h] px in a container, without `at`."
               }
             }
           }
@@ -6592,6 +6636,20 @@
               },
               "note": {
                 "type": "string"
+              },
+              "values": {
+                "type": "boolean"
+              },
+              "prefix": {
+                "type": "string"
+              },
+              "suffix": {
+                "type": "string"
+              },
+              "format": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+                "description": "A BCP 47 locale for digit grouping and decimals, e.g. en-US, de-DE."
               },
               "start": {
                 "type": "number",

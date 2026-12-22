@@ -1,0 +1,42 @@
+version: 1
+title: Meet the team
+description: "Our four-person team - Alex (CEO), Sam (CTO), Riley (Design), Jordan (Growth) - and a quote from Dana, Ops lead."
+preset: readme-gif
+theme: { name: clean, background: { type: solid } }
+defaults: { transition: fade, pace: hold }
+scenes:
+  - title: { text: Meet the team, sub: "Alex, Sam, Riley and Jordan" }
+    dur: 4.2
+  - dur: 6.5
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 40
+          gap: loose
+          justify: center
+          items:
+            - { type: text, text: Four of us, size: 36, weight: 700, align: center }
+            - type: team
+              cols: 4
+              start: 0.3
+              dur: 1.6
+              people:
+                - { name: Alex, role: CEO }
+                - { name: Sam, role: CTO }
+                - { name: Riley, role: Design }
+                - { name: Jordan, role: Growth }
+  - dur: 7
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 72
+          gap: loose
+          align: center
+          justify: center
+          items:
+            - { type: text, text: "“They shipped in a week\nwhat took others months.”", size: 44, weight: 700, align: center }
+            - { type: text, text: "Dana, Ops lead", size: 24, color: accent, align: center }

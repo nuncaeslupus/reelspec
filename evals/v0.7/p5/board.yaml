@@ -1,0 +1,55 @@
+version: 1
+title: Q3 investor update
+description: "Q3 investor update: revenue 4.2M, up from 3.5M; burn down 15%; runway 26 months; pipeline from lead to trial, paid and expansion."
+preset: readme-gif
+theme: { name: calm, background: { type: solid }, flow: { node: [140, 60], gap: [50, 30] } }
+defaults: { pace: hold, transition: fade }
+scenes:
+  - title: { text: Q3 investor update, sub: "Revenue, burn, runway and pipeline" }
+  - dur: 6
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 32
+          gap: normal
+          justify: center
+          items:
+            - { type: text, text: Revenue grew to 4.2M, size: 36, weight: 700, align: center }
+            - type: split
+              ratio: 0.4
+              gap: normal
+              items:
+                - { type: kpi, value: 4.2, from: 3.5, suffix: M, label: Q3 revenue, trend: up, delta: "+20%", start: 0.4, dur: 1.8 }
+                - { type: growth, kind: bar, series: [[Before, 3.5], [Q3, 4.2]], suffix: M, highlight: false, start: 0.4, dur: 1.8 }
+  - dur: 6
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 40
+          gap: loose
+          justify: center
+          items:
+            - { type: text, text: Lower burn and 26 months of runway, size: 34, weight: 700, align: center }
+            - type: row
+              gap: loose
+              justify: center
+              items:
+                - { type: kpi, value: 15, suffix: "%", label: Reduction in burn, trend: down, start: 0.4, dur: 1.5 }
+                - { type: kpi, value: 26, label: Months of runway, start: 1.2, dur: 1.5 }
+  - dur: 7
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 40
+          gap: loose
+          justify: center
+          items:
+            - { type: text, text: How our pipeline works, size: 36, weight: 700, align: center }
+            - { type: flow, id: pipe, nodes: [{ id: lead, text: Lead }, { id: trial, text: Trial }, { id: paid, text: Paid }, { id: expand, text: Expansion }], edges: auto, reveal: grow, start: 0.6, step: 1.1 }
+  - outro: { text: Q3 in brief, sub: "Revenue 4.2M · Burn down 15% · Runway 26 months" }

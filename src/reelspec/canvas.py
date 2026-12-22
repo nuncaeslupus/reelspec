@@ -364,8 +364,8 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
         entry, at = ELEMENTS.get(el["type"]), el.get("at")
         size = list(at[2:]) if at and len(at) == 4 else list(entry.size or ()) if entry else []
         box = [*(at or [])[:2], *size]
-        if "in" in el or el["type"] in ("cursor", "hand") or len(box) != 4:
-            continue
+        if "in" in el or "_on" in el or el["type"] in ("cursor", "hand") or len(box) != 4:
+            continue  # `_on`: a placed flow's node, scaled to its room on the page
         if not all(isinstance(v, int | float) for v in box):
             continue  # "n%" coordinates stay inside by construction
         x, y, w, h = box

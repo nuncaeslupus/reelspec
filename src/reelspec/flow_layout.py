@@ -27,11 +27,13 @@ Point = list[float]
 
 @dataclass
 class Layout:
-    """`nodes[id] = [x, y, w, h]`, `edges[i]` = route points in edge order, `lanes[name]` = band."""
+    """`nodes[id] = [x, y, w, h]`, `edges[i]` = route points in edge order, `lanes[name]` = band;
+    `size` = [w, h] of the whole at its own scale, before it was fitted to the box."""
 
     nodes: dict[str, Box]
     edges: list[list[Point]]
     lanes: dict[str, Box] = field(default_factory=dict)
+    size: Point = field(default_factory=list)
 
 
 def layout(
@@ -166,7 +168,7 @@ def layout(
     for k, (u, v) in enumerate(ends):
         if u in moved or v in moved:
             out_edges[k] = _elbow(out_nodes[u], out_nodes[v], dir)
-    return Layout(out_nodes, out_edges, out_lanes)
+    return Layout(out_nodes, out_edges, out_lanes, list(size))
 
 
 def overlapping_nodes(out: Layout) -> list[tuple[str, str]]:

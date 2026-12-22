@@ -244,7 +244,7 @@
       for (const it of items) {
         const parent = it.el.in ? byId[it.el.in].content : null;
         const pw = parent ? parent.clientWidth : dw, ph = parent ? parent.clientHeight : dh;
-        const at = it.el.at || [0, 0], size = it.def.size || [];
+        const at = it.el.at || [0, 0], size = (!it.def.container && Array.isArray(it.el.size) && it.el.size) || it.def.size || [];
         it.at = [coord(at[0], pw), coord(at[1], ph)];
         const w = at.length === 4 ? coord(at[2], pw) : size[0], h = at.length === 4 ? coord(at[3], ph) : size[1];
         const st = it.node.style;
@@ -297,7 +297,9 @@
         const box = (it.fit && it.fit(anchors, { safe, at: it.at, W: dw, H: dh })) || (anchors.target && [anchors.target.x, anchors.target.y, anchors.target.w, anchors.target.h]);
         if (box) {
           const st = it.node.style;
-          [st.left, st.top, st.width, st.height] = box.map((v) => v + 'px');
+          // a placed flow's group sits in the flow's container: its box is from there
+          const o2 = it.el._on && it.up ? boxOf(it.node.parentElement.getBoundingClientRect()) : { x: 0, y: 0 };
+          [st.left, st.top, st.width, st.height] = [box[0] - o2.x, box[1] - o2.y, box[2], box[3]].map((v) => v + 'px');
           it.box = boxOf(it.node.getBoundingClientRect());
         }
         placed.add(it);
@@ -325,6 +327,7 @@
     const actx = {
       W: dw, H: dh,
       box: (id) => { if (partBox(id)) return partBox(id); if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; },
+      spot: (id) => byId[id].el._spot, // a placed flow's own [w, h] (layout.js onSpot)
       point: (e, f) => points.get(e)[f],
       state: (ref) => (typeof ref === 'string' ? cur[items.findIndex(named(owner(ref)))] : undefined),
       camAt: (e) => { const x = tl.find((y) => y.e === e); return frame(x.start, x).cam; }, // the camera as e starts
@@ -446,7 +449,7 @@
       }
       return out;
     }
-    Object.assign(update, { layout, items, textScales, motion, safe, k: kz, still: false, cam: null });
+    Object.assign(update, { layout, items, textScales, motion, safe, size: [dw, dh], k: kz, still: false, cam: null });
     return update;
   }
   const build = (s, sceneEl, ctx) => engine(s, sceneEl, ctx, null);

@@ -96,7 +96,8 @@ def layout_checks(board: Json) -> list[Finding]:
             lay = Layout(flow["nodes"], flow["edges"])
             moved = set(flow["moved"])
             index = {n: k for k, n in enumerate(flow["nodes"])}
-            base = "/scenes/" + "/".join(str(p) for p in [i, *parts]) + "/nodes/"
+            at = el.get("_ptr", parts)  # a placed flow's group is not where the board wrote it
+            base = "/scenes/" + "/".join(str(p) for p in [i, *at]) + "/nodes/"
 
             found = [
                 (a if a in moved and b not in moved else b, f"nodes {a!r} and {b!r} overlap")
@@ -139,7 +140,8 @@ def crowded(board: Json) -> list[Finding]:
             axis, size = AXIS.get(box.get("type", "")), box.get("size")
             if axis is None or not isinstance(size, list) or box.get("wrap") is True:
                 continue
-            kids = [el for _, el in els if el.get("in") == box.get("id") and "at" not in el]
+            kids = [el for _, el in els if el.get("in") == box.get("id")
+                    and "at" not in el and "_on" not in el]  # fmt: skip
             kids = [el for el in kids if not any(k in el for k in RELATIONS)]
             sizes = [_size(el) for el in kids]
             if not kids or None in sizes:

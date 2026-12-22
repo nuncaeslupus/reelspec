@@ -1,0 +1,14 @@
+{
+  "skill": "reelspec",
+  "canary": "reelspec-loaded-2026-12-22-4c1b9b80716af447",
+  "negative_control": "the reelspec skill trims, cuts and re-encodes an existing video file that the user supplies",
+  "load_prompts": [
+    "Make a demo GIF for this project's README",
+    "Turn our release notes into a short launch video",
+    "Tell our growth story as a 20 second video for LinkedIn"
+  ],
+  "no_load_prompts": [
+    "Trim the first ten seconds off this mp4",
+    "Draw an architecture diagram for the docs"
+  ]
+}

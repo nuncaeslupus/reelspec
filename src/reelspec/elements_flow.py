@@ -47,7 +47,9 @@ FLOW_ELEMENTS: list[Element] = [
         " {label, dash}] or auto: list order), `dir` lr or tb, `lanes` as bands; nodes are"
         " targetable as `<id>.<node>` (or the bare node id when unique), edges as `<id>.e1`...;"
         " `reveal: grow` shows each node as the edge reaching it finishes (from `start` s,"
-        " `step` s per edge). `E-LAYOUT` when nodes overlap or an edge crosses a node.",
+        " `step` s per edge). In a container or a relation it takes its own size,"
+        " less where its room is less, and a node's `at` counts from its corner."
+        " `E-LAYOUT` when nodes overlap or an edge crosses a node.",
         obj(
             ["nodes"],
             nodes={"type": "array", "items": NODE_SCHEMA, "minItems": 1},
@@ -95,21 +97,23 @@ def _reveal(fid: str, el: Json, ends: list[tuple[str, str]]) -> list[Json]:
     return nodes + edges
 
 
-def _expand(fid: str, el: Json, box: tuple[float, ...], theme: Json) -> tuple[list[Json], Json]:
-    """The generated elements and timeline entries of one flow, and its group."""
+def _expand(
+    fid: str, el: Json, box: tuple[float, ...], theme: Json, natural: bool = False
+) -> tuple[list[Json], Json]:
+    """The generated elements and timeline entries of one flow, its group and its size;
+    `natural`: laid out from (0, 0) at its own size instead of fitted to `box`."""
     clash = [str(n["id"]) for n in el["nodes"] if re.fullmatch(r"e\d+", str(n["id"]))]
     if clash:
         raise ValueError(f"node id {clash[0]!r} is reserved for edges ({fid}.e1, ...)")
     edges = el.get("edges", "auto")
-    out: Layout = layout(
-        el["nodes"],
-        edges,
-        el.get("dir", "lr"),
-        el.get("lanes"),
-        box,
-        theme.get("node", NODE),
-        theme.get("gap", GAP),
-    )
+
+    def laid(box: tuple[float, ...]) -> Layout:
+        return layout(el["nodes"], edges, el.get("dir", "lr"), el.get("lanes"), box,
+                      theme.get("node", NODE), theme.get("gap", GAP))  # fmt: skip
+
+    out = laid(box)
+    if natural:
+        out = laid((0.0, 0.0, *out.size))
     ends = edge_ends(edges, list(out.nodes))
     wires = []
     for k, ((u, v), route) in enumerate(zip(ends, out.edges, strict=True)):
@@ -144,10 +148,10 @@ def _expand(fid: str, el: Json, box: tuple[float, ...], theme: Json) -> tuple[li
         },
     }
     tl = _reveal(fid, el, ends) if el.get("reveal") == "grow" else []
-    return [*wires, *cards], {"group": group, "timeline": tl}
+    return [*wires, *cards], {"group": group, "timeline": tl, "size": out.size}
 
 
-def _renamed(scene: Json, alias: dict[str, str]) -> None:
+def _renamed(scene: Json, alias: dict[str, str], spots: dict[str, str]) -> None:
     """Timeline targets and user connector ends naming a bare node id, renamed in the scene's
     own copies (see `expand_flows`)."""
 
@@ -167,7 +171,7 @@ def _renamed(scene: Json, alias: dict[str, str]) -> None:
         part["elements"] = [
             {**el, "from": name(el["from"]), "to": name(el["to"])}
             if el["type"] == "connector"
-            else _rel_renamed(el, alias)
+            else _rel_renamed(el, alias | spots)
             for el in part["elements"]
         ]
 
@@ -181,6 +185,17 @@ def _rel_renamed(el: Json, alias: dict[str, str]) -> Json:
     if "align" in rel:
         rel["align"] = {**rel["align"], "to": alias.get(rel["align"]["to"], rel["align"]["to"])}
     return {**el, "_rel": rel}
+
+
+def _placed(el: Json, elements: list[Json], root: bool) -> bool:
+    """Whether a container, a canvas `layout:` (`root`) or a relation places this flow."""
+    if "kind" in el.get("_rel", {}):
+        return True
+    if "in" not in el:
+        return root
+    from reelspec.layout import CONTAINERS  # layout.py imports this module
+
+    return any(e.get("id") == el["in"] and e["type"] in CONTAINERS for e in elements)
 
 
 def flow_id(parts: list[Any], el: Json) -> str:
@@ -229,23 +244,41 @@ def expand_flows(board: Json) -> tuple[Json, list[Finding]]:
             design_size(preset) if preset else (0, 0)
         )
         alias = node_ids(scene)
+        spots: dict[str, str] = {}  # flow id -> the box a container places for it
         for parts, el in flows:
             fid = flow_id(parts, el)
             at = el.get("at")
             numeric = at and len(at) == 4 and all(isinstance(v, int | float) for v in at)
             box = tuple(at) if numeric else (0.0, 0.0, *size)
+            holder = scene[parts[0]] if isinstance(scene[parts[0]], dict) else None
+            elements = holder["elements"] if holder else scene["overlays"]
+            root = parts[0] == "canvas" and "layout" in scene["canvas"]
+            placed = not at and _placed(el, elements, root)
             try:
-                made, gen = _expand(fid, el, box, theme)
+                made, gen = _expand(fid, el, box, theme, natural=placed)
             except ValueError as exc:
                 found.append(Finding(_pointer(["scenes", i, *parts]), "E-SCHEMA", "error",
                                      f"flow {fid!r}: {exc}", scene=i))  # fmt: skip
                 continue
-            holder = scene[parts[0]] if isinstance(scene[parts[0]], dict) else None
-            elements = holder["elements"] if holder else scene["overlays"]
-            elements[parts[-1]] = gen["group"]
+            if placed:
+                # an empty box takes the flow's place in the container, shrinking to its room;
+                # the page scales and moves the nodes and bend points, laid out from (0, 0) at
+                # their own size, onto it (`_on`, layout.js)
+                spot = f"{fid}._box"
+                keep = {k: el[k] for k in ("in", "slot", "_rel") if k in el}
+                elements[parts[-1]] = {
+                    **keep, "id": spot, "type": "overlay", "_spot": gen["size"],
+                    "gap": 0, "pad": 0,
+                }  # fmt: skip
+                made = [{**m, "_on": spot} for m in made]
+                gen["group"] |= {"_on": spot, "_ptr": parts}
+                elements.append(gen["group"])
+                spots[fid] = spot
+            else:
+                elements[parts[-1]] = gen["group"]
             elements += made
             if holder:
                 holder["timeline"] += gen["timeline"]
-        _renamed(scene, alias)
+        _renamed(scene, alias, spots)
         scenes.append(scene)
     return {**board, "scenes": scenes}, found

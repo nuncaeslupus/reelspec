@@ -1802,7 +1802,7 @@ ship in `examples/stories/`: growth story, product launch, team intro, investor 
 
 #### New finding codes (v0.7)
 
-`E-LAYOUT`, `W-OVERLAP`, `W-CROWDED`, `E-MEDIA`, `W-MEDIA-SIZE`, `E-DIAGRAM`.
+`E-LAYOUT`, `W-OVERLAP`, `W-CROWDED`, `W-EDGE`, `E-MEDIA`, `W-MEDIA-SIZE`, `E-DIAGRAM`.
 
 #### Backwards compatibility (v0.7)
 

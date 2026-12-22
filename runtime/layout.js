@@ -74,8 +74,8 @@
 
   const box = (v) => Array.isArray(v) && v.length === 2 && v.every((n) => num(n, 0, 4000));
   const sizeOf = (it) => {
-    if (!it.def.container) return it.def.size || null;
     const v = it.el.size;
+    if (!it.def.container) return (box(v) && v) || it.def.size || null; // a frame's own [w, h]
     return box(v) || v === 'fill' || v === 'fit' ? v : it.el.type === 'center' ? 'fill' : 'fit';
   };
   const KINDS = ['below', 'above', 'beside', 'near'];
@@ -84,18 +84,35 @@
   const flows = (it, up, root) => !leaves(it) && !it.implicit && !it.el.at && !it.def.fixed && !it.def.holds && !(it.def.targets || []).length && !it.fit
     && (up ? !!up.def.container : !!root);
 
+  // A placed flow's size: its own, scaled down to what the safe area leaves inside the pads
+  // (and past the `at`) of the containers around it; a parent sized by its content has no
+  // room of its own to give. A narrower parent shrinks it further (inFlow, onSpot).
+  function fitted(it, safe) {
+    let [w, h] = [safe.w, safe.h];
+    for (let u = it.up; u && u.def.container; u = u.up) {
+      const p = 2 * px(u.el.pad, BASE, 0), at = u.el.at || [];
+      w -= p + (num(at[0], 0, 4000) ? at[0] : 0); h -= p + (num(at[1], 0, 4000) ? at[1] : 0);
+    }
+    const [ow, oh] = it.el._spot, k = Math.min(1, Math.max(1, w) / ow, Math.max(1, h) / oh);
+    return [ow * k, oh * k];
+  }
+
   // A flowed node's style before the read: in flow, with its own size.
-  function inFlow(it, parentType) {
-    const st = it.node.style, size = sizeOf(it);
-    Object.assign(st, { position: 'relative', left: '', top: '', width: '', height: '', margin: '0', flex: '0 0 auto', minWidth: '', minHeight: '', alignSelf: '', justifySelf: '', gridArea: '' });
-    if (Array.isArray(size)) { st.width = size[0] + 'px'; st.height = size[1] + 'px'; }
+  function inFlow(it, parentType, room) {
+    const st = it.node.style, size = it.el._spot || sizeOf(it);
+    Object.assign(st, { position: 'relative', left: '', top: '', width: '', height: '', margin: '0', flex: '0 0 auto', minWidth: '', minHeight: '', maxWidth: '', maxHeight: '', aspectRatio: '', alignSelf: '', justifySelf: '', gridArea: '' });
+    if (it.el._spot) { // a flow's place: its own size, less where its room is less, in its shape
+      const mid = it.up && it.up.el.align ? '' : 'center';
+      const own = fitted(it, room);
+      Object.assign(st, { width: own[0] + 'px', maxWidth: '100%', maxHeight: '100%', aspectRatio: size[0] + ' / ' + size[1], flex: '0 1 auto', minWidth: '0', minHeight: '0', alignSelf: mid, justifySelf: mid });
+    } else if (Array.isArray(size)) { st.width = size[0] + 'px'; st.height = size[1] + 'px'; }
     else if (size === 'fill') Object.assign(st, { flex: '1 1 0', minWidth: '0', minHeight: '0', alignSelf: 'stretch', justifySelf: 'stretch' });
     if (parentType === 'overlay') st.gridArea = '1 / 1';
   }
 
   // An unflowed container's size: [w, h], or fill (what is left of its parent from `at`).
-  function sized(it, dw, dh) {
-    const size = sizeOf(it), st = it.node.style, at = it.el.at || [];
+  function sized(it, dw, dh, safe) {
+    const size = it.el._spot ? fitted(it, safe) : sizeOf(it), st = it.node.style, at = it.el.at || [];
     if (!it.def.container || at.length === 4) return;
     if (Array.isArray(size)) { st.width = size[0] + 'px'; st.height = size[1] + 'px'; }
     else if (size === 'fit') { st.width = ''; st.height = ''; } // its content's (again on a second pass)
@@ -130,6 +147,13 @@
     return { root, slot: (el) => state.slots[Object.hasOwn(SLOT_JUSTIFY, el.slot) ? el.slot : 'main'], slots };
   }
 
+  // A placed flow (elements_flow.py): maps a point of its layout, `size` = [w, h] from (0, 0),
+  // to the box its container gave it: scaled to fit, centred.
+  function onSpot(b, size) {
+    const k = Math.min(1, b.w / size[0], b.h / size[1]), x = b.x + (b.w - size[0] * k) / 2, y = b.y + (b.h - size[1] * k) / 2;
+    return (p) => ({ x: x + p.x * k, y: y + p.y * k, k });
+  }
+
   // Each related item moved from its target's box (design px in the world), targets first.
   function relate(env, related) {
     const { items, world, kz, safe } = env, o = world.getBoundingClientRect();
@@ -143,6 +167,18 @@
       if (busy.has(it)) throw new Error('layout relations form a cycle at ' + JSON.stringify(it.key));
       busy.add(it);
       place(it.up); // its parent sits where it ends up first
+      if (it.el._on) {
+        const spot = byId.get(it.el._on);
+        place(spot);
+        if (it.def.holds) { // the group is in the flow's container: its content starts at the design space's origin
+          const c = it.content.style, b = boxOf({ node: it.content });
+          c.left = (parseFloat(c.left) || 0) - b.x + 'px'; c.top = (parseFloat(c.top) || 0) - b.y + 'px';
+        } else if (it.el.at) {
+          const [x, y, w, h] = it.el.at, p = onSpot(boxOf(spot), spot.el._spot)({ x, y });
+          it.at = [p.x, p.y];
+          Object.assign(it.node.style, { left: p.x + 'px', top: p.y + 'px', width: w * p.k + 'px', height: h * p.k + 'px' });
+        }
+      }
       const r = relOf(it);
       if (r) {
         const t = KINDS.includes(r.kind) ? target(r.to) : null, a = r.align ? target(r.align.to) : null;
@@ -150,7 +186,15 @@
         const me = boxOf(it), g = num(r.gap, 0, 4000) ? r.gap : BASE;
         let { x, y } = me;
         if (t) {
-          const b = boxOf(t), cx = b.x + (b.w - me.w) / 2, cy = b.y + (b.h - me.h) / 2;
+          const b = boxOf(t);
+          if (it.el._spot) { // a flow shrinks to what the safe area leaves on that side
+            const side = r.kind === 'beside' ? (r.side === 'left' ? 'left' : 'right') : r.kind;
+            const across = { left: b.x - g - safe.x, right: safe.x + safe.w - b.x - b.w - g }[side] ?? safe.w;
+            const down = { above: b.y - g - safe.y, below: safe.y + safe.h - b.y - b.h - g }[side] ?? safe.h;
+            const f = Math.min(1, across / me.w, down / me.h);
+            if (f > 0) { me.w *= f; me.h *= f; it.node.style.width = me.w + 'px'; it.node.style.height = me.h + 'px'; } // else no room: E-OVERFLOW
+          }
+          const cx = b.x + (b.w - me.w) / 2, cy = b.y + (b.h - me.h) / 2;
           const at = {
             below: [cx, b.y + b.h + g], above: [cx, b.y - g - me.h],
             right: [b.x + b.w + g, cy], left: [b.x - g - me.w, cy],
@@ -163,6 +207,9 @@
             const best = tries.find((p) => spill(p) === 0) || tries.reduce((m, p) => (spill(p) < spill(m) ? p : m));
             [x, y] = [inX(best[0]), inY(best[1])];
           } else [x, y] = at[r.kind === 'beside' ? (r.side === 'left' ? 'left' : 'right') : r.kind];
+          if (it.el._spot) { // kept in the safe area across the relation: a wide flow under an off-centre heading
+            if (r.kind === 'beside') y = clamp(y, safe.y, safe.y + safe.h - me.h); else x = clamp(x, safe.x, safe.x + safe.w - me.w);
+          }
         }
         if (a) {
           const b = boxOf(a), e = r.align.edge;
@@ -175,6 +222,7 @@
       }
       busy.delete(it); done.add(it);
     }
+    for (const it of items) if (it.el._on) place(it);
     for (const it of related) place(it);
   }
 
@@ -182,7 +230,7 @@
     const { items, s, kz, dw, dh, state } = env;
     const flowed = new Set(items.filter((it) => flows(it, it.up, s.layout)));
     const related = items.filter((it) => relOf(it) && !it.implicit);
-    for (const it of items) if (!flowed.has(it)) sized(it, dw, dh);
+    for (const it of items) if (!flowed.has(it)) sized(it, dw, dh, env.safe);
     for (const it of items) it.laid = related.includes(it) ? 'rel' : flowed.has(it) ? 'flow' : false; // measure() reports it
     if (!flowed.size && !related.length) return flowed;
     env.settle(new Set([...flowed, ...related])); // final content (full text, every inserted item), so boxes never grow with t
@@ -205,7 +253,7 @@
         marks.set(it.node, it.node.parentElement.insertBefore(document.createComment('flow'), it.node));
         root.slot(it.el).appendChild(it.node);
       }
-      inFlow(it, it.up ? it.up.el.type : s.layout);
+      inFlow(it, it.up ? it.up.el.type : s.layout, env.safe);
     }
     // read every box, then freeze them all: absolute in the same positioned parent
     // (a container sized by its content that does not flow itself is frozen too)
@@ -227,5 +275,5 @@
     for (const it of flowed) it.at = [parseFloat(it.node.style.left), parseFloat(it.node.style.top)];
   }
 
-  R.layout = { pass, CONTAINERS };
+  R.layout = { pass, onSpot, CONTAINERS };
 })();

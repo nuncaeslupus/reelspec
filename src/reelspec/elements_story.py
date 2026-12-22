@@ -7,8 +7,12 @@ from their props and t (frame = f(t)).
   those of `value` or `from`; a `label`, and a `trend` arrow with a `delta` that come in once
   the count ends.
 - `growth`: a preset over `chart`: `series` `[[label, value], ...]` drawn on (`kind: line`
-  and `area` sweep, `bar` columns rise in turn); `highlight: last` (default) marks the last
-  point, which pulses once drawn, beside an optional `note`.
+  and `area` sweep, `bar` columns rise in turn); each bar's value is written above it as it
+  stops rising (a line's or area's on its last point; values shrink to the bars' pitch, and
+  bars too close for that show the last one's alone), with `prefix`, `suffix` and the
+  `format` locale's digit grouping (`values: false` leaves them off); `highlight: last`
+  (default) marks the last point, which pulses once drawn (on bars above the value, clear of
+  the bar), beside an optional `note`.
 - `timeline`: `items: [{date, title, text}]`, `orient: horizontal|vertical`; the line draws
   over `dur` and each milestone pops when it reaches it; `now: <index>` marks the current
   one (earlier ones filled, later ones hollow).
@@ -35,7 +39,8 @@ Each times itself from `start` over `dur` s. No field takes a colour: the page p
 palette roles (accent, accent2, ink, dim, line, bg) and `styles:` keys restyle the box.
 Every value is checked here (schema, then the `story` check for what JSON Schema cannot say:
 finite numbers, `now` inside `items`); the page checks the locale again before `Intl`.
-The elements size to their content (kpi, timeline) or to their box with a minimum (growth),
+The elements size to their content (kpi, timeline) or to their box with a minimum (growth
+360 x 300, before-after 480 x 300),
 so a `grid` or `stack` stretches them and a `row` gives them their natural size.
 """
 
@@ -62,7 +67,8 @@ POINT: Json = {"type": "array", "prefixItems": [LABEL, NUM], "minItems": 2, "max
 MILESTONE = obj(["title"], date=LABEL, title=STR, text=STR)
 TIMING = {"start": SECONDS, "dur": SECONDS}
 GROWTH_SIZE = (640.0, 400.0)  # at [x, y]; flowed it fills its cell, at least GROWTH_MIN
-GROWTH_MIN = (480.0, 300.0)
+GROWTH_MIN = (360.0, 300.0)  # narrow enough to sit beside a kpi on an 800 px canvas
+WIPE_MIN = (480.0, 300.0)  # before-after, flowed
 PAD = 24.0  # `_pad` and `_gap` when the density part sets neither (layout.BASE_PX)
 PICTURE_PATH: Json = {
     "type": "string",
@@ -155,7 +161,7 @@ def _feature_size(el: Json) -> tuple[float, float]:
 
 
 def _before_after_size(el: Json) -> tuple[float, float]:
-    return GROWTH_SIZE if "at" in el else GROWTH_MIN
+    return GROWTH_SIZE if "at" in el else WIPE_MIN
 
 
 def _cta_size(el: Json) -> tuple[float, float]:
@@ -201,14 +207,20 @@ STORY_ELEMENTS: list[Element] = [
     Element(
         "growth",
         "A growth chart (a `chart` preset): `series` [[label, value], ...], `kind:"
-        " line|bar|area` drawn on over `dur` s from `start`; `highlight: last` (default, or"
-        " false) pulses the last point once drawn, `note` beside it (e.g. +38%).",
+        " line|bar|area` drawn on over `dur` s from `start`; each bar shows its value (a line"
+        " its last), with `prefix`/`suffix` and the `format` locale (`values: false`: none);"
+        " `highlight: last` (default, or false) pulses the last point once drawn, `note`"
+        " beside it (e.g. +38%).",
         obj(
             ["series"],
             series={"type": "array", "items": POINT, "minItems": 2},
             kind={"enum": ["line", "bar", "area"]},
             highlight={"enum": ["last", False]},
             note=STR,
+            values=BOOL,
+            prefix=STR,
+            suffix=STR,
+            format=LOCALE,
             **TIMING,
         ),
         COMMON,

@@ -58,8 +58,16 @@ DEFAULT_SKIN = {
     "terminal": "terminal-dark",
 }
 
+# A frame's own size where a container places it (`at` [x, y, w, h] sizes any other).
+SIZE = {
+    "type": "array",
+    "items": {"type": "number", "exclusiveMinimum": 0, "maximum": 4000},
+    "minItems": 2,
+    "maxItems": 2,
+    "description": "[w, h] px in a container, without `at`.",
+}
 # A screenshot in the content box; `trim: auto` cuts its native chrome first.
-SHOT = {"src": ASSET, "trim": {"enum": ["auto", "none"]}}
+SHOT = {"src": ASSET, "trim": {"enum": ["auto", "none"]}, "size": SIZE}
 
 FRAMES: list[Element] = [
     Element(

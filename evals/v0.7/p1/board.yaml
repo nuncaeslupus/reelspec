@@ -1,0 +1,65 @@
+version: 1
+title: yourproject's four quarters of growth
+description: yourproject grew weekly active users from 1,500 to 12,400 in four quarters and cut churn from 9% to 4%.
+preset: linkedin
+theme: { name: clean, palette: ocean }
+defaults: { transition: fade, pace: hold }
+scenes:
+  - dur: 4
+    canvas:
+      size: [800, 450]
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 72
+          gap: loose
+          align: center
+          justify: center
+          items:
+            - { type: text, text: yourproject, size: 28, weight: 700, color: accent }
+            - { type: text, id: big, text: Four quarters of growth, size: 54, weight: 700, font: heading, align: center }
+            - { type: text, text: Our seed-stage story, size: 26, align: center }
+      timeline:
+        - { at: 0.2, target: big, action: pop-in }
+  - dur: 7
+    canvas:
+      size: [800, 450]
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 40
+          justify: center
+          items:
+            - { type: text, text: Weekly active users, size: 36, weight: 700, align: center }
+            - { type: growth, kind: bar, series: [[4 quarters ago, 1500], [Today, 12400]], note: Over 8x, highlight: false, start: 0.5, dur: 2.5 }
+  - dur: 6
+    canvas:
+      size: [800, 450]
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 40
+          gap: loose
+          align: center
+          justify: center
+          items:
+            - { type: text, text: And more of them stayed, size: 36, weight: 700, align: center }
+            - { type: kpi, from: 9, value: 4, suffix: "%", label: "Churn, down from 9%", trend: down, start: 0.8, dur: 2 }
+  - dur: 6
+    canvas:
+      size: [800, 450]
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 72
+          gap: loose
+          align: center
+          justify: center
+          items:
+            - { type: text, text: In four quarters, size: 28, color: accent, weight: 700 }
+            - { type: text, text: "1,500 → 12,400 weekly active users", size: 34, weight: 700, align: center }
+            - { type: text, text: "Churn 9% → 4%", size: 34, weight: 700, align: center }

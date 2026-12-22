@@ -272,7 +272,7 @@ def checks(board: Json) -> "list[Finding]":
         els = elements_of(scene)
         kids: dict[str, int] = {}
         for _, el in els:
-            if isinstance(el.get("in"), str) and "at" not in el:
+            if isinstance(el.get("in"), str) and "at" not in el and "_on" not in el:
                 kids[el["in"]] = kids.get(el["in"], 0) + 1
         for parts, el in els:
             at: Parts = ["scenes", i, *parts]

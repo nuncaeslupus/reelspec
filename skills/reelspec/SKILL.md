@@ -8,6 +8,10 @@ description: Writes, checks and renders promo videos (GIF/MP4) from a YAML or JS
 A storyboard is a list of scenes; `reelspec` checks it (text fit, timing, budgets) and
 renders it. Every frame is a pure function of time, so the same board gives the same video.
 
+CANARY: reelspec-loaded-2026-12-22-4c1b9b80716af447
+
+References: load [the index](references/_index.md) when unsure which one a task needs.
+
 ## Loop
 
 1. `reelspec example > demo.yaml` (or `reelspec example <template>` for one scene;
@@ -178,6 +182,11 @@ the `reelspec.plugins` entry point; nothing else runs. A load error is `E-PLUGIN
 
 ## Canvas (`canvas:` scene key)
 
+Place elements with containers (`layout: page` + `stack`, `row`, `grid`, `split`), not
+coordinates: a scene of text, numbers, cards, a process or one app window needs no `at`, and
+hand-placed boxes drift, clip and break on another preset. Follow Presentations below for
+these. Keep `at` for a cursor, a loose decoration, or the long walkthrough here.
+
 A product walkthrough is one long `canvas` scene: `elements` placed in design-space px and a
 `timeline` of actions, so the camera stays continuous. Run `reelspec example walkthrough`.
 
@@ -233,9 +242,9 @@ Elements (`reelspec describe <name>` for props and accepted actions):
 | Annotations | `arrow`, `callout`, `balloon`, `highlight`, `badge`, `footnote`, `cursor` |
 | Connectors | `connector`: `from: inbox.right`, `to: run.left` (an id, optionally a port `top`/`right`/`bottom`/`left`/`center`; none: the nearest side), `route: straight\|elbow\|curve`, `arrow: none\|start\|end\|both`, `label`, `corner`, `dash`; its ends follow their targets at t; `draw` grows it (`reverse: true` from the end); an unknown id or port is `E-TARGET` |
 | Groups and masks | `group`: `items: [chip1, chip2]` move, fade, wipe and turn as one (their own actions compose after), box their union or `at`, `clip: true` clips them to it; `marquee` (`by: -200`, `speed: 40` px/s) scrolls them and wraps every `\|by\|` px; `wipe-in` / `wipe-out` `from: left\|right\|top\|bottom\|radial` on any element; `card`, `popup` and `frame-device` clip their `in` children; `modal` `scope: <id>` dims only that element's box; an unknown or twice-held item is `E-TARGET`; containers `stack`, `row`, `grid`, `split`, `overlay`, `center` hold `items:` without `at` (canvas `layout: page` with `slot:`) |
-| Flowcharts | `flow`: `nodes: [{id, text, lane, at}]`, `edges` as `[from, to]` or `[from, to, {label, dash: [6, 4]}]` lists (`dash` is a px pair, never `true`; a back-edge such as `[revise, draft, {label: again, dash: [6, 4]}]` routes around) or `auto` (list order), `dir: lr\|tb`, `lanes`; laid out automatically (node size and gaps: theme `flow: {node: [w, h], gap: [main, cross]}`); nodes are targetable as `pipe.score` (or the bare id when unique), edges as `pipe.e1` (node ids `e<n>` are reserved)...; `reveal: grow` (`start`, `step` s per edge) shows each node as the edge reaching it finishes; a node `at` overrides its place |
+| Flowcharts | `flow`: `nodes: [{id, text, lane, at}]`, `edges` as `[from, to]` or `[from, to, {label, dash: [6, 4]}]` lists (`dash` is a px pair, never `true`; a back-edge such as `[revise, draft, {label: again, dash: [6, 4]}]` routes around) or `auto` (list order), `dir: lr\|tb`, `lanes`; laid out automatically, and sized to its room in a container (node size and gaps: theme `flow: {node: [w, h], gap: [main, cross]}`); nodes are targetable as `pipe.score` (or the bare id when unique), edges as `pipe.e1` (node ids `e<n>` are reserved)...; `reveal: grow` (`start`, `step` s per edge) shows each node as the edge reaching it finishes; a node `at` overrides its place |
 | Charts | `chart`: `kind: bar\|column\|line\|area`, `data: [12, 30, 55]` or `{series: [{name, data, color}]}`, `labels`, `axes: {y: [0, 100], ticks: 4}` (or `false`); `ref: {y: 80, dash: [4, 4], label: Target}` is targetable as `c.ref` (a `chart-ref` made at resolve): `{target: c.ref, action: animate, to: {y: 60}}` moves it; `tip: true` a dot with a halo at a line's end; `highlight`: a category index or series name; `reveal: sweep` (clip from the left) or `rise` (from the baseline) from `start` over `dur` s at `ease`, `stagger` s per series (per bar for `rise` on bars) |
-| Story (v0.7) | `kpi`: `value`, `from`, `prefix`, `suffix`, `format: de-DE` (locale), `label`, `trend: up\|down\|flat`, `delta` (counts up, the trend comes in after); `growth`: `series: [[2023, 12], [2024, 30]]`, `kind: line\|bar\|area`, `note`, `highlight: last` (pulses once drawn); `timeline`: `items: [{date, title, text}]`, `orient: horizontal\|vertical`, `now: 2` (the line draws, milestones pop in turn); `quote`: `text`, `author`, `role`, `avatar`; `team`: `people: [{name, role, photo}]` (initials without photo), `cols`; `logo-wall`: `logos` (none built in), `marquee: true`; `feature-grid`: `items: [{icon, title, text}]`; `before-after`: `before`, `after` (picture, or `{id: el}`), `split: 0.5`; `cta`: `text`, `button`, `url`; pictures take a path or `{src, fit, focal}`; each times itself from `start` over `dur`, takes no colours (restyle with `styles:`) and fits `grid`/`row`/`stack` cells. `diagram`: a drawspec document (`spec:` or `src: flow.json`; needs `reelspec[drawspec]`), `reveal: nodes\|edges\|steps\|all`, `order: [api, queue]`; `d#api` is a camera and connector target |
+| Story (v0.7) | `kpi`: `value`, `from`, `prefix`, `suffix`, `format: de-DE` (locale), `label`, `trend: up\|down\|flat`, `delta` (counts up, the trend comes in after); `growth`: `series: [[2023, 12], [2024, 30]]`, `kind: line\|bar\|area`, `note`, `highlight: last` (pulses once drawn), each bar's value written on it (`prefix`, `suffix`, `format`; `values: false`); `timeline`: `items: [{date, title, text}]`, `orient: horizontal\|vertical`, `now: 2` (the line draws, milestones pop in turn); `quote`: `text`, `author`, `role`, `avatar`; `team`: `people: [{name, role, photo}]` (initials without photo), `cols`; `logo-wall`: `logos` (none built in), `marquee: true`; `feature-grid`: `items: [{icon, title, text}]`; `before-after`: `before`, `after` (picture, or `{id: el}`), `split: 0.5`; `cta`: `text`, `button`, `url`; pictures take a path or `{src, fit, focal}`; each times itself from `start` over `dur`, takes no colours (restyle with `styles:`) and fits `grid`/`row`/`stack` cells. `diagram`: a drawspec document (`spec:` or `src: flow.json`; needs `reelspec[drawspec]`), `reveal: nodes\|edges\|steps\|all`, `order: [api, queue]`; `d#api` is a camera and connector target |
 | People, a hand, service icons | `person`: `pose: stand\|phone-call\|laptop\|point\|wave`, `talking: true` (the mouth moves with t), `palette: [skin, hair, shirt]` (default shirt: theme accent); the `pose` action (`{target: ana, action: pose, pose: wave}`) tweens the arms (0.4 s). `hand` (`style: illustrated`): a large classic pointing-hand cursor (white, dark outline; `palette` skin fills it) taking `move`, `hover`, `click`, `tap` like `cursor`, its fingertip on `at` or `target`. `icon` also takes about 40 Lucide (ISC) names: `database`, `cloud`, `server`, `smartphone`, `users`, `chart-line`, ... (`reelspec describe icon`). No vendor logos |
 | Data and extras | `counter`, `bar`, `qr` (QR code of `text`), `extension-popup` (browser skin, holds elements `in` it), `sparkle`, `model-badge`, `sticker` |
 
@@ -294,20 +303,26 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
 
 ## Presentations
 
-A story told in slides (a growth story, a launch, a team intro, an investor update):
+A story told in slides (a growth story, a launch, a promo or event, a team intro, an update),
+whatever its energy:
 
 1. **Brief**: who watches, the one thing they should remember, 4-8 scenes.
 2. **Outline**: one line per scene, one idea each; show it to the user before any YAML.
 3. **Board with layout, no coordinates**: each scene a `canvas` with `layout: page`; place
    by containers (`stack`, `row`, `grid`, `split`, `overlay`, `center`; `slot:` top, main,
-   aside, bottom) and relations (`below`, `beside`, `near`, `align`). A slow pace
+   aside, bottom) and relations (`below`, `beside`, `near`, `align`). On a preset 1080 px
+   wide or more set `canvas.size` (`[800, 450]`; square `[540, 540]`), so default text sizes
+   read at full size. A slow pace
    (`defaults: { pace: hold, transition: fade }`, 5-9 s a scene) and comfortable margins
    (`pad: 72`, `gap: loose`).
 4. Story elements carry the content (`kpi`, `growth`, `timeline`, `quote`, `team`,
    `logo-wall`, `feature-grid`, `before-after`, `cta`); photos and clips go under `media/`;
-   a process or structure is a `diagram` scene (drawspec `spec:`, `reveal: nodes`; install
-   `reelspec[drawspec]`).
-5. `check`, then `check --boxes`, then `sheet`.
+   a process is a `flow` in a `stack` (or a `diagram`: drawspec `spec:`, `reveal: nodes`;
+   install `reelspec[drawspec]`).
+5. `check`, then `check --boxes`, then `sheet`: look at each still for anything touching an
+   edge. Load [references/story-layouts.md](references/story-layouts.md) before writing a
+   scene with several numbers, a number and a chart, a process, an app window or big type:
+   it has each one laid out without `at`.
 
 Rules: **containers before `at`** (`at` only for what no container or relation can place);
 **media under `media/`**: pictures and clips resolve beside the board, else in
@@ -326,7 +341,7 @@ box near an edge or a `W-CROWDED` container shows before any render. Examples:
 | `E-ASSET` | File not found beside the board (pictures also in `<project>/media/`), or outside those folders: fix the path or create the file. |
 | `E-VAR`, `E-VAR-TYPE`, `E-VAR-RESOLVE` | `{{name}}` unresolved: pass `--var name=value` or remove it. A value that does not fit its `type`/`format`, or a list var inside longer text. A `from` source failed with no `fallback`: add one. |
 | `E-TARGET` | Reference to nothing (column, scene id, zoom `focus` outside 0..1, a `box:` name not in the box file or an image not drawn in the scene): use a real one. |
-| `E-OVERFLOW` | Text does not fit: shorten it, split the scene, or widen the box (`w`, `codeW`). "card or list box cuts off": make the box 48 px per row (and its `modal`/window taller to hold it). On a canvas `at`: the element runs past the design space; move or shrink it. Laid out (containers, relations): past the safe area; `check --boxes` prints `scene/id x y w h`. Kin: `W-OVERLAP` (laid-out siblings overlap: move one, or use an `overlay`), `W-CROWDED` (a container's children need more than its box: grow it or show less). |
+| `E-OVERFLOW` | Text does not fit: shorten it, split the scene, or widen the box (`w`, `codeW`). "card or list box cuts off": make the box 48 px per row (and its `modal`/window taller to hold it). On a canvas `at`: the element runs past the design space; move or shrink it. Laid out (containers, relations): past the safe area; `check --boxes` prints `scene/id x y w h`. "its content reaches ... past its box": the element's content is bigger than its box (a `growth` under 360 px wide, a `kpi` suffix): give it more room. Kin: `W-EDGE` (a laid-out element draws within the edge margin of the frame: give its container `pad`), `W-OVERLAP` (laid-out siblings overlap: move one, or use an `overlay`), `W-CROWDED` (a container's children need more than its box: grow it or show less). |
 | `E-FONT-MIN` | Text too small at output width: raise `fontSize`/`size` or shorten lines; on a canvas, drop a `size` larger than the default. |
 | `E-SAFE-AREA` | Text under platform UI: move or shorten it (vertical presets keep big margins). |
 | `E-LENGTH` | Board longer than the preset allows: drop scenes or shorten `dur`. |

@@ -5,7 +5,9 @@
 //   reelspec.seek(t)      -> void, synchronous: the frame at t seconds depends on t alone
 //   reelspec.measure()    -> [{pointer, locale, box, shown?, needed, text, lines, fontPx, bold, color, bg, clipped?, scale?, shrunk?, missing?, clamped?}] per marked text node,
 //                            then per canvas or overlay element {pointer, element: id|null, type, laid: flow|rel|false, frozen: [x, y, w, h],
-//                            parent: pointer|null, safe, scrolls: a `scroll` moves its content, inner?: a container's content box} (design px, frozen at load)
+//                            parent: pointer|null, safe, size: the design space [w, h], scrolls: a `scroll` moves its content, inner?: a container's
+//                            content box, spill?: [x, y] px its content reaches past its box, ink?: [x, y, w, h] what it paints, at rest}
+//                            (design px, frozen at load; spill and ink only on elements that are not containers)
 //                            (scale: canvas and overlay text's smallest on-screen scale)
 //   reelspec.scenes(), reelspec.now() -> the loaded scenes and the current t (for canvas.js)
 //   reelspec.reads()      -> [{end, words, lines}] each scene's reading-paced reveal (reveal.js)
@@ -334,6 +336,43 @@
     return l === Infinity ? rect(0, 0, 0, 0) : rect(l, t, r, b);
   }
 
+  // What an element draws, at rest: `spill`, how far its content reaches past its box (px, a
+  // node that clips its content spills nothing), and `ink`, the union of what it paints (text,
+  // a fill, a border, a picture, an SVG shape) that its clipping ancestors leave visible, in
+  // design px (from its box: the node's rect is scaled by its zoom and transforms).
+  const INK_SKIP = 'clipPath,mask,defs,pattern,marker,symbol';
+  const faded = (e, top) => { for (let a = e; a && a !== top; a = a.parentElement) if (getComputedStyle(a).opacity === '0') return true; return false; };
+  function drawnOf(it, sceneEl) {
+    const node = it.node, cs = getComputedStyle(node), b = it.box;
+    const spill = [cs.overflowX === 'visible' ? Math.max(0, node.scrollWidth - node.clientWidth) : 0,
+      cs.overflowY === 'visible' ? Math.max(0, node.scrollHeight - node.clientHeight) : 0];
+    const nr = node.getBoundingClientRect(), kx = node.offsetWidth ? nr.width / node.offsetWidth : 1, ky = node.offsetHeight ? nr.height / node.offsetHeight : 1;
+    let l = Infinity, t = Infinity, r = -Infinity, bt = -Infinity;
+    const add = (q, clip) => {
+      const v = within(rect(q.left, q.top, q.right, q.bottom), clip);
+      if (v.w <= 0 || v.h <= 0) return;
+      l = Math.min(l, v.x); t = Math.min(t, v.y); r = Math.max(r, v.x + v.w); bt = Math.max(bt, v.y + v.h);
+    };
+    for (const e of [node, ...node.querySelectorAll('*')]) {
+      if (!e.checkVisibility({ visibilityProperty: true }) || e.closest(INK_SKIP) || faded(e, sceneEl)) continue; // the scene's own opacity aside
+      const es = getComputedStyle(e), clip = clipRect(e);
+      if (e instanceof SVGElement) {
+        const shape = e instanceof SVGGraphicsElement && !(e instanceof SVGSVGElement) && e.tagName !== 'g';
+        if (shape && (es.fill !== 'none' || es.stroke !== 'none')) add(e.getBoundingClientRect(), clip);
+        continue;
+      }
+      const border = ['Top', 'Right', 'Bottom', 'Left'].some((k) => parseFloat(es['border' + k + 'Width']) > 0 && es['border' + k + 'Style'] !== 'none');
+      if (rgba(es.backgroundColor)[3] > 0 || es.backgroundImage !== 'none' || border || /^(IMG|CANVAS|VIDEO)$/.test(e.tagName)) add(e.getBoundingClientRect(), clip);
+      for (const n of e.childNodes) {
+        if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+        const range = document.createRange(); range.selectNodeContents(n);
+        for (const q of range.getClientRects()) add(q, clip);
+      }
+    }
+    const ink = l === Infinity ? undefined : [b.x + (l - nr.left) / kx, b.y + (t - nr.top) / ky, (r - l) / kx, (bt - t) / ky];
+    return { spill, ink };
+  }
+
   // Text boxes once each scene has settled (all text shown: the later of its dur and its anim),
   // untransformed; restores the current frame afterwards. A block reports its client box and
   // scroll size; an inline element reports the part of its rect its clipping ancestors leave
@@ -431,8 +470,9 @@
   function measure() {
     const { board, scenes } = state;
     const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
-    const out = [];
+    const out = [], drawn = new Map(); // item -> {spill, ink}
     for (const sc of scenes) atRest(sc, (scales) => {
+      for (const it of (sc.upd && sc.upd.items) || []) if (!it.implicit && !it.def.container) drawn.set(it, drawnOf(it, sc.el));
       sc.el.querySelectorAll('[data-pointer]').forEach((e) => {
         const r = e.getBoundingClientRect(), cs = getComputedStyle(e), clip = clipRect(e);
         const whole = rect(r.left, r.top, r.right, r.bottom);
@@ -460,6 +500,7 @@
           pointer: '/scenes/' + i + it.ptr, element: it.el.id || null, type: it.el.type, laid: it.laid || false,
           frozen: [b.x, b.y, b.w, b.h], parent: it.up ? '/scenes/' + i + it.up.ptr : null, safe: sc.upd.safe, scrolls,
           inner: it.def.container ? [b.x + p('paddingLeft'), b.y + p('paddingTop'), b.w - p('paddingLeft') - p('paddingRight'), b.h - p('paddingTop') - p('paddingBottom')] : undefined,
+          size: sc.upd.size, ...drawn.get(it),
         });
       }
     });
