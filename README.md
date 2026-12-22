@@ -197,7 +197,8 @@ Presentations: a story told in slides, written without coordinates.
 
 - **Layout without coordinates**: containers `stack`, `row`, `grid`, `split`, `overlay` and
   `center`, a canvas `layout: page` with `slot`s, and relations (`below`, `beside`, `near`,
-  `align`) place every element; `at` stays for the rare exception.
+  `align`) place every element. Exact positions (`at`) are optional: they are for artwork
+  whose shape matters, such as the animated logo in `examples/logo/`, not for ordinary scenes.
   `reelspec check board.yaml --boxes` prints where each element landed (`scene/id x y w h`).
 - **Media**: `image` and `video` elements and backgrounds take your photos and clips from
   `media/` (`trim`, `speed`, `loop`, `fit`, `focal`, `kenburns`, `tint`).
