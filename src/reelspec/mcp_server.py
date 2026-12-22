@@ -27,7 +27,10 @@ if TYPE_CHECKING:
 
 INSTALL = "reelspec: the MCP server needs the extra: pip install 'reelspec[mcp]'"
 INSTRUCTIONS = (
-    "reelspec turns a storyboard file (YAML or JSON) into a GIF or MP4. Call `get_example` for "
+    "reelspec turns a storyboard file (YAML or JSON) into a GIF or MP4. It does not know the "
+    "product: before a promo, read its README and docs, choose 3 to 5 features and agree a "
+    "one-line-per-scene outline with the user (guide: https://raw.githubusercontent.com/"
+    "nuncaeslupus/reelspec/main/skills/reelspec/references/promo-guide.md). Call `get_example` for "
     "a board to start from and write it to a file; `list_scenes` and `describe_scene` name the "
     "scenes and their fields. Then `validate_storyboard`, fix what it finds, look at "
     "`render_sheet` and `render_still`, and finish with `render_video`. For the look, "

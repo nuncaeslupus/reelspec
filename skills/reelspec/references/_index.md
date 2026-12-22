@@ -2,6 +2,8 @@
 
 Load one when its line matches the task.
 
+- `promo-guide.md`: load this before writing a promo, a repo's README demo or a launch video: how
+  to read the product, choose what to show, agree an outline and keep the video clear.
 - `project-inputs.md`: load this when a board takes live numbers, screenshots of a real UI or
   a brand kit, when rendering many outputs or locales, or when a font fails on RTL or CJK text.
 - `story-layouts.md`: load this when a presentation scene holds several numbers, a number and
