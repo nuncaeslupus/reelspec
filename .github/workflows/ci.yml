@@ -57,4 +57,6 @@ jobs:
       - name: MCP server audit
         run: python3 scripts/audit_mcp_server.py --command "uv run reelspec mcp" --repo-path . --fail-on-gaps
       - name: Tests
+        env:
+          REELSPEC_JOBS: "1" # xdist already keeps every core busy
         run: uv run pytest -q -n auto --durations=10

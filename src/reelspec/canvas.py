@@ -354,10 +354,13 @@ def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
 
 def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> list[Finding]:
     """E-OVERFLOW for each top-level canvas element (no `in`) placed with px `at` whose box
-    runs past the design space (a cursor or hand may start off it)."""
+    runs past the design space (a cursor or hand may start off it, and so may what an
+    `animate` moves to another `at`)."""
     canvas = scene.get("canvas")
     if not isinstance(canvas, dict):
         return []
+    entries = [e for _, tl in timelines_of(scene) for e in tl]
+    travels = {e["target"] for e in entries if e["action"] == "animate" and "at" in e["to"]}
     dw, dh = canvas.get("size") or default
     out: list[Finding] = []
     for j, el in enumerate(canvas["elements"]):
@@ -366,6 +369,8 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
         box = [*(at or [])[:2], *size]
         if "in" in el or "_on" in el or el["type"] in ("cursor", "hand") or len(box) != 4:
             continue  # `_on`: a placed flow's node, scaled to its room on the page
+        if el.get("id") in travels:
+            continue
         if not all(isinstance(v, int | float) for v in box):
             continue  # "n%" coordinates stay inside by construction
         x, y, w, h = box

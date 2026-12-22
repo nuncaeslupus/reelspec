@@ -61,7 +61,11 @@
         0
       ],
       "score": 4,
-      "reason": "Pointer clicks Add labels, dialog with search and five checkboxes, two checked, button reads Add 2 labels; dialog off-centre."
+      "reason": "Pointer clicks Add labels, dialog with search and five checkboxes, two checked, button reads Add 2 labels; dialog off-centre.",
+      "found_later": [
+        "/scenes/0/canvas/elements/3",
+        "/scenes/0/canvas/elements/4"
+      ]
     }
   ],
   "note": "run 2, after the skill fixes in PR 160 (run 1: 3/5 passed check; trials 4 and 5 failed on dash syntax and dialog fit)"

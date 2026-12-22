@@ -7,7 +7,7 @@
 (() => {
   const R = window.reelspec;
   const { esc } = R.util;
-  const { div, tag, kit, whole, composer, VIEW, PANEL, LINE, OK, BAD, inked } = R.uikit;
+  const { div, tag, kit, whole, composer, VIEW, PANEL, LINE, OK, BAD, FIGURES, inked } = R.uikit;
   const MONO = 'font-family:var(--font-code)';
   const ROW = 32; // file-tree row height, so rows slide by exact px
   const mark = (letter) => tag('width:32px;height:32px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;'
@@ -82,7 +82,7 @@
       + '<span style="display:block;transform:translateY(' + -1.15 * pos + 'em)">' + strip(pos) + '</span></span>').reverse().join('');
     const value = (v < 0 ? '-' : '') + (Math.round(n) / f).toFixed(d);
     return tag('height:100%;display:flex;flex-direction:column;justify-content:center',
-      '<div data-value="' + value + '" style="font-family:var(--font-heading);font-size:56px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:pre">'
+      '<div data-value="' + value + '" style="font-size:56px;font-weight:800;line-height:1.15;' + FIGURES + ';white-space:pre">'
         + esc((v < 0 ? '-' : '') + (p.prefix || '')) + digits + esc(p.suffix || '') + '</div>'
         + (p.label ? tag('font-size:17px;color:var(--dim)', esc(p.label)) : ''));
   });
