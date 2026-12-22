@@ -51,6 +51,7 @@ from reelspec.render import FATAL, Outcome, Session, UsageError, _blocked, _star
 from reelspec.resolve import resolve
 from reelspec.runtime import PageError
 from reelspec.sheet import BG, FG, tile_times
+from reelspec.vars import resolve_vars
 
 Json = dict[str, Any]
 KINDS = ("screenshot", "tile", "banner")
@@ -309,7 +310,7 @@ def pictures(
     if any(f.code == "E-PICTURE-STORE" for f in out.findings):
         return out
     drawn_scenes = {i for _, scenes in jobs for i in scenes}  # the rest are only validated
-    for f in validate(raw):
+    for f in validate(resolve_vars(raw, variables)[0]):
         parts = f.pointer.split("/")
         if parts[1:2] == ["scenes"] and parts[2:] and int(parts[2]) not in drawn_scenes:
             out.findings.append(f)

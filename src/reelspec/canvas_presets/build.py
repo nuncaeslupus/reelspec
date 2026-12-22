@@ -50,7 +50,7 @@ class Space:
         if path.suffix.lower() == ".svg":
             return _svg_size(path.read_text(encoding="utf-8", errors="replace"))
         try:
-            with framing.load(path) as image:
+            with (framing.load if trim else framing.any_size)(path) as image:
                 return framing.content_box(image)[2:] if trim else framing.upright(image)
         except framing.BAD_IMAGE:
             return None

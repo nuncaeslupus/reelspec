@@ -14,8 +14,10 @@ from reelspec import pictures, render
 from reelspec.canvas_presets.build import Space
 from reelspec.canvas_presets.pictures import SHOT_LAYOUTS, promo, shot
 from reelspec.cli import main
+from reelspec.framing import broken
 from reelspec.model import Finding
 from reelspec.presets import load_presets
+from reelspec.resolve import resolve
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / "examples" / "store"
@@ -257,18 +259,59 @@ def test_a_screenshot_of_the_wrong_shape_is_found(
     assert shape == ([(code, "/scenes/0/shot/image")] if code else [])
 
 
-@pytest.mark.parametrize("damage", ["text", "cut", "empty"])
+def _damaged(tmp_path: Path, name: str, damage: str) -> None:
+    """`name` holding junk, nothing, or a real picture that is cut short or has a bad part."""
+    path = tmp_path / name
+    svg = '<svg viewBox="0 0 9 9"><rect width="9" height="9"/><path d="M0 0L9 9"/></svg>'
+    if name.endswith(".svg"):
+        whole = svg.encode()
+    else:
+        kind = {"jpg": "JPEG", "webp": "WEBP", "bmp": "BMP", "gif": "GIF"}.get(name[-3:], "PNG")
+        kind = "WEBP" if name.endswith("webp") else kind
+        buf = io.BytesIO()
+        Image.effect_noise((300, 200), 90).convert("RGB").save(buf, kind)
+        whole = buf.getvalue()
+    at = len(whole) // 2
+    bad_part = whole.replace(b"IDAT", b"ID\0T", 1)
+    data = {"text": b"junk", "empty": b"", "cut": whole[:at], "part": bad_part}[damage]
+    path.write_bytes(data)
+
+
+@pytest.mark.parametrize(
+    ("name", "damage"),
+    [(n, d) for n in ("a.png", "a.jpg", "a.webp", "a.gif", "a.bmp", "a.svg", "a", "a.bin")
+     for d in ("text", "empty", "cut")] + [("a.png", "part")],
+)  # fmt: skip
 @pytest.mark.parametrize("field", ["image", "logo"])
-def test_a_damaged_picture_is_an_error(tmp_path: Path, field: str, damage: str) -> None:
-    scene = {"promo": {"text": "Tabkeeper", field: "bad.png"}}
+def test_a_damaged_picture_is_an_error(tmp_path: Path, field: str, name: str, damage: str) -> None:
+    scene = {"promo": {"text": "Tabkeeper", field: name}}
     path = _board(tmp_path, [scene], stores=["github"])
-    noise = Image.effect_noise((300, 200), 90)
-    noise.save(tmp_path / "bad.png")
-    whole = (tmp_path / "bad.png").read_bytes()
-    data = {"text": b"not a picture", "cut": whole[: len(whole) // 3], "empty": b""}[damage]
-    (tmp_path / "bad.png").write_bytes(data)
+    _damaged(tmp_path, name, damage)
+    board = yaml.safe_load(path.read_text()) | {"preset": "github-social"}
+    found = resolve(board, tmp_path, font_mode="offline").findings
+    assert {f.pointer for f in found if f.code == "E-ASSET"} == {f"/scenes/0/promo/{field}"}
+
+
+def test_a_damaged_picture_writes_no_files(tmp_path: Path) -> None:
+    path = _board(tmp_path, [{"promo": {"text": "T", "logo": "a.svg"}}], stores=["github"])
+    _damaged(tmp_path, "a.svg", "empty")
     out = pictures.pictures(path, tmp_path / "out")
     assert "E-ASSET" in _codes(out.findings) and not out.outputs
+
+
+def test_a_large_picture_cut_short_is_an_error(tmp_path: Path) -> None:
+    path = tmp_path / "big.png"
+    Image.new("L", (6000, 5000)).save(path)
+    assert broken(path) == ""
+    assert Space(base=tmp_path).picture("big.png") == (6000, 5000)
+    path.write_bytes(path.read_bytes()[:-2000])
+    assert broken(path)
+
+
+def test_an_unused_scene_with_a_variable_is_valid(tmp_path: Path) -> None:
+    unused = {**PROMO, "for": "tile", "dur": "{{d}}"}
+    path = _board(tmp_path, [SHOT, unused], stores=["firefox"], vars={"d": 3})
+    assert _codes(pictures.pictures(path, draw=False).findings) == ["W-PICTURE-UNUSED"]
 
 
 def test_a_turned_photo_is_framed_as_shown(tmp_path: Path) -> None:

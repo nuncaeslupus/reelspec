@@ -195,9 +195,10 @@ def test_frame_element_src_trim_auto(tmp_path: Path, trim: str | None) -> None:
     assert _decoded(drawn).size == ((w, h) if trim else image.size)
 
 
-def test_frame_element_trim_reports_unreadable_image(tmp_path: Path) -> None:
-    (tmp_path / "shot.png").write_text("not a picture")
-    el = {"type": "frame-window", "id": "w", "at": [0, 0, 600, 400], "src": "shot.png"}
+@pytest.mark.parametrize("name", ["shot.png", "shot.bin", "shot"])
+def test_frame_element_trim_reports_unreadable_image(tmp_path: Path, name: str) -> None:
+    (tmp_path / name).write_text("not a picture")
+    el = {"type": "frame-window", "id": "w", "at": [0, 0, 600, 400], "src": name}
     el["trim"] = "auto"
     canvas = {"size": [640, 440], "elements": [el]}
     board = {"version": 1, "title": "f", "scenes": [{"canvas": canvas, "dur": 1}]}

@@ -18,12 +18,13 @@ generic shapes only (as `runtime/elements/frames.js`).
 """
 
 import argparse
+import re
 import sys
 import warnings
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, UnidentifiedImageError
+from PIL import Image, ImageDraw, UnidentifiedImageError, features
 
 Box = tuple[int, int, int, int]  # x, y, w, h
 RGB = tuple[int, int, int]
@@ -34,10 +35,12 @@ BORDER = 3
 BAND = 0.4
 SEPARATOR = 3
 PIXELS = 25_000_000  # the largest screenshot analysed
-# What opening or decoding an unusable picture raises (`load`, then any use of the image).
-RASTER = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 ORIENTATION = 0x0112  # EXIF tag; 5 to 8 are quarter turns
-BAD_IMAGE = (OSError, Image.DecompressionBombError, Image.DecompressionBombWarning)
+# What opening or decoding an unusable picture raises (`load`, then any use of the image).
+BAD_IMAGE = (
+    OSError, SyntaxError, ValueError,
+    Image.DecompressionBombError, Image.DecompressionBombWarning,
+)  # fmt: skip
 
 
 def load(path: Path) -> Image.Image:
@@ -53,17 +56,31 @@ def load(path: Path) -> Image.Image:
     return image
 
 
+def any_size(path: Path) -> Image.Image:
+    """The picture at `path`, opened lazily, up to Pillow's own limit instead of `PIXELS`."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+        return Image.open(path)
+
+
 def broken(path: Path) -> str:
-    """Why the picture at `path` cannot be decoded to its end; empty when it can. The browser
-    draws such a file as a hole, or as the part it has."""
+    """Why the file at `path` cannot be drawn whole as a picture; empty when it can. The
+    browser draws such a file as a hole, or as the part it has."""
+    ext = path.suffix.lower()
+    if ext == ".svg":
+        text = path.read_text(encoding="utf-8", errors="replace")
+        return (
+            "" if re.search(r"</(\w+:)?svg\s*>|<(\w+:)?svg\b[^>]*/>", text) else "no complete <svg>"
+        )
+    if ext == ".avif" and not features.check("avif"):
+        return ""  # the browser draws it; this Pillow cannot tell
     try:
-        with load(path) as image:
+        with warnings.catch_warnings(), any_size(path) as image:
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
             image.load()
-    except (Image.DecompressionBombError, Image.DecompressionBombWarning):
-        return ""  # large, not broken
     except UnidentifiedImageError:
         return "not a picture file"  # Pillow's message holds the full path
-    except (OSError, SyntaxError, ValueError) as exc:  # Pillow raises all three
+    except BAD_IMAGE as exc:
         return str(exc)
     return ""
 

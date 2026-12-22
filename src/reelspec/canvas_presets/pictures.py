@@ -250,9 +250,10 @@ def promo(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
     if beside:
         layout = "left"
     width = w * 0.44 - pad if beside else w - 2 * pad
-    logo, lw, lh = fields.get("logo"), 0.0, 0.0
+    logo, known, lw, lh = fields.get("logo"), None, 0.0, 0.0
     if logo is not None:
-        size = space.picture(logo) or (1.0, 1.0)
+        known = space.picture(logo)
+        size = known or (1.0, 1.0)
         k = min(150 / size[1], width * 0.8 / size[0])
         lw, lh = size[0] * k, size[1] * k
     gap = GAP * 0.8 if logo is not None else 0.0
@@ -273,7 +274,7 @@ def promo(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
         x = pad if layout == "left" else (w - lw) / 2
         at = [round(v, 2) for v in (x, y, lw, lh)]
         el: Json = {"type": "image", "src": logo, "fit": "contain", "at": at}
-        if not str(logo).lower().endswith(".svg"):
+        if known and not str(logo).lower().endswith(".svg"):
             el["_shown"] = [size[0], round(lw * space.scale), "logo"]
         c.add("/logo", el, src="/logo")
     words.draw(c, pad, y + lh + gap, layout)

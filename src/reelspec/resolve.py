@@ -144,19 +144,18 @@ class _Inliner:
         ext = p.suffix.lower()
         if ext in (".html", ".htm"):
             return {"html": p.read_text(encoding="utf-8")}
-        if ext == ".svg":
-            return {"svg": p.read_text(encoding="utf-8")}
         if ext == ".txt":
             return {"text": p.read_text(encoding="utf-8")}
-        src = self.picture(p, value, path)
-        return {"src": src} if src else None
-
-    def picture(self, file: Path, ref: str, path: Ptr) -> str | None:
-        """The data URL of a picture; E-ASSET at `path` for one that is damaged."""
-        if file.suffix.lower() in framing.RASTER and (why := framing.broken(file)):
-            self.findings.append(_finding("E-ASSET", path, f"{ref} is not a whole picture: {why}"))
+        if not self.whole(p, value, path):
             return None
-        return _data_url(file)
+        return {"svg": p.read_text(encoding="utf-8")} if ext == ".svg" else {"src": _data_url(p)}
+
+    def whole(self, file: Path, ref: str, path: Ptr) -> bool:
+        """Whether the picture can be drawn to its end; E-ASSET at `path` when it cannot."""
+        why = framing.broken(file)
+        if why:
+            self.findings.append(_finding("E-ASSET", path, f"{ref} is not a whole picture: {why}"))
+        return not why
 
     def code(self, value: Any, path: Ptr) -> str:
         """A string is literal code; `{file: path}` reads that file, minus `$schema` lines."""
@@ -256,7 +255,7 @@ def inline_assets(
         if isinstance(bg, dict) and isinstance(bg.get("src"), str):
             ref, at = bg["src"], [*parts, "src"]
             p = inl.file(ref, at, _media_file)
-            bg["src"] = inl.picture(p, ref, at) if p else None
+            bg["src"] = _data_url(p) if p and inl.whole(p, ref, at) else None
     inl.fonts(out, font_mode)
     return out, inl.findings
 
