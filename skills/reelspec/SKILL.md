@@ -182,6 +182,11 @@ the `reelspec.plugins` entry point; nothing else runs. A load error is `E-PLUGIN
 
 ## Canvas (`canvas:` scene key)
 
+Place elements with containers (`layout: page` + `stack`, `row`, `grid`, `split`), not
+coordinates: a scene of text, numbers, cards, a process or one app window needs no `at`, and
+hand-placed boxes drift, clip and break on another preset. Follow Presentations below for
+these. Keep `at` for a cursor, a loose decoration, or the long walkthrough here.
+
 A product walkthrough is one long `canvas` scene: `elements` placed in design-space px and a
 `timeline` of actions, so the camera stays continuous. Run `reelspec example walkthrough`.
 
@@ -298,7 +303,8 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow),
 
 ## Presentations
 
-A story told in slides (a growth story, a launch, a team intro, an investor update):
+A story told in slides (a growth story, a launch, a promo or event, a team intro, an update),
+whatever its energy:
 
 1. **Brief**: who watches, the one thing they should remember, 4-8 scenes.
 2. **Outline**: one line per scene, one idea each; show it to the user before any YAML.

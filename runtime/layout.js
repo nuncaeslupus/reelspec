@@ -86,16 +86,19 @@
 
   // A flowed node's style before the read: in flow, with its own size.
   function inFlow(it, parentType) {
-    const st = it.node.style, size = sizeOf(it);
-    Object.assign(st, { position: 'relative', left: '', top: '', width: '', height: '', margin: '0', flex: '0 0 auto', minWidth: '', minHeight: '', alignSelf: '', justifySelf: '', gridArea: '' });
-    if (Array.isArray(size)) { st.width = size[0] + 'px'; st.height = size[1] + 'px'; }
+    const st = it.node.style, size = it.el._spot || sizeOf(it);
+    Object.assign(st, { position: 'relative', left: '', top: '', width: '', height: '', margin: '0', flex: '0 0 auto', minWidth: '', minHeight: '', maxWidth: '', aspectRatio: '', alignSelf: '', justifySelf: '', gridArea: '' });
+    if (it.el._spot) { // a flow's place: its own size, less where its room is less, in its shape
+      const mid = it.up && it.up.el.align ? '' : 'center';
+      Object.assign(st, { width: size[0] + 'px', maxWidth: '100%', aspectRatio: size[0] + ' / ' + size[1], flex: '0 1 auto', minWidth: '0', minHeight: '0', alignSelf: mid, justifySelf: mid });
+    } else if (Array.isArray(size)) { st.width = size[0] + 'px'; st.height = size[1] + 'px'; }
     else if (size === 'fill') Object.assign(st, { flex: '1 1 0', minWidth: '0', minHeight: '0', alignSelf: 'stretch', justifySelf: 'stretch' });
     if (parentType === 'overlay') st.gridArea = '1 / 1';
   }
 
   // An unflowed container's size: [w, h], or fill (what is left of its parent from `at`).
   function sized(it, dw, dh) {
-    const size = sizeOf(it), st = it.node.style, at = it.el.at || [];
+    const size = it.el._spot || sizeOf(it), st = it.node.style, at = it.el.at || [];
     if (!it.def.container || at.length === 4) return;
     if (Array.isArray(size)) { st.width = size[0] + 'px'; st.height = size[1] + 'px'; }
     else if (size === 'fit') { st.width = ''; st.height = ''; } // its content's (again on a second pass)
@@ -130,6 +133,13 @@
     return { root, slot: (el) => state.slots[Object.hasOwn(SLOT_JUSTIFY, el.slot) ? el.slot : 'main'], slots };
   }
 
+  // A placed flow (elements_flow.py): maps a point of its layout, `size` = [w, h] from (0, 0),
+  // to the box its container gave it: scaled to fit, centred.
+  function onSpot(b, size) {
+    const k = Math.min(1, b.w / size[0], b.h / size[1]), x = b.x + (b.w - size[0] * k) / 2, y = b.y + (b.h - size[1] * k) / 2;
+    return (p) => ({ x: x + p.x * k, y: y + p.y * k, k });
+  }
+
   // Each related item moved from its target's box (design px in the world), targets first.
   function relate(env, related) {
     const { items, world, kz, safe } = env, o = world.getBoundingClientRect();
@@ -143,6 +153,18 @@
       if (busy.has(it)) throw new Error('layout relations form a cycle at ' + JSON.stringify(it.key));
       busy.add(it);
       place(it.up); // its parent sits where it ends up first
+      if (it.el._on) {
+        const spot = byId.get(it.el._on);
+        place(spot);
+        if (it.def.holds) { // the group is in the flow's container: its content starts at the design space's origin
+          const c = it.content.style, b = boxOf({ node: it.content });
+          c.left = (parseFloat(c.left) || 0) - b.x + 'px'; c.top = (parseFloat(c.top) || 0) - b.y + 'px';
+        } else if (it.el.at) {
+          const [x, y, w, h] = it.el.at, p = onSpot(boxOf(spot), spot.el._spot)({ x, y });
+          it.at = [p.x, p.y];
+          Object.assign(it.node.style, { left: p.x + 'px', top: p.y + 'px', width: w * p.k + 'px', height: h * p.k + 'px' });
+        }
+      }
       const r = relOf(it);
       if (r) {
         const t = KINDS.includes(r.kind) ? target(r.to) : null, a = r.align ? target(r.align.to) : null;
@@ -175,6 +197,7 @@
       }
       busy.delete(it); done.add(it);
     }
+    for (const it of items) if (it.el._on) place(it);
     for (const it of related) place(it);
   }
 
@@ -227,5 +250,5 @@
     for (const it of flowed) it.at = [parseFloat(it.node.style.left), parseFloat(it.node.style.top)];
   }
 
-  R.layout = { pass, CONTAINERS };
+  R.layout = { pass, onSpot, CONTAINERS };
 })();

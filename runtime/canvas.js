@@ -253,13 +253,6 @@
         if (h != null) st.height = h + 'px';
       }
       R.layout.pass({ items, world, s, safe, kz, dw, dh, state: flowState, settle: settled }); // containers and `layout:` (layout.js)
-      // a flow's nodes, laid out from (0, 0), onto the box its container placed (elements_flow.py)
-      for (const it of items) {
-        if (!it.el._on || !it.el.at) continue;
-        const on = boxOf(byId[it.el._on].node.getBoundingClientRect());
-        it.at = [it.at[0] + on.x, it.at[1] + on.y];
-        it.node.style.left = it.at[0] + 'px'; it.node.style.top = it.at[1] + 'px';
-      }
       for (const it of items) it.box = boxOf(it.node.getBoundingClientRect());
       // a diagram's parts (`<id>#<part>` targets, diagram.js): their groups' union box, at rest
       for (const it of items.filter((x) => x.parts)) {
@@ -304,7 +297,9 @@
         const box = (it.fit && it.fit(anchors, { safe, at: it.at, W: dw, H: dh })) || (anchors.target && [anchors.target.x, anchors.target.y, anchors.target.w, anchors.target.h]);
         if (box) {
           const st = it.node.style;
-          [st.left, st.top, st.width, st.height] = box.map((v) => v + 'px');
+          // a placed flow's group sits in the flow's container: its box is from there
+          const o2 = it.el._on && it.up ? boxOf(it.node.parentElement.getBoundingClientRect()) : { x: 0, y: 0 };
+          [st.left, st.top, st.width, st.height] = [box[0] - o2.x, box[1] - o2.y, box[2], box[3]].map((v) => v + 'px');
           it.box = boxOf(it.node.getBoundingClientRect());
         }
         placed.add(it);
@@ -332,6 +327,7 @@
     const actx = {
       W: dw, H: dh,
       box: (id) => { if (partBox(id)) return partBox(id); if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; },
+      spot: (id) => byId[id].el._spot, // a placed flow's own [w, h] (layout.js onSpot)
       point: (e, f) => points.get(e)[f],
       state: (ref) => (typeof ref === 'string' ? cur[items.findIndex(named(owner(ref)))] : undefined),
       camAt: (e) => { const x = tl.find((y) => y.e === e); return frame(x.start, x).cam; }, // the camera as e starts

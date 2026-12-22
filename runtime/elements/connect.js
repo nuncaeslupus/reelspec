@@ -105,8 +105,8 @@
       const d = 'M' + a.x + ' ' + a.y + 'C' + [c1, c2, b].map((v) => v.x + ' ' + v.y).join(' ');
       return { d, a, b, ta: [a.x - c1.x, a.y - c1.y], tb: [b.x - c2.x, b.y - c2.y] };
     }
-    const on = p._on ? ctx.box(p._on) : { x: 0, y: 0 }; // a flow a container placed: its bend points start there
-    const via = (p.via || []).map(([x, y]) => ({ x: x + on.x, y: y + on.y }));
+    const on = p._on ? R.layout.onSpot(ctx.box(p._on), ctx.spot(p._on)) : (v) => v; // a flow a container placed
+    const via = (p.via || []).map(([x, y]) => on({ x, y }));
     const pts = via.length ? [a, ...via, b] : p.route === 'elbow' ? elbow(a, na, b, nb) : [a, b], n = pts.length;
     const d = rounded(pts, p.corner || 0);
     return { d, a, b, ta: [pts[0].x - pts[1].x, pts[0].y - pts[1].y], tb: [b.x - pts[n - 2].x, b.y - pts[n - 2].y] };

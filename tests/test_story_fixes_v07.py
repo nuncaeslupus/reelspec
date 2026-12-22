@@ -227,6 +227,78 @@ def test_flow_is_sized_to_its_side_of_a_split(session: Session) -> None:
     assert nodes[0]["left"] >= 40 + 720 * 0.4 and nodes[-1]["right"] <= 761
 
 
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"lanes": ["x", "y", "z"],
+         "nodes": [{"id": "Lead", "lane": "x"}, {"id": "Trial", "lane": "z"}]},
+        {"dir": "tb", "edges": [["Lead", "Trial"], ["Trial", "Lead"]],
+         "nodes": [{"id": "Lead"}, {"id": "Trial"}]},
+        {"nodes": [{"id": "Lead"}, {"id": "Trial", "at": [260, 0]}]},
+    ],
+)  # fmt: skip
+def test_a_placed_flow_with_room_keeps_its_nodes_at_full_size(
+    session: Session, extra: Json
+) -> None:
+    _load(session, _board([_page(_padded(_flow(**extra)))]))
+    for n in ("Lead", "Trial"):
+        assert _rects(session, f'[data-el="pipe.{n}"]')[0]["width"] == pytest.approx(200, abs=1)
+
+
+def test_a_placed_flow_fits_the_window_that_holds_its_stack(session: Session) -> None:
+    win = {"type": "frame-window", "id": "win", "size": [400, 300]}
+    inner = {"type": "stack", "in": "win", "size": "fill", "pad": 20, "items": [_flow()]}
+    _load(session, _board([_page(_padded(win), inner)]))
+    box = _rects(session, '[data-el="win"]')[0]
+    nodes = [_rects(session, f'[data-el="pipe.{n["id"]}"]')[0] for n in _flow()["nodes"]]
+    assert nodes[0]["left"] >= box["left"] + 19 and nodes[-1]["right"] <= box["right"] - 19
+    assert nodes[0]["top"] > box["top"]
+    wire = _rects(session, '[data-el="pipe.e1"] path')[0]
+    assert nodes[0]["right"] - 2 <= wire["left"] and wire["right"] <= nodes[1]["left"] + 2
+
+
+def test_a_relation_to_a_node_of_a_placed_flow_sits_by_it(session: Session) -> None:
+    tip = {"type": "text", "id": "tip", "text": "here", "size": 20, "below": "Trial"}
+    _load(
+        session, _board([_page(_padded({"type": "text", "text": "Hi", "size": 40}, _flow()), tip)])
+    )
+    node = _rects(session, '[data-el="pipe.Trial"]')[0]
+    under = _rects(session, '[data-el="tip"]')[0]
+    assert 0 <= under["top"] - node["bottom"] <= 40
+    middle = under["left"] + under["width"] / 2
+    assert middle == pytest.approx(node["left"] + node["width"] / 2, abs=2)
+
+
+def test_a_placed_flow_fades_with_its_stack(session: Session) -> None:
+    stack = {**_padded(_flow()), "id": "all"}
+    scene = _page(stack)
+    scene["canvas"]["timeline"] = [{"at": 1, "target": "all", "action": "fade-out", "dur": 0.5}]
+    _load(session, _board([scene]))
+    session.seek(3)
+    inside = "!!document.querySelector('[data-el=\"pipe.Lead\"]').closest('[data-el=\"all\"]')"
+    assert session.page.evaluate(inside)
+
+
+def test_a_flow_alone_in_a_split_or_an_overlay_relation_resolves(check: Any) -> None:
+    split = {
+        "type": "split",
+        "size": "fill",
+        "pad": 40,
+        "items": [_flow(), {"type": "text", "text": "Hi"}],
+    }
+    over = {"dur": 4, "title": {"text": "Hi"}, "overlays": [
+        {"type": "text", "id": "a", "text": "a", "at": [40, 40]},
+        {**_flow(), "below": "a"}]}  # fmt: skip
+    assert not [c for c, _ in check(_board([_page(split), over])) if c == "E-LAYOUT"]
+
+
+def test_e_layout_names_a_placed_flow_where_the_board_wrote_it(check: Any) -> None:
+    nodes = [{"id": "a"}, {"id": "b", "at": [0, 0]}]
+    board = _board([_page({"type": "text", "text": "Hi", "size": 30}, _flow(nodes=nodes))])
+    found = [p for c, p in check(board) if c == "E-LAYOUT"]
+    assert set(found) == {"/scenes/0/canvas/elements/1/nodes/1"}
+
+
 def test_check_boxes_prints_where_a_placed_flow_sits(session: Session) -> None:
     board = _board([_page(_padded(_flow()))])
     _load(session, board)

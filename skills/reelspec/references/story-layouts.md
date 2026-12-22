@@ -115,6 +115,10 @@ the stack gave it.
       - { at: 2.2, target: big, action: pulse }
 ```
 
+A decoration needs no `at` either: a `sparkle` shares an `overlay` with its line
+(`{ type: overlay, align: center, justify: center, items: [<text>, <sparkle>] }`), and a
+`sticker` of up to about 10 characters is a child of the stack.
+
 ## Two or three numbers side by side
 
 A `row` with `justify: center` gives each `kpi` its natural width; use a `grid` with `cols`
