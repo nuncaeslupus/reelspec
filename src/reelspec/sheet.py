@@ -1,7 +1,7 @@
-"""`sheet`: one contact-sheet PNG, a tile per scene at its mid time, for review by eye or LLM.
+"""`sheet`: one contact-sheet PNG, a tile per scene once its items are in, for review by eye or LLM.
 
 Same pipeline as `still`: resolve -> timeline -> run_checks (stop on errors unless force) ->
-one seek per scene at start + dur/2 -> tiles on a grid of up to MAX_COLS columns, each
+one seek per scene at its `tile_times` -> tiles on a grid of up to MAX_COLS columns, each
 labelled "<index> · <template>" (index as in /scenes/<index>). The tile width shrinks until
 the PNG fits MAX_BYTES.
 """
@@ -14,6 +14,8 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+from reelspec.canvas import resolve_at
+from reelspec.elements import timelines_of
 from reelspec.fonts import FontMode
 from reelspec.render import Outcome, Session, _blocked, _open, _start, one_locale
 from reelspec.runtime import PageError
@@ -36,8 +38,20 @@ def grid(n: int) -> tuple[int, int]:
     return cols, -(-n // cols)
 
 
-def mid_times(scenes: Sequence[SceneTime]) -> list[float]:
-    return [s.start + s.dur / 2 for s in scenes]
+def tile_times(scenes: Sequence[SceneTime], board: Sequence[dict[str, Any]]) -> list[float]:
+    """When each scene is drawn: its middle, or later, when everything it reveals is in
+    (`motion`), but before an exit (a `*-out` entry) after the middle or the transition to the
+    next scene takes something away."""
+    out = []
+    for i, (s, scene) in enumerate(zip(scenes, board, strict=True)):
+        mid = s.dur / 2
+        ends = [s.dur - scenes[i + 1].overlap if i + 1 < len(scenes) else s.dur]
+        for _, entries in timelines_of(scene):
+            for entry, (start, _end) in zip(entries, resolve_at(entries), strict=True):
+                if entry["action"].endswith("-out") and start > mid:
+                    ends.append(start)
+        out.append(s.start + max(mid, min(s.motion, *ends)))
+    return out
 
 
 def compose(frames: Sequence[Image.Image], labels: Sequence[str], tile_w: int) -> Image.Image:
@@ -89,7 +103,7 @@ def sheet(
         if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
             return out
         try:
-            for t in mid_times(out.scenes):
+            for t in tile_times(out.scenes, resolved.board["scenes"]):
                 session.seek(min(t, out.total))
                 png = session.screenshot("png")
                 out.frame_hashes.append(hashlib.sha256(png).hexdigest())

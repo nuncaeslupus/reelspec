@@ -49,7 +49,8 @@ placed by a relation); boards placed by `at` alone are untouched:
   or in a card nothing scrolls, it still is.
 - `E-OVERFLOW` on a story element (`elements_story.STORY`), laid out or placed by `at`
   (v0.7 T13): its content reaches past its box by more than `SPILL_SLACK` (`spill`: the
-  node's scroll size beyond its client size; a node that clips its content spills nothing),
+  node's scroll size beyond its client size, and what it paints past its left and top edges,
+  which that size leaves out; a node that clips its content spills nothing),
   e.g. a `team` whose cards cannot shrink to its width, a `kpi` suffix wider than its box.
   Story elements only: decorations (a tilted sticker, a sparkle burst) reach past their box
   by design. Not reported again when its own text already has an `E-OVERFLOW`.
@@ -228,16 +229,21 @@ def layout_checks(
             add(r, "E-OVERFLOW", msg + " give it less content, a smaller size, or more room")
     over = {f.pointer for f in out}
     for r in rows:
-        sx, sy = r.get("spill") or (0, 0)
+        spill = r.get("spill") or (0, 0, 0, 0)
         if (
             r["type"] not in STORY
             or r["pointer"] in over
             or any(t.startswith(r["pointer"] + "/") for t in texts)
         ):
             continue  # story elements only; once per element
-        if sx > SPILL_SLACK or sy > SPILL_SLACK:
+        reach = [
+            f"{px:.0f} px {way}"
+            for px, way in zip(spill, ("right", "down", "left", "up"), strict=True)
+            if px > SPILL_SLACK
+        ]
+        if reach:
             x, y, w, h = (round(v) for v in r["frozen"])
-            msg = f"its content reaches {sx:.0f} px right and {sy:.0f} px down past its box"
+            msg = f"its content reaches {' and '.join(reach)} past its box"
             msg += f" [{x}, {y}, {w}, {h}]; give it a bigger box, or less in it"
             add(r, "E-OVERFLOW", msg)
             over.add(r["pointer"])

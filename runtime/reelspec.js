@@ -222,7 +222,7 @@
     const builds = [...scenes.map((sc, i) => [sc, i]), ...(loop ? [[loop, 0]] : [])];
     for (const [sc, i] of builds) {
       const z = sc.zoom, safe = board._safe && z !== 1 ? board._safe.map((v) => v / z) : board._safe;
-      const ctx = { W: W / z, H: H / z, zoom: z, dur: sc.dur, pace: window.reelspec.reveal.pace(board, sc.scene), wpm: (board.defaults || {}).pace_wpm || 220, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe, design: board._design };
+      const ctx = { W: W / z, H: H / z, zoom: z, dur: sc.dur, pace: window.reelspec.reveal.pace(board, sc.scene), wpm: (board.defaults || {}).pace_wpm || 220, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe, design: board._design, fontMin: board._fontMin || 0 };
       if (sc.name !== 'canvas') window.reelspec.scale.pad(sc.el, ctx); // centre in the safe area
       const upd = templates[sc.name].build(sc.s, sc.el, ctx);
       sc.upd = sc.scene.overlays && sc.name !== 'canvas' ? window.reelspec.overlay(upd, sc.el, ctx) : upd;
@@ -308,10 +308,10 @@
   }
 
   // The visible area left by every clipping ancestor (overflow other than visible), or only
-  // those matching `only`: the intersection of their padding boxes.
-  function clipRect(e, only) {
+  // those matching `only`, or only those inside `top`: the intersection of their padding boxes.
+  function clipRect(e, only, top) {
     let c = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity };
-    for (let a = e.parentElement; a; a = a.parentElement) {
+    for (let a = e.parentElement; a && a !== top; a = a.parentElement) {
       const cs = getComputedStyle(a);
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
       if (only && !a.matches(only)) continue;
@@ -336,8 +336,8 @@
     return l === Infinity ? rect(0, 0, 0, 0) : rect(l, t, r, b);
   }
 
-  // What an element draws, at rest: `spill`, how far its content reaches past its box (px, a
-  // node that clips its content spills nothing), and `ink`, the union of what it paints (text,
+  // What an element draws, at rest: `spill`, how far its content reaches past its box ([right,
+  // down, left, up] px; a node that clips its content spills nothing), and `ink`, the union of what it paints (text,
   // a fill, a border, a picture, an SVG shape) that its clipping ancestors leave visible, in
   // design px (from its box: the node's rect is scaled by its zoom and transforms).
   const INK_SKIP = 'clipPath,mask,defs,pattern,marker,symbol';
@@ -345,10 +345,19 @@
   function drawnOf(it, sceneEl) {
     const node = it.node, cs = getComputedStyle(node), b = it.box;
     const spill = [cs.overflowX === 'visible' ? Math.max(0, node.scrollWidth - node.clientWidth) : 0,
-      cs.overflowY === 'visible' ? Math.max(0, node.scrollHeight - node.clientHeight) : 0];
+      cs.overflowY === 'visible' ? Math.max(0, node.scrollHeight - node.clientHeight) : 0, 0, 0];
     const nr = node.getBoundingClientRect(), kx = node.offsetWidth ? nr.width / node.offsetWidth : 1, ky = node.offsetHeight ? nr.height / node.offsetHeight : 1;
     let l = Infinity, t = Infinity, r = -Infinity, bt = -Infinity;
-    const add = (q, clip) => {
+    // the scroll size counts nothing past the left or top edge, so those are read from what is
+    // painted; text counts sideways only (its line box is taller than its glyphs)
+    const past = (q, e, line) => {
+      const v = within(rect(q.left, q.top, q.right, q.bottom), clipRect(e, null, node));
+      if (v.w <= 0 || v.h <= 0) return;
+      if (cs.overflowX === 'visible') spill[2] = Math.max(spill[2], (nr.left - v.x) / kx);
+      if (cs.overflowY === 'visible' && !line) spill[3] = Math.max(spill[3], (nr.top - v.y) / ky);
+    };
+    const add = (q, clip, e, line) => {
+      past(q, e, line);
       const v = within(rect(q.left, q.top, q.right, q.bottom), clip);
       if (v.w <= 0 || v.h <= 0) return;
       l = Math.min(l, v.x); t = Math.min(t, v.y); r = Math.max(r, v.x + v.w); bt = Math.max(bt, v.y + v.h);
@@ -358,15 +367,15 @@
       const es = getComputedStyle(e), clip = clipRect(e);
       if (e instanceof SVGElement) {
         const shape = e instanceof SVGGraphicsElement && !(e instanceof SVGSVGElement) && e.tagName !== 'g';
-        if (shape && (es.fill !== 'none' || es.stroke !== 'none')) add(e.getBoundingClientRect(), clip);
+        if (shape && (es.fill !== 'none' || es.stroke !== 'none')) add(e.getBoundingClientRect(), clip, e, e.tagName === 'text');
         continue;
       }
       const border = ['Top', 'Right', 'Bottom', 'Left'].some((k) => parseFloat(es['border' + k + 'Width']) > 0 && es['border' + k + 'Style'] !== 'none');
-      if (rgba(es.backgroundColor)[3] > 0 || es.backgroundImage !== 'none' || border || /^(IMG|CANVAS|VIDEO)$/.test(e.tagName)) add(e.getBoundingClientRect(), clip);
+      if (rgba(es.backgroundColor)[3] > 0 || es.backgroundImage !== 'none' || border || /^(IMG|CANVAS|VIDEO)$/.test(e.tagName)) add(e.getBoundingClientRect(), clip, e);
       for (const n of e.childNodes) {
         if (n.nodeType !== 3 || !n.textContent.trim()) continue;
         const range = document.createRange(); range.selectNodeContents(n);
-        for (const q of range.getClientRects()) add(q, clip);
+        for (const q of range.getClientRects()) add(q, clip, n, true);
       }
     }
     const ink = l === Infinity ? undefined : [b.x + (l - nr.left) / kx, b.y + (t - nr.top) / ky, (r - l) / kx, (bt - t) / ky];
