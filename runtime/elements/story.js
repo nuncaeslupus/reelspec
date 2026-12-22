@@ -116,7 +116,8 @@
   // The value axis over [from, to] (which holds 0): round ends, 0 on a tick, in steps of
   // 1, 2, 2.5 or 5 x 10^k, about four of them, or six across 0 (chart's own end can double the top).
   function axis(from, to) {
-    const least = ((to - from) || 1) / (from < 0 && to > 0 ? 6 : 4), e = Math.pow(10, Math.floor(Math.log10(least)));
+    if (to === from) to = 1; // all zero
+    const least = (to - from) / (from < 0 && to > 0 ? 6 : 4), e = Math.pow(10, Math.floor(Math.log10(least)));
     const step = [1, 2, 2.5, 5, 10].map((m) => m * e).find((m) => m >= least - 1e-9);
     const below = Math.ceil(-from / step - 1e-9), above = Math.max(below ? 0 : 1, Math.ceil(to / step - 1e-9));
     return [below ? -below * step : 0, above * step, below + above];
@@ -155,7 +156,8 @@
           const onBar = (pulsed) => (shown ? LIFT + VALUE_PX : 0) + (last && pulsed ? 46 : 0);
           const over0 = Math.max(0, (bars ? (top > 0 ? onBar(!sunk) : 0) : said ? 12 + 30 * said : 0) - PLOT_PAD[0]);
           const under0 = bars && bottom < 0 ? onBar(sunk) : 0; // the category labels take the padding below
-          const room = over0 + under0, unit = (top - bottom) / Math.max(plotH - room, plotH / 2, 1); // value per px
+          const room = Math.min(over0 + under0, plotH / 2), k = room > 0 ? room / (over0 + under0) : 0; // at most half the plot
+          const unit = k * (top - bottom) / Math.max(plotH - room, 1); // value per px of that room
           const [lo, hi, ticks] = axis(bottom - under0 * unit, Math.max(top * 1.1, top + over0 * unit));
           chart.update({ ...st, props: {
             kind: KIND[p.kind] || 'line', data: values, axes: { y: [lo, hi], ticks }, labels: (p.series || []).map((s) => String(s[0])),

@@ -558,3 +558,15 @@ def test_all_negative_bars_hang_from_a_zero_line(session: Session, check: Any) -
     session.seek(3.3)
     tops = [r["top"] for r in _rects(session, "[data-bar]")]
     assert tops[0] == pytest.approx(tops[1], abs=1)
+
+
+@pytest.mark.parametrize(("value", "height", "end"), [(100, 150, "200"), (0, 360, "1")])
+def test_growth_axis_ends_in_a_low_box_and_for_zeros(
+    session: Session, value: int, height: int, end: str
+) -> None:
+    growth = {"type": "growth", "kind": "bar", "series": [["A", 0], ["B", value]]}
+    growth |= {"at": [80, 40, 640, height], "values": True}
+    _load(session, _board([{"dur": 4, "canvas": {"elements": [growth]}}]))
+    session.seek(3.3)
+    texts = "() => [...document.querySelectorAll('[text-anchor=end]')].map((e) => e.textContent)"
+    assert session.page.evaluate(texts)[-1] == end
