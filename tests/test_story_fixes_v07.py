@@ -521,3 +521,40 @@ def test_title_and_quote_are_larger_where_there_is_room(session: Session) -> Non
     assert _font(session, "h1") == 62  # as before: it would not fit any larger
     short, long = quote.expand({"text": "Short."})[0], quote.expand({"text": "word " * 30})[0]
     assert [c["elements"][1]["size"] for c in (short, long)] == [52, 40]
+
+
+# ---- issue #255: growth bars below zero
+
+
+@pytest.mark.parametrize("last", [-12, 12, -40])
+def test_negative_bar_values_and_pulse_clear_the_category_labels(
+    session: Session, check: Any, last: int
+) -> None:
+    growth = {"type": "growth", "id": "g", "kind": "bar", "suffix": " users", "dur": 1}
+    growth |= {"at": [80, 40, 640, 360], "series": [["A", -40], ["B", 9], ["C", last]]}
+    board = _board([{"dur": 4, "canvas": {"elements": [growth]}}])
+    assert "E-OVERFLOW" not in [c for c, _ in check(board)]
+    _load(session, board)
+    session.seek(3.3)
+    ticks = "() => [...document.querySelectorAll('svg text')].map((e) => e.textContent)"
+    assert {"0", "-40"} <= set(session.page.evaluate(ticks))
+    names = _rects(session, "[data-pointer$='/0']:not([data-growth-value])")
+    values = _rects(session, "[data-growth-value]")
+    bars, pulse = _rects(session, "[data-bar]"), _rects(session, "[data-growth-pulse]")[0]
+    assert len(names) == len(values) == len(bars) == 3
+    assert max(r["bottom"] for r in [*values, pulse]) <= min(n["top"] for n in names)
+    # the pulse is past the last bar's value, on the side the bar points to
+    if last < 0:
+        assert pulse["top"] >= bars[-1]["bottom"] and pulse["bottom"] > values[-1]["bottom"]
+    else:
+        assert pulse["bottom"] <= bars[-1]["top"] and pulse["top"] < values[-1]["top"]
+
+
+def test_all_negative_bars_hang_from_a_zero_line(session: Session, check: Any) -> None:
+    growth = {"type": "growth", "kind": "bar", "series": [["A", -5], ["B", -3]]}
+    board = _board([{"dur": 4, "canvas": {"elements": [{**growth, "at": [80, 40, 640, 360]}]}}])
+    assert "E-OVERFLOW" not in [c for c, _ in check(board)]
+    _load(session, board)
+    session.seek(3.3)
+    tops = [r["top"] for r in _rects(session, "[data-bar]")]
+    assert tops[0] == pytest.approx(tops[1], abs=1)

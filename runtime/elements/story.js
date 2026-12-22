@@ -104,7 +104,8 @@
 
   // ---- growth: chart (R.chartDef) draws the series; each value is written on its bar (or on
   // the last point of a line or area) as it is drawn; the last point pulses, the note fades in.
-  // On bars the pulse sits above the value, clear of the bar, and the axis leaves room for it.
+  // On bars the pulse sits past the value (above it, or below a negative one), clear of the
+  // bar, and the axis leaves room for both.
   const KIND = { line: 'line', area: 'area', bar: 'column' };
   const PULSE = 1.2; // s per pulse
   const NOTE_IN = 0.4;
@@ -112,14 +113,13 @@
   const VALUE_MIN = 14, VALUE_AIR = 8; // bars too close for every value at VALUE_MIN show the last one's; px between two values
   const PLOT_PAD = [12, 36]; // chart.js's plot padding above and below, with axes
 
-  // The value axis: 0 (or the lowest value) to a round end a tenth above the highest, in
-  // steps of 1, 2, 2.5 or 5 x 10^k, about four of them (chart's own end can double the top).
-  function axis(values) {
-    const lo = Math.min(0, ...values), span = (Math.max(...values) * 1.1 - lo) || 1;
-    const e = Math.pow(10, Math.floor(Math.log10(span / 4)));
-    const step = [1, 2, 2.5, 5, 10].map((m) => m * e).find((m) => m >= span / 4 - 1e-9);
-    const ticks = Math.max(1, Math.min(10, Math.ceil(span / step - 1e-9)));
-    return [lo, lo + ticks * step, ticks];
+  // The value axis over [from, to] (which holds 0): round ends, 0 on a tick, in steps of
+  // 1, 2, 2.5 or 5 x 10^k, about four of them, or six across 0 (chart's own end can double the top).
+  function axis(from, to) {
+    const least = ((to - from) || 1) / (from < 0 && to > 0 ? 6 : 4), e = Math.pow(10, Math.floor(Math.log10(least)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * e).find((m) => m >= least - 1e-9);
+    const below = Math.ceil(-from / step - 1e-9), above = Math.max(below ? 0 : 1, Math.ceil(to / step - 1e-9));
+    return [below ? -below * step : 0, above * step, below + above];
   }
 
   R.element('growth', {
@@ -147,12 +147,16 @@
           const last = p.highlight !== false;
           const lag = bars && n > 1 ? dur * 0.5 / (n - 1) : 0, rise = dur - lag * (n - 1);
           const w = root.clientWidth, h = root.clientHeight;
-          // room above the tallest value for what is written over it and the pulse, so neither
-          // leaves the box: on bars the value and the pulse, on a line its value and the note
+          // room past the highest and lowest values for what is written there and the pulse, so
+          // neither leaves the plot: on bars the value and the last one's pulse, on a line its
+          // value and the note
           const said = (shown ? 1 : 0) + (p.note != null ? 1 : 0), plotH = h - PLOT_PAD[0] - PLOT_PAD[1];
-          const room = bars ? (shown ? LIFT + VALUE_PX : 0) + (last ? 46 : 0) : said ? 12 + 30 * said : 0;
-          const top = Math.max(...values), lo0 = Math.min(0, ...values), f = plotH > 0 ? Math.max(0.5, 1 - (room - PLOT_PAD[0]) / plotH) : 1;
-          const [lo, hi, ticks] = axis(room > PLOT_PAD[0] ? [...values, lo0 + (top - lo0) / f / 1.1] : values);
+          const top = Math.max(0, ...values), bottom = Math.min(0, ...values), sunk = values[n - 1] < 0;
+          const onBar = (pulsed) => (shown ? LIFT + VALUE_PX : 0) + (last && pulsed ? 46 : 0);
+          const over0 = Math.max(0, (bars ? (top > 0 ? onBar(!sunk) : 0) : said ? 12 + 30 * said : 0) - PLOT_PAD[0]);
+          const under0 = bars && bottom < 0 ? onBar(sunk) : 0; // the category labels take the padding below
+          const room = over0 + under0, unit = (top - bottom) / Math.max(plotH - room, plotH / 2, 1); // value per px
+          const [lo, hi, ticks] = axis(bottom - under0 * unit, Math.max(top * 1.1, top + over0 * unit));
           chart.update({ ...st, props: {
             kind: KIND[p.kind] || 'line', data: values, axes: { y: [lo, hi], ticks }, labels: (p.series || []).map((s) => String(s[0])),
             reveal: bars ? 'rise' : 'sweep', start, dur: bars ? rise : dur, stagger: lag, highlight: last ? n - 1 : undefined,
@@ -176,11 +180,11 @@
             else drawn.forEach((e) => e.setAttribute('font-size', px));
           }
           if (t < start + dur) return; // the line's value, pulse and note once drawn
-          // the last point: the end of the line's path, or above the last column (and its value)
+          // the last point: the end of the line's path, or past the last column (and its value)
           let x, y;
           if (bars) {
-            const b = tops[n - 1];
-            [x, y] = [b.x + b.width / 2, b.y - (shown ? LIFT + VALUE_PX : 0) - 24];
+            const b = tops[n - 1], off = (shown ? LIFT + VALUE_PX : 0) + 24;
+            [x, y] = [b.x + b.width / 2, sunk ? b.y + b.height + off : b.y - off];
           } else {
             const d = root.querySelector('[data-series="0"]').getAttribute('d');
             [x, y] = d.slice(d.lastIndexOf(d.includes('L') ? 'L' : 'M') + 1).split(' ').map(Number);
