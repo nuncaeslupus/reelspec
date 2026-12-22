@@ -1,9 +1,12 @@
 # reelspec
 
+<!-- mcp-name: io.github.nuncaeslupus/reelspec -->
+
 [![CI](https://github.com/nuncaeslupus/reelspec/actions/workflows/ci.yml/badge.svg)](https://github.com/nuncaeslupus/reelspec/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nuncaeslupus/reelspec/badge)](https://scorecard.dev/viewer/?uri=github.com/nuncaeslupus/reelspec)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18483/badge)](https://www.bestpractices.dev/projects/18483)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/nuncaeslupus/reelspec)
+[![PyPI](https://img.shields.io/pypi/v/reelspec)](https://pypi.org/project/reelspec/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/nuncaeslupus/reelspec/blob/main/LICENSE)
 
 <!-- claude-arsenal:attribution: added by claude-arsenal's /init. Delete this block to drop it (it is not put back), or set `attribution = false` in the arsenal config.toml. -->
@@ -16,9 +19,9 @@
 
 Promo videos from a JSON storyboard: scenes in, MP4 and GIF out.
 
-![reelspec demo: an agent asked for a demo, YAML typed on the left coming alive on the right, window, button, zoom and click, four themes with their effects](examples/readme/board.gif)
+![reelspec demo: an agent asked for a demo, YAML typed on the left coming alive on the right, window, button, zoom and click, four themes with their effects](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/examples/readme/board.gif)
 
-The GIF above is [`examples/readme/board.yaml`](examples/readme/board.yaml), rendered by
+The GIF above is [`examples/readme/board.yaml`](https://github.com/nuncaeslupus/reelspec/blob/main/examples/readme/board.yaml), rendered by
 `reelspec build examples/readme/board.yaml --format gif --manifest examples/readme/manifest.json`.
 
 reelspec turns a short `storyboard.json` (a title, a chat with an agent, code beside its
@@ -47,11 +50,12 @@ node promo.cjs demo/storyboard.json --out demo/demo --gif-width 800 --var kinds=
 ## Usage
 
 ```bash
-uv tool install git+https://github.com/nuncaeslupus/reelspec   # or: pipx install git+...
+uv tool install reelspec   # or: pipx install reelspec
+uvx --from reelspec playwright install chromium
 ```
 
-Pin a release with `git+https://github.com/nuncaeslupus/reelspec@v0.7.0`. A release is cut
-automatically when a merged PR bumps `version` in `pyproject.toml` and CI passes on main.
+A release goes to PyPI and the MCP registry when a merged PR bumps `version` in
+`pyproject.toml` and CI passes on main.
 
 It drives Chromium through Playwright (`playwright install chromium` in the tool's
 environment if none is found) and needs `ffmpeg` on PATH for `render`. `render` draws frames on
@@ -71,8 +75,8 @@ reelspec render demo.yaml -o demo     # demo.gif and demo.mp4
 reelspec render demo.yaml --var version=1.4.0 --preset readme-mp4
 ```
 
-Agents: start from [`skills/reelspec/SKILL.md`](skills/reelspec/SKILL.md) and
-[`llms.txt`](llms.txt); contributors from [`AGENTS.md`](AGENTS.md).
+Agents: start from [`skills/reelspec/SKILL.md`](https://github.com/nuncaeslupus/reelspec/blob/main/skills/reelspec/SKILL.md) and
+[`llms.txt`](https://github.com/nuncaeslupus/reelspec/blob/main/llms.txt); contributors from [`AGENTS.md`](https://github.com/nuncaeslupus/reelspec/blob/main/AGENTS.md).
 
 ## Scene types
 
@@ -173,7 +177,9 @@ Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
   writes a commented part into a project folder (`reelspec.toml`); elements and actions are
   small Python plugins with their own page code. `styles:` with `class:` and `variant:`
   restyles single elements.
-- **MCP**: `reelspec mcp` serves the same verbs as MCP tools (`pip install 'reelspec[mcp]'`).
+- **MCP**: `reelspec mcp` serves the same verbs as MCP tools (`pip install 'reelspec[mcp]'`),
+  e.g. `claude mcp add reelspec -- uvx --from 'reelspec[mcp]' reelspec mcp`. Stills and sheets
+  come back as pictures in the reply, and a refused call as JSON findings with pointers.
 - **Agent runs**: `run` draws a line from a start to a goal with tool calls as `stops`; the
   head pauses at each, and its `outcome` (`allow`, `ask` with an allow/deny prompt, `block`,
   `pass`, `fail`) decides what follows: a `detour` through named files and back, a `reroute`
@@ -203,7 +209,7 @@ Presentations: a story told in slides, written without coordinates.
 - **Diagrams**: a `diagram` scene or element draws a drawspec document and reveals it node
   by node (`pip install 'reelspec[drawspec]'`).
 
-Examples: [`examples/stories/`](examples/stories/) (a growth story, a product launch, a team
+Examples: [`examples/stories/`](https://github.com/nuncaeslupus/reelspec/tree/main/examples/stories/) (a growth story, a product launch, a team
 intro, an investor update with a diagram).
 
 ## Origin

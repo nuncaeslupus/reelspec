@@ -27,6 +27,17 @@ uv run pytest -q -n auto
   clock, randomness without a seed, or the network, so the same storyboard always
   renders the same video.
 
+## Releasing
+
+Bump `version` in `pyproject.toml`, `server.json` (twice) and `uv.lock` (`uv lock`) in one
+PR. When it merges and CI passes on main, `.github/workflows/release.yml` uploads to PyPI,
+tags `v<version>` with a GitHub release, and publishes to the MCP registry. If the upload
+fails, nothing is tagged: fix the cause and run the workflow by hand on main.
+If a step after the upload fails, use "Re-run failed jobs" on that same run.
+
+PyPI trusts the workflow through a trusted publisher, set once on pypi.org: owner
+`nuncaeslupus`, repository `reelspec`, workflow `release.yml`, environment `pypi`.
+
 ## Secure development
 
 - `mypy` is strict, and CodeQL scans Python, JavaScript and the workflows.
