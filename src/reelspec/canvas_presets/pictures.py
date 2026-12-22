@@ -132,7 +132,9 @@ def _frame(fields: Json, size: tuple[float, float], phone: str) -> tuple[str, st
     return f"frame-{kind}", name, (float(top) + 2, 1, 1, 1)
 
 
-TALL = 2.6  # a screenshot taller than this many widths is a page, not a screen
+# A screenshot taller than this many widths is a page, not a screen, by its px across: phones of
+# 1200 px and more stop at 21:9, while a popup or side panel is narrow and may be taller.
+TALL, TALL_NARROW, NARROW = 2.34, 3.0, 1200
 PHONE = 1.6  # a picture taller than this many widths is a phone's
 
 
@@ -174,7 +176,7 @@ class _Shot:
                 el.pop("title", None)
         if bleed:
             el["_bleed"] = True
-        elif self.size[1] > TALL * self.size[0]:
+        elif self.size[1] > (TALL if self.size[0] >= NARROW else TALL_NARROW) * self.size[0]:
             el["_shape"] = "tall"  # whole, it is a sliver (E-PICTURE-SHAPE, `pictures`)
         elif self.space.h > PHONE * self.space.w and self.size[0] > 1.2 * self.size[1]:
             el["_shape"] = "wide"  # W-PICTURE-SHAPE
