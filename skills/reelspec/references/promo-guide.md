@@ -1,0 +1,76 @@
+# Promo guide: from a repo or product to a video people understand
+
+Load before writing a promo, a README demo or a launch video. reelspec draws what the board
+says; knowing the product and choosing what to show is your job. These are defaults: what the
+user asks for wins.
+
+## Contents
+
+- [Recipe](#recipe)
+- [Making it clear](#making-it-clear)
+- [Example outline](#example-outline)
+- [Before you hand it over](#before-you-hand-it-over)
+
+## Recipe
+
+1. **Read the product.** For a repo: the README, the docs it links, the examples and the
+   latest release notes. Run it if you can. Write one sentence: who it is for and what it
+   does for them. If you cannot, ask the user before going on.
+2. **Choose 3 to 5 features.** Take what a newcomer would want first, not the newest or the
+   hardest to build. Drop anything that needs a paragraph to explain.
+3. **Get real material.** Run the tool and keep its output, or `reelspec capture` the real
+   UI. Look for the logo and brand colours. An invented name or data set is fine as an
+   example; an invented result, number or feature of the product is not.
+4. **Propose an outline in plain words**, before any YAML: where the video will be seen, its
+   length, and one line per scene saying what the viewer sees and what they understand from
+   it. Get the user's OK. Changing a line here is cheaper than changing a scene.
+5. **Build it** with the loop in the skill: board, `check`, `sheet`, then `render`.
+
+Length: 15-30 s for a README GIF, up to about 60 s for a video with a player.
+
+## Making it clear
+
+- **Start with why.** The first scene says what the product is for, in words a stranger
+  understands. A name and a logo alone do not.
+- **Tell one real story.** Pick one believable use and follow it from the request to the
+  result. A list of features with nothing happening is hard to remember.
+- **Make the steps visible.** Give each step a big title or its own scene, and show how far
+  along the story is (a row of boxes, the current one lit).
+- **One idea per scene, little text.** If a scene needs two sentences, it is two scenes.
+- **Match the pace to the difficulty.** Leave time to read the opening and anything new; go
+  quickly through what is understood at a glance, such as a third variation of one thing.
+- **Put labels where people look.** Name what is changing in large text beside it, not in a
+  corner or a footnote.
+- **Move for a reason.** Motion should show cause and effect: a box that grows into the next
+  screen explains more than a fade between the two.
+- **Finish with the next step**: the install command or the link, long enough to read.
+- **Choose your own style.** Colours, type, mood and motion should suit the product and its
+  audience. Start from its brand, not from the look of another video.
+
+## Example outline
+
+reelspec's own 60 s showcase, as the outline its user would approve. The story is one request
+for a video of Thirsty, an invented plant app.
+
+| Scene | The viewer sees | They understand |
+|-------|-----------------|-----------------|
+| Why | The logo, then "Demo videos, just by asking" | What it is for |
+| Ask | A step title; a one-line request typed to an agent | You only ask |
+| Pick | Parts float by and a hand takes some | There are ready-made parts |
+| Write | Lines of YAML on the left, the app appearing on the right | Text becomes the picture |
+| Check and render | Two stations on a production line | Mistakes are caught before the video is made |
+| Watch | The finished video in a player, its look changing under a big label | One story, many styles |
+| More | Names of other parts falling into a pile | There is much more |
+| Try it | The logo and the install command | What to do next |
+
+The five steps share one row of boxes, which moves forward at each step title. The opening
+stays on screen for 7 s; each step title for about 2 s.
+
+## Before you hand it over
+
+Look at the `sheet` as someone who has never heard of the product:
+
+- After the first scene, can they say what it is for?
+- Can they retell the story in one sentence?
+- Is there a scene they would not miss? Remove it.
+- Is every result and number on screen real?

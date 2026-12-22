@@ -351,6 +351,22 @@ def test_docs_every_new_command_named() -> None:
     assert missing == []
 
 
+def test_promo_guide_is_where_agents_look() -> None:
+    """An agent finds the promo guide from the skill, its index, llms.txt, the README and the
+    MCP server's introduction; the README's opening describes the released tool."""
+    from reelspec.mcp_server import INSTRUCTIONS
+
+    guide = "references/promo-guide.md"
+    assert (SKILL.parent / guide).exists()
+    for doc in (SKILL, LLMS, README):
+        assert guide in doc.read_text(), doc.name
+    assert "`promo-guide.md`" in (SKILL.parent / "references" / "_index.md").read_text()
+    assert guide in INSTRUCTIONS
+    readme = README.read_text()
+    assert "## Why reelspec" in readme
+    assert "in progress" not in readme and "promo.cjs" not in readme
+
+
 def test_skill_md_under_400_lines() -> None:
     lines = len(SKILL.read_text().splitlines())
     print(f"skill_md_lines == {lines}")
