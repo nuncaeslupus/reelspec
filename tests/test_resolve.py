@@ -1,7 +1,9 @@
 from pathlib import Path
 from typing import Any
 
-from reelspec.resolve import load_board, resolve
+from PIL import Image
+
+from reelspec.resolve import _data_url, load_board, resolve
 
 
 def _board(*scenes: dict[str, Any], **header: Any) -> dict[str, Any]:
@@ -30,7 +32,7 @@ def test_missing_var_is_e_var_at_its_pointer(tmp_path: Path) -> None:
 
 def test_assets_inline_as_data(tmp_path: Path) -> None:
     (tmp_path / "a.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
-    (tmp_path / "b.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    Image.new("RGB", (2, 2)).save(tmp_path / "b.png")
     (tmp_path / "p.html").write_text("<b>hi</b>")
     (tmp_path / "f.woff2").write_bytes(b"wOF2")
     (tmp_path / "board.yaml").write_text(
@@ -116,7 +118,7 @@ def _project_with_media(tmp_path: Path) -> tuple[Path, Path]:
     project = tmp_path / "proj"
     (project / "media").mkdir(parents=True)
     (project / "reelspec.toml").write_text("")
-    (project / "media" / "pic.png").write_bytes(b"\x89PNG media")
+    Image.new("RGB", (2, 2), "red").save(project / "media" / "pic.png")
     boards = project / "boards"
     boards.mkdir()
     return project, boards
@@ -142,16 +144,16 @@ def test_pictures_resolve_in_project_media_like_videos(tmp_path: Path) -> None:
     _, boards = _project_with_media(tmp_path)
     res = resolve(_picture_board("pic.png"), boards, font_mode="offline")
     assert res.ok, res.findings
-    media_png = "data:image/png;base64,iVBORyBtZWRpYQ=="
+    media_png = _data_url(boards.parent / "media" / "pic.png")
     assert _pictures(res.board) == [{"src": media_png}, {"src": media_png}, media_png]
 
 
 def test_board_folder_picture_wins_over_project_media(tmp_path: Path) -> None:
     _, boards = _project_with_media(tmp_path)
-    (boards / "pic.png").write_bytes(b"\x89PNG board")
+    Image.new("RGB", (2, 2), "blue").save(boards / "pic.png")
     res = resolve(_picture_board("pic.png"), boards, font_mode="offline")
     assert res.ok, res.findings
-    board_png = "data:image/png;base64,iVBORyBib2FyZA=="
+    board_png = _data_url(boards / "pic.png")
     assert _pictures(res.board) == [{"src": board_png}, {"src": board_png}, board_png]
 
 
@@ -167,3 +169,11 @@ def test_pictures_outside_both_folders_are_e_asset(tmp_path: Path) -> None:
             "/scenes/0/canvas/elements/0/src",
             "/scenes/0/canvas/elements/1/people/0/photo",
         ], ref
+
+
+def test_a_damaged_picture_is_e_asset_wherever_it_is(tmp_path: Path) -> None:
+    (tmp_path / "bad.png").write_bytes(b"not a picture")
+    res = resolve(_picture_board("bad.png"), tmp_path, font_mode="offline")
+    found = [(f.code, f.pointer.rsplit("/", 1)[-1]) for f in res.findings if f.severity == "error"]
+    assert sorted(found) == [("E-ASSET", "photo"), ("E-ASSET", "src"), ("E-ASSET", "src")]
+    assert all(str(tmp_path) not in f.message for f in res.findings)

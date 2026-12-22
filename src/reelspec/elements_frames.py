@@ -508,7 +508,7 @@ def trim_sources(
     import io
 
     from reelspec.boxes import NOT_RASTER
-    from reelspec.framing import BAD_IMAGE, content_box, load
+    from reelspec.framing import BAD_IMAGE, broken, content_box, load
     from reelspec.model import Finding, _pointer
 
     out: list[Finding] = []
@@ -523,8 +523,8 @@ def trim_sources(
                 out.append(Finding(pointer, "E-ASSET", "error", why, scene=i))
                 continue
             path, _ = file(base, src) if el.get("trim") == "auto" else (None, "")
-            if path is None:
-                continue  # not trimmed, or a bad path the asset step reports
+            if path is None or broken(path):
+                continue  # not trimmed, or a bad path or picture the asset step reports
             try:
                 with load(path) as image:
                     x, y, w, h = content_box(image)

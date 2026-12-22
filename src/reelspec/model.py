@@ -23,6 +23,7 @@ SCENE_KEYS = (
     "id",
     "pace",
     "theme",
+    "for",
 )  # beside the template key, not in it
 
 Severity = Literal["error", "warning", "info"]

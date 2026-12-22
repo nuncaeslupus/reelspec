@@ -26,6 +26,15 @@
     "preset": {
       "type": "string"
     },
+    "stores": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Stores `reelspec pictures` makes this board's pictures for."
+    },
     "theme": {
       "description": "An inline theme, a built-in theme name or a theme file path.",
       "anyOf": [
@@ -2271,6 +2280,104 @@
           },
           "additionalProperties": false
         },
+        "shot": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "sub": {
+              "type": "string"
+            },
+            "layout": {
+              "enum": [
+                "top",
+                "bottom",
+                "left",
+                "right",
+                "bleed",
+                "full"
+              ],
+              "description": "Where the text goes: top (default), bottom, left or right (top on a portrait picture); bleed: the frame runs off the bottom edge; full: the screenshot edge to edge without a frame."
+            },
+            "image": {
+              "type": "string",
+              "description": "The screenshot (PNG, JPEG or WebP)."
+            },
+            "skin": {
+              "type": "string",
+              "description": "Any window, browser or device skin, or `none` for no frame. Default: chrome with a `url`, a phone for a portrait picture, else macos-light."
+            },
+            "url": {
+              "type": "string",
+              "description": "Shown in a browser frame's address field."
+            },
+            "title": {
+              "type": "string",
+              "description": "Shown in the frame's title bar or tab."
+            },
+            "trim": {
+              "enum": [
+                "auto",
+                "none"
+              ],
+              "description": "auto: cut the shot's own window bars."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "image"
+          ]
+        },
+        "promo": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "sub": {
+              "type": "string"
+            },
+            "logo": {
+              "type": "string",
+              "description": "The logo or icon file (SVG or PNG)."
+            },
+            "layout": {
+              "enum": [
+                "center",
+                "left"
+              ],
+              "description": "center (default) or left; always left beside an `image`."
+            },
+            "image": {
+              "type": "string",
+              "description": "The screenshot (PNG, JPEG or WebP)."
+            },
+            "skin": {
+              "type": "string",
+              "description": "Any window, browser or device skin, or `none` for no frame. Default: chrome with a `url`, a phone for a portrait picture, else macos-light."
+            },
+            "url": {
+              "type": "string",
+              "description": "Shown in a browser frame's address field."
+            },
+            "title": {
+              "type": "string",
+              "description": "Shown in the frame's title bar or tab."
+            },
+            "trim": {
+              "enum": [
+                "auto",
+                "none"
+              ],
+              "description": "auto: cut the shot's own window bars."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ]
+        },
         "canvas": {
           "$ref": "#/$defs/canvas"
         },
@@ -2313,6 +2420,21 @@
             }
           ],
           "description": "This scene's look."
+        },
+        "for": {
+          "description": "Which store pictures this scene is (`reelspec pictures`): kinds (screenshot, tile, banner) or preset names. Default: tile and banner for a promo scene, else screenshot.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ]
         },
         "fit": {
           "enum": [
@@ -2434,6 +2556,16 @@
         {
           "required": [
             "diagram"
+          ]
+        },
+        {
+          "required": [
+            "shot"
+          ]
+        },
+        {
+          "required": [
+            "promo"
           ]
         },
         {

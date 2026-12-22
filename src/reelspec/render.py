@@ -136,7 +136,7 @@ def _open(
     font_mode: FontMode = "online",
     locale: str | None = None,
 ) -> tuple[Resolved, Preset, Outcome]:
-    resolved = load_board(path, variables, font_mode, locale)
+    resolved = load_board(path, variables, font_mode, locale, preset_name)
     outcome = Outcome(findings=list(resolved.findings))
     return resolved, pick_preset(resolved.board, preset_name, path.parent), outcome
 

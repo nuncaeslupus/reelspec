@@ -153,7 +153,9 @@ def _overflow(m: dict[str, Any], frame: tuple[int, int]) -> str | None:
             f" box holds {box['w']:.0f}x{box['h']:.0f}"
         )
     w, h = frame
-    view = m.get("shown") or box  # a clipping group's or scrolled card's window hides the rest
+    view = (
+        m.get("shown") or m.get("page") or box
+    )  # a clipping group's or scrolled card's window hides the rest
     x0, y0, x1, y1 = view["x"], view["y"], view["x"] + view["w"], view["y"] + view["h"]
     if m.get("gone") and (x1 <= 0 or y1 <= 0 or x0 >= w or y0 >= h):
         return None  # carried off the frame and faded out: it left on purpose

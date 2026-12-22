@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import brand, emphasis, i18n, layout, media, plugins, resolvers
+from reelspec import brand, emphasis, framing, i18n, layout, media, plugins, resolvers
 from reelspec.actions import stream_durs
 from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import named, slots
@@ -144,11 +144,18 @@ class _Inliner:
         ext = p.suffix.lower()
         if ext in (".html", ".htm"):
             return {"html": p.read_text(encoding="utf-8")}
-        if ext == ".svg":
-            return {"svg": p.read_text(encoding="utf-8")}
         if ext == ".txt":
             return {"text": p.read_text(encoding="utf-8")}
-        return {"src": _data_url(p)}
+        if not self.whole(p, value, path):
+            return None
+        return {"svg": p.read_text(encoding="utf-8")} if ext == ".svg" else {"src": _data_url(p)}
+
+    def whole(self, file: Path, ref: str, path: Ptr) -> bool:
+        """Whether the picture can be drawn to its end; E-ASSET at `path` when it cannot."""
+        why = framing.broken(file)
+        if why:
+            self.findings.append(_finding("E-ASSET", path, f"{ref} is not a whole picture: {why}"))
+        return not why
 
     def code(self, value: Any, path: Ptr) -> str:
         """A string is literal code; `{file: path}` reads that file, minus `$schema` lines."""
@@ -246,8 +253,9 @@ def inline_assets(
     story_prepare(out, inl.asset)  # story elements' pictures and density padding
     for parts, bg in slots(out):  # an image background's picture
         if isinstance(bg, dict) and isinstance(bg.get("src"), str):
-            p = inl.file(bg["src"], [*parts, "src"], _media_file)
-            bg["src"] = _data_url(p) if p else None
+            ref, at = bg["src"], [*parts, "src"]
+            p = inl.file(ref, at, _media_file)
+            bg["src"] = _data_url(p) if p and inl.whole(p, ref, at) else None
     inl.fonts(out, font_mode)
     return out, inl.findings
 
@@ -317,7 +325,7 @@ def resolve(
         return Resolved(data, stamp(var_findings + schema_findings))
     style_findings = apply_auto(data, brand.allowed(data, base, _file))
     style_findings += project_names(data, base)
-    data = expand_board(layout.flatten(data))
+    data = expand_board(layout.flatten(data), base)
     raw_theme = data.get("theme")
     data, theme_findings = resolve_theme(data, base, _file)
     if not any(f.severity == "error" for f in theme_findings):  # I-LOOK is info
@@ -359,6 +367,11 @@ def load_board(
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
     locale: str | None = None,
+    preset: str | None = None,
 ) -> Resolved:
-    """Read a storyboard file and resolve it relative to its own directory."""
-    return resolve(parse(path), path.parent, variables, font_mode, locale)
+    """Read a storyboard file and resolve it relative to its own directory, for `preset`
+    (default: the board's own)."""
+    raw = parse(path)
+    if preset and isinstance(raw, dict):
+        raw = {**raw, "preset": preset}
+    return resolve(raw, path.parent, variables, font_mode, locale)

@@ -30,6 +30,7 @@ TOOLS = {
     "render_still",
     "render_sheet",
     "render_video",
+    "render_pictures",
     "list_options",
     "tune_board",
     "create_part",
@@ -349,3 +350,12 @@ def test_mcp_stdio_keeps_stdout_for_protocol() -> None:
         check=True,
     ).stdout
     assert out == expected
+
+
+def test_render_pictures_writes_the_listing_and_a_sheet(tmp_path: Path) -> None:
+    board = tmp_path / "board.yaml"
+    board.write_text("version: 1\ntitle: t\nscenes:\n  - promo: {text: Tabkeeper}\n")
+    out = tmp_path / "out"
+    body = json.loads(_call("render_pictures", board=str(board), stores="github", out=str(out)))
+    assert body["ok"] and (out / "github" / "social.png").exists() and (out / "sheet.png").exists()
+    _refused("render_pictures", board=str(board), stores="nowhere", out=str(out))

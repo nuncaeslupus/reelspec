@@ -273,3 +273,91 @@ blog-square:
   source: spec R19
   verified: 2026-12-17
   note: The spec says near-square without numbers; 1:1 at 1080 px is used.
+
+snap-screenshot:
+  size: [1920, 1080]
+  fps: 30
+  gif_width: 1920
+  budget_bytes: 2000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://forum.snapcraft.io/t/store-listing-and-branding/16397
+  verified: 2026-12-22
+  note: 480x480 to 3840x2160, ratio between 1:2 and 2:1, 2 MB, GIF, JPEG or PNG, up to 5; 1920x1080 is reelspec's choice.
+
+snap-banner:
+  size: [1920, 640]
+  fps: 30
+  gif_width: 1920
+  budget_bytes: 2000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://forum.snapcraft.io/t/store-listing-and-branding/16397
+  verified: 2026-12-22
+  note: 3:1, 720x240 to 4320x1440 (1920x640 or more recommended), 2 MB, JPEG or PNG. Only snaps with a banner can be featured.
+
+microsoft-store:
+  size: [1920, 1080]
+  fps: 30
+  gif_width: 1920
+  budget_bytes: 50000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://learn.microsoft.com/en-us/windows/uwp/publish/app-screenshots-and-images
+  verified: 2026-12-22
+  note: Desktop screenshots are PNG, 1366x768 or larger (up to 3840x2160), 50 MB, up to 10; 1920x1080 is reelspec's choice.
+
+mac-app-store:
+  size: [2880, 1800]
+  fps: 30
+  gif_width: 2880
+  budget_bytes: 10000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications
+  verified: 2026-12-22
+  note: 16:10, one of 1280x800, 1440x900, 2560x1600 or 2880x1800, no alpha, up to 10. No file size limit stated; the budget is reelspec's default.
+
+app-store-iphone:
+  size: [1320, 2868]
+  fps: 30
+  gif_width: 1320
+  budget_bytes: 10000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications
+  verified: 2026-12-22
+  note: The largest iPhone size, portrait (1260x2736 and 1290x2796 also accepted), no alpha, up to 10. No file size limit stated; the budget is reelspec's default.
+
+app-store-ipad:
+  size: [2064, 2752]
+  fps: 30
+  gif_width: 2064
+  budget_bytes: 10000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications
+  verified: 2026-12-22
+  note: iPad 13", portrait (2048x2732 also accepted), needed when the app runs on iPad, no alpha, up to 10. No file size limit stated; the budget is reelspec's default.
+
+google-play-phone:
+  size: [1080, 1920]
+  fps: 30
+  gif_width: 1080
+  budget_bytes: 8000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://support.google.com/googleplay/android-developer/answer/9866151
+  verified: 2026-12-22
+  note: 9:16 or 16:9, 320 to 3840 px a side, JPEG or 24-bit PNG without alpha, 8 MB, 2 to 8.
+
+google-play-tablet:
+  size: [1920, 1080]
+  fps: 30
+  gif_width: 1920
+  budget_bytes: 8000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://support.google.com/googleplay/android-developer/answer/9866151
+  verified: 2026-12-22
+  note: Tablets and Chromebooks, 16:9 or 9:16, at least 1080 px a side, at least 4. The page states 8 MB for phone screenshots only; the budget reuses it.

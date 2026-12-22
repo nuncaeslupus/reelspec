@@ -1,0 +1,21 @@
+# The same made-up product as a phone app: portrait pictures and Google Play's wide one.
+#   reelspec pictures examples/store/phone.yaml --sheet phone.png
+version: 1
+title: Tabkeeper phone pictures
+stores: [iphone, google-play]
+theme: { name: clean, tone: dark, palette: { primary: "#2f5bea" } }
+defaults: { bg: { type: gradient, colors: ["#16255c", "#2747b8", "#3b2f8f"], motion: none } }
+scenes:
+  - shot:
+      text: Your tabs, on your phone too
+      sub: Pick up where the computer left off
+      image: shots/phone.png
+  - shot:
+      text: Sorted while you sleep
+      image: shots/phone.png
+      layout: bleed
+  - promo:
+      text: Tabkeeper
+      sub: Your tabs, tidy
+      logo: logo.svg
+      image: shots/phone.png

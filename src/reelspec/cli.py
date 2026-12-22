@@ -29,7 +29,7 @@ from reelspec import (
 from reelspec.actions import ACTIONS
 from reelspec.autostyle import seeded
 from reelspec.elements import ELEMENTS
-from reelspec.model import BoardError, Finding
+from reelspec.model import BoardError, Finding, parse
 from reelspec.parts import KINDS, load_project
 from reelspec.templates import EASES, TEMPLATES, TRANSITIONS, Json, Template, build_schema
 
@@ -423,14 +423,28 @@ def print_findings(
         print(f"{f.severity} {f.code} {f.pointer or '/'}: {f.message}", file=sys.stderr)
 
 
+def _has_stores(path: Path) -> bool:
+    """A board of store pictures; one that names a `preset` too is checked as a video."""
+    board = parse(path)
+    return isinstance(board, dict) and "stores" in board and "preset" not in board
+
+
 def _check(args: argparse.Namespace) -> int:
     """`check`: findings as text or JSON; exit 1 on errors, 2 on usage problems."""
     from reelspec import render  # Playwright loads only for the verbs that need a page
 
     try:
-        out = render.check(
-            args.board, args.preset, _variables(args), args.font_mode, args.locale or "all"
-        )
+        if args.preset is None and not args.boxes and _has_stores(args.board):
+            from reelspec import pictures  # a board for stores is checked at their sizes
+
+            out = pictures.pictures(
+                args.board, None, None, False, _variables(args), args.font_mode,
+                args.locale or "all", draw=False,
+            )  # fmt: skip
+        else:
+            out = render.check(
+                args.board, args.preset, _variables(args), args.font_mode, args.locale or "all"
+            )
     except render.UsageError as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
@@ -449,7 +463,14 @@ def _draw(args: argparse.Namespace) -> int:
 
     variables, fm, loc = _variables(args), args.font_mode, args.locale
     try:
-        if args.verb == "still":
+        if args.verb == "pictures":
+            from reelspec import pictures
+
+            names = args.store.split(",") if args.store else None
+            out = pictures.pictures(
+                args.board, args.o, names, args.force, variables, fm, loc, args.sheet
+            )
+        elif args.verb == "still":
             out = render.still(
                 args.board, args.t, args.o, args.preset, args.force, variables, fm, loc
             )
@@ -643,6 +664,25 @@ def build_parser() -> argparse.ArgumentParser:
     styles = sub.add_parser("styles", help="PNG of the board in every built-in theme")
     _board_args(styles)
     styles.add_argument("-o", type=Path, required=True, metavar="FILE.png")
+    pics = sub.add_parser(
+        "pictures", help="a picture per scene at each store's sizes; without a board, the stores"
+    )
+    pics.add_argument("board", type=Path, nargs="?", help="storyboard file (YAML or JSON)")
+    pics.add_argument(
+        "--store", metavar="A,B", help="comma list of stores (default: the board's `stores`)"
+    )
+    pics.add_argument(
+        "-o", type=Path, metavar="DIR", help="output folder (default: <board>-pictures)"
+    )
+    pics.add_argument(
+        "--sheet", type=Path, metavar="FILE.png", help="also every picture on one contact sheet"
+    )
+    pics.add_argument("--force", action="store_true", help="draw despite check errors")
+    pics.add_argument("--json", action="store_true", help="findings as JSON on stdout")
+    _locale_arg(pics, "the first")
+    _var_args(pics)
+    _font_args(pics)
+    _seed_arg(pics)
     render = sub.add_parser("render", help="render to <base>.gif / <base>.mp4")
     _board_args(render)
     render.add_argument("-o", type=Path, metavar="BASE", help="output base (default: board name)")
@@ -700,7 +740,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.verb == "check":
         with seeded(args.seed):
             return _check(args)
-    if args.verb in ("still", "sheet", "styles", "render"):
+    if args.verb == "pictures" and args.board is None:
+        from reelspec import pictures
+
+        print(pictures.listing(), end="")
+        return 0
+    if args.verb in ("pictures", "still", "sheet", "styles", "render"):
         with seeded(args.seed):
             return _draw(args)
     if args.verb == "batch":
