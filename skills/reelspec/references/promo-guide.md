@@ -51,6 +51,9 @@ Length: 15-30 s for a README GIF, up to about 60 s for a video with a player.
 
 reelspec's own 60 s showcase, as the outline its user would approve. The story is one request
 for a video of Thirsty, an invented plant app.
+Its board is
+[examples/showcase/showcase.yaml](https://github.com/nuncaeslupus/reelspec/blob/main/examples/showcase/showcase.yaml);
+open it when you want the YAML behind a scene.
 
 | Scene | The viewer sees | They understand |
 |-------|-----------------|-----------------|
