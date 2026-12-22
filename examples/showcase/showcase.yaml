@@ -128,7 +128,7 @@ scenes:
         - { at: 0.3, target: "box", action: "type", text: "Make a video for Thirsty, my plant app", dur: 1.7 }
         - { at: 2.3, target: "think", action: "fade-in", dur: 0.3 }
   - id: step-2
-    dur: 1.8
+    dur: 1.7
     canvas:
       size: [800, 450]
       elements:
@@ -161,7 +161,7 @@ scenes:
         - { at: 0.45, target: "now", action: "pop-in", dur: 0.4 }
   # Every part floats by; the hand takes the ones this video needs.
   - id: pick
-    dur: 7.6
+    dur: 7.24
     canvas:
       size: [800, 450]
       elements:
@@ -175,22 +175,22 @@ scenes:
         - { id: "y6a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: chart", at: [36, 302, 236, 18] }
         - { id: "y7a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- action: zoom-to", at: [36, 341, 236, 18] }
         - { id: "y8a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- action: click", at: [36, 380, 236, 18] }
-        - { id: "f0", type: "card", at: [306, -51.8, 150, 116] }
+        - { id: "f0", type: "card", at: [306, -26.6, 150, 116] }
         - { id: "f0m", type: "frame-terminal", in: "f0", title: " ", lines: ["$ run"], at: [14, 8, 122, 68] }
         - { id: "f0l", type: "text", in: "f0", text: "frame-terminal", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
-        - { id: "f1", type: "card", at: [470, 0.6, 150, 116] }
+        - { id: "f1", type: "card", at: [470, 20.2, 150, 116] }
         - { id: "f1m", type: "qr", in: "f1", text: "https://example.com", at: [40, 4, 70, 70] }
         - { id: "f1l", type: "text", in: "f1", text: "qr", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
-        - { id: "f2", type: "card", at: [634, 153, 150, 116] }
+        - { id: "f2", type: "card", at: [634, 167, 150, 116] }
         - { id: "f2m", type: "person", in: "f2", pose: "wave", at: [45, 2, 60, 78] }
         - { id: "f2l", type: "text", in: "f2", text: "person", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
-        - { id: "f3", type: "card", at: [306, 225.4, 150, 116] }
+        - { id: "f3", type: "card", at: [306, 233.8, 150, 116] }
         - { id: "f3m", type: "frame-device", in: "f3", skin: "iphone", at: [54, 2, 42, 78] }
         - { id: "f3l", type: "text", in: "f3", text: "frame-device", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
-        - { id: "f4", type: "card", at: [470, 277.8, 150, 116] }
+        - { id: "f4", type: "card", at: [470, 280.6, 150, 116] }
         - { id: "f4m", type: "chart", in: "f4", kind: "column", data: [3, 5, 8, 13, 21], axes: false, at: [12, 8, 126, 68] }
         - { id: "f4l", type: "text", in: "f4", text: "chart: column", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
-        - { id: "f5", type: "card", at: [634, 430.2, 150, 116] }
+        - { id: "f5", type: "card", at: [634, 427.4, 150, 116] }
         - { id: "f5m", type: "waveform", in: "f5", bars: 12, level: 0.8, at: [20, 16, 110, 48] }
         - { id: "f5l", type: "text", in: "f5", text: "waveform", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
         - { id: "f6", type: "card", at: [306, 460, 150, 116] }
@@ -238,7 +238,7 @@ scenes:
         - { id: "p2", type: "card", at: [634, 460, 150, 116] }
         - { id: "p2m", type: "list", in: "p2", items: ["Fern", "Basil"], at: [12, -10, 126, 96] }
         - { id: "p2l", type: "text", in: "p2", text: "list", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
-        - { id: "p1", type: "card", at: [470, 416.4, 150, 116] }
+        - { id: "p1", type: "card", at: [470, 410.8, 150, 116] }
         - { id: "p1m", type: "frame-window", in: "p1", title: " ", at: [20, 10, 110, 62] }
         - { id: "p1l", type: "text", in: "p1", text: "frame-window", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
         - { id: "p0", type: "card", at: [306, 364, 150, 116] }
@@ -247,80 +247,80 @@ scenes:
         - { id: "ptr", type: "hand", at: [420, 440] }
       timeline:
         - { at: 0, target: "p0", action: "animate", to: { at: [306, 210] }, dur: 1.1, ease: "linear" }
-        - { at: 0, target: "p1", action: "animate", to: { at: [470, 170] }, dur: 1.76, ease: "linear" }
-        - { at: 0, target: "f0", action: "animate", to: { at: [306, -150] }, dur: 0.7, ease: "linear" }
-        - { at: 0, target: "f1", action: "animate", to: { at: [470, -150] }, dur: 1.08, ease: "linear" }
-        - { at: 0, target: "f2", action: "animate", to: { at: [634, -150] }, dur: 2.16, ease: "linear" }
-        - { at: 0, target: "f3", action: "animate", to: { at: [306, -150] }, dur: 2.68, ease: "linear" }
-        - { at: 0, target: "f4", action: "animate", to: { at: [470, -150] }, dur: 3.06, ease: "linear" }
-        - { at: 0, target: "f5", action: "animate", to: { at: [634, -150] }, dur: 4.14, ease: "linear" }
-        - { at: 0.3, target: "f6", action: "animate", to: { at: [306, -150] }, dur: 4.36, ease: "linear" }
-        - { at: 0.4, target: "f0", action: "fade-out", dur: 0.3 }
-        - { at: 0.68, target: "f7", action: "animate", to: { at: [470, -150] }, dur: 4.36, ease: "linear" }
+        - { at: 0, target: "p1", action: "animate", to: { at: [470, 170] }, dur: 1.72, ease: "linear" }
+        - { at: 0, target: "f0", action: "animate", to: { at: [306, -150] }, dur: 0.88, ease: "linear" }
+        - { at: 0, target: "f1", action: "animate", to: { at: [470, -150] }, dur: 1.22, ease: "linear" }
+        - { at: 0, target: "f2", action: "animate", to: { at: [634, -150] }, dur: 2.26, ease: "linear" }
+        - { at: 0, target: "f3", action: "animate", to: { at: [306, -150] }, dur: 2.74, ease: "linear" }
+        - { at: 0, target: "f4", action: "animate", to: { at: [470, -150] }, dur: 3.08, ease: "linear" }
+        - { at: 0, target: "f5", action: "animate", to: { at: [634, -150] }, dur: 4.12, ease: "linear" }
+        - { at: 0.24, target: "f6", action: "animate", to: { at: [306, -150] }, dur: 4.36, ease: "linear" }
+        - { at: 0.58, target: "f7", action: "animate", to: { at: [470, -150] }, dur: 4.36, ease: "linear" }
+        - { at: 0.58, target: "f0", action: "fade-out", dur: 0.3 }
+        - { at: 0.7, target: "p2", action: "animate", to: { at: [634, 230] }, dur: 1.64, ease: "linear" }
         - { at: 0.74, target: "ptr", action: "move", to: [381, 262], dur: 0.36 }
-        - { at: 0.78, target: "f1", action: "fade-out", dur: 0.3 }
-        - { at: 0.78, target: "p2", action: "animate", to: { at: [634, 230] }, dur: 1.64, ease: "linear" }
+        - { at: 0.92, target: "f1", action: "fade-out", dur: 0.3 }
         - { at: 1.1, target: "ptr", action: "click", dur: 0.1 }
         - { at: 1.14, target: "p0", action: "animate", to: { at: [80, 26], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
-        - { at: 1.29, target: "p3", action: "animate", to: { at: [306, 210] }, dur: 1.79, ease: "linear" }
-        - { at: 1.4, target: "ptr", action: "move", to: [545, 222], dur: 0.36 }
+        - { at: 1.17, target: "p3", action: "animate", to: { at: [306, 210] }, dur: 1.79, ease: "linear" }
+        - { at: 1.36, target: "ptr", action: "move", to: [545, 222], dur: 0.36 }
         - { at: 1.46, target: "y0a", action: "fade-in", dur: 0.12 }
-        - { at: 1.67, target: "p4", action: "animate", to: { at: [470, 170] }, dur: 2.07, ease: "linear" }
-        - { at: 1.76, target: "ptr", action: "click", dur: 0.1 }
-        - { at: 1.77, target: "f8", action: "animate", to: { at: [634, -150] }, dur: 4.36, ease: "linear" }
-        - { at: 1.8, target: "p1", action: "animate", to: { at: [80, 65], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
-        - { at: 1.86, target: "f2", action: "fade-out", dur: 0.3 }
-        - { at: 2.06, target: "ptr", action: "move", to: [709, 282], dur: 0.36 }
-        - { at: 2.12, target: "y1a", action: "fade-in", dur: 0.12 }
-        - { at: 2.28, target: "f9", action: "animate", to: { at: [306, -150] }, dur: 4.36, ease: "linear" }
-        - { at: 2.38, target: "f3", action: "fade-out", dur: 0.3 }
-        - { at: 2.42, target: "ptr", action: "click", dur: 0.1 }
-        - { at: 2.46, target: "p2", action: "animate", to: { at: [80, 104], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
-        - { at: 2.66, target: "f10", action: "animate", to: { at: [470, -150] }, dur: 4.36, ease: "linear" }
-        - { at: 2.72, target: "ptr", action: "move", to: [381, 262], dur: 0.36 }
-        - { at: 2.76, target: "f4", action: "fade-out", dur: 0.3 }
-        - { at: 2.76, target: "p5", action: "animate", to: { at: [634, 230] }, dur: 1.64, ease: "linear" }
-        - { at: 2.78, target: "y2a", action: "fade-in", dur: 0.12 }
-        - { at: 3.08, target: "ptr", action: "click", dur: 0.1 }
-        - { at: 3.12, target: "p3", action: "animate", to: { at: [80, 143], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
-        - { at: 3.27, target: "p6", action: "animate", to: { at: [306, 210] }, dur: 1.79, ease: "linear" }
-        - { at: 3.38, target: "ptr", action: "move", to: [545, 222], dur: 0.36 }
-        - { at: 3.44, target: "y3a", action: "fade-in", dur: 0.12 }
-        - { at: 3.65, target: "p7", action: "animate", to: { at: [470, 170] }, dur: 2.07, ease: "linear" }
-        - { at: 3.74, target: "ptr", action: "click", dur: 0.1 }
-        - { at: 3.78, target: "p4", action: "animate", to: { at: [80, 182], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
-        - { at: 3.84, target: "f5", action: "fade-out", dur: 0.3 }
-        - { at: 4.04, target: "ptr", action: "move", to: [709, 282], dur: 0.36 }
-        - { at: 4.1, target: "y4a", action: "fade-in", dur: 0.12 }
-        - { at: 4.36, target: "f6", action: "fade-out", dur: 0.3 }
-        - { at: 4.4, target: "ptr", action: "click", dur: 0.1 }
-        - { at: 4.44, target: "p5", action: "animate", to: { at: [80, 221], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
-        - { at: 4.64, target: "f11", action: "animate", to: { at: [470, 45.4] }, dur: 2.96, ease: "linear" }
-        - { at: 4.7, target: "ptr", action: "move", to: [381, 262], dur: 0.36 }
-        - { at: 4.74, target: "f7", action: "fade-out", dur: 0.3 }
-        - { at: 4.74, target: "p8", action: "animate", to: { at: [634, 230] }, dur: 1.64, ease: "linear" }
-        - { at: 4.76, target: "y5a", action: "fade-in", dur: 0.12 }
-        - { at: 5.06, target: "ptr", action: "click", dur: 0.1 }
-        - { at: 5.1, target: "p6", action: "animate", to: { at: [80, 260], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
-        - { at: 5.36, target: "ptr", action: "move", to: [545, 222], dur: 0.36 }
-        - { at: 5.42, target: "y6a", action: "fade-in", dur: 0.12 }
-        - { at: 5.72, target: "ptr", action: "click", dur: 0.1 }
-        - { at: 5.73, target: "f12", action: "animate", to: { at: [634, 197.8] }, dur: 1.87, ease: "linear" }
-        - { at: 5.76, target: "p7", action: "animate", to: { at: [80, 299], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
-        - { at: 5.82, target: "f8", action: "fade-out", dur: 0.3 }
-        - { at: 6.02, target: "ptr", action: "move", to: [709, 282], dur: 0.36 }
-        - { at: 6.08, target: "y7a", action: "fade-in", dur: 0.12 }
-        - { at: 6.24, target: "f13", action: "animate", to: { at: [306, 270.2] }, dur: 1.36, ease: "linear" }
-        - { at: 6.34, target: "f9", action: "fade-out", dur: 0.3 }
-        - { at: 6.38, target: "ptr", action: "click", dur: 0.1 }
-        - { at: 6.42, target: "p8", action: "animate", to: { at: [80, 338], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
-        - { at: 6.72, target: "f10", action: "fade-out", dur: 0.3 }
-        - { at: 6.74, target: "y8a", action: "fade-in", dur: 0.12 }
-        - { at: 7.3, target: "f11", action: "fade-out", dur: 0.3 }
-        - { at: 7.3, target: "f12", action: "fade-out", dur: 0.3 }
-        - { at: 7.3, target: "f13", action: "fade-out", dur: 0.3 }
+        - { at: 1.51, target: "p4", action: "animate", to: { at: [470, 170] }, dur: 2.07, ease: "linear" }
+        - { at: 1.63, target: "f8", action: "animate", to: { at: [634, -150] }, dur: 4.36, ease: "linear" }
+        - { at: 1.72, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 1.76, target: "p1", action: "animate", to: { at: [80, 65], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 1.96, target: "f2", action: "fade-out", dur: 0.3 }
+        - { at: 1.98, target: "ptr", action: "move", to: [709, 282], dur: 0.36 }
+        - { at: 2.08, target: "y1a", action: "fade-in", dur: 0.12 }
+        - { at: 2.1, target: "f9", action: "animate", to: { at: [306, -150] }, dur: 4.36, ease: "linear" }
+        - { at: 2.34, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 2.38, target: "p2", action: "animate", to: { at: [80, 104], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 2.44, target: "f10", action: "animate", to: { at: [470, -150] }, dur: 4.36, ease: "linear" }
+        - { at: 2.44, target: "f3", action: "fade-out", dur: 0.3 }
+        - { at: 2.56, target: "p5", action: "animate", to: { at: [634, 230] }, dur: 1.64, ease: "linear" }
+        - { at: 2.6, target: "ptr", action: "move", to: [381, 262], dur: 0.36 }
+        - { at: 2.7, target: "y2a", action: "fade-in", dur: 0.12 }
+        - { at: 2.78, target: "f4", action: "fade-out", dur: 0.3 }
+        - { at: 2.96, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 3, target: "p3", action: "animate", to: { at: [80, 143], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 3.03, target: "p6", action: "animate", to: { at: [306, 210] }, dur: 1.79, ease: "linear" }
+        - { at: 3.22, target: "ptr", action: "move", to: [545, 222], dur: 0.36 }
+        - { at: 3.32, target: "y3a", action: "fade-in", dur: 0.12 }
+        - { at: 3.37, target: "p7", action: "animate", to: { at: [470, 170] }, dur: 2.07, ease: "linear" }
+        - { at: 3.58, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 3.62, target: "p4", action: "animate", to: { at: [80, 182], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 3.82, target: "f5", action: "fade-out", dur: 0.3 }
+        - { at: 3.84, target: "ptr", action: "move", to: [709, 282], dur: 0.36 }
+        - { at: 3.94, target: "y4a", action: "fade-in", dur: 0.12 }
+        - { at: 4.2, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 4.24, target: "p5", action: "animate", to: { at: [80, 221], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 4.3, target: "f11", action: "animate", to: { at: [470, 48.2] }, dur: 2.94, ease: "linear" }
+        - { at: 4.3, target: "f6", action: "fade-out", dur: 0.3 }
+        - { at: 4.42, target: "p8", action: "animate", to: { at: [634, 230] }, dur: 1.64, ease: "linear" }
+        - { at: 4.46, target: "ptr", action: "move", to: [381, 262], dur: 0.36 }
+        - { at: 4.56, target: "y5a", action: "fade-in", dur: 0.12 }
+        - { at: 4.64, target: "f7", action: "fade-out", dur: 0.3 }
+        - { at: 4.82, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 4.86, target: "p6", action: "animate", to: { at: [80, 260], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 5.08, target: "ptr", action: "move", to: [545, 222], dur: 0.36 }
+        - { at: 5.18, target: "y6a", action: "fade-in", dur: 0.12 }
+        - { at: 5.35, target: "f12", action: "animate", to: { at: [634, 195] }, dur: 1.89, ease: "linear" }
+        - { at: 5.44, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 5.48, target: "p7", action: "animate", to: { at: [80, 299], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 5.68, target: "f8", action: "fade-out", dur: 0.3 }
+        - { at: 5.7, target: "ptr", action: "move", to: [709, 282], dur: 0.36 }
+        - { at: 5.8, target: "y7a", action: "fade-in", dur: 0.12 }
+        - { at: 5.82, target: "f13", action: "animate", to: { at: [306, 261.8] }, dur: 1.42, ease: "linear" }
+        - { at: 6.06, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 6.1, target: "p8", action: "animate", to: { at: [80, 338], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 6.16, target: "f9", action: "fade-out", dur: 0.3 }
+        - { at: 6.42, target: "y8a", action: "fade-in", dur: 0.12 }
+        - { at: 6.5, target: "f10", action: "fade-out", dur: 0.3 }
+        - { at: 6.94, target: "f11", action: "fade-out", dur: 0.3 }
+        - { at: 6.94, target: "f12", action: "fade-out", dur: 0.3 }
+        - { at: 6.94, target: "f13", action: "fade-out", dur: 0.3 }
   - id: step-3
-    dur: 2.1
+    dur: 2
     canvas:
       size: [800, 450]
       elements:
@@ -353,7 +353,7 @@ scenes:
         - { at: 0.45, target: "now", action: "pop-in", dur: 0.4 }
   # Each block written on the left appears on the right.
   - id: write
-    dur: 7.08
+    dur: 6.9
     theme: { extends: "natural", palette: "forest", fonts: { heading: "google:Inter:100..900" } }
     bg: "#171026"
     canvas:
@@ -386,34 +386,34 @@ scenes:
         - { id: "says", type: "bubble", in: "win", from: "assistant", text: "I'm thirsty!", at: [14, 232, 160, 50] }
         - { id: "num", type: "counter", in: "win", value: 12, suffix: "%", label: "Moisture", at: [190, 6, 124, 100] }
         - { id: "go", type: "button", in: "win", text: "Water", at: [336, 26, 100, 42] }
-        - { id: "ch", type: "chart", in: "win", kind: "area", data: [62, 48, 37, 26, 12], axes: false, reveal: "sweep", start: 4.4, dur: 0.8, ease: "linear", at: [190, 150, 240, 164] }
+        - { id: "ch", type: "chart", in: "win", kind: "area", data: [62, 48, 37, 26, 12], axes: false, reveal: "sweep", start: 4.28, dur: 0.8, ease: "linear", at: [190, 150, 240, 164] }
         - { id: "zoom", type: "sticker", text: "zoom", tilt: -4, color: "#f2b84b", at: [496, 176, 126, 46] }
         - { id: "click", type: "sticker", text: "click", tilt: 3, color: "#8b7cf6", at: [622, 176, 136, 46] }
         - { id: "ptr", type: "hand", at: [712, 132] }
       timeline:
         - { at: 0.4, target: "y0b", action: "typewriter", dur: 0.28 }
         - { at: 0.68, target: "logo", action: "pop-in", dur: 0.35 }
-        - { at: 1.02, target: "y1b", action: "typewriter", dur: 0.28 }
-        - { at: 1.3, target: "win", action: "scale-in", dur: 0.35 }
+        - { at: 1, target: "y1b", action: "typewriter", dur: 0.28 }
+        - { at: 1.28, target: "win", action: "scale-in", dur: 0.35 }
         - { at: 1.35, target: "logo", action: "animate", to: { at: [330, 76], size: [34, 38] }, dur: 0.35 }
-        - { at: 1.64, target: "y2b", action: "typewriter", dur: 0.28 }
+        - { at: 1.6, target: "y2b", action: "typewriter", dur: 0.28 }
         - { at: 1.7, target: "drop", action: "fade-in", dur: 0.05 }
         - { at: 1.72, target: "logo", action: "fade-out", dur: 0.05 }
-        - { at: 1.92, target: "plants", action: "pop-in", dur: 0.35 }
-        - { at: 2.26, target: "y3b", action: "typewriter", dur: 0.28 }
-        - { at: 2.54, target: "says", action: "pop-in", dur: 0.35 }
-        - { at: 2.88, target: "y4b", action: "typewriter", dur: 0.28 }
-        - { at: 3.16, target: "num", action: "pop-in", dur: 0.35 }
-        - { at: 3.5, target: "y5b", action: "typewriter", dur: 0.28 }
-        - { at: 3.78, target: "go", action: "pop-in", dur: 0.35 }
-        - { at: 4.12, target: "y6b", action: "typewriter", dur: 0.28 }
-        - { at: 4.74, target: "y7b", action: "typewriter", dur: 0.28 }
-        - { at: 5.02, target: "zoom", action: "pop-in", dur: 0.35 }
-        - { at: 5.36, target: "y8b", action: "typewriter", dur: 0.28 }
-        - { at: 5.64, target: "click", action: "pop-in", dur: 0.35 }
-        - { at: 5.64, target: "ptr", action: "pop-in", dur: 0.35 }
+        - { at: 1.88, target: "plants", action: "pop-in", dur: 0.35 }
+        - { at: 2.2, target: "y3b", action: "typewriter", dur: 0.28 }
+        - { at: 2.48, target: "says", action: "pop-in", dur: 0.35 }
+        - { at: 2.8, target: "y4b", action: "typewriter", dur: 0.28 }
+        - { at: 3.08, target: "num", action: "pop-in", dur: 0.35 }
+        - { at: 3.4, target: "y5b", action: "typewriter", dur: 0.28 }
+        - { at: 3.68, target: "go", action: "pop-in", dur: 0.35 }
+        - { at: 4, target: "y6b", action: "typewriter", dur: 0.28 }
+        - { at: 4.6, target: "y7b", action: "typewriter", dur: 0.28 }
+        - { at: 4.88, target: "zoom", action: "pop-in", dur: 0.35 }
+        - { at: 5.2, target: "y8b", action: "typewriter", dur: 0.28 }
+        - { at: 5.48, target: "click", action: "pop-in", dur: 0.35 }
+        - { at: 5.48, target: "ptr", action: "pop-in", dur: 0.35 }
   - id: step-4
-    dur: 2.1
+    dur: 2
     canvas:
       size: [800, 450]
       elements:
@@ -623,7 +623,7 @@ scenes:
         - { at: 15.35, target: "a7", action: "slide-in", from: "bottom", by: 16, dur: 0.3 }
   # A few of the other parts, moves, transitions, backgrounds and themes, by name.
   - id: more
-    dur: 4.2
+    dur: 4
     canvas:
       size: [800, 450]
       elements:
@@ -734,7 +734,7 @@ scenes:
         - { at: 2.91, target: "s17", action: "animate", to: { at: [156.75, 142] }, dur: 0.1, ease: "in" }
         - { at: 2.99, target: "s19", action: "animate", to: { at: [455.62, 142] }, dur: 0.1, ease: "in" }
   - id: end
-    dur: 3.3
+    dur: 4.3
     canvas:
       size: [800, 450]
       elements:
