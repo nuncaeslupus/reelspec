@@ -442,6 +442,53 @@
     return g.w > 0 && (cut.w > 1 || cut.h > 1) ? cut : undefined;
   }
 
+  // How much of the height of e's glyphs a clipping box other than a `card` or `list` one
+  // hides, e's own box and up to its scene (px): a line squeezed by a panel too short for
+  // it. Faded text and what a scroll or a clipping group moves are not cut.
+  function cropped(e, sceneEl) {
+    if (e.closest('[data-window],[data-scrolls],[data-clip]') || faded(e, sceneEl)) return undefined;
+    const g = textRect(e), cut = g.h - within(g, clipRect({ parentElement: e }, null, sceneEl)).h;
+    return g.w > 0 && cut > 1 ? cut : undefined;
+  }
+
+  // The element that hides e's text at rest, and the share of it: {by, share}, sampled along
+  // the middle of its glyphs. Only an opaque box of another element painted over it counts,
+  // not one e sits in or that holds e's element, nor a layer meant to cover (OVER).
+  const OVER = ['modal', 'popup', 'consent', 'tooltip', 'callout', 'balloon', 'cursor', 'hand', 'group'];
+  const SAMPLES = 8;
+  function covered(e, sc) {
+    const items = (sc.upd && sc.upd.items) || [];
+    if (!items.length || faded(e, sc.el)) return undefined;
+    const g = within(textRect(e), clipRect(e)), of = new Map(items.map((it) => [it.node, it]));
+    if (g.w <= 0 || g.h <= 0) return undefined;
+    const owner = (n) => { while (n && !of.has(n)) n = n.parentElement; return n && of.get(n); };
+    const mine = owner(e), hidden = new Map();
+    if (!mine) return undefined;
+    for (let i = 0; i < SAMPLES; i++) {
+      for (const n of document.elementsFromPoint(g.x + g.w * (i + 0.5) / SAMPLES, g.y + g.h / 2)) {
+        if (n === e || e.contains(n)) break;
+        const it = owner(n);
+        if (!it || it.implicit || OVER.includes(it.el.type) || it.node.contains(mine.node) || mine.node.contains(it.node)) continue;
+        let fade = 1;
+        for (let a = n; a && a !== sc.el; a = a.parentElement) fade *= parseFloat(getComputedStyle(a).opacity);
+        const c = n.matches('img, video') ? [0, 0, 0, 1] : rgba(getComputedStyle(n).backgroundColor);
+        if (c && c[3] * fade >= 0.8) { hidden.set(it, (hidden.get(it) || 0) + 1); break; }
+      }
+    }
+    const [it, n] = [...hidden].sort((a, b) => b[1] - a[1])[0] || [];
+    return it ? { by: it.ptr, share: n / SAMPLES } : undefined;
+  }
+
+  // How far an element `in` another reaches past the box that shows it ([right, down, left,
+  // up] design px): what its parent cuts off. A scrolled parent cuts nothing vertically.
+  function cutoff(it, sceneEl) {
+    if (!it.up || it.up.def.container || faded(it.node, sceneEl) || getComputedStyle(it.node).opacity === '0') return undefined;
+    const n = it.node.getBoundingClientRect(), c = clipRect(it.node, null, it.up.node), k = it.node.offsetWidth ? n.width / it.node.offsetWidth : 1;
+    const y = 'scrolls' in it.up.node.dataset ? 0 : 1 / k;
+    const cut = [(n.right - c.r) / k, (n.bottom - c.b) * y, (c.l - n.left) / k, (c.t - n.top) * y].map((v) => Math.max(0, v));
+    return cut.some((v) => v > 1 && Number.isFinite(v)) ? cut : undefined;
+  }
+
   // Run fn(scales) with scene sc shown at rest (all text shown, untransformed, camera scale 1);
   // `scales` are a canvas or overlay engine's on-screen text scales, else null.
   function atRest(sc, fn) {
@@ -481,7 +528,7 @@
     const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
     const out = [], drawn = new Map(); // item -> {spill, ink}
     for (const sc of scenes) atRest(sc, (scales) => {
-      for (const it of (sc.upd && sc.upd.items) || []) if (!it.implicit && !it.def.container) drawn.set(it, drawnOf(it, sc.el));
+      for (const it of (sc.upd && sc.upd.items) || []) if (!it.implicit && !it.def.container) drawn.set(it, { ...drawnOf(it, sc.el), cutoff: cutoff(it, sc.el) });
       sc.el.querySelectorAll('[data-pointer]').forEach((e) => {
         const r = e.getBoundingClientRect(), cs = getComputedStyle(e), clip = clipRect(e);
         const whole = rect(r.left, r.top, r.right, r.bottom);
@@ -493,7 +540,7 @@
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z, bold: parseFloat(cs.fontWeight) >= 700,
-          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), scale: scales ? scaleOf(scales, e) : undefined,
+          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), cropped: cropped(e, sc.el), covered: covered(e, sc), scale: scales ? scaleOf(scales, e) : undefined,
           shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
           missing: window.reelspec.i18n.missing(e, board) || undefined,
           clamped: clamped(e),

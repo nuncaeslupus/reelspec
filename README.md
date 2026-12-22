@@ -194,6 +194,8 @@ Presentations: a story told in slides, written without coordinates.
   `center`, a canvas `layout: page` with `slot`s, and relations (`below`, `beside`, `near`,
   `align`) place every element; `at` stays for the rare exception.
   `reelspec check board.yaml --boxes` prints where each element landed (`scene/id x y w h`).
+  `check` also reports text a short box cuts off, a field its dialog cuts off, and text that
+  another element covers.
 - **Media**: `image` and `video` elements and backgrounds take your photos and clips from
   `media/` (`trim`, `speed`, `loop`, `fit`, `focal`, `kenburns`, `tint`).
 - **Story elements**: `kpi`, `growth`, `timeline`, `quote`, `team`, `logo-wall`,

@@ -17,6 +17,8 @@ else `en`), and every finding carries it in `locale`.
   Text a `card` or `list` box cuts off (`clipped`: the hidden extent, beyond the slack)
   counts too, even a row hidden whole; a box a `scroll` moves cuts off nothing vertically
   (scrolling shows it), but sideways still counts.
+  Any other box that hides more than `CROP_SLACK` of a line's height (`cropped`) counts too:
+  a `tool-call` too short for its lines squeezes each of them.
 - `E-FONT-MIN`: the font, scaled to the narrowest output (GIF width for GIF presets, else
   the frame width), is below `FONT_MIN_PX`. 12 px is the smallest size that stays
   readable in a downscaled GIF; WCAG and the platforms set no pixel floor for video.
@@ -54,6 +56,9 @@ placed by a relation); boards placed by `at` alone are untouched:
   e.g. a `team` whose cards cannot shrink to its width, a `kpi` suffix wider than its box.
   Story elements only: decorations (a tilted sticker, a sparkle burst) reach past their box
   by design. Not reported again when its own text already has an `E-OVERFLOW`.
+- `E-OVERFLOW` on a UI kit element (`WHOLE`) `in` another, laid out or placed by `at`: the box
+  it sits in cuts a side of it off by more than `SPILL_SLACK` (`cutoff`), e.g. a `composer`
+  wider than its `modal`. A scrolled parent cuts nothing vertically.
 - `W-EDGE` (warning, v0.7 T13): what a laid-out element paints (`ink`: its text, fills,
   borders, pictures and SVG shapes) comes closer to a frame edge than the edge margin: the
   preset's safe-area margin on that side, at least `EDGE_SHARE` of the frame's shorter side
@@ -62,6 +67,9 @@ placed by a relation); boards placed by `at` alone are untouched:
   `W-EDGE` too.
 - `W-OVERLAP` (warning): two laid-out siblings (same parent, not an `overlay`) overlap by
   more than `FRAME_SLACK` on both axes; reported on the one a relation placed, else the later.
+  On a text: an opaque box of another element hides `COVER_SHARE` of it or more once the scene
+  has settled (`covered`), however the two were placed. Layers meant to cover (a `modal`, a
+  `popup`, a `callout`, a cursor) do not count.
 - `W-CROWDED` (warning): a container's laid-out children reach past its content box (its box less
   `pad`): they need more room than it has, after `fit: shrink` made its text as small as
   allowed.
@@ -76,10 +84,38 @@ from reelspec.presets import Preset, design_size, output_width
 DEFAULT_LOCALE = "en"
 FONT_MIN_PX = 12.0
 OVERFLOW_SLACK = 0.5  # of the font size
+CROP_SLACK = 0.3  # of the font size: a tight line box hides no more than that of its glyph box
+COVER_SHARE = 0.25  # of a text's width hidden by another element
 FRAME_SLACK = 1.0  # px, for subpixel layout
 SPILL_SLACK = 2.0  # px of content past an element's box, for glyph overhang and rounding
 EDGE_SHARE = 0.03  # the least margin to a frame edge, of the frame's shorter side
 EDGE_MIN_PX = 12.0
+
+# Elements that read as broken when the element they are `in` cuts a side off (a picture or a
+# shape may bleed on purpose).
+WHOLE = frozenset(
+    {
+        "agent-message",
+        "bubble",
+        "button",
+        "card",
+        "chart",
+        "checklist",
+        "composer",
+        "connector-row",
+        "consent",
+        "counter",
+        "diff",
+        "file-tree",
+        "list",
+        "prompt-box",
+        "search",
+        "stepper",
+        "table",
+        "toast",
+        "tool-call",
+    }
+)
 
 CONTRAST_MIN = 4.5
 CONTRAST_LARGE = 3.0
@@ -103,6 +139,11 @@ def _overflow(m: dict[str, Any], frame: tuple[int, int]) -> str | None:
             f"its card or list box cuts off {cut['w']:.0f}x{cut['h']:.0f} px of the text"
             f" at {font:g}px; a list or checklist row is 48 px tall (h >= 48 x rows),"
             " a card must hold its children: grow the box or show less"
+        )
+    if (cut_h := m.get("cropped") or 0) > CROP_SLACK * font:
+        return (
+            f"{cut_h:.0f} px of the height of its text (at {font:g}px) is cut off:"
+            " make the element taller, or give it less text"
         )
     if need["h"] > box["h"] + slack or need["w"] > box["w"] + slack:
         return (
@@ -247,6 +288,19 @@ def layout_checks(
             msg += f" [{x}, {y}, {w}, {h}]; give it a bigger box, or less in it"
             add(r, "E-OVERFLOW", msg)
             over.add(r["pointer"])
+    for r in rows:
+        cut = r.get("cutoff") or (0, 0, 0, 0)
+        if r["type"] not in WHOLE or r["pointer"] in over:
+            continue
+        lost = [
+            f"{px:.0f} px on the {side}"
+            for px, side in zip(cut, ("right", "bottom", "left", "top"), strict=True)
+            if px > SPILL_SLACK
+        ]
+        if lost:
+            msg = f"{_name(by_ptr[r['parent']])} cuts off {' and '.join(lost)} of it;"
+            add(r, "E-OVERFLOW", msg + " make it smaller, move it, or give its parent more room")
+            over.add(r["pointer"])
     for r in laid:
         if r["pointer"] not in over and r.get("inner") is None and (sides := _edges(r)):
             msg = f"what it draws touches the frame's {', '.join(sides)} edge;"
@@ -315,7 +369,7 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
         box, ptr = m["box"], m["pointer"]
         overflow = _overflow(m, preset.size)
         if box["w"] <= 0 or box["h"] <= 0:  # nothing shown: only a clipped row counts
-            if not m.get("clipped") or overflow is None:
+            if not (m.get("clipped") or m.get("cropped")) or overflow is None:
                 continue
             m = {**m, "text": box, "color": None}
         found: list[tuple[str, str]] = []
@@ -343,6 +397,9 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
         if missing := m.get("missing"):
             cps = ", ".join(f"U+{ord(c):04X}" for c in missing)
             found.append(("W-GLYPH-MISSING", f"no font draws {cps}; add a font that has it"))
+        if (cover := m.get("covered")) and cover["share"] >= COVER_SHARE:
+            msg = f"{cover['by']} covers {cover['share']:.0%} of this text at the end of the scene;"
+            found.append(("W-OVERLAP", msg + " move one of them, or fade one out"))
         if (contrast := _contrast(m)) is not None:
             found.append(("W-CONTRAST", contrast))
         found_at = [(ptr, code, msg) for code, msg in found]
