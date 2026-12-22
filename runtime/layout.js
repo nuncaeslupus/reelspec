@@ -84,24 +84,35 @@
   const flows = (it, up, root) => !leaves(it) && !it.implicit && !it.el.at && !it.def.fixed && !it.def.holds && !(it.def.targets || []).length && !it.fit
     && (up ? !!up.def.container : !!root);
 
+  // A placed flow's size: its own, scaled down to what the safe area leaves inside the pads
+  // (and past the `at`) of the containers around it; a parent sized by its content has no
+  // room of its own to give. A narrower parent shrinks it further (inFlow, onSpot).
+  function fitted(it, safe) {
+    let [w, h] = [safe.w, safe.h];
+    for (let u = it.up; u && u.def.container; u = u.up) {
+      const p = 2 * px(u.el.pad, BASE, 0), at = u.el.at || [];
+      w -= p + (num(at[0], 0, 4000) ? at[0] : 0); h -= p + (num(at[1], 0, 4000) ? at[1] : 0);
+    }
+    const [ow, oh] = it.el._spot, k = Math.min(1, Math.max(1, w) / ow, Math.max(1, h) / oh);
+    return [ow * k, oh * k];
+  }
+
   // A flowed node's style before the read: in flow, with its own size.
   function inFlow(it, parentType, room) {
     const st = it.node.style, size = it.el._spot || sizeOf(it);
-    Object.assign(st, { position: 'relative', left: '', top: '', width: '', height: '', margin: '0', flex: '0 0 auto', minWidth: '', minHeight: '', maxWidth: '', aspectRatio: '', alignSelf: '', justifySelf: '', gridArea: '' });
+    Object.assign(st, { position: 'relative', left: '', top: '', width: '', height: '', margin: '0', flex: '0 0 auto', minWidth: '', minHeight: '', maxWidth: '', maxHeight: '', aspectRatio: '', alignSelf: '', justifySelf: '', gridArea: '' });
     if (it.el._spot) { // a flow's place: its own size, less where its room is less, in its shape
       const mid = it.up && it.up.el.align ? '' : 'center';
-      // a parent sized by its content has no width to give: the safe area's, less every pad around it
-      let most = room;
-      for (let u = it.up; u && u.def.container; u = u.up) most -= 2 * px(u.el.pad, BASE, 0);
-      Object.assign(st, { width: Math.max(1, Math.min(size[0], most)) + 'px', maxWidth: '100%', aspectRatio: size[0] + ' / ' + size[1], flex: '0 1 auto', minWidth: '0', minHeight: '0', alignSelf: mid, justifySelf: mid });
+      const own = fitted(it, room);
+      Object.assign(st, { width: own[0] + 'px', maxWidth: '100%', maxHeight: '100%', aspectRatio: size[0] + ' / ' + size[1], flex: '0 1 auto', minWidth: '0', minHeight: '0', alignSelf: mid, justifySelf: mid });
     } else if (Array.isArray(size)) { st.width = size[0] + 'px'; st.height = size[1] + 'px'; }
     else if (size === 'fill') Object.assign(st, { flex: '1 1 0', minWidth: '0', minHeight: '0', alignSelf: 'stretch', justifySelf: 'stretch' });
     if (parentType === 'overlay') st.gridArea = '1 / 1';
   }
 
   // An unflowed container's size: [w, h], or fill (what is left of its parent from `at`).
-  function sized(it, dw, dh) {
-    const size = it.el._spot || sizeOf(it), st = it.node.style, at = it.el.at || [];
+  function sized(it, dw, dh, safe) {
+    const size = it.el._spot ? fitted(it, safe) : sizeOf(it), st = it.node.style, at = it.el.at || [];
     if (!it.def.container || at.length === 4) return;
     if (Array.isArray(size)) { st.width = size[0] + 'px'; st.height = size[1] + 'px'; }
     else if (size === 'fit') { st.width = ''; st.height = ''; } // its content's (again on a second pass)
@@ -188,6 +199,7 @@
             const best = tries.find((p) => spill(p) === 0) || tries.reduce((m, p) => (spill(p) < spill(m) ? p : m));
             [x, y] = [inX(best[0]), inY(best[1])];
           } else [x, y] = at[r.kind === 'beside' ? (r.side === 'left' ? 'left' : 'right') : r.kind];
+          if (it.el._spot && r.kind !== 'beside') x = clamp(x, safe.x, safe.x + safe.w - me.w); // a wide flow under an off-centre heading
         }
         if (a) {
           const b = boxOf(a), e = r.align.edge;
@@ -208,7 +220,7 @@
     const { items, s, kz, dw, dh, state } = env;
     const flowed = new Set(items.filter((it) => flows(it, it.up, s.layout)));
     const related = items.filter((it) => relOf(it) && !it.implicit);
-    for (const it of items) if (!flowed.has(it)) sized(it, dw, dh);
+    for (const it of items) if (!flowed.has(it)) sized(it, dw, dh, env.safe);
     for (const it of items) it.laid = related.includes(it) ? 'rel' : flowed.has(it) ? 'flow' : false; // measure() reports it
     if (!flowed.size && !related.length) return flowed;
     env.settle(new Set([...flowed, ...related])); // final content (full text, every inserted item), so boxes never grow with t
@@ -231,7 +243,7 @@
         marks.set(it.node, it.node.parentElement.insertBefore(document.createComment('flow'), it.node));
         root.slot(it.el).appendChild(it.node);
       }
-      inFlow(it, it.up ? it.up.el.type : s.layout, env.safe.w);
+      inFlow(it, it.up ? it.up.el.type : s.layout, env.safe);
     }
     // read every box, then freeze them all: absolute in the same positioned parent
     // (a container sized by its content that does not flow itself is frozen too)

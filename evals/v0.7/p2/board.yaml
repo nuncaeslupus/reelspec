@@ -1,0 +1,96 @@
+version: 1
+title: yourproject 2.0
+description: "yourproject 2.0 launch: offline sync, AI summaries and shared spaces, then a call to action to example.com."
+preset: readme-gif
+theme: { name: optimistic, background: { type: solid } }
+defaults: { transition: fade, pace: hold }
+scenes:
+  - id: open
+    dur: 3.5
+    title: { text: yourproject 2.0, sub: "Your notes: what's new", layout: big }
+
+  - id: sync
+    dur: 5
+    overlays: [{ type: footnote, text: "Illustration with sample data" }]
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 32
+          align: center
+          justify: center
+          items:
+            - { type: text, text: Offline sync, size: 40, weight: 700 }
+            - { type: frame-window, id: win, skin: macos-light, title: yourproject, size: [600, 270] }
+        - type: stack
+          in: win
+          size: fill
+          pad: 20
+          items:
+            - { type: list, id: notes, items: [{ text: Trip plan, meta: Saved offline }, { text: Meeting notes, meta: Saved offline }] }
+            - { type: toast, id: done, kind: success, text: Back online and synced }
+      timeline:
+        - { at: 2.6, target: done, action: slide-in, from: bottom }
+        - { at: 2.2, target: notes, action: set, items: [{ text: Trip plan, meta: Synced }, { text: Meeting notes, meta: Synced }] }
+
+  - id: ai
+    dur: 5
+    overlays: [{ type: footnote, text: "Illustration with sample data" }]
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 32
+          align: center
+          justify: center
+          items:
+            - { type: text, text: AI summaries, size: 40, weight: 700 }
+            - { type: frame-window, id: win, skin: macos-light, title: Meeting notes, size: [600, 270] }
+        - type: stack
+          in: win
+          size: fill
+          pad: 20
+          gap: normal
+          items:
+            - { type: bubble, id: ask, from: user, text: Summarize this note }
+            - { type: bubble, id: answer, from: assistant, text: "Launch is Friday. Draft the post next." }
+      timeline:
+        - { at: 0.6, target: ask, action: pop-in }
+        - { at: 1.8, target: answer, action: slide-in, from: bottom }
+
+  - id: spaces
+    dur: 5
+    overlays: [{ type: footnote, text: "Illustration with sample data" }]
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 32
+          align: center
+          justify: center
+          items:
+            - { type: text, text: Shared spaces, size: 40, weight: 700 }
+            - { type: frame-window, id: win, skin: macos-light, title: Team space, size: [600, 270] }
+        - type: stack
+          in: win
+          size: fill
+          pad: 20
+          items:
+            - { type: list, id: shared, items: [{ text: Roadmap, meta: Shared }, { text: Launch checklist, meta: Shared }, { text: Ideas, meta: Shared }] }
+      timeline:
+        - { at: 0.6, target: shared, action: slide-in, from: bottom }
+
+  - id: end
+    dur: 4.5
+    canvas:
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 40
+          justify: center
+          items:
+            - { type: cta, text: yourproject 2.0 is here, button: Try it now, url: example.com }

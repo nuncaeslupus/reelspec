@@ -1,0 +1,89 @@
+version: 1
+title: Build with AI, free online meetup
+description: "Promo for the free online meetup Build with AI on March 14 at 18:00 CET, with three talks. Register at example.com/meetup."
+preset: instagram-square
+theme: { name: playful, tone: dark, energy: 1 }
+defaults: { transition: zoom }
+scenes:
+  - id: hook
+    dur: 4
+    canvas:
+      size: [540, 540]
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 40
+          align: center
+          justify: center
+          items:
+            - { type: sticker, id: free, text: FREE ONLINE }
+            - { type: text, id: big, text: Build with AI, size: 68, weight: 700, font: heading, align: center }
+            - { type: text, id: sub, text: Online meetup, size: 30, align: center }
+      timeline:
+        - { at: 0.1, target: big, action: pop-in }
+        - { at: 0.6, target: free, action: stick }
+        - { at: 1.0, target: sub, action: slide-in }
+        - { at: 2.4, target: big, action: pulse }
+  - id: talks
+    dur: 4
+    canvas:
+      size: [540, 540]
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 40
+          align: center
+          justify: center
+          items:
+            - { type: text, id: num, text: "3", size: 200, weight: 700, font: heading, color: accent }
+            - { type: text, id: word, text: TALKS, size: 64, weight: 700, font: heading }
+            - { type: text, id: line, text: At one online meetup, size: 26, align: center }
+      timeline:
+        - { at: 0.1, target: num, action: scale-in }
+        - { at: 0.6, target: word, action: slide-in }
+        - { at: 1.3, target: line, action: fade-in }
+        - { at: 2.6, target: num, action: wiggle }
+  - id: when
+    dur: 4.5
+    canvas:
+      size: [540, 540]
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 40
+          align: center
+          justify: center
+          items:
+            - { type: text, id: k, text: SAVE THE DATE, size: 28, weight: 700, color: accent }
+            - { type: text, id: date, text: March 14, size: 88, weight: 700, font: heading }
+            - { type: text, id: time, text: "18:00 CET", size: 56, weight: 700 }
+            - { type: text, id: free, text: Free and online, size: 28 }
+      timeline:
+        - { at: 0.1, target: date, action: pop-in }
+        - { at: 0.6, target: time, action: slide-in }
+        - { at: 1.3, target: free, action: fade-in }
+        - { at: 2.6, target: date, action: pulse }
+  - id: register
+    dur: 4.5
+    canvas:
+      size: [540, 540]
+      layout: page
+      elements:
+        - type: stack
+          size: fill
+          pad: 40
+          align: center
+          justify: center
+          items:
+            - { type: text, id: head, text: Join us free, size: 52, weight: 700, font: heading, align: center }
+            - { type: button, id: go, text: Register now }
+            - { type: text, id: url, text: example.com/meetup, size: 38, weight: 700, color: accent, align: center }
+      timeline:
+        - { at: 0.1, target: head, action: pop-in }
+        - { at: 0.6, target: go, action: pop-in }
+        - { at: 1.0, target: url, action: slide-in }
+        - { at: 2.4, target: go, action: pulse }
+        - { at: 3.4, target: url, action: pulse }
