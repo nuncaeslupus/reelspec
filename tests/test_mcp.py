@@ -23,7 +23,7 @@ from reelspec.cli import main  # noqa: E402
 
 TOOLS = {
     "list_scenes",
-    "describe",
+    "describe_scene",
     "get_schema",
     "get_example",
     "validate_storyboard",
@@ -32,7 +32,7 @@ TOOLS = {
     "render_video",
     "list_options",
     "tune_board",
-    "scaffold",
+    "create_part",
 }
 
 
@@ -122,8 +122,7 @@ def test_mcp_discovery_tools_match_cli(tmp_path: Path, capsys: pytest.CaptureFix
     board = str(_board(tmp_path))
     pairs = [
         (_call("list_scenes", kind="element"), ["scenes", "--kind", "element"]),
-        (_call("describe", name="title"), ["describe", "title", "--json"]),
-        (_call("get_schema"), ["schema"]),
+        (_call("describe_scene", name="title"), ["describe", "title", "--json"]),
         (_call("get_example", name="title"), ["example", "title"]),
         (_call("tune_board", board=board), ["tune", board]),
     ]
@@ -132,8 +131,49 @@ def test_mcp_discovery_tools_match_cli(tmp_path: Path, capsys: pytest.CaptureFix
     assert failing == []
 
 
-def test_mcp_scaffold_writes_part(tmp_path: Path) -> None:
-    out = _call("scaffold", kind="palette", name="ours", root=str(tmp_path))
+def test_mcp_schema_comes_in_parts(capsys: pytest.CaptureFixture[str]) -> None:
+    whole = json.loads(_cli(["schema"], capsys))
+    assert json.loads(_call("get_schema", part="all")) == whole
+    top = _call("get_schema")
+    assert len(top) < 5000 and list(json.loads(top)["$defs"]) == list(whole["$defs"])
+    for part, body in whole["$defs"].items():
+        text = _call("get_schema", part=part)
+        assert json.loads(text) == body and len(text) < 100_000
+    assert "scene" in _refused("get_schema", part="nope")["message"]
+
+
+def test_mcp_values_are_never_read_as_options(tmp_path: Path) -> None:
+    board = str(_board(tmp_path))
+    calls: list[tuple[str, dict[str, Any]]] = [
+        ("describe_scene", {"name": "--help"}),
+        ("get_example", {"name": "--help"}),
+        ("list_options", {"part": "--help"}),
+        ("create_part", {"kind": "palette", "name": "--help", "root": str(tmp_path)}),
+        ("tune_board", {"board": "--help.yaml"}),
+        ("render_still", {"board": board, "t": 0, "out": "--help"}),
+        ("render_video", {"board": board, "out": "--help"}),
+        ("render_sheet", {"board": board, "preset": "--help"}),
+    ]
+    for tool, args in calls:
+        body = _refused(tool, **args)
+        assert "--help" in json.dumps(body) and "usage" not in json.dumps(body), tool
+
+
+def test_mcp_does_not_quote_other_files_or_huge_values(tmp_path: Path) -> None:
+    secret = tmp_path / "secret.txt"
+    secret.write_text("token: hunter2 [")
+    for tool in ("validate_storyboard", "tune_board"):
+        body = _refused(tool, board=str(secret))
+        assert body["error"] == "InvalidArgument" and "hunter2" not in json.dumps(body)
+    huge = "x" * 300_000
+    assert len(json.dumps(_refused("describe_scene", name=huge))) < 5000
+    path = tmp_path / "huge.yaml"
+    path.write_text(f"scenes: {huge}\n")
+    assert len(_call("validate_storyboard", board=str(path))) < 5000
+
+
+def test_mcp_create_part_writes_part(tmp_path: Path) -> None:
+    out = _call("create_part", kind="palette", name="ours", root=str(tmp_path))
     assert out.startswith("use: ")
     assert list(tmp_path.rglob("ours*"))
 
@@ -143,7 +183,7 @@ def test_mcp_usage_error_is_a_structured_refusal(tmp_path: Path) -> None:
     assert body["error"] == "UsageError" and "none.json" in body["message"]
     late = _refused("render_still", board=str(_board(tmp_path)), t=99)
     assert late["error"] == "UsageError" and "outside the board" in late["message"]
-    assert _refused("describe", name="nope")["error"] == "UsageError"
+    assert _refused("describe_scene", name="nope")["error"] == "UsageError"
 
 
 def test_mcp_refused_render_locates_each_finding(tmp_path: Path) -> None:
