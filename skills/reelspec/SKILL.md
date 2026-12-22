@@ -383,7 +383,7 @@ box near an edge or a `W-CROWDED` container shows before any render. Examples:
 | `I-SCALE-CLAMPED` | (`info`) a `scale`/`width`/`height` knob asked for more than the preset's safe area; the box is drawn at the largest zoom that fits. |
 | `I-STYLE` | (`info`) what `style: auto` picked for this seed; set a part yourself to keep it. |
 | `W-GLYPH-MISSING` | No font draws some characters in this locale (RTL locales get `dir="rtl"`; CJK, Arabic, Hebrew and emoji text gets a pinned Noto font): add a font that has them or drop them. |
-| `E-PICTURE-STORE`, `E-PICTURE-COUNT`, `W-PICTURE-COUNT`, `W-PICTURE-UNUSED`, `W-BLURRY`, `W-TEXT-SMALL`, `I-PICTURE-JPEG` | From `pictures`: see the store-pictures reference. |
+| `E-PICTURE-STORE`, `E-PICTURE-COUNT`, `W-PICTURE-COUNT`, `W-PICTURE-UNUSED`, `E-PICTURE-SHAPE`, `W-PICTURE-SHAPE`, `W-BLURRY`, `W-TEXT-SMALL`, `I-PICTURE-JPEG` | From `pictures`: see the store-pictures reference. |
 
 ## Presets
 

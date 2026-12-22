@@ -145,7 +145,9 @@ def test_findings_name_the_board_scene_and_size(tmp_path: Path) -> None:
 
 
 def test_check_uses_the_stores_sizes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    path = _board(tmp_path, [SHOT, SHOT, {**PROMO, "for": "tile"}], stores=["google-play"])
+    path = _board(
+        tmp_path, [SHOT, SHOT, {**PROMO, "for": "tile"}], (1080, 2400), stores=["google-play"]
+    )
     assert main(["check", str(path), "--json"]) == 0
     codes = [f["code"] for f in json.loads(capsys.readouterr().out)["findings"]]
     assert codes == ["W-PICTURE-COUNT", "W-PICTURE-UNUSED"]
@@ -201,9 +203,10 @@ def test_a_second_run_removes_the_pictures_it_replaces(tmp_path: Path) -> None:
     out = tmp_path / "out"
     pictures.pictures(_board(tmp_path, [SHOT, SHOT], stores=["firefox"]), out)
     (out / "firefox" / "screenshot-mine.png").write_bytes(b"mine")
+    Image.new("RGB", (9, 9)).save(out / "firefox" / "screenshot-7.png")  # not ours: kept
     pictures.pictures(_board(tmp_path, [SHOT], stores=["firefox"]), out)
     left = sorted(p.name for p in (out / "firefox").iterdir())
-    assert left == ["screenshot-1.png", "screenshot-mine.png"]
+    assert left == ["screenshot-1.png", "screenshot-7.png", "screenshot-mine.png"]
 
 
 def test_a_picture_over_the_limit_as_jpeg_is_an_error(
@@ -220,3 +223,30 @@ def test_stores_of_one_size_keep_their_own_phone(tmp_path: Path) -> None:
     out = pictures.pictures(path, tmp_path / "out").outputs
     a, b = (out[f"{s}/screenshot-1.png"].read_bytes() for s in ("snap", "google-play-tablet"))
     assert a != b
+
+
+def test_a_run_with_nothing_for_a_store_keeps_its_pictures(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    pictures.pictures(_board(tmp_path, [SHOT], stores=["firefox"]), out)
+    pictures.pictures(_board(tmp_path, [PROMO], stores=["firefox"]), out)
+    assert (out / "firefox" / "screenshot-1.png").exists()
+
+
+@pytest.mark.parametrize(
+    ("size", "store", "layout", "code"),
+    [
+        ((1280, 12000), "firefox", "top", "E-PICTURE-SHAPE"),
+        ((1280, 12000), "firefox", "left", "E-PICTURE-SHAPE"),
+        ((1280, 12000), "firefox", "bleed", None),
+        ((1080, 2640), "firefox", "top", None),
+        ((2560, 1600), "iphone", "top", "W-PICTURE-SHAPE"),
+        ((2560, 1600), "ipad", "top", None),
+    ],
+)
+def test_a_screenshot_of_the_wrong_shape_is_found(
+    tmp_path: Path, size: tuple[int, int], store: str, layout: str, code: str | None
+) -> None:
+    scene = {"shot": {**SHOT["shot"], "layout": layout}}
+    found = pictures.pictures(_board(tmp_path, [scene], size, stores=[store]), draw=False).findings
+    shape = [(f.code, f.pointer) for f in found if "SHAPE" in f.code]
+    assert shape == ([(code, "/scenes/0/shot/image")] if code else [])

@@ -15,10 +15,13 @@ preset (`_draw`), checked, and drawn once everything they show is in. Findings a
 - `W-TEXT-SMALL`: a text `fit: shrink` made smaller than `SMALL` of its size.
 - `E-SIZE-BUDGET`: a picture over the store's file limit even as a JPEG.
 - `W-BLURRY`: a screenshot drawn at more than `BLUR` times its own pixels.
+- `E-PICTURE-SHAPE`: a whole page's capture framed as one screen, too narrow to read;
+  `W-PICTURE-SHAPE`: a wide screenshot, small in a phone's picture.
 
 A file is an opaque PNG, or a JPEG where the PNG would be over the store's file limit
 (`I-PICTURE-JPEG`). Files are written only when every picture passed (or with `force`), as
-`<out>/<store>/<picture>[-<n>].png` in place of an earlier run's, under `<out>/<locale>/` when several locales are drawn.
+`<out>/<store>/<picture>[-<n>].png`, under `<out>/<locale>/` when several locales are drawn.
+Each says it is reelspec's (`MADE`), so a later run removes its own files and no others.
 """
 
 import datetime as dt
@@ -34,7 +37,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
+from PIL.PngImagePlugin import PngInfo
 
 from reelspec import i18n
 from reelspec.canvas_presets.build import Space
@@ -55,6 +59,19 @@ SMALL = 0.6  # a text shrunk below this share of its size no longer reads as lai
 # Findings about a video's timing: a picture has none.
 VIDEO = frozenset({"W-READING-TIME", "W-STATIC-HOLD", "W-MOTION-FAST", "W-MOTION-CUTS",
                    "W-MEDIA-SIZE", "E-LENGTH", "E-SIZE-BUDGET"})  # fmt: skip
+MADE = "reelspec pictures"  # the note in every file written: PNG `Software`, JPEG comment
+SHAPES = {
+    "tall": (
+        "E-PICTURE-SHAPE",
+        "a whole page's capture, too narrow to read when drawn whole; capture one screen, or"
+        " use `layout: bleed` to show its top",
+    ),
+    "wide": (
+        "W-PICTURE-SHAPE",
+        "a wide screenshot is small in a phone's picture; capture the app at a phone's size, or"
+        " name another store in a board of its own",
+    ),
+}
 SHEET_H = 220  # px, a picture's height on the contact sheet
 SHEET_W = 1600
 
@@ -165,13 +182,14 @@ def encode_picture(png: bytes, limit: int) -> tuple[bytes, str]:
     """(file, suffix): an opaque PNG, or the best JPEG within `limit` when the PNG is over."""
     with Image.open(io.BytesIO(png)) as opened:
         image = opened.convert("RGB")
-    buf = io.BytesIO()
-    image.save(buf, "PNG", optimize=True)
+    buf, note = io.BytesIO(), PngInfo()
+    note.add_text("Software", MADE)
+    image.save(buf, "PNG", optimize=True, pnginfo=note)
     if buf.tell() <= limit:
         return buf.getvalue(), ".png"
     for quality in JPEG_QUALITY:
         buf = io.BytesIO()
-        image.save(buf, "JPEG", quality=quality, subsampling=0)
+        image.save(buf, "JPEG", quality=quality, subsampling=0, comment=MADE)
         if buf.tell() <= limit:
             break
     return buf.getvalue(), ".jpg"
@@ -205,16 +223,19 @@ def _back(f: Finding, scenes: Sequence[int], size: str) -> Finding | None:
     return f
 
 
-def _blurry(board: Json) -> list[Finding]:
+def _screenshots(board: Json) -> list[Finding]:
+    """The screenshots drawn blurry, or in a shape that leaves them unreadable."""
     out = []
     for i, scene in enumerate(board["scenes"]):
         for _, el in elements_of(scene):
             have, drawn = el.get("_shown", (1, 0))
+            at = f"/scenes/{i}/{scene.get('_from', {}).get('template')}/image"
+            if "_shape" in el:
+                out.append(_err(at, *SHAPES[el["_shape"]], i))
             if drawn > BLUR * have:
                 msg = f"the screenshot is {have:g} px wide and is drawn {drawn:g} px wide, so it"
                 msg += " looks blurry; capture it larger (at 2x), or leave more room for text"
-                template = next(k for k in ("shot", "promo") if k == scene["_from"]["template"])
-                out.append(_err(f"/scenes/{i}/{template}/image", "W-BLURRY", msg, i))
+                out.append(_err(at, "W-BLURRY", msg, i))
     return out
 
 
@@ -229,7 +250,7 @@ def _draw(
     if not any(f.code in FATAL for f in out.findings):
         session.reset(target.size)
         ready = _start(session, resolved, target, out)
-        out.findings += _blurry(resolved.board)
+        out.findings += _screenshots(resolved.board)
         out.findings = [f for f in out.findings if f.code not in VIDEO]
         if ready and draw and not _blocked(out.findings, force):
             try:
@@ -322,7 +343,7 @@ def pictures(
     if not draw or _blocked(out.findings, force):
         return out
     root = dest or path.with_name(f"{path.stem}-pictures")
-    _clear(root, chosen, names)
+    _clear(root, chosen, {pic.store for pic, _ in jobs})
     for sub, pic, n, _, data, suffix in made:
         number = "" if pic.max == 1 else f"-{n}"
         file = root / f"{sub}{pic.store}" / f"{pic.name}{number}{suffix}"
@@ -336,16 +357,25 @@ def pictures(
     return out
 
 
-def _clear(root: Path, chosen: Sequence[str], names: Sequence[str]) -> None:
-    """Remove an earlier run's pictures of these stores (by this command's own file names), so
-    a scene since dropped does not stay beside the new ones."""
+def _clear(root: Path, chosen: Sequence[str], names: set[str]) -> None:
+    """Remove an earlier run's pictures of these stores, so a scene since dropped does not stay
+    beside the new ones. Only files this command wrote (`_ours`)."""
     for loc in chosen if len(chosen) > 1 else [""]:
         for name in names:
             for pic in load_stores()[name].pictures:
                 own = re.compile(re.escape(pic.name) + (r"" if pic.max == 1 else r"-\d+"))
                 for file in (root / loc / name).glob(f"{pic.name}*"):
-                    if file.suffix in (".png", ".jpg") and own.fullmatch(file.stem):
+                    if file.suffix in (".png", ".jpg") and own.fullmatch(file.stem) and _ours(file):
                         file.unlink()
+
+
+def _ours(file: Path) -> bool:
+    try:
+        with Image.open(file) as image:
+            note = image.info.get("Software") or image.info.get("comment")
+    except (OSError, UnidentifiedImageError):
+        return False
+    return note in (MADE, MADE.encode())
 
 
 def contact(shown: Sequence[tuple[str, Path]]) -> Image.Image:

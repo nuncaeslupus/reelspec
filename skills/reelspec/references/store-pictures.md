@@ -60,12 +60,16 @@ For different screenshots per store, write a board per store.
 | `E-PICTURE-COUNT` | more scenes than the store takes: drop some, or give one another `for` |
 | `W-PICTURE-COUNT`, `W-PICTURE-UNUSED` | fewer than the store wants, or a scene no chosen store takes |
 | `E-OVERFLOW` on `text` or `sub`, `W-TEXT-SMALL` | too long for this size: write fewer words |
+| `E-OVERFLOW` on `image` | the frame's own `url` or `title` is too long: shorten it |
 | `E-SIZE-BUDGET` | over the store's file limit even as a JPEG: use a plainer background |
 | `W-BLURRY` | a screenshot drawn larger than its own pixels: capture it at 2x, a phone at its full resolution |
+| `E-PICTURE-SHAPE` | a whole page's capture is too narrow to read: capture one screen, or `layout: bleed` |
+| `W-PICTURE-SHAPE` | a wide screenshot in a phone's picture is small: capture the app at a phone's size |
 | `I-PICTURE-JPEG` | (`check --info`) the PNG was over the store's file limit, so it is a JPEG |
 
 A message ends with the size it was found at, such as `[440x280]`; timing findings of a video
-do not apply.
+do not apply. Warnings do not stop the files or change the exit code, so read them: a listing
+under a store's minimum (`W-PICTURE-COUNT`) is not ready to send.
 
 ## Store rules the check cannot see
 

@@ -132,6 +132,10 @@ def _frame(fields: Json, size: tuple[float, float], phone: str) -> tuple[str, st
     return f"frame-{kind}", name, (float(top) + 2, 1, 1, 1)
 
 
+TALL = 2.6  # a screenshot taller than this many widths is a page, not a screen
+PHONE = 1.6  # a picture taller than this many widths is a phone's
+
+
 class _Shot:
     """The framed screenshot, sized around the picture's own proportions."""
 
@@ -170,6 +174,10 @@ class _Shot:
                 el.pop("title", None)
         if bleed:
             el["_bleed"] = True
+        elif self.size[1] > TALL * self.size[0]:
+            el["_shape"] = "tall"  # whole, it is a sliver (E-PICTURE-SHAPE, `pictures`)
+        elif self.space.h > PHONE * self.space.w and self.size[0] > 1.2 * self.size[1]:
+            el["_shape"] = "wide"  # W-PICTURE-SHAPE
         self.note(el, box[2] * self.lid - self.inset[1] - self.inset[3])
         c.add("/image", el, src="/image", skin="/skin")
 
