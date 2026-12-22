@@ -41,6 +41,11 @@ Length: 15-40 s for a README GIF, up to about 60 s for a video with a player.
   for the product.
 - **Say what people gain, not what is refused.** "You don't need to write coordinates" tells
   more than "coordinates are refused".
+- **Title first, then motion.** When a title changes, nothing else moves: dim the drawing,
+  show the new title large in the middle, move it up, and only then go on. People cannot read
+  a title and follow a drawing at once.
+- **Show the real interface.** Photograph the product or copy its toolbar exactly; its users
+  notice a button that is not there.
 - **Make the steps visible.** Give each step a big title or its own scene, and show how far
   along the story is (a row of boxes, the current one lit).
 - **One idea per scene, little text.** If a scene needs two sentences, it is two scenes.
