@@ -412,8 +412,9 @@ def print_findings(
 
 
 def _has_stores(path: Path) -> bool:
+    """A board of store pictures; one that names a `preset` too is checked as a video."""
     board = parse(path)
-    return isinstance(board, dict) and "stores" in board
+    return isinstance(board, dict) and "stores" in board and "preset" not in board
 
 
 def _check(args: argparse.Namespace) -> int:

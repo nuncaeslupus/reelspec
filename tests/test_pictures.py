@@ -176,3 +176,47 @@ def test_still_lays_out_for_the_preset_asked_for(tmp_path: Path) -> None:
 def test_store_examples_check_clean(name: str) -> None:
     found = pictures.pictures(STORE / name, draw=False).findings
     assert [f for f in found if f.severity != "info"] == []
+
+
+def test_a_long_text_is_an_error_and_the_screenshot_stays(tmp_path: Path) -> None:
+    Image.new("RGB", (2560, 1600)).save(tmp_path / "shot.png")
+    long = {"image": "shot.png", "text": "Tabs", "sub": "words that go on and on " * 40}
+    for layout in SHOT_LAYOUTS:
+        canvas, _ = shot({**long, "layout": layout, "skin": "none"}, Space(base=tmp_path))
+        (pic,) = [e for e in canvas["elements"] if e["type"] == "image"]
+        assert min(pic["at"][2:]) > 150, layout
+    path = _board(tmp_path, [{"shot": long}], stores=["firefox"])
+    errors = [f for f in pictures.pictures(path, draw=False).findings if f.severity == "error"]
+    assert ("E-OVERFLOW", "/scenes/0/shot/sub") in [(f.code, f.pointer) for f in errors]
+
+
+def test_a_japanese_headline_wraps_at_its_size(tmp_path: Path) -> None:
+    text = "すべてのタブをひとつの場所にまとめて簡単に見つけることができます"
+    path = _board(tmp_path, [{"shot": {"image": "shot.png", "text": text}}], stores=["firefox"])
+    found = pictures.pictures(path, draw=False).findings
+    assert not {"W-TEXT-SMALL", "E-OVERFLOW", "I-SHRUNK"} & set(_codes(found)), found
+
+
+def test_a_second_run_removes_the_pictures_it_replaces(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    pictures.pictures(_board(tmp_path, [SHOT, SHOT], stores=["firefox"]), out)
+    (out / "firefox" / "screenshot-mine.png").write_bytes(b"mine")
+    pictures.pictures(_board(tmp_path, [SHOT], stores=["firefox"]), out)
+    left = sorted(p.name for p in (out / "firefox").iterdir())
+    assert left == ["screenshot-1.png", "screenshot-mine.png"]
+
+
+def test_a_picture_over_the_limit_as_jpeg_is_an_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pictures, "encode_picture", lambda png, limit: (b"x" * (limit + 1), ".jpg"))
+    out = pictures.pictures(_board(tmp_path, [SHOT], stores=["snap"]), tmp_path / "out")
+    assert "E-SIZE-BUDGET" in _codes(out.findings) and not out.outputs
+
+
+def test_stores_of_one_size_keep_their_own_phone(tmp_path: Path) -> None:
+    """Snap and Google Play tablet are both 1920x1080, with different phone shells."""
+    path = _board(tmp_path, [SHOT], (1080, 2400), stores=["snap", "google-play-tablet"])
+    out = pictures.pictures(path, tmp_path / "out").outputs
+    a, b = (out[f"{s}/screenshot-1.png"].read_bytes() for s in ("snap", "google-play-tablet"))
+    assert a != b

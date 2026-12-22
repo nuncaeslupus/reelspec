@@ -368,6 +368,10 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
         entry, at = ELEMENTS.get(el["type"]), el.get("at")
         size = list(at[2:]) if at and len(at) == 4 else list(entry.size or ()) if entry else []
         box = [*(at or [])[:2], *size]
+        if "_cramped" in el:
+            msg = "this text takes the room of the rest of the picture; make it shorter"
+            ptr = _pointer(["scenes", i, "canvas", "elements", j])
+            out.append(Finding(ptr, "E-OVERFLOW", "error", msg, scene=i))
         if "_bleed" in el:
             continue  # a screenshot meant to run off the picture's edge (shot, promo)
         if "in" in el or "_on" in el or el["type"] in ("cursor", "hand") or len(box) != 4:

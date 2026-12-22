@@ -11,9 +11,10 @@ picture, drawn and checked at every size the chosen stores ask for.
    that each show one thing a buyer cares about, the strongest first.
 3. Write the board (below): one `shot` per screenshot, one `promo` for tiles and banners. Say
    the benefit in the headline, in 3-7 words.
-4. `reelspec check board.yaml`: with `stores:` set, it checks every size. Fix what it finds.
+4. `reelspec check board.yaml`: with `stores:` and no `preset:`, it checks every size. Fix what it finds.
 5. `reelspec pictures board.yaml --sheet all.png`, then look at the sheet once and show it to
    the user. Files land in `board-pictures/<store>/`; `-o DIR` puts them elsewhere.
+   A new run replaces the earlier pictures of the same stores.
 
 ```yaml
 version: 1
@@ -58,6 +59,8 @@ For different screenshots per store, write a board per store.
 | `E-PICTURE-STORE` | no such store or `for` name: `reelspec pictures` lists the stores |
 | `E-PICTURE-COUNT` | more scenes than the store takes: drop some, or give one another `for` |
 | `W-PICTURE-COUNT`, `W-PICTURE-UNUSED` | fewer than the store wants, or a scene no chosen store takes |
+| `E-OVERFLOW` on `text` or `sub`, `W-TEXT-SMALL` | too long for this size: write fewer words |
+| `E-SIZE-BUDGET` | over the store's file limit even as a JPEG: use a plainer background |
 | `W-BLURRY` | a screenshot drawn larger than its own pixels: capture it at 2x, a phone at its full resolution |
 | `I-PICTURE-JPEG` | (`check --info`) the PNG was over the store's file limit, so it is a JPEG |
 

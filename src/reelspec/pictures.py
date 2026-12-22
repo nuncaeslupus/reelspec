@@ -12,16 +12,19 @@ preset (`_draw`), checked, and drawn once everything they show is in. Findings a
 - `E-PICTURE-STORE`: a store or `for` name that does not exist.
 - `E-PICTURE-COUNT`: more scenes than the store takes; `W-PICTURE-COUNT`: fewer than it wants.
 - `W-PICTURE-UNUSED`: a scene none of the chosen stores takes.
+- `W-TEXT-SMALL`: a text `fit: shrink` made smaller than `SMALL` of its size.
+- `E-SIZE-BUDGET`: a picture over the store's file limit even as a JPEG.
 - `W-BLURRY`: a screenshot drawn at more than `BLUR` times its own pixels.
 
 A file is an opaque PNG, or a JPEG where the PNG would be over the store's file limit
 (`I-PICTURE-JPEG`). Files are written only when every picture passed (or with `force`), as
-`<out>/<store>/<picture>[-<n>].png`, under `<out>/<locale>/` when several locales are drawn.
+`<out>/<store>/<picture>[-<n>].png` in place of an earlier run's, under `<out>/<locale>/` when several locales are drawn.
 """
 
 import datetime as dt
 import io
 import math
+import re
 from collections.abc import Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass, replace
@@ -34,6 +37,7 @@ import yaml
 from PIL import Image, ImageDraw, ImageFont
 
 from reelspec import i18n
+from reelspec.canvas_presets.build import Space
 from reelspec.elements import elements_of
 from reelspec.fonts import FontMode
 from reelspec.model import Finding, parse, validate
@@ -46,7 +50,8 @@ from reelspec.sheet import BG, FG, tile_times
 Json = dict[str, Any]
 KINDS = ("screenshot", "tile", "banner")
 BLUR = 1.3
-JPEG_QUALITY = (95, 90, 85, 80)
+JPEG_QUALITY = (95, 90, 85, 80, 70, 60)
+SMALL = 0.6  # a text shrunk below this share of its size no longer reads as laid out
 # Findings about a video's timing: a picture has none.
 VIDEO = frozenset({"W-READING-TIME", "W-STATIC-HOLD", "W-MOTION-FAST", "W-MOTION-CUTS",
                    "W-MEDIA-SIZE", "E-LENGTH", "E-SIZE-BUDGET"})  # fmt: skip
@@ -189,6 +194,9 @@ def _back(f: Finding, scenes: Sequence[int], size: str) -> Finding | None:
     one about video timing."""
     if f.code in VIDEO:
         return None
+    sizes = re.search(r"from ([\d.]+)px to ([\d.]+)px", f.message) if f.code == "I-SHRUNK" else None
+    if sizes and float(sizes[2]) < SMALL * float(sizes[1]):
+        f = replace(f, severity="warning", code="W-TEXT-SMALL")  # info on a video
     parts = f.pointer.split("/")
     if len(parts) > 2 and parts[1] == "scenes" and parts[2].isdigit():
         i = scenes[int(parts[2])]
@@ -284,7 +292,7 @@ def pictures(
             drawn: dict[tuple[Any, ...], list[bytes]] = {}  # stores share sizes: draw once
             for pic, scenes in jobs:
                 target = preset(pic.preset)
-                key = (target.size, target.safe_area, tuple(scenes))
+                key = (target.size, target.safe_area, Space.of(target, None).phone, tuple(scenes))
                 if key not in drawn:
                     session = session or stack.enter_context(Session(target.size))
                     drawn[key], more = _draw(
@@ -301,12 +309,20 @@ def pictures(
                         found.append(
                             Finding(f"/scenes/{i}", "I-PICTURE-JPEG", "info", msg, scene=i)
                         )
+                    if len(data) > target.budget_bytes:
+                        msg = f"{pic.store} {pic.name}: {len(data) / 1e6:.1f} MB as a JPEG, over"
+                        msg += (
+                            f" the {target.budget_bytes / 1e6:g} MB limit; use a plainer background"
+                        )
+                        i = scenes[n - 1]
+                        found.append(_err(f"/scenes/{i}", "E-SIZE-BUDGET", msg, i))
                     made.append((sub, pic, n, scenes[n - 1], data, suffix))
             per_locale.append(_once(found))
     out.findings += i18n.merge(per_locale)
     if not draw or _blocked(out.findings, force):
         return out
     root = dest or path.with_name(f"{path.stem}-pictures")
+    _clear(root, chosen, names)
     for sub, pic, n, _, data, suffix in made:
         number = "" if pic.max == 1 else f"-{n}"
         file = root / f"{sub}{pic.store}" / f"{pic.name}{number}{suffix}"
@@ -318,6 +334,18 @@ def pictures(
         contact(list(out.outputs.items())).save(sheet, "PNG", optimize=True)
         out.outputs["sheet"] = sheet
     return out
+
+
+def _clear(root: Path, chosen: Sequence[str], names: Sequence[str]) -> None:
+    """Remove an earlier run's pictures of these stores (by this command's own file names), so
+    a scene since dropped does not stay beside the new ones."""
+    for loc in chosen if len(chosen) > 1 else [""]:
+        for name in names:
+            for pic in load_stores()[name].pictures:
+                own = re.compile(re.escape(pic.name) + (r"" if pic.max == 1 else r"-\d+"))
+                for file in (root / loc / name).glob(f"{pic.name}*"):
+                    if file.suffix in (".png", ".jpg") and own.fullmatch(file.stem):
+                        file.unlink()
 
 
 def contact(shown: Sequence[tuple[str, Path]]) -> Image.Image:

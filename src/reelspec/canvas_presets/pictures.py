@@ -7,6 +7,7 @@ proportions: its frame is sized around it, so nothing is cropped unless the layo
 wraps; the page then shrinks what still does not fit, and `check` measures the result.
 """
 
+import unicodedata
 from typing import Any
 
 from reelspec.canvas_presets.build import Canvas, Space
@@ -17,6 +18,7 @@ PROMO_LAYOUTS = ("center", "left")
 PAD = 44.0
 GAP = 30.0
 LINE = 1.25  # the text element's line height
+TEXT_SHARE = 0.42  # of the height, the most text may take over a screenshot
 GLYPH = 0.56  # average width of a bold heading's character, of its size
 SUB_GLYPH = 0.5
 SUB_GAP = 14.0
@@ -26,13 +28,23 @@ Box = tuple[float, float, float, float]
 Insets = tuple[float, float, float, float]  # top, right, bottom, left
 
 
+def _wide(ch: str) -> bool:
+    return unicodedata.east_asian_width(ch) in ("W", "F")
+
+
+def _pieces(text: str) -> list[str]:
+    """What a line breaks between: words, and each character of Chinese, Japanese or Korean."""
+    spaced = "".join(f" {ch} " if _wide(ch) else ch for ch in text)
+    return spaced.split()
+
+
 def _lines(text: str, size: float, width: float, glyph: float) -> int:
     """Lines `text` wraps to, by a greedy fill of estimated word widths."""
     total = 0
     for para in text.split("\n"):
         room, lines = width, 1
-        for word in para.split():
-            need = (len(word) + 1) * glyph * size
+        for word in _pieces(para):
+            need = size if len(word) == 1 and _wide(word) else (len(word) + 1) * glyph * size
             if need > room and room < width:
                 lines, room = lines + 1, width
             room -= need
@@ -42,12 +54,15 @@ def _lines(text: str, size: float, width: float, glyph: float) -> int:
 
 class _Words:
     """A headline and its second line, sized to `width`: the largest headline from `top` down
-    to half of it that wraps to at most `most` lines."""
+    to half of it that wraps to at most `most` lines. Text that would still be taller than
+    `room` is marked `_cramped`, an E-OVERFLOW (`canvas`): the picture needs the rest."""
 
-    def __init__(self, fields: Json, width: float, top: float, most: int, sub: float) -> None:
+    def __init__(
+        self, fields: Json, width: float, top: float, most: int, sub: float, room: float
+    ) -> None:
         self.fields, self.width = fields, width
         self.size, text = top, fields.get("text", "")
-        longest = max((len(w) for w in text.split()), default=0)
+        longest = max((len(w) for w in _pieces(text)), default=0)
         while self.size > top / 2 and (
             _lines(text, self.size, width, GLYPH) > most or longest * GLYPH * self.size > width
         ):
@@ -59,13 +74,18 @@ class _Words:
         if "sub" in fields:
             self.height += _lines(fields["sub"], self.sub, width, SUB_GLYPH) * self.sub * LINE
             self.height += SUB_GAP if text else 0
+        self.cramped = self.height > room
+        self.height = min(self.height, room)
 
     def draw(self, c: Canvas, x: float, y: float, align: str) -> None:
         if not self.height:
             return
         box: Json = {"type": "stack", "gap": SUB_GAP, "justify": "center", "align": "stretch"}
         at = [round(v, 2) for v in (x, y, self.width, self.height + 4)]
-        parent = c.add("/text" if "text" in self.fields else "/sub", {**box, "at": at})
+        if self.cramped:
+            box["_cramped"] = True
+        longest = max(("text", "sub"), key=lambda k: len(self.fields.get(k, "")))
+        parent = c.add(f"/{longest}", {**box, "at": at})
         rows: list[tuple[str, Json]] = [
             ("text", {"size": self.size, "weight": 700, "font": "heading"}),
             ("sub", {"size": round(self.sub, 1), "color": "dim"}),
@@ -167,7 +187,7 @@ def shot(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
     if portrait and layout in ("left", "right"):
         layout = "top"  # no room beside it
     if layout == "full":
-        words = _Words(fields, w - 2 * pad, 48, 2, 0.55)
+        words = _Words(fields, w - 2 * pad, 48, 2, 0.55, h * TEXT_SHARE)
         y = words.height + 2 * GAP if words.height else 0.0
         words.draw(c, pad, GAP, "center")
         el: Json = {"type": "image", "src": fields["image"], "fit": "cover", "focal": [0.5, 0]}
@@ -176,7 +196,7 @@ def shot(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
         c.add("/image", el, src="/image")
         return c.done((w, h))
     if layout in ("left", "right"):
-        words = _Words(fields, w * 0.29, 54, 4, 0.48)
+        words = _Words(fields, w * 0.29, 54, 4, 0.48, h - 2 * pad)
         beside = words.width + GAP * 1.4 if words.height else 0.0
         fw, fh = pic.fit(w - 2 * pad - beside, h - 2 * pad)
         x = (w - beside - fw) / 2  # both, centred together
@@ -185,7 +205,12 @@ def shot(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
         pic.draw(c, (x + beside if layout == "left" else x, (h - fh) / 2, fw, fh))
         return c.done((w, h))
     words = _Words(
-        fields, min(w - 2 * pad, 1040), 72 if portrait else 56, 3 if portrait else 2, 0.5
+        fields,
+        min(w - 2 * pad, 1040),
+        72 if portrait else 56,
+        3 if portrait else 2,
+        0.5,
+        h * TEXT_SHARE,
     )
     over = words.height + GAP if words.height else 0.0
     left = (w - words.width) / 2
@@ -215,13 +240,14 @@ def promo(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
     if beside:
         layout = "left"
     width = w * 0.44 - pad if beside else w - 2 * pad
-    words = _Words(fields, width, 128, 3 if beside or portrait else 2, 0.36)
     logo, lw, lh = fields.get("logo"), 0.0, 0.0
     if logo is not None:
         size = space.picture(logo) or (1.0, 1.0)
         k = min(150 / size[1], width * 0.8 / size[0])
         lw, lh = size[0] * k, size[1] * k
     gap = GAP * 0.8 if logo is not None else 0.0
+    room = h * (TEXT_SHARE if has_picture and portrait else 1) - 2 * pad - lh - gap
+    words = _Words(fields, width, 128, 3 if beside or portrait else 2, 0.36, room)
     block = lh + gap + words.height
     y = pad if has_picture and portrait else max(pad, (h - block) / 2)
     if has_picture:
