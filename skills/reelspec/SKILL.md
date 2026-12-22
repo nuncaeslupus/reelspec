@@ -8,6 +8,10 @@ description: Writes, checks and renders promo videos (GIF/MP4) from a YAML or JS
 A storyboard is a list of scenes; `reelspec` checks it (text fit, timing, budgets) and
 renders it. Every frame is a pure function of time, so the same board gives the same video.
 
+CANARY: reelspec-loaded-2026-12-22-4c1b9b80716af447
+
+References: load [the index](references/_index.md) when unsure which one a task needs.
+
 ## Loop
 
 1. `reelspec example > demo.yaml` (or `reelspec example <template>` for one scene;
@@ -307,7 +311,6 @@ A story told in slides (a growth story, a launch, a team intro, an investor upda
    `logo-wall`, `feature-grid`, `before-after`, `cta`); photos and clips go under `media/`;
    a process or structure is a `diagram` scene (drawspec `spec:`, `reveal: nodes`; install
    `reelspec[drawspec]`).
-5. `check`, then `check --boxes`, then `sheet`.
 5. `check`, then `check --boxes`, then `sheet`: look at each still for anything touching an
    edge. Load [references/story-layouts.md](references/story-layouts.md) when a scene mixes a
    number and a chart or holds several numbers (`split` kpi + growth, `row` of kpis).

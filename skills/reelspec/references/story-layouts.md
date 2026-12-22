@@ -3,7 +3,7 @@
 Load when a presentation scene holds more than one kind of thing (a number beside a chart,
 two or three numbers, a figure that must be read as a number), or when `check` reports
 `W-EDGE` or a story element's `E-OVERFLOW`. Every pattern here checks clean on `readme-gif`
-(800x450), the narrowest preset; nothing in it needs `at`.
+(800x450), the default preset; nothing in it needs `at`.
 
 ## A figure beside a chart
 
