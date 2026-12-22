@@ -26,7 +26,7 @@ cached or shown. Results are cached in `.reelspec/cache.json` beside the board f
 
 ## Capture
 
-`steps.yaml`: `url` (the user's `http`/`https`/`file` URL), `size: [w, h]` (default 1280x800),
+`steps.yaml`: `url` (the user's `http`/`https`/`file` URL), `size: [w, h]` (default 1280x800), `scale: 2` for a sharper PNG (1 to 3),
 `steps:` each one of `{goto: /path}` (relative or same origin), `{click: SEL}`, `{type: SEL,
 text: …}` (`{{env:REELSPEC_…}}` only), `{wait: ms|SEL}`, `{shot: name, boxes: {name: SEL}}`.
 Box files hold `{"size": [w, h], "boxes": {"name": [x, y, w, h]}}` in screenshot pixels. Exit

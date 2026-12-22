@@ -1,0 +1,34 @@
+# Store pictures of a made-up browser extension: one scene is one picture.
+#   reelspec pictures examples/store/board.yaml --sheet pictures.png
+version: 1
+title: Tabkeeper store pictures
+stores: [chrome, firefox, snap]
+theme: { name: clean, palette: { primary: "#2f5bea" } }
+defaults: { bg: { type: gradient, colors: ["#dbe5ff", "#c3d3ff", "#e6e0ff"], motion: none } }
+scenes:
+  - shot:
+      text: Every tab in its place
+      sub: Tabkeeper groups what you have open by topic
+      image: shots/groups.png
+      url: tabkeeper.example
+      title: Tabkeeper
+  - shot:
+      text: Find any tab in seconds
+      sub: Open, saved or closed last week
+      image: shots/search.png
+      layout: left
+  - shot:
+      text: One click, and it is tidy
+      image: shots/groups.png
+      layout: bleed
+  - promo: # the small tile and the wide banners
+      text: Tabkeeper
+      sub: Your tabs, tidy
+      logo: logo.svg
+    for: tile
+  - promo:
+      text: Tabkeeper
+      sub: Your tabs, grouped and easy to find again
+      logo: logo.svg
+      image: shots/groups.png
+    for: banner

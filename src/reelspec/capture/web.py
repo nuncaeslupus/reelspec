@@ -2,6 +2,7 @@
 
     url: http://localhost:3000        # the user's URL (http, https or file)
     size: [1280, 800]
+    scale: 2                          # PNG px per page px, 1 to 3 (default 1); boxes stay page px
     steps:
       - {goto: /}                     # relative to url, or an absolute URL on its origin
       - {click: "#new"}
@@ -52,6 +53,7 @@ class Steps:
     url: str
     size: tuple[int, int]
     steps: list[Step]
+    scale: int = 1
 
     def allowed(self, url: str) -> bool:
         """True for a URL on the user's origin (a `file:` url: inside its folder)."""
@@ -147,10 +149,13 @@ def load_steps(path: Path) -> Steps:
         raise StepsError(f"{path}: size must be [width, height]")
     if min(size) < 1:
         raise StepsError(f"{path}: size must be positive")
+    scale = data.get("scale", 1)
+    if scale not in (1, 2, 3) or isinstance(scale, bool):
+        raise StepsError(f"{path}: scale must be 1, 2 or 3")
     raw = data.get("steps")
     if not isinstance(raw, list) or not raw:
         raise StepsError(f"{path}: steps must be a non-empty list")
-    steps = Steps(url, (size[0], size[1]), [])
+    steps = Steps(url, (size[0], size[1]), [], int(scale))
     steps.steps.extend(_step(r, i, steps) for i, r in enumerate(raw))
     return steps
 
@@ -174,7 +179,9 @@ def capture_web(steps: Steps, out: Path, *, timeout_ms: int = TIMEOUT_MS) -> lis
         except (PlaywrightError, BrowserMissing) as exc:
             raise StepsError(f"browser launch: {str(exc).splitlines()[0]}") from exc
         try:
-            context = browser.new_context(viewport={"width": width, "height": height})
+            context = browser.new_context(
+                viewport={"width": width, "height": height}, device_scale_factor=steps.scale
+            )
             context.route("**/*", guard)
             page = context.new_page()
             page.set_default_timeout(timeout_ms)

@@ -93,6 +93,20 @@ reelspec render demo.yaml -o demo     # demo.gif and demo.mp4
 reelspec render demo.yaml --var version=1.4.0 --preset readme-mp4
 ```
 
+### Store pictures
+
+The same storyboard format makes the pictures of a store listing: one scene is one picture,
+drawn and checked at every size the store asks for.
+
+![Pictures for the Chrome Web Store, Firefox Add-ons and the Snap Store, from one storyboard](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/examples/store/pictures.png)
+
+```bash
+reelspec pictures                                   # the stores, with their sizes and limits
+reelspec pictures board.yaml --store chrome,firefox,snap --sheet all.png
+```
+
+Board and phone version: [`examples/store/`](https://github.com/nuncaeslupus/reelspec/tree/main/examples/store/).
+
 Agents: start from [`skills/reelspec/SKILL.md`](https://github.com/nuncaeslupus/reelspec/blob/main/skills/reelspec/SKILL.md) and
 [`llms.txt`](https://github.com/nuncaeslupus/reelspec/blob/main/llms.txt); contributors from [`AGENTS.md`](https://github.com/nuncaeslupus/reelspec/blob/main/AGENTS.md).
 
@@ -100,7 +114,7 @@ Agents: start from [`skills/reelspec/SKILL.md`](https://github.com/nuncaeslupus/
 
 `title`, `outro`, `chat`, `split`, `terminal`, `stack`, `gallery` (optionally zooming in),
 `layers`, `window`, `zoom`, `compare`, `numbers`, `board`, and the canvas presets `steps`,
-`features`, `device`, `quote` (`reelspec scenes` lists them).
+`features`, `device`, `quote`, `shot`, `promo` (`reelspec scenes` lists them).
 
 ## v0.2
 

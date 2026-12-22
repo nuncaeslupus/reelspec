@@ -1,12 +1,67 @@
 """A canvas under construction: elements with generated ids, their template sources, and
-a timeline."""
+a timeline; and the `Space` a fluid preset is laid out in."""
 
-from typing import Any
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from reelspec.templates import Json
 
+if TYPE_CHECKING:
+    from reelspec.presets import Preset
+
 SIZE = (1280, 720)  # design space, letterboxed to the preset like any sized canvas
 ID_PREFIX = "preset-"
+
+
+SHORT = 720  # a fluid preset's shorter side, design px
+
+
+@dataclass(frozen=True)
+class Space:
+    """The picture a fluid preset fills: its shape, `SHORT` px on the shorter side."""
+
+    w: float = SIZE[0]
+    h: float = SIZE[1]
+    scale: float = 1.0  # picture px per design px
+    margin: float = 0.0  # the preset's largest safe-area margin
+    base: Path | None = None  # the board's folder, to read a picture's size
+    phone: str = "iphone"  # the shell of a portrait screenshot that names no skin
+
+    @classmethod
+    def of(cls, preset: "Preset | None", base: Path | None) -> "Space":
+        if preset is None:
+            return cls(base=base)
+        w, h = preset.size
+        k = min(w, h) / SHORT
+        phone = "android-phone" if preset.name.startswith("google-play") else "iphone"
+        return cls(w / k, h / k, k, max(preset.safe_area) / k, base, phone)
+
+    def picture(self, ref: Any, trim: bool = False) -> tuple[float, float] | None:
+        """[w, h] px of the picture `ref` (without its native window chrome under `trim`);
+        None when it cannot be read, which the asset step reports."""
+        from reelspec import framing  # both import the element registry
+        from reelspec.resolve import _media_file
+
+        path = _media_file(self.base, ref)[0] if self.base and isinstance(ref, str) else None
+        if path is None:
+            return None
+        if path.suffix.lower() == ".svg":
+            return _svg_size(path.read_text(encoding="utf-8", errors="replace"))
+        try:
+            with framing.load(path) as image:
+                return framing.content_box(image)[2:] if trim else image.size
+        except framing.BAD_IMAGE:
+            return None
+
+
+def _svg_size(text: str) -> tuple[float, float] | None:
+    box = re.search(r"viewBox=[\"'][\d.eE+-]+[ ,]+[\d.eE+-]+[ ,]+([\d.]+)[ ,]+([\d.]+)", text)
+    if box is None:
+        return None
+    w, h = float(box[1]), float(box[2])
+    return (w, h) if w > 0 and h > 0 else None
 
 
 class Canvas:
@@ -47,6 +102,6 @@ class Canvas:
             )
             self.enter(at, eid)
 
-    def done(self) -> tuple[Json, list[dict[str, str]]]:
-        canvas = {"size": list(SIZE), "elements": self.elements, "timeline": self.timeline}
+    def done(self, size: tuple[float, float] = SIZE) -> tuple[Json, list[dict[str, str]]]:
+        canvas = {"size": list(size), "elements": self.elements, "timeline": self.timeline}
         return canvas, self.sources

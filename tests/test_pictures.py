@@ -1,0 +1,178 @@
+"""`pictures`: a storyboard as store pictures, each at its store's size and file limit."""
+
+import io
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from PIL import Image
+
+from reelspec import pictures, render
+from reelspec.canvas_presets.build import Space
+from reelspec.canvas_presets.pictures import SHOT_LAYOUTS, promo, shot
+from reelspec.cli import main
+from reelspec.model import Finding
+from reelspec.presets import load_presets
+
+ROOT = Path(__file__).resolve().parents[1]
+STORE = ROOT / "examples" / "store"
+SHAPES = {"wide": (2160.0, 720.0), "landscape": (1152.0, 720.0), "portrait": (720.0, 1564.0)}
+
+
+def _board(
+    tmp_path: Path, scenes: list[Any], size: tuple[int, int] = (2560, 1600), **top: Any
+) -> Path:
+    Image.new("RGB", size, "#3355aa").save(tmp_path / "shot.png")
+    path = tmp_path / "board.yaml"
+    path.write_text(yaml.safe_dump({"version": 1, "title": "t", "scenes": scenes, **top}))
+    return path
+
+
+SHOT = {"shot": {"image": "shot.png", "text": "Every tab in its place"}}
+PROMO = {"promo": {"text": "Tabkeeper", "sub": "Your tabs, tidy"}}
+
+
+def _codes(found: list[Finding]) -> list[str]:
+    return [f.code for f in found]
+
+
+def test_every_store_names_real_presets_and_kinds() -> None:
+    for store in pictures.load_stores().values():
+        assert store.source.startswith("https://") and store.pictures, store.name
+        for pic in store.pictures:
+            assert pic.preset in load_presets() and pic.kind in pictures.KINDS, pic
+            assert "png" in load_presets()[pic.preset].outputs, pic
+            assert pic.max is None or pic.min <= pic.max, pic
+
+
+def test_plan_sends_scenes_by_kind_and_preset() -> None:
+    board = {"scenes": [SHOT, PROMO, {**PROMO, "for": "chrome-promo-small"}]}
+    jobs, found = pictures.plan(board, ["chrome"])
+    assert found == []
+    assert [(p.name, scenes) for p, scenes in jobs] == [
+        ("screenshot", [0]),
+        ("promo-small", [2]),  # the scene naming the preset wins
+        ("promo-marquee", [1]),
+    ]
+
+
+def test_plan_reports_counts_unused_scenes_and_unknown_names() -> None:
+    _, found = pictures.plan({"scenes": [SHOT] * 6 + [PROMO]}, ["chrome", "firefox"])
+    assert [(f.code, f.pointer) for f in found] == [("E-PICTURE-COUNT", "/scenes/5")]
+    _, found = pictures.plan({"scenes": [SHOT, PROMO]}, ["google-play-tablet"])
+    assert _codes(found) == ["W-PICTURE-COUNT", "W-PICTURE-UNUSED"]
+    _, found = pictures.plan({"scenes": [{**SHOT, "for": "poster"}]}, ["chrome", "shop"])
+    assert [f.pointer for f in found] == ["/stores/1", "/scenes/0/for"]
+    assert set(_codes(found)) == {"E-PICTURE-STORE"}
+
+
+def test_encode_picture_falls_back_to_jpeg_over_the_limit() -> None:
+    noise = Image.frombytes("RGBA", (200, 200), os.urandom(200 * 200 * 4))
+    buf = io.BytesIO()
+    noise.save(buf, "PNG")
+    data, suffix = pictures.encode_picture(buf.getvalue(), 10_000_000)
+    assert suffix == ".png" and Image.open(io.BytesIO(data)).mode == "RGB"  # no alpha
+    data, suffix = pictures.encode_picture(buf.getvalue(), 90_000)
+    assert suffix == ".jpg" and len(data) <= 90_000
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+@pytest.mark.parametrize("size", [(2560, 1600), (1170, 2532), (900, 900)])
+def test_shot_keeps_the_screenshot_whole(tmp_path: Path, shape: str, size: tuple[int, int]) -> None:
+    Image.new("RGB", size).save(tmp_path / "shot.png")
+    w, h = SHAPES[shape]
+    space = Space(w, h, 2.0, 0, tmp_path)
+    fields = {"image": "shot.png", "text": "Every tab in its place", "sub": "By topic"}
+    fields["skin"] = "none"
+    for layout in SHOT_LAYOUTS:
+        canvas, sources = shot({**fields, "layout": layout}, space)
+        assert canvas["size"] == [w, h] and len(sources) == len(canvas["elements"])
+        (pic,) = [e for e in canvas["elements"] if e["type"] == "image"]
+        x, y, pw, ph = pic["at"]
+        assert x >= 0 and y >= 0 and x + pw <= w + 1, layout
+        if layout != "full":
+            assert pw / ph == pytest.approx(size[0] / size[1], rel=0.01), layout
+        if layout != "bleed":
+            assert y + ph <= h + 1, layout
+        for text in (e for e in canvas["elements"] if e["type"] == "stack"):
+            tx, ty, tw, th = text["at"]
+            apart = ty + th <= y + 5 or ty >= y + ph - 1 or tx + tw <= x + 1 or tx >= x + pw - 1
+            assert apart, (layout, text["at"], pic["at"])
+
+
+def test_google_play_gets_an_android_phone(tmp_path: Path) -> None:
+    Image.new("RGB", (1080, 2400)).save(tmp_path / "p.png")
+    for name, skin in {"google-play-phone": "android-phone", "app-store-iphone": "iphone"}.items():
+        space = Space.of(load_presets()[name], tmp_path)
+        canvas, _ = promo({"text": "x", "image": "p.png"}, space)
+        assert [e["skin"] for e in canvas["elements"] if e["type"] == "frame-device"] == [skin]
+
+
+def test_pictures_have_the_store_sizes_and_no_alpha(tmp_path: Path) -> None:
+    path = _board(tmp_path, [SHOT, PROMO], stores=["chrome", "edge", "snap"])
+    out = pictures.pictures(path, tmp_path / "out", sheet=tmp_path / "sheet.png")
+    assert out.findings == []
+    got = {}
+    for name, file in out.outputs.items():
+        with Image.open(file) as im:
+            assert im.mode == "RGB", name
+            got[name] = im.size
+    got.pop("sheet")
+    assert got == {
+        "chrome/screenshot-1.png": (1280, 800),
+        "chrome/promo-small.png": (440, 280),
+        "chrome/promo-marquee.png": (1400, 560),
+        "edge/screenshot-1.png": (1280, 800),
+        "edge/promo-small.png": (440, 280),
+        "edge/promo-large.png": (1400, 560),
+        "snap/screenshot-1.png": (1920, 1080),
+        "snap/banner.png": (1920, 640),
+    }
+
+
+def test_findings_name_the_board_scene_and_size(tmp_path: Path) -> None:
+    long = {"promo": {"text": "Supercalifragilistic" * 4}}
+    path = _board(tmp_path, [SHOT, long], (640, 400), stores=["chrome"])
+    out = pictures.pictures(path, tmp_path / "out")
+    assert not out.outputs and not (tmp_path / "out").exists()  # nothing half-written
+    by_code = {f.code: f for f in out.findings}
+    assert by_code["E-OVERFLOW"].pointer == "/scenes/1/promo/text"
+    assert by_code["E-OVERFLOW"].scene == 1 and "[440x280]" in by_code["E-OVERFLOW"].message
+    assert by_code["W-BLURRY"].pointer == "/scenes/0/shot/image"
+
+
+def test_check_uses_the_stores_sizes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = _board(tmp_path, [SHOT, SHOT, {**PROMO, "for": "tile"}], stores=["google-play"])
+    assert main(["check", str(path), "--json"]) == 0
+    codes = [f["code"] for f in json.loads(capsys.readouterr().out)["findings"]]
+    assert codes == ["W-PICTURE-COUNT", "W-PICTURE-UNUSED"]
+    assert not (tmp_path / "board-pictures").exists()
+
+
+def test_cli_lists_stores_and_needs_one(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["pictures"]) == 0
+    assert "Snap Store" in capsys.readouterr().out
+    assert main(["pictures", str(_board(tmp_path, [SHOT]))]) == 2
+    assert "--store" in capsys.readouterr().err
+
+
+def test_a_fractional_font_size_shrinks_and_ends(tmp_path: Path) -> None:
+    """`fit: shrink` on a 26.9 px text once halved the same range for ever."""
+    text = {"type": "text", "text": "Open, saved or closed", "size": 26.9, "at": [40, 40, 200, 34]}
+    scene = {"canvas": {"elements": [text]}, "fit": "shrink"}
+    found = render.check(_board(tmp_path, [scene])).findings
+    assert "I-SHRUNK" in _codes(found)
+
+
+def test_still_lays_out_for_the_preset_asked_for(tmp_path: Path) -> None:
+    out = render.still(_board(tmp_path, [PROMO]), 0, tmp_path / "s.png", "snap-banner", force=True)
+    assert out.page["scenes"][0]["canvas"]["size"] == [2160, 720]
+
+
+@pytest.mark.parametrize("name", ["board.yaml", "phone.yaml"])
+def test_store_examples_check_clean(name: str) -> None:
+    found = pictures.pictures(STORE / name, draw=False).findings
+    assert [f for f in found if f.severity != "info"] == []

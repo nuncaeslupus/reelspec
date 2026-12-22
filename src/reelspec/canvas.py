@@ -40,6 +40,7 @@ from reelspec import layout
 from reelspec.actions import ACTIONS
 from reelspec.actions_inplace import set_props
 from reelspec.actions_motion import TO, along_span
+from reelspec.canvas_presets.build import Space
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.elements_connect import endpoint_error, group_errors
 from reelspec.elements_diagram import targets as diagram_targets
@@ -367,6 +368,8 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
         entry, at = ELEMENTS.get(el["type"]), el.get("at")
         size = list(at[2:]) if at and len(at) == 4 else list(entry.size or ()) if entry else []
         box = [*(at or [])[:2], *size]
+        if "_bleed" in el:
+            continue  # a screenshot meant to run off the picture's edge (shot, promo)
         if "in" in el or "_on" in el or el["type"] in ("cursor", "hand") or len(box) != 4:
             continue  # `_on`: a placed flow's node, scaled to its room on the page
         if el.get("id") in travels:
@@ -448,19 +451,24 @@ def _moved(overlays: Any, name: str, sources: list[dict[str, str]], keys: set[st
     return {**overlays, "elements": [move(e) for e in overlays["elements"]], **timeline}
 
 
-def expand_board(board: Json) -> Json:
-    """A copy of a schema-valid board with each canvas-preset scene expanded to a canvas;
+def expand_board(board: Json, base: Path | None = None) -> Json:
+    """A copy of a schema-valid board with each canvas-preset scene expanded to a canvas (a
+    `fluid` one in the preset's own shape, its text shrunk to fit unless the board says not);
     overlay targets naming the template's fields are moved onto the generated elements."""
     scenes: list[Json] = []
     keys = _target_keys()
+    space = Space.of(of_board(board), base)
     for scene in board["scenes"]:
         name = next(k for k in scene if k in TEMPLATES or k == "canvas")
         expand = TEMPLATES[name].expand if name in TEMPLATES else None
         if expand is None:
             scenes.append(scene)
             continue
-        canvas, sources = expand(scene[name])
+        fluid = TEMPLATES[name].fluid
+        canvas, sources = fluid(scene[name], space) if fluid else expand(scene[name])
         out = {k: v for k, v in scene.items() if k != name}
+        if fluid and "fit" not in board.get("defaults", {}):
+            out.setdefault("fit", "shrink")
         out |= {
             "canvas": canvas,
             FROM: {"template": name, "fields": scene[name], "sources": sources},

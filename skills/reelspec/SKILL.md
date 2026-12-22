@@ -1,6 +1,6 @@
 ---
 name: reelspec
-description: Writes, checks and renders promo videos (GIF/MP4) from a YAML or JSON storyboard of scenes. Use when the user wants a README demo GIF, a release video or a social clip built from a project's real output. Not for editing existing video files.
+description: Writes, checks and renders promo videos (GIF/MP4) and store listing pictures from a YAML or JSON storyboard. Use when the user wants a README demo GIF, a release video, a social clip or extension, snap or app store screenshots built from a project's real output. Not for editing existing video files.
 ---
 
 # reelspec
@@ -13,6 +13,7 @@ CANARY: reelspec-loaded-2026-12-22-4c1b9b80716af447
 References: load [the index](references/_index.md) when unsure which one a task needs.
 Before a promo, a repo demo or a launch video, load [references/promo-guide.md](references/promo-guide.md):
 read the product, choose 3-5 features, agree a plain-words outline, then the loop below.
+When the user wants store listing pictures, not a video, load [references/store-pictures.md](references/store-pictures.md) instead.
 
 ## Loop
 
@@ -40,6 +41,7 @@ read the product, choose 3-5 features, agree a plain-words outline, then the loo
 | `reelspec check <board> [--json] [--info]` | findings (every locale); exit 0 / 1 / 2; `--info` adds `info` findings |
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
+| `reelspec pictures <board> [--store chrome,snap] [-o DIR] [--sheet f.png]` | store pictures: a picture per scene at each store's size; without a board, the stores (store-pictures reference) |
 | `reelspec styles <board> -o f.png` | the board in every built-in theme, a tile each |
 | `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
 | `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}"` | one render per row (project-inputs reference) |
@@ -179,8 +181,10 @@ the `reelspec.plugins` entry point; nothing else runs. A load error is `E-PLUGIN
 | `features` | a grid of feature cards, each with an optional icon | `items` |
 | `device` | a screenshot in a phone, tablet or laptop shell, with text | `screen` |
 | `quote` | a large quotation, then its author and role | `text` |
+| `shot` | a store screenshot: headline and framed screenshot, fitted to any size | `image` |
+| `promo` | a store tile or banner: logo, name, tagline, optional screenshot | `text` |
 
-`steps`, `features`, `device`, `quote`, `diagram` (`spec`, `title`, `tour: [node ids]`) expand to a canvas scene; findings point at their fields.
+`steps`, `features`, `device`, `quote`, `shot`, `promo`, `diagram` (`spec`, `title`, `tour: [node ids]`) expand to a canvas scene; findings point at their fields.
 
 ## Canvas (`canvas:` scene key)
 
@@ -379,16 +383,13 @@ box near an edge or a `W-CROWDED` container shows before any render. Examples:
 | `I-SCALE-CLAMPED` | (`info`) a `scale`/`width`/`height` knob asked for more than the preset's safe area; the box is drawn at the largest zoom that fits. |
 | `I-STYLE` | (`info`) what `style: auto` picked for this seed; set a part yourself to keep it. |
 | `W-GLYPH-MISSING` | No font draws some characters in this locale (RTL locales get `dir="rtl"`; CJK, Arabic, Hebrew and emoji text gets a pinned Noto font): add a font that has them or drop them. |
+| `E-PICTURE-STORE`, `E-PICTURE-COUNT`, `W-PICTURE-COUNT`, `W-PICTURE-UNUSED`, `W-BLURRY`, `I-PICTURE-JPEG` | From `pictures`: see the store-pictures reference. |
 
 ## Presets
 
-Limits (size, fps, `max_seconds`, `budget_bytes`, `safe_area`, outputs, source) are in
-`src/reelspec/presets.yaml`. Default `readme-gif` (an 800 px GIF, 30 s, 5 MB).
-`readme-gif`, `readme-mp4`, `github-social`, `youtube`, `youtube-shorts`, `instagram-reels`,
-`tiktok`, `x`, `linkedin`, `instagram-square`, `instagram-portrait`, `product-hunt`,
-`chrome-screenshot`, `chrome-promo-small`, `chrome-promo-marquee`, `firefox-amo`,
-`app-store-preview`, `google-play-feature`, `google-play-video`, `blog-wide`, `blog-1360`,
-`blog-square`, `blog-walkthrough` (1080x608). Stills-only presets (no `max_seconds`) use `still`, not `render`.
+Limits (size, fps, `max_seconds`, `budget_bytes`, `safe_area`, outputs, source) are in `src/reelspec/presets.yaml`. Default `readme-gif` (an 800 px GIF, 30 s, 5 MB).
+`readme-gif`, `readme-mp4`, `github-social`, `youtube`, `youtube-shorts`, `instagram-reels`, `tiktok`, `x`, `linkedin`, `instagram-square`, `instagram-portrait`, `product-hunt`, `app-store-preview`, `google-play-video`, `blog-wide`, `blog-1360`, `blog-square`, `blog-walkthrough` (1080x608).
+Stills only (`pictures` or `still`, not `render`): `chrome-screenshot`, `chrome-promo-small`, `chrome-promo-marquee`, `firefox-amo`, `google-play-feature`, `google-play-phone`, `google-play-tablet`, `snap-screenshot`, `snap-banner`, `microsoft-store`, `mac-app-store`, `app-store-iphone`, `app-store-ipad`.
 
 ## Tips
 

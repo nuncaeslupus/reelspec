@@ -30,6 +30,7 @@ TOOLS = {
     "render_still",
     "render_sheet",
     "render_video",
+    "render_pictures",
     "list_options",
     "tune_board",
     "create_part",

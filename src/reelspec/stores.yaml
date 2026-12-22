@@ -1,0 +1,94 @@
+# What each store's listing takes, for `reelspec pictures`. A picture names its output preset
+# (size, file limit, source: presets.yaml), its kind (screenshot, tile, banner: which scenes
+# fill it, see a scene's `for`), and how many the store wants (min) and accepts (max).
+# `source` and `verified` are for the counts here; the presets have their own.
+
+chrome:
+  doc: Chrome Web Store
+  source: https://developer.chrome.com/docs/webstore/images
+  verified: 2026-12-22
+  pictures:
+    screenshot: { preset: chrome-screenshot, kind: screenshot, min: 1, max: 5 }
+    promo-small: { preset: chrome-promo-small, kind: tile, max: 1 }
+    promo-marquee: { preset: chrome-promo-marquee, kind: banner, max: 1 }
+
+edge:
+  doc: Microsoft Edge Add-ons (same sizes as Chrome)
+  source: https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/publish/publish-extension
+  verified: 2026-12-22
+  pictures:
+    screenshot: { preset: chrome-screenshot, kind: screenshot, max: 6 }
+    promo-small: { preset: chrome-promo-small, kind: tile, max: 1 }
+    promo-large: { preset: chrome-promo-marquee, kind: banner, max: 1 }
+
+firefox:
+  doc: Firefox Add-ons
+  source: https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/
+  verified: 2026-12-22
+  pictures:
+    screenshot: { preset: firefox-amo, kind: screenshot }
+
+snap:
+  doc: Snap Store
+  source: https://forum.snapcraft.io/t/store-listing-and-branding/16397
+  verified: 2026-12-22
+  pictures:
+    screenshot: { preset: snap-screenshot, kind: screenshot, max: 5 }
+    banner: { preset: snap-banner, kind: banner, max: 1 }
+
+microsoft:
+  doc: Microsoft Store, desktop apps
+  source: https://learn.microsoft.com/en-us/windows/uwp/publish/app-screenshots-and-images
+  verified: 2026-12-22
+  pictures:
+    screenshot: { preset: microsoft-store, kind: screenshot, min: 1, max: 10 }
+
+mac:
+  doc: Mac App Store
+  source: https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications
+  verified: 2026-12-22
+  pictures:
+    screenshot: { preset: mac-app-store, kind: screenshot, min: 1, max: 10 }
+
+iphone:
+  doc: App Store, iPhone
+  source: https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications
+  verified: 2026-12-22
+  pictures:
+    screenshot: { preset: app-store-iphone, kind: screenshot, min: 1, max: 10 }
+
+ipad:
+  doc: App Store, iPad
+  source: https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications
+  verified: 2026-12-22
+  pictures:
+    screenshot: { preset: app-store-ipad, kind: screenshot, min: 1, max: 10 }
+
+google-play:
+  doc: Google Play, phone screenshots and the feature graphic
+  source: https://support.google.com/googleplay/android-developer/answer/9866151
+  verified: 2026-12-22
+  pictures:
+    screenshot: { preset: google-play-phone, kind: screenshot, min: 2, max: 8 }
+    feature: { preset: google-play-feature, kind: banner, min: 1, max: 1 }
+
+google-play-tablet:
+  doc: Google Play, tablet and Chromebook screenshots
+  source: https://support.google.com/googleplay/android-developer/answer/9866151
+  verified: 2026-12-22
+  pictures:
+    screenshot: { preset: google-play-tablet, kind: screenshot, min: 4 }
+
+github:
+  doc: GitHub repository social preview
+  source: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview
+  verified: 2026-12-17
+  pictures:
+    social: { preset: github-social, kind: banner, max: 1 }
+
+product-hunt:
+  doc: Product Hunt gallery
+  source: https://help.producthunt.com/en/articles/17834537-4-build-your-product-page
+  verified: 2026-12-17
+  pictures:
+    gallery: { preset: product-hunt, kind: screenshot }

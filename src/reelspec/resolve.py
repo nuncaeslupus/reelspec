@@ -317,7 +317,7 @@ def resolve(
         return Resolved(data, stamp(var_findings + schema_findings))
     style_findings = apply_auto(data, brand.allowed(data, base, _file))
     style_findings += project_names(data, base)
-    data = expand_board(layout.flatten(data))
+    data = expand_board(layout.flatten(data), base)
     raw_theme = data.get("theme")
     data, theme_findings = resolve_theme(data, base, _file)
     if not any(f.severity == "error" for f in theme_findings):  # I-LOOK is info
@@ -359,6 +359,11 @@ def load_board(
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
     locale: str | None = None,
+    preset: str | None = None,
 ) -> Resolved:
-    """Read a storyboard file and resolve it relative to its own directory."""
-    return resolve(parse(path), path.parent, variables, font_mode, locale)
+    """Read a storyboard file and resolve it relative to its own directory, for `preset`
+    (default: the board's own)."""
+    raw = parse(path)
+    if preset and isinstance(raw, dict):
+        raw = {**raw, "preset": preset}
+    return resolve(raw, path.parent, variables, font_mode, locale)

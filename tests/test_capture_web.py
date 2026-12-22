@@ -197,3 +197,14 @@ def test_unreachable_url_exits_2(tmp_path: Path) -> None:
     path = tmp_path / "steps.yaml"
     path.write_text(f"url: http://127.0.0.1:{port}/\nsteps:\n  - {{shot: a}}\n", encoding="utf-8")
     assert main(["capture", "web", str(path), "-o", str(tmp_path / "o")]) == 2
+
+
+def test_scale_makes_a_sharper_png_with_the_same_boxes(tmp_path: Path) -> None:
+    body = "scale: 2\nsteps:\n  - {goto: page.html}\n  - {shot: big, boxes: {new: '#new'}}\n"
+    capture_web(load_steps(_steps(tmp_path, body)), tmp_path / "o")
+    assert Image.open(tmp_path / "o" / "big.png").size == (1600, 1000)
+    data = json.loads((tmp_path / "o" / "big.boxes.json").read_text())
+    assert data["size"] == [800, 500]
+    assert max(abs(a - b) for a, b in zip(data["boxes"]["new"], KNOWN["new"], strict=True)) <= 1
+    with pytest.raises(StepsError, match="scale"):
+        load_steps(_steps(tmp_path, body.replace("scale: 2", "scale: 9")))

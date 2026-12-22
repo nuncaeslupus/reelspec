@@ -236,7 +236,7 @@
     for (const [sc] of builds) if (sc.upd.layout) sc.upd.layout(); // geometry read once, before any seek
     for (const [sc] of builds) {
       if ((sc.scene.fit || defaults.fit) !== 'shrink') continue;
-      atRest(sc, (scales) => window.reelspec.i18n.shrink(sc.el, board, scales));
+      atRest(sc, (scales) => window.reelspec.i18n.shrink(sc.el, board, scales, smaller(sc, scales)));
       if (sc.upd.layout) sc.upd.layout();
     }
     for (const [sc] of builds) sc.plan = window.reelspec.reveal.plan(sc, board); // reading pace
@@ -560,6 +560,10 @@
     return within(box, { l: w.l, r: w.r, t: Math.max(w.t, s.t), b: Math.min(w.b, s.b) });
   }
 
+  // The scale of a canvas drawn smaller than its design space (else 1): client sizes are
+  // design px, so what a box takes on the page is that much less.
+  const smaller = (sc, scales) => Math.min(1, (scales && sc.upd.k) || 1);
+
   function measure() {
     const { board, scenes } = state;
     const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
@@ -571,8 +575,9 @@
         const whole = rect(r.left, r.top, r.right, r.bottom);
         const inline = cs.display === 'inline' || e instanceof SVGElement, z = e.currentCSSZoom || 1; // client sizes: layout px
         const box = inline ? within(whole, clip) : { x: r.left, y: r.top, w: e.clientWidth * z, h: e.clientHeight * z };
+        const k = inline ? 1 : smaller(sc, scales);
         out.push({
-          pointer: e.dataset.pointer, locale, box,
+          pointer: e.dataset.pointer, locale, box, page: k < 1 ? { ...box, w: box.w * k, h: box.h * k } : undefined,
           shown: e.closest('[data-window],[data-scrolls]') ? shownRect(e, box) : undefined,
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),

@@ -168,6 +168,8 @@ class Template:
     schema: Json
     example: Json
     expand: Expand | None = None  # set for canvas presets (expanded in Python, not the page)
+    # A canvas preset laid out for the picture's own shape: (fields, canvas_presets.build.Space).
+    fluid: Callable[[Json, Any], tuple[Json, list[dict[str, str]]]] | None = None
 
 
 _T = [
@@ -442,6 +444,8 @@ TEXT_FIELDS: dict[str, tuple[str, ...]] = {
     "steps": ("title", "caption", "items/*", "items/*/title", "items/*/text"),
     "features": ("title", "caption", "items/*/title", "items/*/text"),
     "device": ("title", "text", "caption"),
+    "shot": ("text", "sub"),
+    "promo": ("text", "sub"),
     "quote": ("text", "author", "role"),
     "diagram": ("title", "spec/nodes/*/text"),
 }
@@ -598,6 +602,12 @@ def build_schema() -> Json:
         "transition": {"enum": TRANSITIONS},
         "id": {"type": "string", "pattern": ID_PATTERN},
         "theme": {"anyOf": [STR, {"$ref": "#/$defs/theme"}], "description": "This scene's look."},
+        "for": {
+            "description": "Which store pictures this scene is (`reelspec pictures`): kinds"
+            " (screenshot, tile, banner) or preset names. Default: tile and banner for a"
+            " promo scene, else screenshot.",
+            "anyOf": [STR, {"type": "array", "items": STR, "minItems": 1}],
+        },
         "fit": FIT_SCHEMA,
         "styles": STYLES_SCHEMA,
         **pacing.SCENE_SCHEMA,
@@ -668,6 +678,13 @@ def build_schema() -> Json:
             "title": STR,
             "description": {**STR, "description": "Alt text for the rendered video."},
             "preset": STR,
+            "stores": {
+                "type": "array",
+                "items": STR,
+                "minItems": 1,
+                "uniqueItems": True,
+                "description": "Stores `reelspec pictures` makes this board's pictures for.",
+            },
             "theme": {
                 "description": "An inline theme, a built-in theme name or a theme file path.",
                 "anyOf": [STR, {"$ref": "#/$defs/theme"}],

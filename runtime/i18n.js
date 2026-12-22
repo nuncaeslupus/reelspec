@@ -36,20 +36,20 @@
 
   // The same rule as E-OVERFLOW (checks/browser.py): needs more than its box by half a line,
   // or its box runs past the frame.
-  function overflows(e, px) {
+  function overflows(e, px, k = 1) { // k: the page px of a design px, under 1 (reelspec.js)
     const slack = 0.5 * px, r = e.getBoundingClientRect(), z = e.currentCSSZoom || 1; // r: page px
     if (e.scrollHeight > e.clientHeight + slack || e.scrollWidth > e.clientWidth + slack) return true;
-    return r.left < -1 || r.top < -1 || r.left + e.clientWidth * z > innerWidth + 1 || r.top + e.clientHeight * z > innerHeight + 1;
+    return r.left < -1 || r.top < -1 || r.left + e.clientWidth * z * k > innerWidth + 1 || r.top + e.clientHeight * z * k > innerHeight + 1;
   }
 
-  function shrink(el, board, scales) {
+  function shrink(el, board, scales, k) {
     nodes(el).forEach((e) => {
       if (getComputedStyle(e).display === 'inline') return;
       const from = parseFloat(getComputedStyle(e).fontSize);
       const min = Math.ceil((board._fontMin || 0) / ((scales && scales.get(e)) || 1) / (e.currentCSSZoom || 1));
-      if (min >= from || !overflows(e, from)) return;
-      const at = (px) => { e.style.fontSize = px + 'px'; return !overflows(e, px); };
-      let lo = min, hi = from; // lo fits (or is the floor), hi does not
+      if (min >= from || !overflows(e, from, k)) return;
+      const at = (px) => { e.style.fontSize = px + 'px'; return !overflows(e, px, k); };
+      let lo = min, hi = Math.ceil(from); // lo fits (or is the floor), hi does not; both whole px
       if (at(lo)) {
         while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (at(mid)) lo = mid; else hi = mid; }
         at(lo);

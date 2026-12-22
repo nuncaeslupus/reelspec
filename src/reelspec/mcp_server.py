@@ -33,7 +33,8 @@ INSTRUCTIONS = (
     "nuncaeslupus/reelspec/main/skills/reelspec/references/promo-guide.md). Call `get_example` for "
     "a board to start from and write it to a file; `list_scenes` and `describe_scene` name the "
     "scenes and their fields. Then `validate_storyboard`, fix what it finds, look at "
-    "`render_sheet` and `render_still`, and finish with `render_video`. For the look, "
+    "`render_sheet` and `render_still`, and finish with `render_video`; for the "
+    "pictures of a store listing, `render_pictures`. For the look, "
     "`list_options` and `tune_board`. "
 )
 REFUSAL = (
@@ -334,6 +335,27 @@ def render_video(
     )
 
 
+def render_pictures(
+    board: str,
+    stores: str | None = None,
+    out: str | None = None,
+    force: bool = False,
+    vars: dict[str, str] | None = None,
+    offline: bool = False,
+) -> dict[str, Any]:
+    """Write a store listing's pictures (extension, snap, app): one per scene, at each size.
+
+    For still pictures, not a video: `shot` scenes are screenshots with a headline, `promo`
+    scenes the tiles and banners (`describe_scene` has their fields). Writes
+    `<out>/<store>/<picture>-<n>.png`, replacing files of that name, and `<out>/sheet.png`, all
+    of them on one sheet to look at. Answers with JSON `{ok, files, findings}`. Every size is
+    checked; a board with errors is refused with its findings, unless `force`. Takes seconds."""
+    root = _word(out) if out else f"{Path(board).with_suffix('')}-pictures"
+    flags = _opts(store=stores, force=force, offline=offline)
+    sheet = ["-o", root, f"--sheet={Path(root) / 'sheet.png'}"]
+    return _draw(["pictures", _board(board), *sheet, *flags, *_vars(vars)])
+
+
 def list_options(part: str | None = None, as_json: bool = False) -> str:
     """List the looks a board can take: themes, palettes, type sets, backgrounds, motion and more.
 
@@ -379,6 +401,7 @@ TOOLS: tuple[tuple[Callable[..., Any], str, dict[str, bool]], ...] = (
     (render_still, "See one frame", _WRITES),
     (render_sheet, "See every scene", _WRITES),
     (render_video, "Render the GIF or MP4", _WRITES),
+    (render_pictures, "Make store pictures", _WRITES),
     (list_options, "List the looks", _READS),
     (tune_board, "Suggest look changes", _READS),
     (create_part, "Create your own part", _CREATES),
@@ -390,6 +413,7 @@ def _arguments() -> dict[str, dict[str, Any]]:
     from reelspec import canvas
     from reelspec.catalog import NEW_KINDS, PARTS
     from reelspec.cli import CATALOGUED
+    from reelspec.pictures import load_stores
     from reelspec.presets import load_presets
 
     presets = ", ".join(load_presets())
@@ -443,6 +467,14 @@ def _arguments() -> dict[str, dict[str, Any]]:
         "render_video.out": {
             "description": "Path without extension, e.g. `out/demo` for `out/demo.gif`. "
             "Default: the board's path without its extension."
+        },
+        "render_pictures.out": {
+            "description": "Folder for the pictures, e.g. `out/store`; made if missing. "
+            "Default: `<board>-pictures` beside the board."
+        },
+        "stores": {
+            "description": f"Comma list of stores: {', '.join(load_stores())}. "
+            "Default: the board's `stores`."
         },
         "formats": {"description": "`gif`, `mp4` or `gif,mp4`. Default: the preset's formats."},
         "part": {
