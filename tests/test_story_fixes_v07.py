@@ -516,5 +516,8 @@ def test_title_and_quote_are_larger_where_there_is_room(session: Session) -> Non
     ):
         _load(session, _board([title], preset), size)
         assert _font(session, "h1") == px, preset
+    long_title = {"dur": 4, "title": {"text": "wording " * 28, "sub": "At last"}}
+    _load(session, _board([long_title]), (1280, 720))
+    assert _font(session, "h1") == 62  # as before: it would not fit any larger
     short, long = quote.expand({"text": "Short."})[0], quote.expand({"text": "word " * 30})[0]
     assert [c["elements"][1]["size"] for c in (short, long)] == [52, 40]
