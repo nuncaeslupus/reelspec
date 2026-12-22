@@ -1,0 +1,165 @@
+# The Thirsty video, one look after another: the clip that plays in showcase.yaml's player.
+version: 1
+title: Thirsty in many looks
+description: A made-up plant app's video while its theme, font, colours and background change.
+preset: readme-mp4
+defaults: { pace: hold, transition: fade }
+scenes:
+  - id: natural
+    dur: 2.1
+    theme: { name: "natural", palette: "forest" }
+    transition: "cut"
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "drop", type: "svg", src: "drop.svg", at: [352, 96, 96, 110] }
+        - { id: "name", type: "text", text: "Thirsty", font: "heading", size: 76, weight: 700, align: "center", at: [100, 216, 600, 92] }
+        - { id: "line", type: "text", text: "Your plants tell you when", size: 28, align: "center", at: [100, 316, 600, 38] }
+      timeline:
+        - { at: 0.1, target: "drop", action: "slide-in", from: "top", by: 160, dur: 0.6 }
+        - { at: 0.4, target: "name", action: "pop-in", dur: 0.4 }
+        - { at: 0.8, target: "line", action: "fade-in", dur: 0.4 }
+  - id: app
+    dur: 2.6
+    theme: { name: "natural", palette: "forest" }
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "win", type: "frame-window", skin: "macos-light", title: "Thirsty", at: [70, 20, 660, 410] }
+        - { id: "drop", type: "svg", in: "win", src: "drop.svg", at: [24, 14, 34, 38] }
+        - { id: "plants", type: "list", in: "win", items: [{ text: "Fern", meta: "12%" }, { text: "Basil", meta: "64%" }, { text: "Cactus", meta: "40%" }], at: [24, 62, 220, 144] }
+        - { id: "says", type: "bubble", in: "win", from: "assistant", text: "I'm thirsty!", at: [24, 232, 176, 52] }
+        - { id: "num", type: "counter", in: "win", value: 12, suffix: "%", label: "Fern moisture", at: [290, 14, 170, 104] }
+        - { id: "go", type: "button", in: "win", text: "Water", at: [492, 40, 122, 46] }
+        - { id: "ch", type: "chart", in: "win", kind: "area", data: [62, 48, 37, 26, 12], labels: ["Mon", "Tue", "Wed", "Thu", "Fri"], axes: { y: [0, 100], ticks: 2 }, at: [280, 144, 336, 184] }
+        - { id: "ptr", type: "hand", at: [760, 440] }
+      timeline:
+        - { at: 0, target: "win", action: "scale-in", dur: 0.5 }
+        - { at: 0.8, target: "says", action: "pop-in", dur: 0.4 }
+        - { at: 1.6, target: "ptr", action: "move", to: [658, 122], dur: 0.8 }
+  - id: neon
+    dur: 3.4
+    theme: "neon"
+    transition: "zoom-blur"
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "win", type: "frame-window", skin: "macos-dark", title: "Thirsty", at: [70, 20, 660, 410] }
+        - { id: "drop", type: "svg", in: "win", src: "drop.svg", at: [24, 14, 34, 38] }
+        - { id: "plants", type: "list", in: "win", items: [{ text: "Fern", meta: "12%" }, { text: "Basil", meta: "64%" }, { text: "Cactus", meta: "40%" }], at: [24, 62, 220, 144] }
+        - { id: "says", type: "bubble", in: "win", from: "assistant", text: "I'm thirsty!", at: [24, 232, 176, 52] }
+        - { id: "num", type: "counter", in: "win", value: 12, suffix: "%", label: "Fern moisture", at: [290, 14, 170, 104] }
+        - { id: "go", type: "button", in: "win", text: "Water", at: [492, 40, 122, 46] }
+        - { id: "ch", type: "chart", in: "win", kind: "area", data: [62, 48, 37, 26, 12], labels: ["Mon", "Tue", "Wed", "Thu", "Fri"], axes: { y: [0, 100], ticks: 2 }, at: [280, 144, 336, 184] }
+        - { id: "ptr", type: "hand", at: [658, 122] }
+      timeline:
+        - { at: 0.8, target: "camera", action: "zoom-to", to: [350, 44, 380, 214], scale: 1.9, dur: 0.7 }
+        - { at: 1.6, target: "ptr", action: "click" }
+        - { at: 1.75, target: "go", action: "set", text: "Watered" }
+        - { at: 1.75, target: "num", action: "count", to: 86, dur: 1.2 }
+  - id: paper
+    dur: 2.5
+    theme: "paper"
+    transition: "flip"
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "win", type: "frame-window", skin: "macos-light", title: "Thirsty", at: [70, 20, 660, 410] }
+        - { id: "drop", type: "svg", in: "win", src: "drop.svg", at: [24, 14, 34, 38] }
+        - { id: "plants", type: "list", in: "win", items: [{ text: "Fern", meta: "86%" }, { text: "Basil", meta: "64%" }, { text: "Cactus", meta: "40%" }], at: [24, 62, 220, 144] }
+        - { id: "says", type: "bubble", in: "win", from: "assistant", text: "I'm thirsty!", at: [24, 232, 176, 52] }
+        - { id: "num", type: "counter", in: "win", value: 86, suffix: "%", label: "Fern moisture", at: [290, 14, 170, 104] }
+        - { id: "go", type: "button", in: "win", text: "Watered", at: [492, 40, 122, 46] }
+        - { id: "ch", type: "chart", in: "win", kind: "area", data: [62, 48, 37, 26, 12, 86], labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Now"], axes: { y: [0, 100], ticks: 2 }, reveal: "sweep", start: 0.5, dur: 1.1, ease: "linear", at: [280, 144, 336, 184] }
+      timeline:
+        - { at: 1.8, target: "says", action: "set", text: "Ahh, thanks!" }
+  - id: playful
+    dur: 2
+    theme: "playful"
+    transition: "slide"
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "win", type: "frame-window", skin: "macos-light", title: "Thirsty", at: [70, 20, 660, 410] }
+        - { id: "drop", type: "svg", in: "win", src: "drop.svg", at: [24, 14, 34, 38] }
+        - { id: "plants", type: "list", in: "win", items: [{ text: "Fern", meta: "86%" }, { text: "Basil", meta: "64%" }, { text: "Cactus", meta: "40%" }], at: [24, 62, 220, 144] }
+        - { id: "says", type: "bubble", in: "win", from: "assistant", text: "Ahh, thanks!", at: [24, 232, 176, 52] }
+        - { id: "num", type: "counter", in: "win", value: 86, suffix: "%", label: "Fern moisture", at: [290, 14, 170, 104] }
+        - { id: "go", type: "button", in: "win", text: "Watered", at: [492, 40, 122, 46] }
+        - { id: "ch", type: "chart", in: "win", kind: "area", data: [62, 48, 37, 26, 12, 86], labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Now"], axes: { y: [0, 100], ticks: 2 }, reveal: "sweep", start: 0, dur: 0.01, ease: "linear", at: [280, 144, 336, 184] }
+      timeline:
+        - { at: 0.7, target: "says", action: "pulse", dur: 0.7 }
+        - { at: 0.7, target: "drop", action: "wiggle", dur: 0.8 }
+  - id: sunset
+    dur: 2.5
+    theme: "sunset"
+    transition: "blinds"
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "get", type: "text", text: "Get it on\nyour app store", font: "heading", size: 44, weight: 700, at: [80, 120, 330, 180] }
+        - { id: "phone", type: "frame-device", skin: "iphone", at: [500, 22, 205, 406] }
+        - { id: "tile", type: "shape", in: "phone", kind: "rect", radius: 22, fill: "#e3f3fd", at: [49, 52, 90, 90] }
+        - { id: "mark", type: "svg", in: "phone", src: "drop.svg", at: [67, 63, 54, 66] }
+        - { id: "app", type: "text", in: "phone", text: "Thirsty", size: 26, weight: 700, align: "center", at: [6, 152, 176, 34] }
+        - { id: "kind", type: "text", in: "phone", text: "Plant care", size: 16, align: "center", at: [6, 188, 176, 22] }
+        - { id: "inst", type: "button", in: "phone", text: "Install", at: [34, 232, 120, 44] }
+        - { id: "ptr", type: "hand", at: [770, 440] }
+      timeline:
+        - { at: 0.1, target: "phone", action: "slide-in", from: "bottom", by: 120, dur: 0.5 }
+        - { at: 0.8, target: "ptr", action: "move", to: [628, 300], dur: 0.6 }
+        - { at: 1.5, target: "ptr", action: "click" }
+        - { at: 1.7, target: "inst", action: "set", text: "Open" }
+        - { at: 1.7, target: "mark", action: "wiggle", dur: 0.6 }
+  # Then one thing at a time: the font, the colours, the background.
+  - id: font
+    dur: 2
+    theme: { extends: "clean", fonts: { heading: "google:Lobster" }, palette: "ocean" }
+    bg: { type: "gradient", colors: ["primary.200", "primary.400"], motion: "none" }
+    transition: "push"
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "get", type: "text", text: "Get it on\nyour app store", font: "heading", size: 44, weight: 700, at: [80, 120, 330, 180] }
+        - { id: "phone", type: "frame-device", skin: "iphone", at: [500, 22, 205, 406] }
+        - { id: "tile", type: "shape", in: "phone", kind: "rect", radius: 22, fill: "#e3f3fd", at: [49, 52, 90, 90] }
+        - { id: "mark", type: "svg", in: "phone", src: "drop.svg", at: [67, 63, 54, 66] }
+        - { id: "app", type: "text", in: "phone", text: "Thirsty", size: 26, weight: 700, align: "center", at: [6, 152, 176, 34] }
+        - { id: "kind", type: "text", in: "phone", text: "Plant care", size: 16, align: "center", at: [6, 188, 176, 22] }
+        - { id: "inst", type: "button", in: "phone", text: "Open", at: [34, 232, 120, 44] }
+      timeline:
+        - { at: 0.5, target: "get", action: "pulse", dur: 0.5 }
+  - id: palette
+    dur: 2
+    theme: { extends: "clean", fonts: { heading: "google:Lobster" }, palette: "berry" }
+    bg: { type: "gradient", colors: ["primary.200", "primary.400"], motion: "none" }
+    transition: "wipe"
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "get", type: "text", text: "Get it on\nyour app store", font: "heading", size: 44, weight: 700, at: [80, 120, 330, 180] }
+        - { id: "phone", type: "frame-device", skin: "iphone", at: [500, 22, 205, 406] }
+        - { id: "tile", type: "shape", in: "phone", kind: "rect", radius: 22, fill: "#e3f3fd", at: [49, 52, 90, 90] }
+        - { id: "mark", type: "svg", in: "phone", src: "drop.svg", at: [67, 63, 54, 66] }
+        - { id: "app", type: "text", in: "phone", text: "Thirsty", size: 26, weight: 700, align: "center", at: [6, 152, 176, 34] }
+        - { id: "kind", type: "text", in: "phone", text: "Plant care", size: 16, align: "center", at: [6, 188, 176, 22] }
+        - { id: "inst", type: "button", in: "phone", text: "Open", at: [34, 232, 120, 44] }
+      timeline:
+        - { at: 0.5, target: "inst", action: "pulse", dur: 0.5 }
+  - id: background
+    dur: 2.1
+    theme: { extends: "clean", fonts: { heading: "google:Lobster" }, palette: "berry" }
+    bg: { type: "rays", colors: ["primary.200", "primary.400"] }
+    transition: "iris"
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "get", type: "text", text: "Get it on\nyour app store", font: "heading", size: 44, weight: 700, at: [80, 120, 330, 180] }
+        - { id: "phone", type: "frame-device", skin: "iphone", at: [500, 22, 205, 406] }
+        - { id: "tile", type: "shape", in: "phone", kind: "rect", radius: 22, fill: "#e3f3fd", at: [49, 52, 90, 90] }
+        - { id: "mark", type: "svg", in: "phone", src: "drop.svg", at: [67, 63, 54, 66] }
+        - { id: "app", type: "text", in: "phone", text: "Thirsty", size: 26, weight: 700, align: "center", at: [6, 152, 176, 34] }
+        - { id: "kind", type: "text", in: "phone", text: "Plant care", size: 16, align: "center", at: [6, 188, 176, 22] }
+        - { id: "inst", type: "button", in: "phone", text: "Open", at: [34, 232, 120, 44] }
+      timeline:
+        - { at: 0.5, target: "phone", action: "pulse", dur: 0.5 }

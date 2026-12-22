@@ -3,8 +3,8 @@
 check: resolve.load_board -> timeline.load -> run_checks (static, timeline, browser).
 
 render: resolve.load_board -> timeline.load -> run_checks (stop on errors unless force) ->
-seek(i / fps) for every frame (on `jobs` pages at once, see frames.py), JPEG into a temp dir
--> encode once -> temp dir removed.
+seek(i / fps) for every frame the last render of this output did not keep (reuse.py; on `jobs`
+pages at once, see frames.py), JPEG into a temp dir -> encode once -> temp dir removed.
 """
 
 import hashlib
@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from reelspec import encode, frames, i18n, timeline
+from reelspec import encode, frames, i18n, reuse, timeline
 from reelspec.canvas import to_source
 from reelspec.checks.browser import FONT_MIN_PX, box_lines, browser_checks
 from reelspec.checks.motion import fast_checks
@@ -68,6 +68,7 @@ class Outcome:
     scenes: list[timeline.SceneTime] = field(default_factory=list)  # set once the page loads
     page: dict[str, Any] = field(default_factory=dict)  # the board as the page loaded it
     frames_dir: Path = Path()
+    reused: int = 0  # frames kept from the last render of this output (render only)
     page_requests: int = 0  # requests the page made beyond its runtime files (render only)
     boxes: list[str] = field(default_factory=list)  # `scene/id x y w h` per element (check --boxes)
 
@@ -242,11 +243,12 @@ def render(
     locale: str | None = None,
     session: Session | None = None,
     jobs: int | None = None,
+    fresh: bool = False,
 ) -> Outcome:
     """Render each chosen locale (`--locale X` or `all`; default: the board's first) with
     `render_one`. With several, each base gets `.<locale>` unless it names `{{locale}}`, and
     the outputs are keyed `<locale>.<fmt>`. `session` reuses an open browser (batch); `jobs`
-    pages draw at once (default: `frames.job_count`)."""
+    pages draw at once (default: `frames.job_count`); `fresh` draws every frame again."""
     chosen = locales(path, locale)
     multi = len(chosen) > 1
     base = base or path.with_suffix("")
@@ -263,6 +265,7 @@ def render(
             locale=chosen[0],
             session=session,
             jobs=jobs,
+            fresh=fresh,
         )
     merged = Outcome()
     for loc in chosen:
@@ -278,10 +281,12 @@ def render(
             locale=loc,
             session=session,
             jobs=jobs,
+            fresh=fresh,
         )
         merged.findings += one.findings
         merged.outputs |= {f"{loc}.{fmt}": p for fmt, p in one.outputs.items()}
         merged.frame_hashes += one.frame_hashes
+        merged.reused += one.reused
     return merged
 
 
@@ -296,6 +301,7 @@ def render_one(
     locale: str | None = None,
     session: Session | None = None,
     jobs: int | None = None,
+    fresh: bool = False,
 ) -> Outcome:
     """Render `path` in one locale to `<base>.<fmt>`; outputs stay empty when findings stop
     the render. `session` reuses an open browser (batch); by default it opens its own."""
@@ -319,8 +325,26 @@ def render_one(
                 (folder / (encode.FRAME_PATTERN % (i + 1))).write_bytes(jpeg)
                 hashes[i] = hashlib.sha256(jpeg).hexdigest()
 
+            def draw(j: int, jpeg: bytes) -> None:
+                save(todo[j], jpeg)
+                if keep:
+                    reuse.save(home, keys[todo[j]], jpeg)
+
             times = [min(i / preset.fps, out.total) for i in range(count)]
-            asked = frames.draw(session, out.page, times, save, frames.job_count(jobs, count))
+            keep, home = reuse.enabled() and not fresh, reuse.folder(base)
+            keys = reuse.keys(session, out.page, times) if keep else []
+            todo = []
+            for i in range(count):
+                jpeg = reuse.load(home, keys[i]) if keep else None
+                if jpeg is None:
+                    todo.append(i)
+                else:
+                    save(i, jpeg)
+            out.reused = count - len(todo)
+            jobs = frames.job_count(jobs, len(todo))
+            asked = frames.draw(session, out.page, [times[i] for i in todo], draw, jobs)
+            if keep:
+                reuse.prune(home, set(keys))
             out.frame_hashes = hashes
             targets = {fmt: base.with_name(f"{base.name}.{fmt}") for fmt in chosen}
             encode.encode(folder, preset.fps, preset.gif_width, targets)

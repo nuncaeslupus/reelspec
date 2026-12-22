@@ -1,0 +1,762 @@
+# The full showcase: a person asks, an agent picks the parts, writes the storyboard, renders it,
+# and the video it made (Thirsty, a made-up plant app: thirsty-looks.yaml) runs through the themes.
+version: 1
+title: reelspec showcase
+description: >-
+  An agent asked for a video of a plant app picks its parts, writes the YAML, checks and
+  renders it; the video then runs while its theme changes, and many more parts fall by name.
+preset: readme-mp4
+theme:
+  extends: night
+  bg: "#171026"
+  panel: "#2a1f47"
+  ink: "#f3eefc"
+  dim: "#b8adcf"
+  accent: "#ff6b5b"
+  accent2: "#8b7cf6"
+  type: { set: grotesk, weight: bold }
+  fonts: { heading: "google:Inter:100..900" }
+defaults: { pace: hold, transition: fade, bg: { type: "radial", colors: ["#3a2a66", "#171026", "#171026"], center: [0.5, 0], radius: 1.3, motion: "none" } }
+scenes:
+  # What it is for.
+  - id: what
+    dur: 7
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "ring", type: "shape", kind: "ellipse", fill: "none", stroke: "#ff6b5b", stroke-width: 4, at: [337.6, 160.6, 124.8, 124.8] }
+        - { id: "l0", type: "shape", kind: "rect", radius: 6.7, fill: "#f3eefc", at: [361.6, 181.4, 27.3, 13.3] }
+        - { id: "l1", type: "shape", kind: "rect", radius: 6.7, fill: "#f3eefc", at: [361.6, 198.9, 52, 13.3] }
+        - { id: "l2", type: "shape", kind: "rect", radius: 6.7, fill: "#ff6b5b", at: [361.6, 216.3, 76.8, 13.3] }
+        - { id: "l3", type: "shape", kind: "rect", radius: 6.7, fill: "#f3eefc", at: [361.6, 233.8, 52, 13.3] }
+        - { id: "l4", type: "shape", kind: "rect", radius: 6.7, fill: "#f3eefc", at: [361.6, 251.3, 27.3, 13.3] }
+        - { id: "mark", type: "group", items: ["l0", "l1", "l2", "l3", "l4"] }
+        - { id: "name", type: "svg", src: "name.svg", at: [300.2, 183, 287, 85] }
+        - { id: "big", type: "text", text: "Demo videos, just by asking", font: "heading", size: 38, weight: 800, align: "center", at: [40, 206, 720, 64] }
+        - { id: "sub", type: "text", text: "Your AI agent writes a short text file.\nreelspec turns it into a video.", font: "body", size: 24, weight: 500, align: "center", at: [60, 274, 680, 72] }
+      timeline:
+        - { at: 0, target: "l0", action: "slide-in", from: "left", by: 600, dur: 0.48, ease: "out" }
+        - { at: 0, target: "ring", action: "set", opacity: 0 }
+        - { at: 0.09, target: "l1", action: "slide-in", from: "left", by: 600, dur: 0.48, ease: "out" }
+        - { at: 0.18, target: "l2", action: "slide-in", from: "left", by: 600, dur: 0.48, ease: "out" }
+        - { at: 0.26, target: "l3", action: "slide-in", from: "left", by: 600, dur: 0.48, ease: "out" }
+        - { at: 0.35, target: "l4", action: "slide-in", from: "left", by: 600, dur: 0.48, ease: "out" }
+        - { at: 0.96, target: "mark", action: "animate", to: { scale: 0.8 }, dur: 0.13, ease: "in-out" }
+        - { at: 1.09, target: "mark", action: "animate", to: { scale: 1 }, dur: 0.36, ease: "spring" }
+        - { at: 1.09, target: "ring", action: "set", opacity: 0.8 }
+        - { at: 1.09, target: "ring", action: "animate", to: { scale: 2, opacity: 0 }, dur: 0.5, ease: "out" }
+        - { at: 1.09, target: "l0", action: "animate", to: { fill: "#ff6b5b" }, dur: 0.08 }
+        - { at: 1.09, target: "l1", action: "animate", to: { fill: "#ff6b5b" }, dur: 0.08 }
+        - { at: 1.09, target: "l3", action: "animate", to: { fill: "#ff6b5b" }, dur: 0.08 }
+        - { at: 1.09, target: "l4", action: "animate", to: { fill: "#ff6b5b" }, dur: 0.08 }
+        - { at: 1.36, target: "l0", action: "animate", to: { fill: "#f3eefc" }, dur: 0.3 }
+        - { at: 1.36, target: "l1", action: "animate", to: { fill: "#f3eefc" }, dur: 0.3 }
+        - { at: 1.36, target: "l3", action: "animate", to: { fill: "#f3eefc" }, dur: 0.3 }
+        - { at: 1.36, target: "l4", action: "animate", to: { fill: "#f3eefc" }, dur: 0.3 }
+        - { at: 1.48, target: "mark", action: "animate", to: { at: [204.3, 181.4], scale: 0.78 }, dur: 0.45, ease: "in-out" }
+        - { at: 1.82, target: "name", action: "wipe-in", from: "left", dur: 0.4, ease: "in-out" }
+        - { at: 2.4, target: "mark", action: "animate", to: { at: [204.3, 86.4] }, dur: 0.5, ease: "in-out" }
+        - { at: 2.4, target: "name", action: "animate", to: { at: [300.2, 88] }, dur: 0.5, ease: "in-out" }
+        - { at: 2.55, target: "big", action: "slide-in", from: "bottom", by: 40, dur: 0.45 }
+        - { at: 2.8, target: "sub", action: "fade-in", dur: 0.4 }
+  # The steps, one big title each.
+  - id: step-1
+    dur: 2.2
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "title", type: "text", text: "Ask your agent", font: "heading", size: 44, weight: 800, align: "center", at: [30, 104, 740, 140] }
+        - { id: "b0", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [20, 290, 132, 104] }
+        - { id: "i0", type: "icon", name: "send", color: "#b8adcf", at: [68, 308, 36, 36] }
+        - { id: "l0", type: "text", text: "Ask", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [22, 356, 128, 24] }
+        - { id: "b1", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [177, 290, 132, 104] }
+        - { id: "i1", type: "icon", name: "package", color: "#b8adcf", at: [225, 308, 36, 36] }
+        - { id: "l1", type: "text", text: "Pick", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [179, 356, 128, 24] }
+        - { id: "k1", type: "shape", kind: "rect", radius: 3, fill: "#2a1f47", at: [154, 339, 21, 6] }
+        - { id: "b2", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [334, 290, 132, 104] }
+        - { id: "i2", type: "icon", name: "pencil", color: "#b8adcf", at: [382, 308, 36, 36] }
+        - { id: "l2", type: "text", text: "Write", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [336, 356, 128, 24] }
+        - { id: "k2", type: "shape", kind: "rect", radius: 3, fill: "#2a1f47", at: [311, 339, 21, 6] }
+        - { id: "b3", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [491, 290, 132, 104] }
+        - { id: "i3", type: "icon", name: "settings", color: "#b8adcf", at: [539, 308, 36, 36] }
+        - { id: "l3", type: "text", text: "Check + render", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [493, 356, 128, 24] }
+        - { id: "k3", type: "shape", kind: "rect", radius: 3, fill: "#2a1f47", at: [468, 339, 21, 6] }
+        - { id: "b4", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [648, 290, 132, 104] }
+        - { id: "i4", type: "icon", name: "play", color: "#b8adcf", at: [696, 308, 36, 36] }
+        - { id: "l4", type: "text", text: "Watch", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [650, 356, 128, 24] }
+        - { id: "k4", type: "shape", kind: "rect", radius: 3, fill: "#2a1f47", at: [625, 339, 21, 6] }
+        - { id: "nb", type: "shape", kind: "rect", radius: 18, fill: "#ff6b5b", at: [15, 285, 142, 114] }
+        - { id: "ni", type: "icon", name: "send", color: "#171026", at: [64, 302, 44, 44] }
+        - { id: "nl", type: "text", text: "Ask", size: 17, weight: 800, align: "center", color: "#171026", at: [17, 356, 138, 24] }
+        - { id: "now", type: "group", items: ["nb", "ni", "nl"] }
+        - { id: "pl", type: "shape", kind: "rect", radius: 18, fill: "#ff6b5b", at: [15, 285, 142, 114] }
+      timeline:
+        - { at: 0, target: "title", action: "slide-in", from: "bottom", by: 40, dur: 0.4 }
+        - { at: 0.45, target: "now", action: "pop-in", dur: 0.4 }
+        - { at: 1.4, target: "pl", action: "fade-in", dur: 0.05 }
+        - { at: 1.45, target: "now", action: "fade-out", dur: 0.12 }
+        - { at: 1.45, target: "title", action: "fade-out", dur: 0.3 }
+        - { at: 1.45, target: "b0", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "i0", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "l0", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "b1", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "i1", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "l1", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "b2", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "i2", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "l2", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "b3", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "i3", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "l3", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "b4", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "i4", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "l4", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "k1", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "k2", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "k3", action: "fade-out", dur: 0.25 }
+        - { at: 1.45, target: "k4", action: "fade-out", dur: 0.25 }
+        - { at: 1.5, target: "pl", action: "animate", to: { at: [90, 176], size: [620, 68], fill: "#2a1f47" }, dur: 0.6, ease: "in-out" }
+  - id: ask
+    dur: 3
+    transition: "cut"
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "box", type: "prompt-box", placeholder: "Ask…", at: [90, 176, 620, 68] }
+        - { id: "think", type: "thinking", text: "On it", at: [90, 262, 420, 60] }
+      timeline:
+        - { at: 0.3, target: "box", action: "type", text: "Make a video for Thirsty, my plant app", dur: 1.7 }
+        - { at: 2.3, target: "think", action: "fade-in", dur: 0.3 }
+  - id: step-2
+    dur: 1.7
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "title", type: "text", text: "It picks the parts", font: "heading", size: 44, weight: 800, align: "center", at: [30, 104, 740, 140] }
+        - { id: "b0", type: "shape", kind: "rect", radius: 16, fill: "#2fb5a5", at: [20, 290, 132, 104] }
+        - { id: "i0", type: "icon", name: "check", color: "#171026", at: [68, 308, 36, 36] }
+        - { id: "l0", type: "text", text: "Ask", size: 16, weight: 700, align: "center", color: "#171026", at: [22, 356, 128, 24] }
+        - { id: "b1", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [177, 290, 132, 104] }
+        - { id: "i1", type: "icon", name: "package", color: "#b8adcf", at: [225, 308, 36, 36] }
+        - { id: "l1", type: "text", text: "Pick", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [179, 356, 128, 24] }
+        - { id: "k1", type: "shape", kind: "rect", radius: 3, fill: "#2fb5a5", at: [154, 339, 21, 6] }
+        - { id: "b2", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [334, 290, 132, 104] }
+        - { id: "i2", type: "icon", name: "pencil", color: "#b8adcf", at: [382, 308, 36, 36] }
+        - { id: "l2", type: "text", text: "Write", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [336, 356, 128, 24] }
+        - { id: "k2", type: "shape", kind: "rect", radius: 3, fill: "#2a1f47", at: [311, 339, 21, 6] }
+        - { id: "b3", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [491, 290, 132, 104] }
+        - { id: "i3", type: "icon", name: "settings", color: "#b8adcf", at: [539, 308, 36, 36] }
+        - { id: "l3", type: "text", text: "Check + render", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [493, 356, 128, 24] }
+        - { id: "k3", type: "shape", kind: "rect", radius: 3, fill: "#2a1f47", at: [468, 339, 21, 6] }
+        - { id: "b4", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [648, 290, 132, 104] }
+        - { id: "i4", type: "icon", name: "play", color: "#b8adcf", at: [696, 308, 36, 36] }
+        - { id: "l4", type: "text", text: "Watch", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [650, 356, 128, 24] }
+        - { id: "k4", type: "shape", kind: "rect", radius: 3, fill: "#2a1f47", at: [625, 339, 21, 6] }
+        - { id: "nb", type: "shape", kind: "rect", radius: 18, fill: "#ff6b5b", at: [172, 285, 142, 114] }
+        - { id: "ni", type: "icon", name: "package", color: "#171026", at: [221, 302, 44, 44] }
+        - { id: "nl", type: "text", text: "Pick", size: 17, weight: 800, align: "center", color: "#171026", at: [174, 356, 138, 24] }
+        - { id: "now", type: "group", items: ["nb", "ni", "nl"] }
+      timeline:
+        - { at: 0, target: "title", action: "slide-in", from: "bottom", by: 40, dur: 0.4 }
+        - { at: 0.45, target: "now", action: "pop-in", dur: 0.4 }
+  # Every part floats by; the hand takes the ones this video needs.
+  - id: pick
+    dur: 7.24
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "ed", type: "frame-window", skin: "macos-dark", title: "thirsty.yaml", at: [20, 24, 262, 402] }
+        - { id: "y0a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: svg", at: [36, 68, 236, 18] }
+        - { id: "y1a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: frame-window", at: [36, 107, 236, 18] }
+        - { id: "y2a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: list", at: [36, 146, 236, 18] }
+        - { id: "y3a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: bubble", at: [36, 185, 236, 18] }
+        - { id: "y4a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: counter", at: [36, 224, 236, 18] }
+        - { id: "y5a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: button", at: [36, 263, 236, 18] }
+        - { id: "y6a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: chart", at: [36, 302, 236, 18] }
+        - { id: "y7a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- action: zoom-to", at: [36, 341, 236, 18] }
+        - { id: "y8a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- action: click", at: [36, 380, 236, 18] }
+        - { id: "f0", type: "card", at: [306, -26.6, 150, 116] }
+        - { id: "f0m", type: "frame-terminal", in: "f0", title: " ", lines: ["$ run"], at: [14, 8, 122, 68] }
+        - { id: "f0l", type: "text", in: "f0", text: "frame-terminal", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f1", type: "card", at: [470, 20.2, 150, 116] }
+        - { id: "f1m", type: "qr", in: "f1", text: "https://example.com", at: [40, 4, 70, 70] }
+        - { id: "f1l", type: "text", in: "f1", text: "qr", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f2", type: "card", at: [634, 167, 150, 116] }
+        - { id: "f2m", type: "person", in: "f2", pose: "wave", at: [45, 2, 60, 78] }
+        - { id: "f2l", type: "text", in: "f2", text: "person", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f3", type: "card", at: [306, 233.8, 150, 116] }
+        - { id: "f3m", type: "frame-device", in: "f3", skin: "iphone", at: [54, 2, 42, 78] }
+        - { id: "f3l", type: "text", in: "f3", text: "frame-device", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f4", type: "card", at: [470, 280.6, 150, 116] }
+        - { id: "f4m", type: "chart", in: "f4", kind: "column", data: [3, 5, 8, 13, 21], axes: false, at: [12, 8, 126, 68] }
+        - { id: "f4l", type: "text", in: "f4", text: "chart: column", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f5", type: "card", at: [634, 427.4, 150, 116] }
+        - { id: "f5m", type: "waveform", in: "f5", bars: 12, level: 0.8, at: [20, 16, 110, 48] }
+        - { id: "f5l", type: "text", in: "f5", text: "waveform", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f6", type: "card", at: [306, 460, 150, 116] }
+        - { id: "f6m", type: "sticker", in: "f6", text: "New!", at: [20, 16, 108, 46] }
+        - { id: "f6l", type: "text", in: "f6", text: "sticker", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f7", type: "card", at: [470, 460, 150, 116] }
+        - { id: "f7m", type: "kbd", in: "f7", keys: ["Ctrl", "K"], at: [14, 18] }
+        - { id: "f7l", type: "text", in: "f7", text: "kbd", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f8", type: "card", at: [634, 460, 150, 116] }
+        - { id: "f8m", type: "chart", in: "f8", kind: "line", data: [3, 9, 6, 14, 12, 20], axes: false, at: [12, 8, 126, 68] }
+        - { id: "f8l", type: "text", in: "f8", text: "chart: line", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f9", type: "card", at: [306, 460, 150, 116] }
+        - { id: "f9m", type: "bar", in: "f9", value: 72, label: "Tests", suffix: "%", at: [16, 18, 118, 48] }
+        - { id: "f9l", type: "text", in: "f9", text: "bar", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f10", type: "card", at: [470, 460, 150, 116] }
+        - { id: "f10m", type: "frame-terminal", in: "f10", title: " ", lines: ["$ run"], at: [14, 8, 122, 68] }
+        - { id: "f10l", type: "text", in: "f10", text: "frame-terminal", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f11", type: "card", at: [470, 460, 150, 116] }
+        - { id: "f11m", type: "qr", in: "f11", text: "https://example.com", at: [40, 4, 70, 70] }
+        - { id: "f11l", type: "text", in: "f11", text: "qr", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f12", type: "card", at: [634, 460, 150, 116] }
+        - { id: "f12m", type: "person", in: "f12", pose: "wave", at: [45, 2, 60, 78] }
+        - { id: "f12l", type: "text", in: "f12", text: "person", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "f13", type: "card", at: [306, 460, 150, 116] }
+        - { id: "f13m", type: "frame-device", in: "f13", skin: "iphone", at: [54, 2, 42, 78] }
+        - { id: "f13l", type: "text", in: "f13", text: "frame-device", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "p8", type: "card", at: [634, 460, 150, 116] }
+        - { id: "p8m", type: "hand", in: "p8", at: [70, 18] }
+        - { id: "p8l", type: "text", in: "p8", text: "click", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "p7", type: "card", at: [470, 460, 150, 116] }
+        - { id: "p7m", type: "icon", in: "p7", name: "search", at: [51, 16, 48, 48] }
+        - { id: "p7l", type: "text", in: "p7", text: "zoom-to", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "p6", type: "card", at: [306, 460, 150, 116] }
+        - { id: "p6m", type: "chart", in: "p6", kind: "area", data: [62, 48, 37, 50, 86], axes: false, at: [12, 8, 126, 68] }
+        - { id: "p6l", type: "text", in: "p6", text: "chart", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "p5", type: "card", at: [634, 460, 150, 116] }
+        - { id: "p5m", type: "button", in: "p5", text: "Water", at: [27, 20, 96, 42] }
+        - { id: "p5l", type: "text", in: "p5", text: "button", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "p4", type: "card", at: [470, 460, 150, 116] }
+        - { id: "p4m", type: "counter", in: "p4", value: 12, at: [38, 4, 90, 72] }
+        - { id: "p4l", type: "text", in: "p4", text: "counter", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "p3", type: "card", at: [306, 460, 150, 116] }
+        - { id: "p3m", type: "bubble", in: "p3", from: "assistant", text: "Hello!", at: [22, 20, 106, 44] }
+        - { id: "p3l", type: "text", in: "p3", text: "bubble", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "p2", type: "card", at: [634, 460, 150, 116] }
+        - { id: "p2m", type: "list", in: "p2", items: ["Fern", "Basil"], at: [12, -10, 126, 96] }
+        - { id: "p2l", type: "text", in: "p2", text: "list", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "p1", type: "card", at: [470, 410.8, 150, 116] }
+        - { id: "p1m", type: "frame-window", in: "p1", title: " ", at: [20, 10, 110, 62] }
+        - { id: "p1l", type: "text", in: "p1", text: "frame-window", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "p0", type: "card", at: [306, 364, 150, 116] }
+        - { id: "p0m", type: "svg", in: "p0", src: "drop.svg", at: [48, 8, 54, 62] }
+        - { id: "p0l", type: "text", in: "p0", text: "drop.svg", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "ptr", type: "hand", at: [420, 440] }
+      timeline:
+        - { at: 0, target: "p0", action: "animate", to: { at: [306, 210] }, dur: 1.1, ease: "linear" }
+        - { at: 0, target: "p1", action: "animate", to: { at: [470, 170] }, dur: 1.72, ease: "linear" }
+        - { at: 0, target: "f0", action: "animate", to: { at: [306, -150] }, dur: 0.88, ease: "linear" }
+        - { at: 0, target: "f1", action: "animate", to: { at: [470, -150] }, dur: 1.22, ease: "linear" }
+        - { at: 0, target: "f2", action: "animate", to: { at: [634, -150] }, dur: 2.26, ease: "linear" }
+        - { at: 0, target: "f3", action: "animate", to: { at: [306, -150] }, dur: 2.74, ease: "linear" }
+        - { at: 0, target: "f4", action: "animate", to: { at: [470, -150] }, dur: 3.08, ease: "linear" }
+        - { at: 0, target: "f5", action: "animate", to: { at: [634, -150] }, dur: 4.12, ease: "linear" }
+        - { at: 0.24, target: "f6", action: "animate", to: { at: [306, -150] }, dur: 4.36, ease: "linear" }
+        - { at: 0.58, target: "f7", action: "animate", to: { at: [470, -150] }, dur: 4.36, ease: "linear" }
+        - { at: 0.58, target: "f0", action: "fade-out", dur: 0.3 }
+        - { at: 0.7, target: "p2", action: "animate", to: { at: [634, 230] }, dur: 1.64, ease: "linear" }
+        - { at: 0.74, target: "ptr", action: "move", to: [381, 262], dur: 0.36 }
+        - { at: 0.92, target: "f1", action: "fade-out", dur: 0.3 }
+        - { at: 1.1, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 1.14, target: "p0", action: "animate", to: { at: [80, 26], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 1.17, target: "p3", action: "animate", to: { at: [306, 210] }, dur: 1.79, ease: "linear" }
+        - { at: 1.36, target: "ptr", action: "move", to: [545, 222], dur: 0.36 }
+        - { at: 1.46, target: "y0a", action: "fade-in", dur: 0.12 }
+        - { at: 1.51, target: "p4", action: "animate", to: { at: [470, 170] }, dur: 2.07, ease: "linear" }
+        - { at: 1.63, target: "f8", action: "animate", to: { at: [634, -150] }, dur: 4.36, ease: "linear" }
+        - { at: 1.72, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 1.76, target: "p1", action: "animate", to: { at: [80, 65], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 1.96, target: "f2", action: "fade-out", dur: 0.3 }
+        - { at: 1.98, target: "ptr", action: "move", to: [709, 282], dur: 0.36 }
+        - { at: 2.08, target: "y1a", action: "fade-in", dur: 0.12 }
+        - { at: 2.1, target: "f9", action: "animate", to: { at: [306, -150] }, dur: 4.36, ease: "linear" }
+        - { at: 2.34, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 2.38, target: "p2", action: "animate", to: { at: [80, 104], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 2.44, target: "f10", action: "animate", to: { at: [470, -150] }, dur: 4.36, ease: "linear" }
+        - { at: 2.44, target: "f3", action: "fade-out", dur: 0.3 }
+        - { at: 2.56, target: "p5", action: "animate", to: { at: [634, 230] }, dur: 1.64, ease: "linear" }
+        - { at: 2.6, target: "ptr", action: "move", to: [381, 262], dur: 0.36 }
+        - { at: 2.7, target: "y2a", action: "fade-in", dur: 0.12 }
+        - { at: 2.78, target: "f4", action: "fade-out", dur: 0.3 }
+        - { at: 2.96, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 3, target: "p3", action: "animate", to: { at: [80, 143], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 3.03, target: "p6", action: "animate", to: { at: [306, 210] }, dur: 1.79, ease: "linear" }
+        - { at: 3.22, target: "ptr", action: "move", to: [545, 222], dur: 0.36 }
+        - { at: 3.32, target: "y3a", action: "fade-in", dur: 0.12 }
+        - { at: 3.37, target: "p7", action: "animate", to: { at: [470, 170] }, dur: 2.07, ease: "linear" }
+        - { at: 3.58, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 3.62, target: "p4", action: "animate", to: { at: [80, 182], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 3.82, target: "f5", action: "fade-out", dur: 0.3 }
+        - { at: 3.84, target: "ptr", action: "move", to: [709, 282], dur: 0.36 }
+        - { at: 3.94, target: "y4a", action: "fade-in", dur: 0.12 }
+        - { at: 4.2, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 4.24, target: "p5", action: "animate", to: { at: [80, 221], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 4.3, target: "f11", action: "animate", to: { at: [470, 48.2] }, dur: 2.94, ease: "linear" }
+        - { at: 4.3, target: "f6", action: "fade-out", dur: 0.3 }
+        - { at: 4.42, target: "p8", action: "animate", to: { at: [634, 230] }, dur: 1.64, ease: "linear" }
+        - { at: 4.46, target: "ptr", action: "move", to: [381, 262], dur: 0.36 }
+        - { at: 4.56, target: "y5a", action: "fade-in", dur: 0.12 }
+        - { at: 4.64, target: "f7", action: "fade-out", dur: 0.3 }
+        - { at: 4.82, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 4.86, target: "p6", action: "animate", to: { at: [80, 260], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 5.08, target: "ptr", action: "move", to: [545, 222], dur: 0.36 }
+        - { at: 5.18, target: "y6a", action: "fade-in", dur: 0.12 }
+        - { at: 5.35, target: "f12", action: "animate", to: { at: [634, 195] }, dur: 1.89, ease: "linear" }
+        - { at: 5.44, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 5.48, target: "p7", action: "animate", to: { at: [80, 299], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 5.68, target: "f8", action: "fade-out", dur: 0.3 }
+        - { at: 5.7, target: "ptr", action: "move", to: [709, 282], dur: 0.36 }
+        - { at: 5.8, target: "y7a", action: "fade-in", dur: 0.12 }
+        - { at: 5.82, target: "f13", action: "animate", to: { at: [306, 261.8] }, dur: 1.42, ease: "linear" }
+        - { at: 6.06, target: "ptr", action: "click", dur: 0.1 }
+        - { at: 6.1, target: "p8", action: "animate", to: { at: [80, 338], scale: 0.3, opacity: 0 }, dur: 0.36, ease: "in" }
+        - { at: 6.16, target: "f9", action: "fade-out", dur: 0.3 }
+        - { at: 6.42, target: "y8a", action: "fade-in", dur: 0.12 }
+        - { at: 6.5, target: "f10", action: "fade-out", dur: 0.3 }
+        - { at: 6.94, target: "f11", action: "fade-out", dur: 0.3 }
+        - { at: 6.94, target: "f12", action: "fade-out", dur: 0.3 }
+        - { at: 6.94, target: "f13", action: "fade-out", dur: 0.3 }
+  - id: step-3
+    dur: 2
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "title", type: "text", text: "It writes a simple\nYAML storyboard", font: "heading", size: 44, weight: 800, align: "center", at: [30, 70, 740, 140] }
+        - { id: "b0", type: "shape", kind: "rect", radius: 16, fill: "#2fb5a5", at: [20, 290, 132, 104] }
+        - { id: "i0", type: "icon", name: "check", color: "#171026", at: [68, 308, 36, 36] }
+        - { id: "l0", type: "text", text: "Ask", size: 16, weight: 700, align: "center", color: "#171026", at: [22, 356, 128, 24] }
+        - { id: "b1", type: "shape", kind: "rect", radius: 16, fill: "#2fb5a5", at: [177, 290, 132, 104] }
+        - { id: "i1", type: "icon", name: "check", color: "#171026", at: [225, 308, 36, 36] }
+        - { id: "l1", type: "text", text: "Pick", size: 16, weight: 700, align: "center", color: "#171026", at: [179, 356, 128, 24] }
+        - { id: "k1", type: "shape", kind: "rect", radius: 3, fill: "#2fb5a5", at: [154, 339, 21, 6] }
+        - { id: "b2", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [334, 290, 132, 104] }
+        - { id: "i2", type: "icon", name: "pencil", color: "#b8adcf", at: [382, 308, 36, 36] }
+        - { id: "l2", type: "text", text: "Write", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [336, 356, 128, 24] }
+        - { id: "k2", type: "shape", kind: "rect", radius: 3, fill: "#2fb5a5", at: [311, 339, 21, 6] }
+        - { id: "b3", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [491, 290, 132, 104] }
+        - { id: "i3", type: "icon", name: "settings", color: "#b8adcf", at: [539, 308, 36, 36] }
+        - { id: "l3", type: "text", text: "Check + render", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [493, 356, 128, 24] }
+        - { id: "k3", type: "shape", kind: "rect", radius: 3, fill: "#2a1f47", at: [468, 339, 21, 6] }
+        - { id: "b4", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [648, 290, 132, 104] }
+        - { id: "i4", type: "icon", name: "play", color: "#b8adcf", at: [696, 308, 36, 36] }
+        - { id: "l4", type: "text", text: "Watch", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [650, 356, 128, 24] }
+        - { id: "k4", type: "shape", kind: "rect", radius: 3, fill: "#2a1f47", at: [625, 339, 21, 6] }
+        - { id: "nb", type: "shape", kind: "rect", radius: 18, fill: "#ff6b5b", at: [329, 285, 142, 114] }
+        - { id: "ni", type: "icon", name: "pencil", color: "#171026", at: [378, 302, 44, 44] }
+        - { id: "nl", type: "text", text: "Write", size: 17, weight: 800, align: "center", color: "#171026", at: [331, 356, 138, 24] }
+        - { id: "now", type: "group", items: ["nb", "ni", "nl"] }
+      timeline:
+        - { at: 0, target: "title", action: "slide-in", from: "bottom", by: 40, dur: 0.4 }
+        - { at: 0.45, target: "now", action: "pop-in", dur: 0.4 }
+  # Each block written on the left appears on the right.
+  - id: write
+    dur: 6.9
+    theme: { extends: "natural", palette: "forest", fonts: { heading: "google:Inter:100..900" } }
+    bg: "#171026"
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "ed", type: "frame-window", skin: "macos-dark", title: "thirsty.yaml", at: [20, 24, 262, 402] }
+        - { id: "y0a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: svg", at: [36, 68, 236, 18] }
+        - { id: "y0b", type: "text", font: "code", size: 14, color: "#e5e7eb", text: "  src: drop.svg", at: [36, 86, 236, 18] }
+        - { id: "y1a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: frame-window", at: [36, 107, 236, 18] }
+        - { id: "y1b", type: "text", font: "code", size: 14, color: "#e5e7eb", text: "  title: Thirsty", at: [36, 125, 236, 18] }
+        - { id: "y2a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: list", at: [36, 146, 236, 18] }
+        - { id: "y2b", type: "text", font: "code", size: 14, color: "#e5e7eb", text: "  items: [Fern, Basil]", at: [36, 164, 236, 18] }
+        - { id: "y3a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: bubble", at: [36, 185, 236, 18] }
+        - { id: "y3b", type: "text", font: "code", size: 14, color: "#e5e7eb", text: "  text: I'm thirsty!", at: [36, 203, 236, 18] }
+        - { id: "y4a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: counter", at: [36, 224, 236, 18] }
+        - { id: "y4b", type: "text", font: "code", size: 14, color: "#e5e7eb", text: "  value: 12", at: [36, 242, 236, 18] }
+        - { id: "y5a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: button", at: [36, 263, 236, 18] }
+        - { id: "y5b", type: "text", font: "code", size: 14, color: "#e5e7eb", text: "  text: Water", at: [36, 281, 236, 18] }
+        - { id: "y6a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- type: chart", at: [36, 302, 236, 18] }
+        - { id: "y6b", type: "text", font: "code", size: 14, color: "#e5e7eb", text: "  data: [62, 48, 37]", at: [36, 320, 236, 18] }
+        - { id: "y7a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- action: zoom-to", at: [36, 341, 236, 18] }
+        - { id: "y7b", type: "text", font: "code", size: 14, color: "#e5e7eb", text: "  to: button", at: [36, 359, 236, 18] }
+        - { id: "y8a", type: "text", font: "code", size: 14, color: "#ffb4a8", text: "- action: click", at: [36, 380, 236, 18] }
+        - { id: "y8b", type: "text", font: "code", size: 14, color: "#e5e7eb", text: "  target: hand", at: [36, 398, 236, 18] }
+        - { id: "bg", type: "shape", kind: "rect", radius: 14, fill: "#dff0dc", at: [298, 24, 482, 402] }
+        - { id: "win", type: "frame-window", skin: "macos-light", title: "Thirsty", at: [314, 40, 450, 370] }
+        - { id: "logo", type: "svg", src: "drop.svg", at: [492, 170, 96, 110] }
+        - { id: "drop", type: "svg", in: "win", src: "drop.svg", at: [16, 8, 34, 38] }
+        - { id: "plants", type: "list", in: "win", items: [{ text: "Fern", meta: "12%" }, { text: "Basil", meta: "64%" }], at: [14, 54, 160, 96] }
+        - { id: "says", type: "bubble", in: "win", from: "assistant", text: "I'm thirsty!", at: [14, 232, 160, 50] }
+        - { id: "num", type: "counter", in: "win", value: 12, suffix: "%", label: "Moisture", at: [190, 6, 124, 100] }
+        - { id: "go", type: "button", in: "win", text: "Water", at: [336, 26, 100, 42] }
+        - { id: "ch", type: "chart", in: "win", kind: "area", data: [62, 48, 37, 26, 12], axes: false, reveal: "sweep", start: 4.28, dur: 0.8, ease: "linear", at: [190, 150, 240, 164] }
+        - { id: "zoom", type: "sticker", text: "zoom", tilt: -4, color: "#f2b84b", at: [496, 176, 126, 46] }
+        - { id: "click", type: "sticker", text: "click", tilt: 3, color: "#8b7cf6", at: [622, 176, 136, 46] }
+        - { id: "ptr", type: "hand", at: [712, 132] }
+      timeline:
+        - { at: 0.4, target: "y0b", action: "typewriter", dur: 0.28 }
+        - { at: 0.68, target: "logo", action: "pop-in", dur: 0.35 }
+        - { at: 1, target: "y1b", action: "typewriter", dur: 0.28 }
+        - { at: 1.28, target: "win", action: "scale-in", dur: 0.35 }
+        - { at: 1.35, target: "logo", action: "animate", to: { at: [330, 76], size: [34, 38] }, dur: 0.35 }
+        - { at: 1.6, target: "y2b", action: "typewriter", dur: 0.28 }
+        - { at: 1.7, target: "drop", action: "fade-in", dur: 0.05 }
+        - { at: 1.72, target: "logo", action: "fade-out", dur: 0.05 }
+        - { at: 1.88, target: "plants", action: "pop-in", dur: 0.35 }
+        - { at: 2.2, target: "y3b", action: "typewriter", dur: 0.28 }
+        - { at: 2.48, target: "says", action: "pop-in", dur: 0.35 }
+        - { at: 2.8, target: "y4b", action: "typewriter", dur: 0.28 }
+        - { at: 3.08, target: "num", action: "pop-in", dur: 0.35 }
+        - { at: 3.4, target: "y5b", action: "typewriter", dur: 0.28 }
+        - { at: 3.68, target: "go", action: "pop-in", dur: 0.35 }
+        - { at: 4, target: "y6b", action: "typewriter", dur: 0.28 }
+        - { at: 4.6, target: "y7b", action: "typewriter", dur: 0.28 }
+        - { at: 4.88, target: "zoom", action: "pop-in", dur: 0.35 }
+        - { at: 5.2, target: "y8b", action: "typewriter", dur: 0.28 }
+        - { at: 5.48, target: "click", action: "pop-in", dur: 0.35 }
+        - { at: 5.48, target: "ptr", action: "pop-in", dur: 0.35 }
+  - id: step-4
+    dur: 2
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "title", type: "text", text: "reelspec checks\nand renders it", font: "heading", size: 44, weight: 800, align: "center", at: [30, 70, 740, 140] }
+        - { id: "b0", type: "shape", kind: "rect", radius: 16, fill: "#2fb5a5", at: [20, 290, 132, 104] }
+        - { id: "i0", type: "icon", name: "check", color: "#171026", at: [68, 308, 36, 36] }
+        - { id: "l0", type: "text", text: "Ask", size: 16, weight: 700, align: "center", color: "#171026", at: [22, 356, 128, 24] }
+        - { id: "b1", type: "shape", kind: "rect", radius: 16, fill: "#2fb5a5", at: [177, 290, 132, 104] }
+        - { id: "i1", type: "icon", name: "check", color: "#171026", at: [225, 308, 36, 36] }
+        - { id: "l1", type: "text", text: "Pick", size: 16, weight: 700, align: "center", color: "#171026", at: [179, 356, 128, 24] }
+        - { id: "k1", type: "shape", kind: "rect", radius: 3, fill: "#2fb5a5", at: [154, 339, 21, 6] }
+        - { id: "b2", type: "shape", kind: "rect", radius: 16, fill: "#2fb5a5", at: [334, 290, 132, 104] }
+        - { id: "i2", type: "icon", name: "check", color: "#171026", at: [382, 308, 36, 36] }
+        - { id: "l2", type: "text", text: "Write", size: 16, weight: 700, align: "center", color: "#171026", at: [336, 356, 128, 24] }
+        - { id: "k2", type: "shape", kind: "rect", radius: 3, fill: "#2fb5a5", at: [311, 339, 21, 6] }
+        - { id: "b3", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [491, 290, 132, 104] }
+        - { id: "i3", type: "icon", name: "settings", color: "#b8adcf", at: [539, 308, 36, 36] }
+        - { id: "l3", type: "text", text: "Check + render", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [493, 356, 128, 24] }
+        - { id: "k3", type: "shape", kind: "rect", radius: 3, fill: "#2fb5a5", at: [468, 339, 21, 6] }
+        - { id: "b4", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [648, 290, 132, 104] }
+        - { id: "i4", type: "icon", name: "play", color: "#b8adcf", at: [696, 308, 36, 36] }
+        - { id: "l4", type: "text", text: "Watch", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [650, 356, 128, 24] }
+        - { id: "k4", type: "shape", kind: "rect", radius: 3, fill: "#2a1f47", at: [625, 339, 21, 6] }
+        - { id: "nb", type: "shape", kind: "rect", radius: 18, fill: "#ff6b5b", at: [486, 285, 142, 114] }
+        - { id: "ni", type: "icon", name: "settings", color: "#171026", at: [535, 302, 44, 44] }
+        - { id: "nl", type: "text", text: "Check + render", size: 17, weight: 800, align: "center", color: "#171026", at: [488, 356, 138, 24] }
+        - { id: "now", type: "group", items: ["nb", "ni", "nl"] }
+      timeline:
+        - { at: 0, target: "title", action: "slide-in", from: "bottom", by: 40, dur: 0.4 }
+        - { at: 0.45, target: "now", action: "pop-in", dur: 0.4 }
+  # The storyboard goes in, passes the check, and a video comes out.
+  - id: factory
+    dur: 4.9
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "belt", type: "shape", kind: "rect", radius: 11, fill: "#2a1f47", stroke: "#4a3a78", width: 2, at: [20, 290, 760, 22] }
+        - { id: "r0", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [32, 296, 10, 10] }
+        - { id: "r1", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [78.5, 296, 10, 10] }
+        - { id: "r2", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [125, 296, 10, 10] }
+        - { id: "r3", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [171.5, 296, 10, 10] }
+        - { id: "r4", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [218, 296, 10, 10] }
+        - { id: "r5", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [264.5, 296, 10, 10] }
+        - { id: "r6", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [311, 296, 10, 10] }
+        - { id: "r7", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [357.5, 296, 10, 10] }
+        - { id: "r8", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [404, 296, 10, 10] }
+        - { id: "r9", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [450.5, 296, 10, 10] }
+        - { id: "r10", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [497, 296, 10, 10] }
+        - { id: "r11", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [543.5, 296, 10, 10] }
+        - { id: "r12", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [590, 296, 10, 10] }
+        - { id: "r13", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [636.5, 296, 10, 10] }
+        - { id: "r14", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [683, 296, 10, 10] }
+        - { id: "r15", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [729.5, 296, 10, 10] }
+        - { id: "doc", type: "card", at: [30, 166, 116, 124] }
+        - { id: "doci", type: "icon", in: "doc", name: "file", color: "#ffb4a8", at: [34, 2, 48, 48] }
+        - { id: "docn", type: "text", in: "doc", text: "thirsty.yaml", font: "code", size: 14, align: "center", at: [-4, 62, 124, 20] }
+        - { id: "vid", type: "card", at: [492, 166, 116, 124] }
+        - { id: "vidi", type: "icon", in: "vid", name: "video", color: "#ff6b5b", at: [34, 2, 48, 48] }
+        - { id: "vidn", type: "text", in: "vid", text: "thirsty.mp4", font: "code", size: 14, align: "center", at: [-4, 62, 124, 20] }
+        - { id: "m1", type: "shape", kind: "rect", radius: 18, fill: "#3a2a66", stroke: "#8b7cf6", width: 2, at: [190, 120, 180, 170] }
+        - { id: "m1i", type: "icon", name: "search", color: "#f3eefc", at: [252, 142, 56, 56] }
+        - { id: "m1n", type: "text", text: "Check", font: "heading", size: 26, weight: 800, align: "center", at: [190, 206, 180, 34] }
+        - { id: "m1w", type: "text", text: "finds mistakes", size: 20, align: "center", color: "#b8adcf", at: [170, 362, 220, 28] }
+        - { id: "m1g", type: "group", items: ["m1", "m1i", "m1n"] }
+        - { id: "m2", type: "shape", kind: "rect", radius: 18, fill: "#3a2a66", stroke: "#8b7cf6", width: 2, at: [460, 120, 180, 170] }
+        - { id: "m2i", type: "icon", name: "settings", color: "#f3eefc", at: [522, 142, 56, 56] }
+        - { id: "m2n", type: "text", text: "Render", font: "heading", size: 26, weight: 800, align: "center", at: [460, 206, 180, 34] }
+        - { id: "m2w", type: "text", text: "makes the video", size: 20, align: "center", color: "#b8adcf", at: [440, 362, 220, 28] }
+        - { id: "m2g", type: "group", items: ["m2", "m2i", "m2n"] }
+        - { id: "okb", type: "shape", kind: "ellipse", fill: "#34c27b", at: [340, 96, 52, 52] }
+        - { id: "oki", type: "icon", name: "check", color: "#171026", at: [350, 106, 32, 32] }
+        - { id: "ok", type: "group", items: ["okb", "oki"] }
+      timeline:
+        - { at: 0, target: "doc", action: "slide-in", from: "left", by: 60, dur: 0.4 }
+        - { at: 0.6, target: "doc", action: "animate", to: { at: [222, 166] }, dur: 0.6, ease: "in-out" }
+        - { at: 1.2, target: "m1g", action: "pulse", dur: 0.5 }
+        - { at: 1.8, target: "ok", action: "pop-in", dur: 0.35 }
+        - { at: 2, target: "doc", action: "animate", to: { at: [492, 166] }, dur: 0.8, ease: "in-out" }
+        - { at: 2, target: "vid", action: "fade-in", dur: 0.01 }
+        - { at: 2.8, target: "doc", action: "fade-out", dur: 0.05 }
+        - { at: 2.85, target: "m2g", action: "pulse", dur: 0.7 }
+        - { at: 3.6, target: "vid", action: "animate", to: { at: [656, 166] }, dur: 0.6, ease: "out" }
+        - { at: 4.3, target: "vid", action: "pulse", dur: 0.6 }
+  - id: step-5
+    dur: 2.5
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "title", type: "text", text: "See the result!", font: "heading", size: 44, weight: 800, align: "center", at: [30, 104, 740, 140] }
+        - { id: "b0", type: "shape", kind: "rect", radius: 16, fill: "#2fb5a5", at: [20, 290, 132, 104] }
+        - { id: "i0", type: "icon", name: "check", color: "#171026", at: [68, 308, 36, 36] }
+        - { id: "l0", type: "text", text: "Ask", size: 16, weight: 700, align: "center", color: "#171026", at: [22, 356, 128, 24] }
+        - { id: "b1", type: "shape", kind: "rect", radius: 16, fill: "#2fb5a5", at: [177, 290, 132, 104] }
+        - { id: "i1", type: "icon", name: "check", color: "#171026", at: [225, 308, 36, 36] }
+        - { id: "l1", type: "text", text: "Pick", size: 16, weight: 700, align: "center", color: "#171026", at: [179, 356, 128, 24] }
+        - { id: "k1", type: "shape", kind: "rect", radius: 3, fill: "#2fb5a5", at: [154, 339, 21, 6] }
+        - { id: "b2", type: "shape", kind: "rect", radius: 16, fill: "#2fb5a5", at: [334, 290, 132, 104] }
+        - { id: "i2", type: "icon", name: "check", color: "#171026", at: [382, 308, 36, 36] }
+        - { id: "l2", type: "text", text: "Write", size: 16, weight: 700, align: "center", color: "#171026", at: [336, 356, 128, 24] }
+        - { id: "k2", type: "shape", kind: "rect", radius: 3, fill: "#2fb5a5", at: [311, 339, 21, 6] }
+        - { id: "b3", type: "shape", kind: "rect", radius: 16, fill: "#2fb5a5", at: [491, 290, 132, 104] }
+        - { id: "i3", type: "icon", name: "check", color: "#171026", at: [539, 308, 36, 36] }
+        - { id: "l3", type: "text", text: "Check + render", size: 16, weight: 700, align: "center", color: "#171026", at: [493, 356, 128, 24] }
+        - { id: "k3", type: "shape", kind: "rect", radius: 3, fill: "#2fb5a5", at: [468, 339, 21, 6] }
+        - { id: "b4", type: "shape", kind: "rect", radius: 16, fill: "#2a1f47", at: [648, 290, 132, 104] }
+        - { id: "i4", type: "icon", name: "play", color: "#b8adcf", at: [696, 308, 36, 36] }
+        - { id: "l4", type: "text", text: "Watch", size: 16, weight: 700, align: "center", color: "#b8adcf", at: [650, 356, 128, 24] }
+        - { id: "k4", type: "shape", kind: "rect", radius: 3, fill: "#2fb5a5", at: [625, 339, 21, 6] }
+        - { id: "nb", type: "shape", kind: "rect", radius: 18, fill: "#ff6b5b", at: [643, 285, 142, 114] }
+        - { id: "ni", type: "icon", name: "play", color: "#171026", at: [692, 302, 44, 44] }
+        - { id: "nl", type: "text", text: "Watch", size: 17, weight: 800, align: "center", color: "#171026", at: [645, 356, 138, 24] }
+        - { id: "now", type: "group", items: ["nb", "ni", "nl"] }
+        - { id: "pl", type: "shape", kind: "rect", radius: 18, fill: "#0c0716", at: [643, 285, 142, 114] }
+        - { id: "pi", type: "icon", name: "play", color: "#ff6b5b", at: [692, 302, 44, 44] }
+      timeline:
+        - { at: 0, target: "title", action: "slide-in", from: "bottom", by: 40, dur: 0.4 }
+        - { at: 0.45, target: "now", action: "pop-in", dur: 0.4 }
+        - { at: 1.5, target: "pl", action: "fade-in", dur: 0.12 }
+        - { at: 1.5, target: "pi", action: "fade-in", dur: 0.12 }
+        - { at: 1.6, target: "now", action: "fade-out", dur: 0.05 }
+        - { at: 1.65, target: "pl", action: "animate", to: { at: [100, 70], size: [600, 370] }, dur: 0.7, ease: "in-out" }
+        - { at: 1.65, target: "pi", action: "animate", to: { at: [352, 190], size: [96, 96] }, dur: 0.7, ease: "in-out" }
+        - { at: 1.65, target: "title", action: "fade-out", dur: 0.3 }
+        - { at: 2.15, target: "b0", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "i0", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "l0", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "b1", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "i1", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "l1", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "b2", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "i2", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "l2", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "b3", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "i3", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "l3", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "b4", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "i4", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "l4", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "k1", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "k2", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "k3", action: "fade-out", dur: 0.2 }
+        - { at: 2.15, target: "k4", action: "fade-out", dur: 0.2 }
+  # The clip is thirsty-looks.yaml, rendered by reelspec; the labels say what changes.
+  - id: player
+    dur: 17.2
+    transition: "cut"
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "any", type: "text", text: "Totally customizable", font: "heading", size: 28, weight: 800, align: "left", at: [100, 16, 320, 42] }
+        - { id: "pl", type: "shape", kind: "rect", radius: 18, fill: "#0c0716", at: [100, 70, 600, 370] }
+        - { id: "clip", type: "video", src: "media/thirsty-looks.mp4", radius: 6, at: [112, 82, 576, 324] }
+        - { id: "pi", type: "icon", name: "play", color: "#ff6b5b", at: [352, 190, 96, 96] }
+        - { id: "pp", type: "icon", name: "play", color: "#f3eefc", at: [114, 412, 20, 20] }
+        - { id: "track", type: "shape", kind: "rect", radius: 3, fill: "#3a2a66", at: [144, 419, 544, 6] }
+        - { id: "bar", type: "shape", kind: "rect", radius: 3, fill: "#ff6b5b", at: [144, 419, 6, 6] }
+        - { id: "k0", type: "text", text: "theme", font: "heading", size: 28, weight: 500, align: "right", color: "#b7acd6", at: [264.58, 16, 300, 42] }
+        - { id: "a0", type: "text", text: "natural", font: "heading", size: 34, weight: 800, align: "right", color: "#8ed698", at: [400, 12, 300, 48] }
+        - { id: "k1", type: "text", text: "theme", font: "heading", size: 28, weight: 500, align: "right", color: "#b7acd6", at: [299.34, 16, 300, 42] }
+        - { id: "a1", type: "text", text: "neon", font: "heading", size: 34, weight: 800, align: "right", color: "#ff7fdb", at: [400, 12, 300, 48] }
+        - { id: "k2", type: "text", text: "theme", font: "heading", size: 28, weight: 500, align: "right", color: "#b7acd6", at: [285.59, 16, 300, 42] }
+        - { id: "a2", type: "text", text: "paper", font: "heading", size: 34, weight: 800, align: "right", color: "#f2d9a0", at: [400, 12, 300, 48] }
+        - { id: "k3", type: "text", text: "theme", font: "heading", size: 28, weight: 500, align: "right", color: "#b7acd6", at: [266.63, 16, 300, 42] }
+        - { id: "a3", type: "text", text: "playful", font: "heading", size: 34, weight: 800, align: "right", color: "#ff9ccb", at: [400, 12, 300, 48] }
+        - { id: "k4", type: "text", text: "theme", font: "heading", size: 28, weight: 500, align: "right", color: "#b7acd6", at: [268.45, 16, 300, 42] }
+        - { id: "a4", type: "text", text: "sunset", font: "heading", size: 34, weight: 800, align: "right", color: "#ffa87a", at: [400, 12, 300, 48] }
+        - { id: "k5", type: "text", text: "font", font: "heading", size: 28, weight: 500, align: "right", color: "#b7acd6", at: [255.19, 16, 300, 42] }
+        - { id: "a5", type: "text", text: "Lobster", font: "heading", size: 34, weight: 800, align: "right", color: "#8fccff", at: [400, 12, 300, 48] }
+        - { id: "k6", type: "text", text: "palette", font: "heading", size: 28, weight: 500, align: "right", color: "#b7acd6", at: [291.64, 16, 300, 42] }
+        - { id: "a6", type: "text", text: "berry", font: "heading", size: 34, weight: 800, align: "right", color: "#ff8cc2", at: [400, 12, 300, 48] }
+        - { id: "k7", type: "text", text: "background", font: "heading", size: 28, weight: 500, align: "right", color: "#b7acd6", at: [310.5, 16, 300, 42] }
+        - { id: "a7", type: "text", text: "rays", font: "heading", size: 34, weight: 800, align: "right", color: "#cdb0ff", at: [400, 12, 300, 48] }
+      timeline:
+        - { at: 0, target: "clip", action: "fade-in", dur: 0.3 }
+        - { at: 0, target: "pi", action: "scale-out", dur: 0.3 }
+        - { at: 0, target: "bar", action: "grow", axis: "x", origin: "left", to: 544, dur: 17.2, ease: "linear" }
+        - { at: 0.05, target: "k0", action: "fade-in", dur: 0.25 }
+        - { at: 0.05, target: "a0", action: "slide-in", from: "bottom", by: 16, dur: 0.3 }
+        - { at: 0.1, target: "any", action: "fade-in", dur: 0.35 }
+        - { at: 3.85, target: "k0", action: "fade-out", dur: 0.1 }
+        - { at: 3.85, target: "a0", action: "fade-out", dur: 0.1 }
+        - { at: 3.95, target: "k1", action: "fade-in", dur: 0.25 }
+        - { at: 3.95, target: "a1", action: "slide-in", from: "bottom", by: 16, dur: 0.3 }
+        - { at: 6.75, target: "k1", action: "fade-out", dur: 0.1 }
+        - { at: 6.75, target: "a1", action: "fade-out", dur: 0.1 }
+        - { at: 6.85, target: "k2", action: "fade-in", dur: 0.25 }
+        - { at: 6.85, target: "a2", action: "slide-in", from: "bottom", by: 16, dur: 0.3 }
+        - { at: 8.75, target: "k2", action: "fade-out", dur: 0.1 }
+        - { at: 8.75, target: "a2", action: "fade-out", dur: 0.1 }
+        - { at: 8.85, target: "k3", action: "fade-in", dur: 0.25 }
+        - { at: 8.85, target: "a3", action: "slide-in", from: "bottom", by: 16, dur: 0.3 }
+        - { at: 10.25, target: "k3", action: "fade-out", dur: 0.1 }
+        - { at: 10.25, target: "a3", action: "fade-out", dur: 0.1 }
+        - { at: 10.35, target: "k4", action: "fade-in", dur: 0.25 }
+        - { at: 10.35, target: "a4", action: "slide-in", from: "bottom", by: 16, dur: 0.3 }
+        - { at: 12.25, target: "k4", action: "fade-out", dur: 0.1 }
+        - { at: 12.25, target: "a4", action: "fade-out", dur: 0.1 }
+        - { at: 12.35, target: "k5", action: "fade-in", dur: 0.25 }
+        - { at: 12.35, target: "a5", action: "slide-in", from: "bottom", by: 16, dur: 0.3 }
+        - { at: 13.75, target: "k5", action: "fade-out", dur: 0.1 }
+        - { at: 13.75, target: "a5", action: "fade-out", dur: 0.1 }
+        - { at: 13.85, target: "k6", action: "fade-in", dur: 0.25 }
+        - { at: 13.85, target: "a6", action: "slide-in", from: "bottom", by: 16, dur: 0.3 }
+        - { at: 15.25, target: "k6", action: "fade-out", dur: 0.1 }
+        - { at: 15.25, target: "a6", action: "fade-out", dur: 0.1 }
+        - { at: 15.35, target: "k7", action: "fade-in", dur: 0.25 }
+        - { at: 15.35, target: "a7", action: "slide-in", from: "bottom", by: 16, dur: 0.3 }
+  # A few of the other parts, moves, transitions, backgrounds and themes, by name.
+  - id: more
+    dur: 4
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "head", type: "text", text: "And much more", font: "heading", size: 34, weight: 700, align: "center", at: [0, 22, 800, 44] }
+        - { id: "m0", type: "card", at: [11, -150, 150, 116] }
+        - { id: "m0m", type: "person", in: "m0", pose: "wave", at: [45, 2, 60, 78] }
+        - { id: "m0l", type: "text", in: "m0", text: "person", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "m3", type: "card", at: [482, -150, 150, 116] }
+        - { id: "m3m", type: "frame-terminal", in: "m3", title: " ", lines: ["$ run"], at: [14, 8, 122, 68] }
+        - { id: "m3l", type: "text", in: "m3", text: "frame-terminal", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "m4", type: "card", at: [639, -150, 150, 116] }
+        - { id: "m4m", type: "qr", in: "m4", text: "https://example.com", at: [40, 4, 70, 70] }
+        - { id: "m4l", type: "text", in: "m4", text: "qr", font: "code", size: 14, align: "center", at: [0, 76, 148, 20] }
+        - { id: "m1", type: "card", at: [168, -150, 307, 116] }
+        - { id: "m1m", type: "diagram", in: "m1", reveal: "all", spec: { kind: "neuralnet", layers: [{ text: "Input", size: 3 }, { text: "Hidden", size: 4 }, { text: "Output", size: 2 }] }, at: [14, -8, 276, 86] }
+        - { id: "m1l", type: "text", in: "m1", text: "diagram, drawn by drawspec", font: "code", size: 14, align: "center", at: [0, 76, 305, 20] }
+        - { id: "s0", type: "sticker", text: "timeline", tilt: -2, color: "#ff6b5b", at: [11.07, -60, 169.88, 46] }
+        - { id: "s1", type: "sticker", text: "toast", tilt: -5, color: "#e86aa6", at: [190.02, -60, 129.25, 46] }
+        - { id: "s2", type: "sticker", text: "modal", tilt: 4, color: "#4c9be8", at: [328.34, -60, 143.58, 46] }
+        - { id: "s3", type: "sticker", text: "table", tilt: -3, color: "#f2b84b", at: [480.98, -60, 127.91, 46] }
+        - { id: "s4", type: "sticker", text: "file-tree", tilt: -5, color: "#2fb5a5", at: [617.96, -60, 170.97, 46] }
+        - { id: "s5", type: "sticker", text: "diff", tilt: 4, color: "#2fb5a5", at: [10.07, -60, 105.53, 46] }
+        - { id: "s6", type: "sticker", text: "flow", tilt: -2, color: "#8b7cf6", at: [123.67, -60, 118.58, 46] }
+        - { id: "s7", type: "sticker", text: "quote", tilt: -5, color: "#ff6b5b", at: [250.32, -60, 138.22, 46] }
+        - { id: "s8", type: "sticker", text: "kpi", tilt: -2, color: "#e86aa6", at: [396.61, -60, 100.39, 46] }
+        - { id: "s9", type: "sticker", text: "team", tilt: -3, color: "#4c9be8", at: [505.08, -60, 127.95, 46] }
+        - { id: "s10", type: "sticker", text: "morph", tilt: -5, color: "#f2b84b", at: [641.1, -60, 148.83, 46] }
+        - { id: "s11", type: "sticker", text: "wipe", tilt: 4, color: "#f2b84b", at: [20.53, -60, 124.77, 46] }
+        - { id: "s12", type: "sticker", text: "iris", tilt: -3, color: "#2fb5a5", at: [163.82, -60, 101.8, 46] }
+        - { id: "s13", type: "sticker", text: "spotlight", tilt: -5, color: "#8b7cf6", at: [284.15, -60, 182.28, 46] }
+        - { id: "s14", type: "sticker", text: "aurora", tilt: -3, color: "#ff6b5b", at: [484.96, -60, 148.27, 46] }
+        - { id: "s15", type: "sticker", text: "neon", tilt: -2, color: "#e86aa6", at: [651.75, -60, 127.72, 46] }
+        - { id: "s16", type: "sticker", text: "burst", tilt: -5, color: "#e86aa6", at: [13.3, -60, 132.14, 46] }
+        - { id: "s17", type: "sticker", text: "video", tilt: -5, color: "#4c9be8", at: [156.75, -60, 135.19, 46] }
+        - { id: "s18", type: "sticker", text: "shake", tilt: -3, color: "#f2b84b", at: [303.24, -60, 141.08, 46] }
+        - { id: "s19", type: "sticker", text: "drawspec diagrams", tilt: -3, color: "#2fb5a5", at: [455.62, -60, 331.08, 46] }
+      timeline:
+        - { at: 0.1, target: "m1", action: "animate", to: { at: [168, 328] }, dur: 0.55, ease: "in" }
+        - { at: 0.2, target: "m3", action: "animate", to: { at: [482, 328] }, dur: 0.55, ease: "in" }
+        - { at: 0.3, target: "m0", action: "animate", to: { at: [11, 328] }, dur: 0.55, ease: "in" }
+        - { at: 0.35, target: "m4", action: "animate", to: { at: [639, 328] }, dur: 0.55, ease: "in" }
+        - { at: 0.6, target: "s0", action: "animate", to: { at: [11.07, 277] }, dur: 0.55, ease: "in" }
+        - { at: 0.65, target: "m1", action: "animate", to: { at: [168, 319] }, dur: 0.1, ease: "out" }
+        - { at: 0.68, target: "s1", action: "animate", to: { at: [190.02, 277] }, dur: 0.55, ease: "in" }
+        - { at: 0.75, target: "m3", action: "animate", to: { at: [482, 319] }, dur: 0.1, ease: "out" }
+        - { at: 0.75, target: "m1", action: "animate", to: { at: [168, 328] }, dur: 0.1, ease: "in" }
+        - { at: 0.76, target: "s3", action: "animate", to: { at: [480.98, 277] }, dur: 0.55, ease: "in" }
+        - { at: 0.84, target: "s2", action: "animate", to: { at: [328.34, 277] }, dur: 0.55, ease: "in" }
+        - { at: 0.85, target: "m3", action: "animate", to: { at: [482, 328] }, dur: 0.1, ease: "in" }
+        - { at: 0.85, target: "m0", action: "animate", to: { at: [11, 319] }, dur: 0.1, ease: "out" }
+        - { at: 0.9, target: "m4", action: "animate", to: { at: [639, 319] }, dur: 0.1, ease: "out" }
+        - { at: 0.92, target: "s4", action: "animate", to: { at: [617.96, 277] }, dur: 0.55, ease: "in" }
+        - { at: 0.95, target: "m0", action: "animate", to: { at: [11, 328] }, dur: 0.1, ease: "in" }
+        - { at: 1, target: "m4", action: "animate", to: { at: [639, 328] }, dur: 0.1, ease: "in" }
+        - { at: 1.1, target: "s9", action: "animate", to: { at: [505.08, 232] }, dur: 0.55, ease: "in" }
+        - { at: 1.15, target: "s0", action: "animate", to: { at: [11.07, 268] }, dur: 0.1, ease: "out" }
+        - { at: 1.18, target: "s10", action: "animate", to: { at: [641.1, 232] }, dur: 0.55, ease: "in" }
+        - { at: 1.23, target: "s1", action: "animate", to: { at: [190.02, 268] }, dur: 0.1, ease: "out" }
+        - { at: 1.25, target: "s0", action: "animate", to: { at: [11.07, 277] }, dur: 0.1, ease: "in" }
+        - { at: 1.26, target: "s8", action: "animate", to: { at: [396.61, 232] }, dur: 0.55, ease: "in" }
+        - { at: 1.31, target: "s3", action: "animate", to: { at: [480.98, 268] }, dur: 0.1, ease: "out" }
+        - { at: 1.33, target: "s1", action: "animate", to: { at: [190.02, 277] }, dur: 0.1, ease: "in" }
+        - { at: 1.34, target: "s5", action: "animate", to: { at: [10.07, 232] }, dur: 0.55, ease: "in" }
+        - { at: 1.39, target: "s2", action: "animate", to: { at: [328.34, 268] }, dur: 0.1, ease: "out" }
+        - { at: 1.41, target: "s3", action: "animate", to: { at: [480.98, 277] }, dur: 0.1, ease: "in" }
+        - { at: 1.42, target: "s6", action: "animate", to: { at: [123.67, 232] }, dur: 0.55, ease: "in" }
+        - { at: 1.47, target: "s4", action: "animate", to: { at: [617.96, 268] }, dur: 0.1, ease: "out" }
+        - { at: 1.49, target: "s2", action: "animate", to: { at: [328.34, 277] }, dur: 0.1, ease: "in" }
+        - { at: 1.5, target: "s7", action: "animate", to: { at: [250.32, 232] }, dur: 0.55, ease: "in" }
+        - { at: 1.57, target: "s4", action: "animate", to: { at: [617.96, 277] }, dur: 0.1, ease: "in" }
+        - { at: 1.6, target: "s12", action: "animate", to: { at: [163.82, 187] }, dur: 0.55, ease: "in" }
+        - { at: 1.65, target: "s9", action: "animate", to: { at: [505.08, 223] }, dur: 0.1, ease: "out" }
+        - { at: 1.68, target: "s15", action: "animate", to: { at: [651.75, 187] }, dur: 0.55, ease: "in" }
+        - { at: 1.73, target: "s10", action: "animate", to: { at: [641.1, 223] }, dur: 0.1, ease: "out" }
+        - { at: 1.75, target: "s9", action: "animate", to: { at: [505.08, 232] }, dur: 0.1, ease: "in" }
+        - { at: 1.76, target: "s11", action: "animate", to: { at: [20.53, 187] }, dur: 0.55, ease: "in" }
+        - { at: 1.81, target: "s8", action: "animate", to: { at: [396.61, 223] }, dur: 0.1, ease: "out" }
+        - { at: 1.83, target: "s10", action: "animate", to: { at: [641.1, 232] }, dur: 0.1, ease: "in" }
+        - { at: 1.84, target: "s14", action: "animate", to: { at: [484.96, 187] }, dur: 0.55, ease: "in" }
+        - { at: 1.89, target: "s5", action: "animate", to: { at: [10.07, 223] }, dur: 0.1, ease: "out" }
+        - { at: 1.91, target: "s8", action: "animate", to: { at: [396.61, 232] }, dur: 0.1, ease: "in" }
+        - { at: 1.92, target: "s13", action: "animate", to: { at: [284.15, 187] }, dur: 0.55, ease: "in" }
+        - { at: 1.97, target: "s6", action: "animate", to: { at: [123.67, 223] }, dur: 0.1, ease: "out" }
+        - { at: 1.99, target: "s5", action: "animate", to: { at: [10.07, 232] }, dur: 0.1, ease: "in" }
+        - { at: 2.05, target: "s7", action: "animate", to: { at: [250.32, 223] }, dur: 0.1, ease: "out" }
+        - { at: 2.07, target: "s6", action: "animate", to: { at: [123.67, 232] }, dur: 0.1, ease: "in" }
+        - { at: 2.1, target: "s18", action: "animate", to: { at: [303.24, 142] }, dur: 0.55, ease: "in" }
+        - { at: 2.15, target: "s7", action: "animate", to: { at: [250.32, 232] }, dur: 0.1, ease: "in" }
+        - { at: 2.15, target: "s12", action: "animate", to: { at: [163.82, 178] }, dur: 0.1, ease: "out" }
+        - { at: 2.18, target: "s16", action: "animate", to: { at: [13.3, 142] }, dur: 0.55, ease: "in" }
+        - { at: 2.23, target: "s15", action: "animate", to: { at: [651.75, 178] }, dur: 0.1, ease: "out" }
+        - { at: 2.25, target: "s12", action: "animate", to: { at: [163.82, 187] }, dur: 0.1, ease: "in" }
+        - { at: 2.26, target: "s17", action: "animate", to: { at: [156.75, 142] }, dur: 0.55, ease: "in" }
+        - { at: 2.31, target: "s11", action: "animate", to: { at: [20.53, 178] }, dur: 0.1, ease: "out" }
+        - { at: 2.33, target: "s15", action: "animate", to: { at: [651.75, 187] }, dur: 0.1, ease: "in" }
+        - { at: 2.34, target: "s19", action: "animate", to: { at: [455.62, 142] }, dur: 0.55, ease: "in" }
+        - { at: 2.39, target: "s14", action: "animate", to: { at: [484.96, 178] }, dur: 0.1, ease: "out" }
+        - { at: 2.41, target: "s11", action: "animate", to: { at: [20.53, 187] }, dur: 0.1, ease: "in" }
+        - { at: 2.47, target: "s13", action: "animate", to: { at: [284.15, 178] }, dur: 0.1, ease: "out" }
+        - { at: 2.49, target: "s14", action: "animate", to: { at: [484.96, 187] }, dur: 0.1, ease: "in" }
+        - { at: 2.57, target: "s13", action: "animate", to: { at: [284.15, 187] }, dur: 0.1, ease: "in" }
+        - { at: 2.65, target: "s18", action: "animate", to: { at: [303.24, 133] }, dur: 0.1, ease: "out" }
+        - { at: 2.73, target: "s16", action: "animate", to: { at: [13.3, 133] }, dur: 0.1, ease: "out" }
+        - { at: 2.75, target: "s18", action: "animate", to: { at: [303.24, 142] }, dur: 0.1, ease: "in" }
+        - { at: 2.81, target: "s17", action: "animate", to: { at: [156.75, 133] }, dur: 0.1, ease: "out" }
+        - { at: 2.83, target: "s16", action: "animate", to: { at: [13.3, 142] }, dur: 0.1, ease: "in" }
+        - { at: 2.89, target: "s19", action: "animate", to: { at: [455.62, 133] }, dur: 0.1, ease: "out" }
+        - { at: 2.91, target: "s17", action: "animate", to: { at: [156.75, 142] }, dur: 0.1, ease: "in" }
+        - { at: 2.99, target: "s19", action: "animate", to: { at: [455.62, 142] }, dur: 0.1, ease: "in" }
+  - id: end
+    dur: 4.3
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: "l0", type: "shape", kind: "rect", radius: 5.6, fill: "#f3eefc", at: [197.7, 84.1, 23, 11.2] }
+        - { id: "l1", type: "shape", kind: "rect", radius: 5.6, fill: "#f3eefc", at: [197.7, 98.8, 43.9, 11.2] }
+        - { id: "l2", type: "shape", kind: "rect", radius: 5.6, fill: "#ff6b5b", at: [197.7, 113.6, 64.8, 11.2] }
+        - { id: "l3", type: "shape", kind: "rect", radius: 5.6, fill: "#f3eefc", at: [197.7, 128.3, 43.9, 11.2] }
+        - { id: "l4", type: "shape", kind: "rect", radius: 5.6, fill: "#f3eefc", at: [197.7, 143.1, 23, 11.2] }
+        - { id: "mark", type: "group", items: ["l0", "l1", "l2", "l3", "l4"] }
+        - { id: "name", type: "svg", src: "name.svg", at: [292.2, 76, 310, 91.8] }
+        - { id: "made", type: "text", text: "This whole video was made with reelspec", font: "body", size: 20, weight: 600, align: "center", at: [100, 366, 600, 30] }
+        - { id: "box", type: "shape", kind: "rect", radius: 14, fill: "#0c0716", stroke: "#4a3a80", stroke-width: 1.5, at: [190, 206, 420, 62] }
+        - { id: "cmd", type: "text", text: "uv tool install reelspec", font: "code", size: 24, align: "center", at: [200, 220, 400, 34] }
+        - { id: "url", type: "text", text: "github.com/nuncaeslupus/reelspec", size: 20, color: "dim", align: "center", at: [100, 286, 600, 28] }
+      timeline:
+        - { at: 0, target: "l0", action: "slide-in", from: "left", by: 600, dur: 0.48, ease: "out" }
+        - { at: 0.09, target: "l1", action: "slide-in", from: "left", by: 600, dur: 0.48, ease: "out" }
+        - { at: 0.18, target: "l2", action: "slide-in", from: "left", by: 600, dur: 0.48, ease: "out" }
+        - { at: 0.26, target: "l3", action: "slide-in", from: "left", by: 600, dur: 0.48, ease: "out" }
+        - { at: 0.35, target: "l4", action: "slide-in", from: "left", by: 600, dur: 0.48, ease: "out" }
+        - { at: 0.56, target: "name", action: "wipe-in", from: "left", dur: 0.4, ease: "in-out" }
+        - { at: 0.7, target: "box", action: "pop-in", dur: 0.3 }
+        - { at: 0.9, target: "cmd", action: "typewriter", dur: 0.55 }
+        - { at: 1.35, target: "url", action: "fade-in", dur: 0.3 }
+        - { at: 1.6, target: "made", action: "fade-in", dur: 0.35 }

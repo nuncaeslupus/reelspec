@@ -20,10 +20,11 @@
 **Demo and promo videos as code: your AI agent writes a short text file, and reelspec checks
 it and turns it into a GIF or MP4.**
 
-![reelspec demo: an agent asked for a demo, YAML typed on the left coming alive on the right, window, button, zoom and click, four themes with their effects](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/examples/readme/board.gif)
+[![reelspec demo: a person asks an agent for a video, the agent picks the parts, writes the YAML, checks and renders it, and the result plays in many themes, fonts and backgrounds](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/examples/showcase/showcase.gif)](https://github.com/nuncaeslupus/reelspec/blob/main/examples/showcase/showcase.mp4)
 
-The GIF above is [`examples/readme/board.yaml`](https://github.com/nuncaeslupus/reelspec/blob/main/examples/readme/board.yaml), rendered by
-`reelspec build examples/readme/board.yaml --format gif --manifest examples/readme/manifest.json`.
+This video ([full quality](https://github.com/nuncaeslupus/reelspec/blob/main/examples/showcase/showcase.mp4)) was made with reelspec:
+[`examples/showcase/showcase.yaml`](https://github.com/nuncaeslupus/reelspec/blob/main/examples/showcase/showcase.yaml) plays
+[`thirsty-looks.yaml`](https://github.com/nuncaeslupus/reelspec/blob/main/examples/showcase/thirsty-looks.yaml), a clip that reelspec rendered first.
 
 ## Why reelspec
 
@@ -73,6 +74,8 @@ A release goes to PyPI and the MCP registry when a merged PR bumps `version` in
 It drives Chromium through Playwright (`playwright install chromium` in the tool's
 environment if none is found) and needs `ffmpeg` on PATH for `render`. `render` draws frames on
 several browser pages at once, one per CPU core up to 4; `--jobs N` or `REELSPEC_JOBS` changes that.
+Rendering a board again draws only the frames that changed since the last render of the same
+output; `--fresh` (or `REELSPEC_REUSE=0`) draws them all.
 
 Verbs: `scenes`, `describe <template>`, `schema`, `example [template]`,
 `check <board> [--json]`, `still <board> --t <s> -o f.png`, `sheet <board> -o f.png`,
