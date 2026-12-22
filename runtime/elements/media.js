@@ -53,10 +53,10 @@
   // A tint's colour as CSS: a role as its theme variable (a palette source as the role it
   // feeds: primary is accent), a ramp step through the bg code.
   const SOURCE = { primary: 'accent', secondary: 'accent2', neutral: 'dim' };
-  function colour(c) {
+  function colour(c, node) {
     c = SOURCE[c] || c;
     if (Object.hasOwn(R.util.THEME_VARS, c)) return 'var(' + R.util.THEME_VARS[c] + ')';
-    return /^(primary|secondary|neutral)\.\d+$/.test(c) ? 'rgb(' + R.bg.rgb(c).join(',') + ')' : c;
+    return /^(primary|secondary|neutral)\.\d+$/.test(c) ? 'rgb(' + R.bg.rgb(c, node).join(',') + ')' : c;
   }
 
   function picture(node, el, ctx) {
@@ -78,7 +78,7 @@
     if (el.tint) {
       const tint = document.createElement('div');
       tint.style.cssText = 'position:absolute;inset:0;opacity:' + (el.tint.alpha ?? 0.3);
-      tint.style.backgroundColor = colour(el.tint.color);
+      tint.style.backgroundColor = colour(el.tint.color, node);
       box.appendChild(tint);
     }
     node.appendChild(box);

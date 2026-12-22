@@ -12,7 +12,7 @@
 //   reelspec.bg.types                      -> the type names (same as reelspec.backgrounds)
 //   reelspec.bg.mount(board, scenes, total) -> Promise, called by load()
 //   reelspec.bg.seek(t)                    -> draws every visible layer at t, called by seek()
-//   reelspec.bg.rgb(colour)                -> [r, g, b] of a role, ramp step or CSS colour
+//   reelspec.bg.rgb(colour, node)          -> [r, g, b] of a role, ramp step or CSS colour, in the look at node
 //   reelspec.register.background(name, {init?, draw, dc?, base?}) -> a plugin's type, drawn
 //                                            like the built-ins (see TYPES below)
 'use strict';
@@ -60,11 +60,13 @@
   }
 
   // A colour (theme token, ramp step or CSS colour) as [r, g, b].
-  let probe = null;
+  // Roles read from `scope`: the page's theme, or the scene's own while its layer is made or drawn.
+  let probe = null, scope = document.documentElement;
+  function within(host, fn) { scope = host; try { return fn(); } finally { scope = document.documentElement; } }
   function rgb(c) {
     const step = /^(primary|secondary|neutral)\.(\d+)$/.exec(c);
     if (step && STEP_L[step[2]]) return ramp(step[1], step[2]);
-    if (Object.hasOwn(TOKENS, c)) c = getComputedStyle(document.documentElement).getPropertyValue(TOKENS[c]).trim() || '#000';
+    if (Object.hasOwn(TOKENS, c)) c = getComputedStyle(scope).getPropertyValue(TOKENS[c]).trim() || '#000';
     probe = probe || document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     probe.clearRect(0, 0, 1, 1);
     probe.fillStyle = '#000'; probe.fillStyle = c;
@@ -476,8 +478,8 @@
     const type = TYPES[spec.type];
     if (!type) throw new Error('bg type ' + JSON.stringify(spec.type) + ' is unknown; types: ' + Object.keys(TYPES).join(', '));
     const given = spec.colors || [];
-    const C = DEFAULT_COLORS.map((d, i) => rgb(given[i] || d));
-    const list = given.length >= 2 ? given.map(rgb) : type.dc ? type.dc(C) : C.slice(0, 2);
+    const C = within(host, () => DEFAULT_COLORS.map((d, i) => rgb(given[i] || d)));
+    const list = given.length >= 2 ? within(host, () => given.map((c) => rgb(c))) : type.dc ? type.dc(C) : C.slice(0, 2);
     const speed = typeof spec.speed === 'number' ? spec.speed : SPEEDS[spec.speed || 'slow'];
     let P = CYCLE / speed;
     if (period) P = period / Math.max(1, Math.round(period / P)); // whole cycles over a loop
@@ -509,7 +511,7 @@
         const local = still ? 0 : t - start;
         const o = { ...spec, list: shift(list, 0), local, prog: span > 0 ? local / span : 0 };
         if (video) cv.dataset.frame = R.media.frame(video, local, spec.loop);
-        const s = spec.scale || 1, draw = (gg, w, h) => type.draw.call(type, gg, w, h, ph, shift(C, 1), k, img, o);
+        const s = spec.scale || 1, draw = (gg, w, h) => within(host, () => type.draw.call(type, gg, w, h, ph, shift(C, 1), k, img, o));
         if (s > 1) { g.translate(W / 2, H / 2); g.scale(s, s); g.translate(-W / 2, -H / 2); draw(g, W, H); g.setTransform(1, 0, 0, 1, 0, 0); }
         else if (s < 1) tiled(g, W, H, s, draw);
         else draw(g, W, H);
@@ -583,6 +585,6 @@
     for (const l of layers) if (!l.el || l.el.style.visibility !== 'hidden') l.draw(t);
   }
 
-  R.bg = { get types() { return Object.keys(TYPES); }, mount, seek, rgb };
+  R.bg = { get types() { return Object.keys(TYPES); }, mount, seek, rgb: (c, node) => within(node || document.documentElement, () => rgb(c)) };
   R.register.background = (name, def) => { TYPES[name] = def; };
 })();

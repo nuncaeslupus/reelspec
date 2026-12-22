@@ -404,7 +404,7 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
         if (cover := m.get("covered")) and COVER_SHARE[0] <= cover["share"] <= COVER_SHARE[1]:
             msg = f"{cover['by']} covers {cover['share']:.0%} of this text at the end of the scene;"
             found.append(("W-OVERLAP", msg + " move one of them, or fade one out"))
-        if (contrast := _contrast(m)) is not None:
+        if not m.get("gone") and (contrast := _contrast(m)) is not None:
             found.append(("W-CONTRAST", contrast))
         found_at = [(ptr, code, msg) for code, msg in found]
         if k := m.get("clamped"):

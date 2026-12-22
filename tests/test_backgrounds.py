@@ -176,3 +176,31 @@ def test_looping_board_background_loops(session: Session) -> None:
     total = session.load(board)["total"]
     frames = _frames(session, board, [0.0, total / 2, total])
     assert frames[0.0] == frames[total] != frames[total / 2]
+
+
+def test_a_scene_theme_colours_its_own_background(session: Session) -> None:
+    """Ramp steps in a scene's bg are the scene's look, not the board's (they were
+    read from the board: a green scene kept a blue background)."""
+    bg = {"type": "duotone", "colors": ["bg", "primary.400"], "motion": "none"}
+    scene: dict[str, Any] = {"title": {"text": "x"}, "dur": 2, "bg": bg}
+    red = {"extends": "clean", "palette": {"primary": "#c4122f"}}
+    boards: dict[str, dict[str, Any]] = {
+        "scene": {"scenes": [{**scene, "theme": red}]},
+        "board": {"theme": red, "scenes": [scene]},
+        "none": {"scenes": [scene]},
+    }
+    colours = {}
+    for name, part in boards.items():
+        out = resolve({"version": 1, "title": "t", **part}, Path(), font_mode="offline")
+        assert out.ok, out.findings
+        session.reset(SIZE)
+        session.load(out.board)
+        session.seek(1)
+        colours[name] = session.page.evaluate(
+            """() => {
+              const cv = [...document.querySelectorAll('.bg-layer')].pop();
+              const at = (x) => [...cv.getContext('2d').getImageData(x, cv.height / 2, 1, 1).data];
+              return [at(2), at(cv.width - 3)];
+            }"""
+        )
+    assert colours["scene"] == colours["board"] != colours["none"]
