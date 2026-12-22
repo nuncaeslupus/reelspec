@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import shutil
+import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,7 @@ import reelspec
 from reelspec import brand_import, render
 from reelspec.backgrounds import BACKGROUNDS
 from reelspec.canvas import registry_names
-from reelspec.cli import _describe_any, build_parser
+from reelspec.cli import GUIDES, _describe_any, build_parser, main
 from reelspec.fonts import FontMode
 from reelspec.layouts import LAYOUTS
 from reelspec.presets import load_presets
@@ -380,6 +381,27 @@ def test_promo_guide_is_where_agents_look() -> None:
     readme = README.read_text()
     assert "## Why reelspec" in readme
     assert "in progress" not in readme and "promo.cjs" not in readme
+
+
+@pytest.mark.parametrize("topic", GUIDES)
+def test_guide_prints_the_shipped_skill_files(
+    topic: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An installed reelspec carries the guides: the wheel maps the folder `guide` reads."""
+    assert main(["guide", topic]) == 0
+    assert capsys.readouterr().out == (SKILL.parent / GUIDES[topic]).read_text()
+    wheel = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["hatch"]["build"]
+    include = wheel["targets"]["wheel"]["force-include"]
+    assert include["skills/reelspec"] == "reelspec/skill"
+
+
+def test_help_and_example_point_to_the_guide(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["example"]) == 0
+    out = capsys.readouterr()
+    assert "reelspec guide" in out.err and "reelspec guide" not in out.out
+    assert "reelspec guide" in build_parser().format_help()
+    assert main(["guide"]) == 0
+    assert capsys.readouterr().out.startswith("# Promo guide")
 
 
 def test_skill_md_under_400_lines() -> None:
