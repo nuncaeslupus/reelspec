@@ -16,6 +16,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINES = ROOT / "tests" / "baselines"
@@ -112,11 +113,26 @@ def test_v01_check_output_unchanged() -> None:
         assert _check_json(path) == baseline[key], key
 
 
+def same_browser() -> None:
+    """Start Chromium without partial raster whatever the imported reelspec asks for. A base
+    revision older than `runtime.BROWSER_ARGS` drew some pixels a level or so apart depending
+    on the frames before, so its hashes would compare the browser's history, not the look."""
+    from playwright.sync_api import BrowserType
+
+    launch = BrowserType.launch
+
+    def without(self: BrowserType, **kw: Any) -> Any:
+        return launch(self, **{**kw, "args": ["--disable-partial-raster"]})
+
+    BrowserType.launch = without  # type: ignore[method-assign]
+
+
 def _write_frames_from(root: Path, out: Path) -> None:
     """Write the frame hashes that the reelspec code of checkout `root` renders."""
     sys.path.insert(0, str(root / "src"))
     import reelspec
 
+    same_browser()
     assert Path(reelspec.__file__).resolve().is_relative_to(root.resolve()), reelspec.__file__
     out.write_text(json.dumps(frame_hashes(root), indent=1) + "\n")
 

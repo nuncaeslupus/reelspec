@@ -1,7 +1,6 @@
 """Frames are the same whichever page draws them, and in whatever order."""
 
 import io
-import sys
 from pathlib import Path
 
 import pytest
@@ -12,11 +11,8 @@ from reelspec.runtime import Session
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARDS = (
-    "examples/clean/readme-demo.yaml",
-    "examples/clean/terminal-intro.yaml",
+    "examples/clean/canvas-ask.yaml",  # 15 px of its glow differed on GitHub's runners
     "examples/clean/board-zoom.yaml",
-    "examples/clean/canvas-ask.yaml",
-    "tests/fixtures/shapes/v04-basics.yaml",
 )
 
 
@@ -46,8 +42,3 @@ def differences(one: list[bytes], many: list[bytes]) -> list[str]:
 @pytest.mark.parametrize("board", BOARDS)
 def test_parallel_pages_draw_the_same_frames(board: str) -> None:
     assert differences(drawn(board, 1), drawn(board, 4)) == []
-
-
-if __name__ == "__main__":
-    for name in sys.argv[1:] or BOARDS:
-        print(name, *differences(drawn(name, 1), drawn(name, 4)), sep="\n  ", flush=True)

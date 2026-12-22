@@ -85,16 +85,22 @@ def _installed_chromium() -> str | None:
     return None
 
 
+# Partial raster redraws only the part of a tile that changed and keeps the rest from the frame
+# before, so on some CPUs a pixel comes out a level apart depending on which frames a page drew
+# earlier. Off, a frame's bytes depend on the frame alone (test_frames_parallel.py).
+BROWSER_ARGS = ("--disable-partial-raster",)
+
+
 def launch(pw: Playwright) -> Browser:
     try:
-        return pw.chromium.launch()
+        return pw.chromium.launch(args=BROWSER_ARGS)
     except PlaywrightError as exc:
         if "Executable doesn't exist" not in str(exc):
             raise
         exe = _installed_chromium()
         if exe is None:
             raise BrowserMissing from exc
-        return pw.chromium.launch(executable_path=exe)
+        return pw.chromium.launch(executable_path=exe, args=BROWSER_ARGS)
 
 
 RUNTIME_PREFIX = RUNTIME_DIR.resolve().as_uri() + "/"

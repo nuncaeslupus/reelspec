@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from test_v01_compat import held_frame_hashes, v01_frame_hash_diffs
+from test_v01_compat import held_frame_hashes, same_browser, v01_frame_hash_diffs
 
 from reelspec import timeline
 from reelspec.canvas import canvas_checks
@@ -226,4 +226,5 @@ if __name__ == "__main__":
     import reelspec
 
     print(f"rendering with {Path(reelspec.__file__).parent}", file=sys.stderr)
+    same_browser()
     Path(sys.argv[1]).write_text(json.dumps(v04_frame_hashes(), indent=1) + "\n")
