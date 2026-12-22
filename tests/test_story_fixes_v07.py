@@ -285,6 +285,21 @@ def test_a_flow_too_big_for_its_place_shrinks_into_it(check: Any, holder: str) -
     assert found == []
 
 
+@pytest.mark.parametrize("dir", ["lr", "tb"])
+@pytest.mark.parametrize(
+    ("rel", "at"),
+    [("below", [60, 40]), ("above", [600, 380]), ("beside", [40, 60]), ("left", [700, 380])],
+)
+def test_a_related_flow_shrinks_to_the_room_beside_its_target(
+    check: Any, rel: str, at: list[int], dir: str
+) -> None:
+    head = {"type": "text", "id": "head", "text": "Hi", "size": 30, "at": at}
+    to = {"beside": "head", "side": "left"} if rel == "left" else {rel: "head"}
+    page = {"dur": 4, "canvas": {"elements": [head, {**_flow(dir=dir), **to}]}}
+    # the cards' text does not scale: only the boxes are at stake
+    assert not [p for c, p in check(_board([page])) if c == "E-OVERFLOW" and "/title" not in p]
+
+
 def test_a_relation_to_a_node_of_a_placed_flow_sits_by_it(session: Session) -> None:
     tip = {"type": "text", "id": "tip", "text": "here", "size": 20, "below": "Trial"}
     _load(

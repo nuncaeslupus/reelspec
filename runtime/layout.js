@@ -186,7 +186,15 @@
         const me = boxOf(it), g = num(r.gap, 0, 4000) ? r.gap : BASE;
         let { x, y } = me;
         if (t) {
-          const b = boxOf(t), cx = b.x + (b.w - me.w) / 2, cy = b.y + (b.h - me.h) / 2;
+          const b = boxOf(t);
+          if (it.el._spot) { // a flow shrinks to what the safe area leaves on that side
+            const side = r.kind === 'beside' ? (r.side === 'left' ? 'left' : 'right') : r.kind;
+            const across = { left: b.x - g - safe.x, right: safe.x + safe.w - b.x - b.w - g }[side] ?? safe.w;
+            const down = { above: b.y - g - safe.y, below: safe.y + safe.h - b.y - b.h - g }[side] ?? safe.h;
+            const f = Math.min(1, across / me.w, down / me.h);
+            if (f > 0) { me.w *= f; me.h *= f; it.node.style.width = me.w + 'px'; it.node.style.height = me.h + 'px'; } // else no room: E-OVERFLOW
+          }
+          const cx = b.x + (b.w - me.w) / 2, cy = b.y + (b.h - me.h) / 2;
           const at = {
             below: [cx, b.y + b.h + g], above: [cx, b.y - g - me.h],
             right: [b.x + b.w + g, cy], left: [b.x - g - me.w, cy],
@@ -199,7 +207,9 @@
             const best = tries.find((p) => spill(p) === 0) || tries.reduce((m, p) => (spill(p) < spill(m) ? p : m));
             [x, y] = [inX(best[0]), inY(best[1])];
           } else [x, y] = at[r.kind === 'beside' ? (r.side === 'left' ? 'left' : 'right') : r.kind];
-          if (it.el._spot && r.kind !== 'beside') x = clamp(x, safe.x, safe.x + safe.w - me.w); // a wide flow under an off-centre heading
+          if (it.el._spot) { // kept in the safe area across the relation: a wide flow under an off-centre heading
+            if (r.kind === 'beside') y = clamp(y, safe.y, safe.y + safe.h - me.h); else x = clamp(x, safe.x, safe.x + safe.w - me.w);
+          }
         }
         if (a) {
           const b = boxOf(a), e = r.align.edge;
