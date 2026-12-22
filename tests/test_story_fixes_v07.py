@@ -564,7 +564,7 @@ def test_all_negative_bars_hang_from_a_zero_line(session: Session, check: Any) -
 def test_growth_axis_ends_in_a_low_box_and_for_zeros(
     session: Session, value: int, height: int, end: str
 ) -> None:
-    growth = {"type": "growth", "kind": "bar", "series": [["A", 0], ["B", value]]}
+    growth: Json = {"type": "growth", "kind": "bar", "series": [["A", 0], ["B", value]]}
     growth |= {"at": [80, 40, 640, height], "values": True}
     _load(session, _board([{"dur": 4, "canvas": {"elements": [growth]}}]))
     session.seek(3.3)
