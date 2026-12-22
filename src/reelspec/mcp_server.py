@@ -413,7 +413,7 @@ def _arguments() -> dict[str, dict[str, Any]]:
     from reelspec import canvas
     from reelspec.catalog import NEW_KINDS, PARTS
     from reelspec.cli import CATALOGUED
-    from reelspec.pictures import load_stores
+    from reelspec.pictures import load_groups, load_stores
     from reelspec.presets import load_presets
 
     presets = ", ".join(load_presets())
@@ -473,7 +473,7 @@ def _arguments() -> dict[str, dict[str, Any]]:
             "Default: `<board>-pictures` beside the board."
         },
         "stores": {
-            "description": f"Comma list of stores: {', '.join(load_stores())}. "
+            "description": f"Comma list of stores: {', '.join([*load_stores(), *load_groups()])}. "
             "Default: the board's `stores`."
         },
         "formats": {"description": "`gif`, `mp4` or `gif,mp4`. Default: the preset's formats."},

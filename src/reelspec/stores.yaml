@@ -1,7 +1,8 @@
 # What each store's listing takes, for `reelspec pictures`. A picture names its output preset
 # (size, file limit, source: presets.yaml), its kind (screenshot, tile, banner: which scenes
 # fill it, see a scene's `for`), and how many the store wants (min) and accepts (max).
-# `source` and `verified` are for the counts here; the presets have their own.
+# `source` and `verified` are for the counts here; the presets have their own. `limit` is the
+# file limit of a picture whose preset has a video's. A `group` names several stores at once.
 
 chrome:
   doc: Chrome Web Store
@@ -92,3 +93,44 @@ product-hunt:
   verified: 2026-12-17
   pictures:
     gallery: { preset: product-hunt, kind: screenshot }
+
+instagram:
+  doc: Instagram feed and story
+  source: https://knowledge.hubspot.com/social/image-size-requirements-for-social-posts
+  verified: 2026-12-23
+  pictures:
+    square: { preset: instagram-square, kind: banner, limit: 8000000 }
+    portrait: { preset: instagram-portrait, kind: banner, limit: 8000000 }
+    story: { preset: instagram-story, kind: banner }
+
+facebook:
+  doc: Facebook post
+  source: https://developers.facebook.com/docs/sharing/webmasters/images
+  verified: 2026-12-23
+  pictures:
+    post: { preset: link-preview, kind: banner }
+
+x:
+  doc: X (Twitter) post
+  source: https://docs.x.com/x-api/media/quickstart/best-practices
+  verified: 2026-12-23
+  pictures:
+    post: { preset: x-post, kind: banner, max: 4 }
+
+linkedin:
+  doc: LinkedIn post
+  source: https://knowledge.hubspot.com/social/image-size-requirements-for-social-posts
+  verified: 2026-12-23
+  pictures:
+    post: { preset: link-preview, kind: banner }
+
+link-preview:
+  doc: the picture a shared link shows (og:image)
+  source: https://developers.facebook.com/docs/sharing/webmasters/images
+  verified: 2026-12-23
+  pictures:
+    image: { preset: link-preview, kind: banner, max: 1 }
+
+social:
+  doc: every social picture
+  group: [instagram, facebook, x, linkedin, link-preview, github]

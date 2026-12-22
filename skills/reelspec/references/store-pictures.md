@@ -52,6 +52,14 @@ template changes that: `for: tile`, `for: [banner, screenshot]`, or a preset nam
 
 For different screenshots per store, write a board per store.
 
+## Social pictures
+
+`stores: [social]` (or `--store social`) draws a `promo` in every social shape at once: Instagram
+square, portrait and story, Facebook, X, LinkedIn, the picture a shared link shows
+(`link-preview`, for a page's `og:image`) and GitHub's social preview. Name one for only that
+one: `stores: [instagram]`. One `promo` with an `image` is enough; `for: banner` sends a `shot`
+there too. A story keeps its text clear of what the app draws at the top and bottom.
+
 ## Findings
 
 | Code | Fix |
