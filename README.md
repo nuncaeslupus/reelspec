@@ -50,7 +50,7 @@ node promo.cjs demo/storyboard.json --out demo/demo --gif-width 800 --var kinds=
 uv tool install git+https://github.com/nuncaeslupus/reelspec   # or: pipx install git+...
 ```
 
-Pin a release with `git+https://github.com/nuncaeslupus/reelspec@v0.1.0`. A release is cut
+Pin a release with `git+https://github.com/nuncaeslupus/reelspec@v0.7.0`. A release is cut
 automatically when a merged PR bumps `version` in `pyproject.toml` and CI passes on main.
 
 It drives Chromium through Playwright (`playwright install chromium` in the tool's
