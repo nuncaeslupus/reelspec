@@ -35,6 +35,8 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Browser
         run: uv run playwright install --with-deps chromium-headless-shell
+      - name: DIAGNOSE parallel frames (temporary)
+        run: uv run python tests/test_frames_parallel.py; uv run python tests/test_frames_parallel.py
       - name: v0.1 and v0.4 frame baselines from the base revision on this runner
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
