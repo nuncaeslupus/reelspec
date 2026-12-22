@@ -108,7 +108,7 @@ the stack gave it.
         justify: center
         items:
           - { type: text, id: kicker, text: THIS SATURDAY, size: 28, weight: 700, color: accent }
-          - { type: text, id: big, text: OPEN WORKSHOP, size: 76, weight: 700, font: heading }
+          - { type: text, id: big, text: OPEN WORKSHOP, size: 60, weight: 700, font: heading }
     timeline:
       - { at: 0.1, target: big, action: pop-in }
       - { at: 0.7, target: kicker, action: slide-in }
