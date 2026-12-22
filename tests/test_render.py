@@ -144,3 +144,84 @@ def test_unknown_preset_and_format_exit_2(tmp_path: Path) -> None:
     board = str(_write(tmp_path, _short()))
     assert main(["render", board, "--preset", "nope"]) == 2
     assert main(["render", board, "--format", "webm"]) == 2
+
+
+def _moving(seconds: float) -> dict[str, Any]:
+    board = _short("moving", defaults={"pace": "hold"}, theme="neon")
+    board["scenes"][0]["dur"] = seconds
+    return board
+
+
+def test_parallel_pages_draw_the_same_frames(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from reelspec import frames
+
+    monkeypatch.setattr(frames, "MIN_FRAMES", 5)
+    path = _write(tmp_path, _moving(2))
+    one = render.render(path, tmp_path / "one", formats=("gif",), jobs=1)
+    three = render.render(path, tmp_path / "three", formats=("gif",), jobs=3)
+    assert one.frame_hashes and all(one.frame_hashes)
+    assert len(set(one.frame_hashes)) > 1
+    assert three.frame_hashes == one.frame_hashes
+
+
+def test_a_helper_that_cannot_start_leaves_its_frames_to_the_others(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from reelspec import frames
+
+    class Fake:
+        size, requests = (1, 1), []  # type: ignore[var-annotated]
+        t = 0.0
+
+        def __init__(self, size: Any = None) -> None: ...
+        def open(self) -> None:
+            raise RuntimeError("no memory")
+
+        def close(self) -> None: ...
+        def seek(self, t: float) -> None:
+            self.t = t
+
+        def screenshot(self, *_: Any) -> bytes:
+            return str(self.t).encode()
+
+    monkeypatch.setattr(frames, "Session", Fake)
+    got: dict[int, bytes] = {}
+    frames.draw(Fake(), {}, [0.0, 1.0, 2.0], got.__setitem__, 3)  # type: ignore[arg-type]
+    assert got == {0: b"0.0", 1: b"1.0", 2: b"2.0"}
+
+
+def test_a_page_error_stops_every_page_and_is_raised(monkeypatch: pytest.MonkeyPatch) -> None:
+    from reelspec import frames
+
+    class Broken(render.Session):
+        def open(self) -> None: ...
+        def load(self, board: dict[str, Any]) -> dict[str, Any]:
+            return {}
+
+        def seek(self, t: float) -> None:
+            raise render.PageError("boom")
+
+    monkeypatch.setattr(frames, "Session", Broken)
+    with pytest.raises(render.PageError, match="boom"):
+        frames.draw(Broken(), {}, [0.0] * 9, lambda i, b: None, 2)
+
+
+def test_job_count_flag_env_and_floor(monkeypatch: pytest.MonkeyPatch) -> None:
+    from reelspec.frames import job_count
+
+    monkeypatch.setenv("REELSPEC_JOBS", "2")
+    assert job_count(None, 9000) == 2
+    assert job_count(6, 9000) == 6  # the flag wins
+    assert job_count(6, 130) == 2  # at least MIN_FRAMES each
+    assert job_count(6, 10) == 1
+    monkeypatch.setenv("REELSPEC_JOBS", "0")
+    assert 1 <= job_count(None, 9000) <= 4
+
+
+def test_jobs_flag_rejects_zero(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["render", str(_write(tmp_path, _short())), "--jobs", "0"])
+    assert exc.value.code == 2
+    assert "--jobs" in capsys.readouterr().err

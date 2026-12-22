@@ -54,7 +54,8 @@ Pin a release with `git+https://github.com/nuncaeslupus/reelspec@v0.7.0`. A rele
 automatically when a merged PR bumps `version` in `pyproject.toml` and CI passes on main.
 
 It drives Chromium through Playwright (`playwright install chromium` in the tool's
-environment if none is found) and needs `ffmpeg` on PATH for `render`.
+environment if none is found) and needs `ffmpeg` on PATH for `render`. `render` draws frames on
+several browser pages at once, one per CPU core up to 4; `--jobs N` or `REELSPEC_JOBS` changes that.
 
 Verbs: `scenes`, `describe <template>`, `schema`, `example [template]`,
 `check <board> [--json]`, `still <board> --t <s> -o f.png`, `sheet <board> -o f.png`,

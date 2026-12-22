@@ -452,7 +452,15 @@ def _draw(args: argparse.Namespace) -> int:
         else:
             formats = args.format.split(",") if args.format else None
             out = render.render(
-                args.board, args.o, formats, args.preset, args.force, variables, fm, loc
+                args.board,
+                args.o,
+                formats,
+                args.preset,
+                args.force,
+                variables,
+                fm,
+                loc,
+                jobs=args.jobs,
             )
     except (render.UsageError, encode.FfmpegMissing) as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
@@ -562,6 +570,12 @@ def _build(args: argparse.Namespace) -> int:
     return 0 if all(r.ok for r in results) else 1
 
 
+def _jobs(value: str) -> int:
+    if not value.isdecimal() or int(value) < 1:
+        raise argparse.ArgumentTypeError(f"{value!r} is not a whole number of 1 or more")
+    return int(value)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="reelspec",
@@ -609,6 +623,12 @@ def build_parser() -> argparse.ArgumentParser:
     _board_args(render)
     render.add_argument("-o", type=Path, metavar="BASE", help="output base (default: board name)")
     render.add_argument("--format", help="comma list of gif, mp4 (default: the preset's)")
+    render.add_argument(
+        "--jobs",
+        type=_jobs,
+        metavar="N",
+        help="pages that draw frames at once (default: REELSPEC_JOBS, else one per CPU, up to 4)",
+    )
     batch = sub.add_parser("batch", help="one render per row of a CSV/JSON/JSONL/YAML file")
     _board_args(batch)
     batch.add_argument("--rows", type=Path, required=True, help="rows file; columns become vars")

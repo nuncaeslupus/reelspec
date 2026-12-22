@@ -55,4 +55,6 @@ jobs:
       - name: Types
         run: uv run mypy
       - name: Tests
+        env:
+          REELSPEC_JOBS: "1" # xdist already keeps every core busy
         run: uv run pytest -q -n auto --durations=10
