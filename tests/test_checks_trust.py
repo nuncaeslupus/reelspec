@@ -25,10 +25,13 @@ def session() -> Iterator[Session]:
 def _found(
     session: Session,
     *elements: Json,
+    size: list[int] | None = None,
     timeline_: list[Json] | None = None,
     bg: Json | None = None,
 ) -> list[Finding]:
-    canvas = {"elements": list(elements), "timeline": timeline_ or []}
+    canvas: Json = {"elements": list(elements), "timeline": timeline_ or []}
+    if size:
+        canvas["size"] = size
     board = {
         "version": 1,
         "title": "t",
@@ -99,9 +102,11 @@ def test_text_wholly_replaced_by_another_element_is_clean(session: Session) -> N
     assert _found(session, LINE, card) == []
 
 
-def test_a_counter_with_rolling_digits_is_clean(session: Session) -> None:
+@pytest.mark.parametrize("size", [None, [400, 225]])
+def test_a_counter_with_rolling_digits_is_clean(session: Session, size: list[int] | None) -> None:
+    """Also on a small canvas, scaled up: what is cut is compared in the font's own px."""
     number = {"type": "counter", "value": 86, "suffix": "%", "label": "x", "at": [40, 40, 200, 104]}
-    assert _found(session, number) == []
+    assert _found(session, number, size=size) == []
 
 
 HALVES = {"type": "gradient", "colors": ["#ff7a3c", "#ff7a3c"], "motion": "none"}

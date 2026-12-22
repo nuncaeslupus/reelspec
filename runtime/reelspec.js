@@ -468,11 +468,13 @@
 
   // How much of the height of e's glyphs a clipping box other than a `card` or `list` one
   // hides, e's own box and up to its scene (px): a line squeezed by a panel too short for
-  // it. Faded text, a counter's rolling digits (most aria-hidden, out of view) and what a scroll or a clipping group moves are not cut.
+  // it. Faded text, a counter's rolling digits (most aria-hidden, out of view) and what a
+  // scroll or a clipping group moves are not cut.
   function cropped(e, sceneEl) {
     if (e.closest('[data-window],[data-scrolls],[data-clip]') || e.querySelector('[aria-hidden="true"]') || faded(e, sceneEl)) return undefined;
     const g = textRect(e), cut = g.h - within(g, clipRect({ parentElement: e }, null, sceneEl)).h;
-    return g.w > 0 && cut > 1 ? cut : undefined;
+    const own = e.offsetHeight * (e.currentCSSZoom || 1), k = own ? e.getBoundingClientRect().height / own : 1;
+    return g.w > 0 && cut > 1 ? cut / k : undefined; // in fontPx's px: a canvas scales its elements up by a transform
   }
 
   // The element that hides e's text at rest, and the share of it: {by, share}, sampled along
