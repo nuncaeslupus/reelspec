@@ -118,8 +118,9 @@ not install it: use it when the host can run uv, Chromium and ffmpeg; otherwise
 and `demo/storyboard.json`. `audit` accepts either. The demo is a short promo
 video, not a terminal recording: large type, the result shown as what it is.
 
-- **Write the storyboard** (≤30 s). When writing it, read
-  `references/storyboard.md` for the taste rules, the scenes and `--var`.
+- **Plan it, then write the storyboard** (≤30 s). When starting one, read
+  `references/storyboard.md`: it links the guide on what to show and has the
+  README rules, the scenes and `--var`.
 - **Real outputs only.** The `make demo` target runs the tool on committed inputs
   (fixtures, public-domain or invented data) into `demo/build/`, then renders.
   Scripted chat lines are fine; a made-up result is not. No real personal data,
