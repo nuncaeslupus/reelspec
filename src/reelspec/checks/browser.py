@@ -279,13 +279,17 @@ def box_lines(rows: list[dict[str, Any]], board: dict[str, Any]) -> list[str]:
     from reelspec.layout import source
 
     out = []
+    # a flow a container placed (elements_flow.py): its `<id>._box` is where it sits, its group
+    # spans the canvas
+    placed = {(_scene(r["pointer"]), str(r["element"])[:-5]) for r in rows
+              if "frozen" in r and str(r["element"]).endswith("._box")}  # fmt: skip
     for r in rows:
-        if "frozen" not in r:
+        if "frozen" not in r or (_scene(r["pointer"]), r["element"]) in placed:
             continue
         i = _scene(r["pointer"]) or 0
         scene = board["scenes"][i]
         sid = scene.get("id") or str(i)
-        eid = r["element"]
+        eid = r["element"] and r["element"].removesuffix("._box")
         if not eid or eid.startswith("_"):
             eid = source(board, r["pointer"]).split("/", 3)[3]
         out.append(f"{sid}/{eid} " + " ".join(f"{round(v, 1):g}" for v in r["frozen"]))

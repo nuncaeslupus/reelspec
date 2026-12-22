@@ -74,8 +74,8 @@
 
   const box = (v) => Array.isArray(v) && v.length === 2 && v.every((n) => num(n, 0, 4000));
   const sizeOf = (it) => {
-    if (!it.def.container) return it.def.size || null;
     const v = it.el.size;
+    if (!it.def.container) return (box(v) && v) || it.def.size || null; // a frame's own [w, h]
     return box(v) || v === 'fill' || v === 'fit' ? v : it.el.type === 'center' ? 'fill' : 'fit';
   };
   const KINDS = ['below', 'above', 'beside', 'near'];

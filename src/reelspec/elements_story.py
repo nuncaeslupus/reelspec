@@ -8,7 +8,8 @@ from their props and t (frame = f(t)).
   the count ends.
 - `growth`: a preset over `chart`: `series` `[[label, value], ...]` drawn on (`kind: line`
   and `area` sweep, `bar` columns rise in turn); each bar's value is written above it as it
-  stops rising (a line's or area's on its last point), with `prefix`, `suffix` and the
+  stops rising (a line's or area's on its last point; values shrink to the bars' pitch, and
+  bars too close for that show the last one's alone), with `prefix`, `suffix` and the
   `format` locale's digit grouping (`values: false` leaves them off); `highlight: last`
   (default) marks the last point, which pulses once drawn (on bars above the value, clear of
   the bar), beside an optional `note`.

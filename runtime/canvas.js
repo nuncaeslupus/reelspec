@@ -244,7 +244,7 @@
       for (const it of items) {
         const parent = it.el.in ? byId[it.el.in].content : null;
         const pw = parent ? parent.clientWidth : dw, ph = parent ? parent.clientHeight : dh;
-        const at = it.el.at || [0, 0], size = it.def.size || [];
+        const at = it.el.at || [0, 0], size = (!it.def.container && Array.isArray(it.el.size) && it.el.size) || it.def.size || [];
         it.at = [coord(at[0], pw), coord(at[1], ph)];
         const w = at.length === 4 ? coord(at[2], pw) : size[0], h = at.length === 4 ? coord(at[3], ph) : size[1];
         const st = it.node.style;
@@ -253,6 +253,13 @@
         if (h != null) st.height = h + 'px';
       }
       R.layout.pass({ items, world, s, safe, kz, dw, dh, state: flowState, settle: settled }); // containers and `layout:` (layout.js)
+      // a flow's nodes, laid out from (0, 0), onto the box its container placed (elements_flow.py)
+      for (const it of items) {
+        if (!it.el._on || !it.el.at) continue;
+        const on = boxOf(byId[it.el._on].node.getBoundingClientRect());
+        it.at = [it.at[0] + on.x, it.at[1] + on.y];
+        it.node.style.left = it.at[0] + 'px'; it.node.style.top = it.at[1] + 'px';
+      }
       for (const it of items) it.box = boxOf(it.node.getBoundingClientRect());
       // a diagram's parts (`<id>#<part>` targets, diagram.js): their groups' union box, at rest
       for (const it of items.filter((x) => x.parts)) {

@@ -8,8 +8,9 @@
 - `growth` writes each bar's value on it (a line's on its last point), and the bar chart's
   pulse sits above the value, clear of the bar.
 - `title` with `layout: big` on a square preset sits at the vertical centre.
-- The story-layouts reference's patterns (a kpi beside a chart, a row of kpis) check clean
-  on the narrowest preset, with no `at`.
+- A `flow` in a container covered the whole canvas (round 2): it now takes its place and room
+  there; a frame takes `size` there; crowded bar values shrink, then leave the last one.
+- The story-layouts reference's patterns check clean on the default preset, with no `at`.
 """
 
 import re
@@ -21,7 +22,7 @@ import pytest
 import yaml
 
 from reelspec import render, timeline
-from reelspec.checks.browser import _edges
+from reelspec.checks.browser import _edges, box_lines
 from reelspec.resolve import load_board, resolve
 from reelspec.runtime import Session
 
@@ -71,8 +72,10 @@ def check(session: Session, tmp_path: Path) -> Any:
     return run
 
 
-def _load(session: Session, board: Json, size: tuple[int, int] = (800, 450)) -> None:
-    out = resolve(board, Path("."), font_mode="offline")
+def _load(
+    session: Session, board: Json, size: tuple[int, int] = (800, 450), base: Path = ROOT
+) -> None:
+    out = resolve(board, base, font_mode="offline")
     assert out.ok, out.findings
     session.reset(size)
     timeline.load(session, out.board)
@@ -188,15 +191,94 @@ def test_title_big_on_square_sits_at_the_vertical_centre(session: Session) -> No
     assert abs((top + bottom) / 2 / 1080 - 0.5) <= 0.05
 
 
-# ---- 5. the skill's story-layout patterns
+# ---- 5. a flow, a sized frame and crowded values in containers (eval round 2)
+
+
+def _elements(items: list[Json]) -> Iterator[Json]:
+    for el in items:
+        yield el
+        if el["type"] in ("stack", "row", "split", "grid"):
+            yield from _elements(el.get("items", []))
+
+
+def _flow(**extra: Any) -> Json:
+    nodes = [{"id": n, "text": n} for n in ("Lead", "Trial", "Paid", "Expansion")]
+    return {"type": "flow", "id": "pipe", "nodes": nodes, "edges": "auto", **extra}
+
+
+def test_flow_in_a_stack_sits_below_its_heading(session: Session) -> None:
+    text = {"type": "text", "id": "head", "text": "Process", "size": 36}
+    edges = [["Lead", "Trial"], ["Trial", "Paid"], ["Paid", "Expansion"], ["Expansion", "Lead"]]
+    _load(session, _board([_page(_padded(text, _flow(edges=edges)))]))
+    head = _rects(session, '[data-el="head"]')[0]
+    nodes = [_rects(session, f'[data-el="pipe.{n["id"]}"]')[0] for n in _flow()["nodes"]]
+    assert all(n["top"] >= head["bottom"] + 20 for n in nodes)
+    assert nodes[0]["left"] >= 39 and nodes[-1]["right"] <= 761
+    # the back edge's bend points moved with the nodes: its line stays inside the frame's pad
+    wire = _rects(session, '[data-el="pipe.e4"] path')[0]
+    assert wire["top"] >= head["bottom"] and wire["right"] <= 780
+
+
+def test_flow_is_sized_to_its_side_of_a_split(session: Session) -> None:
+    split = {"type": "split", "size": "fill", "pad": 40, "ratio": 0.4,
+             "items": [{"type": "text", "text": "Process", "size": 30}, _flow()]}  # fmt: skip
+    _load(session, _board([_page(split)]))
+    nodes = [_rects(session, f'[data-el="pipe.{n["id"]}"]')[0] for n in _flow()["nodes"]]
+    assert nodes[0]["left"] >= 40 + 720 * 0.4 and nodes[-1]["right"] <= 761
+
+
+def test_check_boxes_prints_where_a_placed_flow_sits(session: Session) -> None:
+    board = _board([_page(_padded(_flow()))])
+    _load(session, board)
+    lines = [ln for ln in box_lines(session.measure(), board) if ln.startswith("0/pipe ")]
+    assert len(lines) == 1 and lines[0].split()[1::2] == ["40", "720"]
+
+
+def test_frame_takes_its_size_in_a_container(session: Session) -> None:
+    win = {"type": "frame-window", "id": "win", "size": [600, 300]}
+    inner = {"type": "stack", "in": "win", "size": "fill", "pad": 20,
+             "items": [{"type": "list", "id": "l", "items": ["a", "b"]}]}  # fmt: skip
+    _load(session, _board([_page(_padded(win), inner)]))
+    box, inside = _rects(session, '[data-el="win"]')[0], _rects(session, '[data-el="l"]')[0]
+    assert (box["width"], box["height"]) == (600, 300)
+    assert inside["right"] <= box["right"] - 19
+
+
+@pytest.mark.parametrize(("suffix", "shown"), [("k", 8), (" thousand", 1)])
+def test_crowded_bar_values_never_touch(session: Session, suffix: str, shown: int) -> None:
+    series = [[f"m{k}", 1200 + 10 * k] for k in range(8)]
+    growth = {"type": "growth", "kind": "bar", "suffix": suffix, "series": series, "dur": 1}
+    _load(session, _board([_page(_padded(growth))]))
+    session.seek(3.5)
+    rects = _rects(session, "[data-growth-value]")
+    assert len(rects) == shown
+    assert all(a["right"] < b["left"] for a, b in zip(rects, rects[1:], strict=False))
+
+
+def test_logo_wall_wraps_in_a_narrow_box(session: Session, tmp_path: Path) -> None:
+    svg = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+    (tmp_path / "logo.svg").write_text(svg)
+    wall = {"type": "logo-wall", "logos": ["logo.svg"] * 5}
+    split = {
+        "type": "split",
+        "size": "fill",
+        "pad": 40,
+        "items": [wall, {"type": "text", "text": "Hi"}],
+    }
+    _load(session, _board([_page(split)]), base=tmp_path)
+    cells = _rects(session, "[data-logo]")
+    assert len({round(c["top"]) for c in cells}) > 1 and all(c["right"] <= 401 for c in cells)
+
+
+# ---- 6. the skill's story-layout patterns
 
 
 def test_story_layout_patterns_check_clean_without_at(check: Any) -> None:
     blocks = re.findall(r"```yaml\n(.*?)```", LAYOUTS.read_text(), re.S)
-    assert len(blocks) == 2
-    scene = yaml.safe_load(blocks[0])[0]
-    row = yaml.safe_load(blocks[1])[0]
-    board = _board([scene, _page(_padded({"type": "text", "text": "Runway", "size": 36}, row))])
-    assert "'at'" not in str(board)
+    parsed = [yaml.safe_load(b)[0] for b in blocks]
+    scenes, [row] = [p for p in parsed if "canvas" in p], [p for p in parsed if "type" in p]
+    assert len(scenes) == 4
+    board = _board([*scenes, _page(_padded({"type": "text", "text": "Runway", "size": 36}, row))])
+    assert not [el for s in scenes for el in _elements(s["canvas"]["elements"]) if "at" in el]
     found = check(board)
     assert [(c, p) for c, p in found if c[0] in "EW" and c != "W-STATIC-HOLD"] == []

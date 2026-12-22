@@ -109,6 +109,7 @@
   const PULSE = 1.2; // s per pulse
   const NOTE_IN = 0.4;
   const VALUE_PX = 24, LIFT = 10; // a value's font size and its gap above the bar or point
+  const VALUE_MIN = 14, VALUE_AIR = 8; // bars too close for every value at VALUE_MIN show the last one's; px between two values
   const PLOT_PAD = [12, 36]; // chart.js's plot padding above and below, with axes
 
   // The value axis: 0 (or the lowest value) to a round end a tenth above the highest, in
@@ -164,10 +165,14 @@
           // each bar's value, in as its bar stops rising; the last in accent
           const tops = bars ? values.map((_, k) => root.querySelector('[data-bar="0-' + k + '"]').getBBox()) : [];
           if (bars && shown) {
-            tops.forEach((b, k) => {
-              label(b.x + b.width / 2, b.y - LIFT, k, valueText(values[k]), { 'text-anchor': 'middle',
-                fill: k === n - 1 && last ? 'var(--ac)' : DIM_TEXT, opacity: out(prog(t, start + lag * k + rise, NOTE_IN)) });
-            });
+            const mid = (b) => b.x + b.width / 2;
+            const drawn = tops.map((b, k) => label(mid(b), values[k] < 0 ? b.y + b.height + LIFT + VALUE_PX * 0.7 : b.y - LIFT, k, valueText(values[k]), {
+              'text-anchor': 'middle', fill: k === n - 1 && last ? 'var(--ac)' : DIM_TEXT, opacity: out(prog(t, start + lag * k + rise, NOTE_IN)) }));
+            // one size for all: the largest that keeps the widest value within a bar's pitch
+            const widest = Math.max(...drawn.map((e) => e.getComputedTextLength())), pitch = n > 1 ? mid(tops[1]) - mid(tops[0]) : w;
+            const px = Math.min(VALUE_PX, VALUE_PX * (pitch - VALUE_AIR) / widest);
+            if (px < VALUE_MIN) drawn.slice(0, -1).forEach((e) => e.remove());
+            else drawn.forEach((e) => e.setAttribute('font-size', px));
           }
           if (t < start + dur) return; // the line's value, pulse and note once drawn
           // the last point: the end of the line's path, or above the last column (and its value)
