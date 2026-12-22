@@ -307,6 +307,7 @@ A story told in slides (a growth story, a launch, a team intro, an investor upda
    `logo-wall`, `feature-grid`, `before-after`, `cta`); photos and clips go under `media/`;
    a process or structure is a `diagram` scene (drawspec `spec:`, `reveal: nodes`; install
    `reelspec[drawspec]`).
+5. `check`, then `check --boxes`, then `sheet`.
 5. `check`, then `check --boxes`, then `sheet`: look at each still for anything touching an
    edge. Load [references/story-layouts.md](references/story-layouts.md) when a scene mixes a
    number and a chart or holds several numbers (`split` kpi + growth, `row` of kpis).
