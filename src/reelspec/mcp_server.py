@@ -54,6 +54,7 @@ class Refused(Exception):
     def __init__(self, error: str, message: str, findings: list[dict[str, Any]] | None = None):
         super().__init__(message)
         if findings:
+            findings = sorted(findings, key=lambda f: f["severity"] != "error")  # errors first
             message = f"{len(findings)} problem{'s' * (len(findings) > 1)}; see `findings`"
             if (left := len(findings) - MAX_FINDINGS) > 0:
                 message += f" (the first {MAX_FINDINGS} are listed, {left} left out)"
@@ -121,12 +122,16 @@ def _picture(path: Path) -> tuple[bytes, str]:
             return path.read_bytes(), "image/png"
         small = image.convert("RGB")
     small.thumbnail((IMAGE_EDGE, IMAGE_EDGE))
-    png, jpeg = io.BytesIO(), io.BytesIO()
+    png = io.BytesIO()
     small.save(png, "PNG")
     if png.tell() <= IMAGE_BYTES:
         return png.getvalue(), "image/png"
-    small.save(jpeg, "JPEG", quality=85)
-    return jpeg.getvalue(), "image/jpeg"
+    while True:  # noise compresses badly: shrink until it fits
+        jpeg = io.BytesIO()
+        small.save(jpeg, "JPEG", quality=85)
+        if jpeg.tell() <= IMAGE_BYTES:
+            return jpeg.getvalue(), "image/jpeg"
+        small.thumbnail((small.width * 3 // 4, small.height * 3 // 4))
 
 
 def _draw_picture(argv: list[str], out: str | None) -> "CallToolResult":

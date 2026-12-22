@@ -33,6 +33,7 @@ Bump `version` in `pyproject.toml`, `server.json` (twice) and `uv.lock` (`uv loc
 PR. When it merges and CI passes on main, `.github/workflows/release.yml` uploads to PyPI,
 tags `v<version>` with a GitHub release, and publishes to the MCP registry. If the upload
 fails, nothing is tagged: fix the cause and run the workflow by hand on main.
+If only the registry step fails, use "Re-run failed jobs" on that same run.
 
 PyPI trusts the workflow through a trusted publisher, set once on pypi.org: owner
 `nuncaeslupus`, repository `reelspec`, workflow `release.yml`, environment `pypi`.

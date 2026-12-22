@@ -5,7 +5,8 @@ name: release
 # is green on the merge commit, this uploads the package, then creates tag v<version> and its
 # release. A version that is already tagged is a no-op, so ordinary merges release nothing.
 # The tag comes after the upload: if PyPI refuses it, nothing is tagged and a manual run
-# (workflow_dispatch on main) tries again. PyPI trusts this file by name: see CONTRIBUTING.md.
+# (workflow_dispatch on main) tries again. If only the registry step fails, the tag exists, so
+# use "Re-run failed jobs" on that run instead. PyPI trusts this file by name: see CONTRIBUTING.md.
 
 on:
   workflow_run:
@@ -43,7 +44,9 @@ jobs:
         run: |
           version="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
           tag="v${version}"
-          if [ -n "$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${tag}" --jq ".[] | select(.ref == \"refs/tags/${tag}\") | .ref")" ]; then
+          # On its own line, so an API error fails the step instead of reading as "exists".
+          found="$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${tag}" --jq ".[] | select(.ref == \"refs/tags/${tag}\") | .ref")"
+          if [ -n "${found}" ]; then
             echo "${tag} already exists; nothing to release."
             exit 0
           fi

@@ -184,9 +184,11 @@ def test_mcp_wrong_arguments_and_crashes_keep_the_shape(
 
 def test_mcp_refusal_caps_its_findings() -> None:
     finding = {"pointer": "", "code": "E-X", "severity": "error", "message": "m"}
-    body: dict[str, Any] = mcp_server.Refused("BoardError", "", [finding] * 60).body
+    warning = {**finding, "severity": "warning"}
+    body: dict[str, Any] = mcp_server.Refused("BoardError", "", [warning] * 60 + [finding]).body
     assert len(body["findings"]) == mcp_server.MAX_FINDINGS
-    assert "60 problems" in body["message"] and "10 left out" in body["message"]
+    assert body["findings"][0] == finding  # an error is never the one left out
+    assert "61 problems" in body["message"] and "11 left out" in body["message"]
 
 
 def test_mcp_missing_browser_says_how_to_install(
@@ -218,10 +220,13 @@ def test_mcp_still_and_sheet_come_back_in_the_reply(tmp_path: Path) -> None:
 
 def test_mcp_large_picture_is_shrunk_for_the_reply(tmp_path: Path) -> None:
     path = tmp_path / "noise.png"
-    Image.effect_noise((3000, 1500), 90).save(path)
+    Image.effect_noise((3000, 1500), 30).save(path)
     data, mime = mcp_server._picture(path)
     assert mime == "image/jpeg"
     assert max(Image.open(io.BytesIO(data)).size) == mcp_server.IMAGE_EDGE
+    Image.merge("RGB", [Image.effect_noise((3000, 1500), 200) for _ in "rgb"]).save(path)
+    data, mime = mcp_server._picture(path)
+    assert mime == "image/jpeg" and len(data) <= mcp_server.IMAGE_BYTES
 
 
 def test_registry_manifest_matches_the_package() -> None:
