@@ -165,11 +165,11 @@ def _before_after_size(el: Json) -> tuple[float, float]:
 
 
 def _cta_size(el: Json) -> tuple[float, float]:
-    """Estimated box: the text at 48 px over the button at 26 px and the url."""
+    """Estimated box: the text at 48 px over the button at 26 px and the url at 24 px."""
     pad = _pad(el) * 1.5
     text = len(el.get("text", "")) * 0.55 * 48
     button = len(el.get("button", "")) * 0.55 * 26 + 80
-    url = 20 + 28 if "url" in el else 0
+    url = 20 + 30 if "url" in el else 0
     return max(text, button) + 2 * pad, 2 * pad + 60 + 20 + 70 + url
 
 

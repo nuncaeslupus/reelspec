@@ -55,7 +55,16 @@
           const axes = p.axes !== false, ax = (axes && p.axes) || {};
           const all = series.flatMap((s) => s.data);
           const [lo, hi] = ax.y || [Math.min(0, ...all), nice(Math.max(0, ...all)) || 1];
+          const ink = { fill: 'var(--dim-text, var(--dim))', 'font-family': 'var(--font-ui)', 'font-size': FONT };
+          const ticks = ax.ticks || 4, tickAt = (i) => lo + (hi - lo) * i / ticks;
+          const tickText = (v) => (el._tick ? el._tick(+v.toFixed(2)) : String(+v.toFixed(2))); // `_tick`: a preset's number format
           const pad = axes ? (flip ? { l: 72, r: 16, t: 12, b: 36 } : { l: 56, r: 16, t: 12, b: 36 }) : { l: 8, r: 8, t: 8, b: 8 };
+          if (axes && el._tick && !flip) { // formatted values run longer: make room for the widest
+            const probe = svgEl(svg, 'text', ink), widths = [];
+            for (let i = 0; i <= ticks; i++) { probe.textContent = tickText(tickAt(i)); widths.push(probe.getComputedTextLength()); }
+            probe.remove();
+            pad.l = Math.max(pad.l, Math.ceil(Math.max(...widths)) + 14); // 10 to the plot, 4 to the edge
+          }
           const plot = { x: pad.l, y: pad.t, w: Math.max(1, w - pad.l - pad.r), h: Math.max(1, h - pad.t - pad.b) };
           svgEl(svg, 'rect', { 'data-plot': '', x: plot.x, y: plot.y, width: plot.w, height: plot.h, fill: 'none', stroke: 'none' });
           // value -> px along the value axis (y up, or x right on a bar chart); category -> centre
@@ -71,17 +80,15 @@
           const colour = (s, j) => R.paint(s.color, PALETTE[j % PALETTE.length]);
           const hl = p.highlight;
           const seriesDim = (s) => (typeof hl === 'string' && s.name !== hl ? DIM : 1);
-          const ink = { fill: 'var(--dim-text, var(--dim))', 'font-family': 'var(--font-ui)', 'font-size': FONT };
 
           if (axes) {
-            const ticks = ax.ticks || 4;
             for (let i = 0; i <= ticks; i++) {
-              const v = lo + (hi - lo) * i / ticks, q = val(v);
+              const v = tickAt(i), q = val(v);
               const line = flip ? { x1: q, x2: q, y1: plot.y, y2: plot.y + plot.h } : { x1: plot.x, x2: plot.x + plot.w, y1: q, y2: q };
               svgEl(svg, 'line', { ...line, stroke: 'var(--line)', 'stroke-width': 1 });
               const label = svgEl(svg, 'text', flip ? { ...ink, x: q, y: plot.y + plot.h + 26, 'text-anchor': 'middle' }
                 : { ...ink, x: plot.x - 10, y: q + 6, 'text-anchor': 'end' });
-              label.textContent = String(+v.toFixed(2));
+              label.textContent = tickText(v);
             }
             (p.labels || []).slice(0, n).forEach((text, i) => {
               const label = svgEl(svg, 'text', flip ? { ...ink, x: plot.x - 10, y: cat(i) + 6, 'text-anchor': 'end' }

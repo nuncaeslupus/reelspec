@@ -1,6 +1,7 @@
 """`sheet`: one PNG, a tile per scene at its mid time, labelled, within 300 KB."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -43,14 +44,31 @@ def test_sheet_layout_grid() -> None:
     assert sheet.grid(9) == (4, 3)
 
 
-def test_sheet_mid_times() -> None:
+def test_sheet_tile_times() -> None:
     from reelspec.timeline import SceneTime
 
+    def scene(start: float, dur: float, overlap: float, motion: float) -> SceneTime:
+        return SceneTime("s", start, dur, 0, 0, True, "fade", overlap, motion=motion)
+
+    def canvas(*entries: tuple[float, str]) -> dict[str, Any]:
+        timeline = [{"at": at, "target": "x", "action": a, "dur": 0.5} for at, a in entries]
+        return {"canvas": {"elements": [], "timeline": timeline}}
+
     scenes = [
-        SceneTime("a", 0.0, 2.0, 0, 0, True, "cut", 0),
-        SceneTime("b", 1.5, 3.0, 0, 0, True, "fade", 0.5),
+        scene(0.0, 2.0, 0.0, 0.0),  # nothing moves: the middle
+        scene(1.5, 4.0, 0.5, 3.0),  # a late reveal: once it is in
+        scene(5.0, 4.0, 0.5, 4.0),  # moves to its end: before the next transition
+        scene(8.5, 4.0, 0.5, 3.5),  # an exit after the middle: before it starts
+        scene(12.0, 4.0, 0.5, 1.0),  # an exit before the middle: the middle
     ]
-    assert sheet.mid_times(scenes) == [1.0, 3.0]
+    board = [
+        {"title": {"text": "a"}},
+        canvas((2.5, "fade-in")),
+        canvas((3.5, "fade-in")),
+        canvas((2.0, "fade-in"), (3.0, "fade-out")),
+        canvas((0.5, "fade-out")),
+    ]
+    assert sheet.tile_times(scenes, board) == [1.0, 4.5, 8.5, 11.5, 14.0]
 
 
 def test_cli_sheet_stops_on_errors(tmp_path: Path) -> None:

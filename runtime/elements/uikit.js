@@ -98,7 +98,7 @@
   });
 
   // card, modal, popup: a body whose head (and foot) redraw, around a fixed content box.
-  const heading = (p) => (p.title ? tag('font-size:20px;font-weight:650', esc(p.title)) : '')
+  const heading = (p, size = '20px') => (p.title ? tag('font-size:' + size + ';font-weight:650', esc(p.title)) : '')
     + (p.text ? tag('margin-top:4px;font-size:16px;line-height:1.4;color:var(--dim)', esc(p.text)) : '');
 
   // `stack: n` draws n panels peeking out below it; placed by `at: [x, y]` alone, it fits
@@ -120,7 +120,8 @@
     const sized = !el.at || el.at.length < 4;
     return {
       content,
-      draw(p) { head.innerHTML = heading(p); },
+      // a flow node's label shrinks to a card scaled down with its flow (`--node-text`, layout.js)
+      draw(p) { head.innerHTML = heading(p, el._node ? 'var(--node-text,20px)' : '20px'); },
       fit: sized && ((a, { at }) => {
         const kids = [...content.children];
         if (!kids.length) return null;

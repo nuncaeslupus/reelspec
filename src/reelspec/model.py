@@ -99,6 +99,15 @@ def _then_props(schema: dict[str, Any], inst: Any) -> dict[str, Any]:
     return out
 
 
+def _takes_text(schema: dict[str, Any]) -> bool:
+    """Whether a value under `schema` may be a string (itself or one of its alternatives)."""
+    kind = schema.get("type", [])
+    options = [*schema.get("anyOf", []), *schema.get("oneOf", [])]
+    return "string" in ([kind] if isinstance(kind, str) else kind) or any(
+        isinstance(s, dict) and _takes_text(s) for s in options
+    )
+
+
 def _schema_finding(err: ValidationError) -> Finding | None:
     path: list[str | int] = list(err.absolute_path)
     schema: dict[str, Any] = err.schema if isinstance(err.schema, dict) else {}
@@ -131,6 +140,8 @@ def _schema_finding(err: ValidationError) -> Finding | None:
         if not keys and set(inst) - set(props):
             return None  # the unknown key is reported on its own
         message = f"a scene needs exactly one template key, found {keys or 'none'}"
+    if isinstance(inst, bool) and _takes_text(schema):
+        message += "; YAML reads a bare on/off/yes/no as a boolean: quote it ('on')"
     if path[-1:] == ["dash"]:
         message += "; dash is a [dash, gap] px pair, e.g. [6, 4]"
     scene = path[1] if path[:1] == ["scenes"] and len(path) > 1 else None

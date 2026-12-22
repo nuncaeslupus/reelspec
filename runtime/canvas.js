@@ -252,7 +252,7 @@
         if (w != null) st.width = w + 'px';
         if (h != null) st.height = h + 'px';
       }
-      R.layout.pass({ items, world, s, safe, kz, dw, dh, state: flowState, settle: settled }); // containers and `layout:` (layout.js)
+      R.layout.pass({ items, world, s, safe, kz, dw, dh, fontMin: ctx.fontMin, state: flowState, settle: settled }); // containers and `layout:` (layout.js)
       for (const it of items) it.box = boxOf(it.node.getBoundingClientRect());
       // a diagram's parts (`<id>#<part>` targets, diagram.js): their groups' union box, at rest
       for (const it of items.filter((x) => x.parts)) {

@@ -22,6 +22,7 @@ import pytest
 import yaml
 
 from reelspec import render, timeline
+from reelspec.canvas_presets import quote
 from reelspec.checks.browser import _edges, box_lines
 from reelspec.resolve import load_board, resolve
 from reelspec.runtime import Session
@@ -397,3 +398,126 @@ def test_story_layout_patterns_check_clean_without_at(check: Any) -> None:
     assert not [el for s in scenes for el in _elements(s["canvas"]["elements"]) if "at" in el]
     found = check(board)
     assert [(c, p) for c, p in found if c[0] in "EW" and c != "W-STATIC-HOLD"] == []
+
+
+# ---- issue #253: found by the eval, fixed after it
+
+
+def test_near_shrinks_a_tall_flow_to_the_side_it_lands_on(session: Session, check: Any) -> None:
+    # a target across the frame leaves the sides no room: the flow takes the most room, below
+    bar = {"type": "card", "id": "bar", "title": "Plan", "at": [40, 40, 720, 120]}
+    flow = _flow(dir="tb", near="bar")
+    board = _board([{"dur": 4, "canvas": {"elements": [bar, flow]}}])
+    _load(session, board)
+    (b,), nodes = (
+        _rects(session, '[data-el="bar"]'),
+        _rects(session, '[data-el^="pipe."][data-card]'),
+    )
+    assert nodes and all(n["top"] >= b["bottom"] for n in nodes)
+    assert not [c for c, _ in check(board) if c == "W-OVERLAP"]
+
+
+def test_a_wide_flow_aligned_to_an_edge_stays_in_the_frame(check: Any) -> None:
+    head = {"type": "text", "id": "h", "text": "How it works", "at": [400, 40, 300, 60]}
+    flow = _flow(below="h", align={"to": "h", "edge": "left"})
+    board = _board([{"dur": 4, "canvas": {"elements": [head, flow]}}])
+    assert not [p for c, p in check(board) if c == "E-OVERFLOW" and "/title" not in p]
+
+
+def test_check_counts_content_past_the_left_edge_of_a_centred_box(
+    session: Session, tmp_path: Path
+) -> None:
+    kpi = {
+        "type": "kpi",
+        "value": 1234567,
+        "prefix": "$",
+        "suffix": " per year",
+        "at": [300, 100, 200, 120],
+    }
+    _load(session, _board([{"dur": 4, "canvas": {"elements": [kpi]}}]))
+    row = next(r for r in session.measure() if r.get("type") == "kpi")
+    right, _, left, _ = row["spill"]
+    assert left > 50 and left == pytest.approx(right, abs=8)
+
+
+@pytest.mark.parametrize("field", ["id: on", "text: yes"])
+def test_a_bare_on_or_yes_value_says_to_quote_it(tmp_path: Path, field: str) -> None:
+    path = tmp_path / "b.yaml"
+    path.write_text(
+        "version: 1\ntitle: t\npreset: readme-gif\nscenes:\n- dur: 3\n  canvas:\n    elements:\n"
+        f"    - {{type: badge, at: [0, 0], {field}}}\n"
+    )
+    found = load_board(path, font_mode="offline").findings
+    assert "quote it ('on')" in " ".join(f.message for f in found)
+
+
+def _font(session: Session, sel: str) -> float:
+    js = "(sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize)"
+    return float(session.page.evaluate(js, sel))
+
+
+def test_a_shrunk_flows_labels_fit_their_cards(session: Session, check: Any) -> None:
+    label = '[data-el="pipe.Expansion"] [data-box] > div > div'
+    half = {"type": "split", "size": "fill", "pad": 24, "items": [
+        {"type": "center", "items": [{"type": "text", "text": "Ours", "size": 40}]},
+        _flow()]}  # fmt: skip
+    board = _board([_page(half)])
+    assert not [f for f in check(board) if f[0] == "E-OVERFLOW"]
+    assert 12 <= _font(session, label) < 20
+    lead = label.replace("Expansion", "Lead")
+    assert _font(session, lead) == _font(session, label)  # one size for the whole flow
+    _load(session, _board([_page(_padded(_flow()))]))  # its cards still hold them: no change
+    assert _font(session, label) == 20
+
+
+def _cards(element: Json, holder: str) -> Json:
+    if holder == "at":
+        return {"dur": 4, "canvas": {"elements": [{**element, "at": [40, 40, 1840, 600]}]}}
+    return _page({"type": holder, "size": "fill", "pad": 40, "items": [element]})
+
+
+@pytest.mark.parametrize(("kind", "natural"), [("team", 200), ("feature-grid", 260)])
+def test_cards_widen_in_a_wide_box_and_keep_their_size_in_a_row(
+    session: Session, kind: str, natural: int
+) -> None:
+    long = "A long line of text that would widen the card if it could, in a row"
+    items = [{"title": f"Card {k}", "text": long} for k in range(3)]
+    element = {"type": kind, **({"people": PEOPLE} if kind == "team" else {"items": items})}
+    sel = "[data-person]" if kind == "team" else "[data-feature]"
+    for holder in ("at", "stack", "row"):
+        _load(session, _board([_cards(element, holder)], "youtube"), (1920, 1080))
+        widths = {round(r["width"]) for r in _rects(session, sel)}
+        assert len(widths) == 1
+        width = widths.pop()
+        assert natural * 0.95 < width <= natural if holder == "row" else width > natural * 1.5, (
+            holder
+        )
+
+
+def test_growth_ticks_group_digits_and_stay_in_the_box(session: Session, check: Any) -> None:
+    growth = {
+        "type": "growth",
+        "series": [["Q1", 400000], ["Q2", 1240000]],
+        "at": [100, 60, 600, 320],
+    }
+    board = _board([{"dur": 4, "canvas": {"elements": [growth]}}])
+    assert "E-OVERFLOW" not in [c for c, _ in check(board)]
+    assert session.page.evaluate(
+        "() => [...document.querySelectorAll('svg text')].some((e) => e.textContent == '1,000,000')"
+    )
+
+
+def test_title_and_quote_are_larger_where_there_is_room(session: Session) -> None:
+    title = {"dur": 4, "title": {"text": "Launch day", "sub": "At last"}}
+    for size, preset, px in (
+        ((1280, 720), "readme-gif", 62),
+        ((1080, 1080), "instagram-square", 72),
+        ((1080, 1920), "tiktok", 62),
+    ):
+        _load(session, _board([title], preset), size)
+        assert _font(session, "h1") == px, preset
+    long_title = {"dur": 4, "title": {"text": "wording " * 28, "sub": "At last"}}
+    _load(session, _board([long_title], "instagram-square"), (1080, 1080))
+    assert _font(session, "h1") == 62  # as before: it would not fit any larger
+    short, long = quote.expand({"text": "Short."})[0], quote.expand({"text": "word " * 30})[0]
+    assert [c["elements"][1]["size"] for c in (short, long)] == [52, 40]

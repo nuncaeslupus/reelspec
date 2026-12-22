@@ -126,7 +126,8 @@
     build(node, el, ctx, ptr) {
       const size = box(el) ? 'width:100%;height:100%' : el.at ? 'width:640px;height:400px' : 'width:100%;height:100%;min-width:360px;min-height:300px';
       const root = div(node, 'position:relative;box-sizing:border-box;' + size, 'box');
-      const chart = R.chartDef.build(root, el, ctx, ptr);
+      const _tick = (v) => numberFormat(el.format, decimals(v)).format(v); // the axis groups digits as the values do
+      const chart = R.chartDef.build(root, { ...el, _tick }, ctx, ptr);
       const over = svgEl(root, 'svg', { width: '100%', height: '100%' });
       over.style.cssText = 'position:absolute;inset:0;overflow:visible;pointer-events:none';
       const labelPtr = ptr + '/labels/';
@@ -278,14 +279,16 @@
     const p = R.media.picture(parent, { type: 'image', src: pic.src, fit: pic.fit || fit, focal: pic.focal, radius }, ctx);
     p.update(null, 0); // a still: show its one frame
   }
-  // `n` cells, at most `cols` to a line, centred: `cols` cells of `minW` wide where there is
-  // room; in a narrower box (a page slot, a split) the cells shrink to `floor`, then wrap to
-  // more lines, so the cards fit the box. Returns [root, cell(css, data) -> a new cell].
-  function grid(node, el, n, most, minW, floor) {
+  // `n` cells, at most `cols` to a line, centred: `cols` cells of `minW` wide where the box is
+  // sized by them (a row), up to `maxW` in a wider one; in a narrower box (a page slot, a split)
+  // the cells shrink to `floor`, then wrap to more lines, so the cards fit the box. A strut holds
+  // the natural width, so long card text never widens it. Returns [root, cell(css, data) -> a new cell].
+  function grid(node, el, n, most, minW, floor, maxW = minW) {
     const cols = Math.max(1, Math.min(Number.isInteger(el.cols) ? el.cols : Math.min(n, most), n)), gap = gapOf(el);
     const lane = (cols - 1) * gap;
-    const root = div(node, 'display:flex;flex-wrap:wrap;justify-content:center;align-content:center;box-sizing:border-box;'
-      + 'width:' + (cols * minW + lane) + 'px;max-width:100%;height:100%;margin:0 auto;gap:' + gap + 'px', 'box');
+    div(node, 'height:0;max-width:100%;width:' + (cols * minW + lane) + 'px');
+    const root = div(node, 'contain:inline-size;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;box-sizing:border-box;'
+      + 'width:100%;max-width:' + (cols * maxW + lane) + 'px;height:100%;margin:0 auto;gap:' + gap + 'px', 'box');
     const cell = (css, data) => div(root, css + ';box-sizing:border-box;flex:1 1 ' + floor + 'px;min-width:' + floor + 'px;'
       + 'max-width:calc((100% - ' + lane + 'px) / ' + cols + ')', data);
     return [root, cell];
@@ -342,7 +345,7 @@
   const FACE = 112; // px, a photo or the initials
   R.element('team', {
     build(node, el, ctx) {
-      const people = el.people || [], [root, cell] = grid(node, el, people.length, 4, 200, FACE + 2 * pad(el));
+      const people = el.people || [], [root, cell] = grid(node, el, people.length, 4, 200, FACE + 2 * pad(el), 340);
       const cards = people.map((person) => {
         const card = cell(CARD + ';display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:' + pad(el) + 'px', 'person');
         const face = div(card, 'position:relative;width:' + FACE + 'px;height:' + FACE + 'px;margin-bottom:6px;border-radius:50%;overflow:hidden;flex:0 0 auto');
@@ -397,7 +400,7 @@
   // ---- feature-grid: icon, title and text cards staggered in
   R.element('feature-grid', {
     build(node, el) {
-      const items = el.items || [], [root, cell] = grid(node, el, items.length, 3, 260, 200);
+      const items = el.items || [], [root, cell] = grid(node, el, items.length, 3, 260, 200, 440);
       root.style.color = 'var(--ink)';
       const cards = items.map((it, k) => {
         // emphasis.py: a colour per card (series) or for one card (accent): its icon tile, top edge and tint
@@ -475,7 +478,7 @@
       const head = text(root, 'font:800 calc(48px * ' + SCALE + ')/1.15 var(--font-heading);letter-spacing:-.5px', el.text);
       const button = text(root, 'margin-top:4px;padding:18px 40px;border-radius:999px;background:var(--ac);color:' + R.onPaint('var(--ac)')
         + ';font:700 calc(26px * ' + SCALE + ') var(--font-ui);white-space:pre;box-shadow:0 10px 30px color-mix(in srgb,var(--ac) 35%,transparent)', el.button, 'ctaButton');
-      const url = el.url != null ? text(root, 'font:500 calc(18px * ' + SCALE + ') var(--font-ui);color:' + DIM_TEXT, el.url, 'ctaUrl') : null;
+      const url = el.url != null ? text(root, 'font:500 calc(24px * ' + SCALE + ') var(--font-ui);color:' + DIM_TEXT, el.url, 'ctaUrl') : null;
       return {
         update(st, t) {
           const p = st.props, start = p.start || 0, dur = p.dur != null ? p.dur : 0.8;

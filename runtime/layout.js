@@ -24,6 +24,7 @@
   const R = window.reelspec;
   const STEPS = { tight: 0.5, normal: 1, loose: 2 };
   const BASE = 24; // px of the `normal` step when resolve gave no number (layout.py BASE_PX)
+  const NODE_TEXT = 20; // px of a flow node's label (uikit.js card)
   const FLEX = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
   const ITEMS = { start: 'start', center: 'center', end: 'end', stretch: 'stretch' };
   const JUSTIFY = { start: 'flex-start', center: 'center', end: 'flex-end', between: 'space-between', around: 'space-around', evenly: 'space-evenly' };
@@ -154,12 +155,24 @@
     return (p) => ({ x: x + p.x * k, y: y + p.y * k, k });
   }
 
+  // The labels of a flow's scaled-down cards: the largest size at which each fits its card, one
+  // for the flow, never below `least` px, the smallest legible one (a label too long even then
+  // is an E-OVERFLOW).
+  function fitLabels(nodes, least) {
+    const parts = nodes.flatMap((n) => [...n.querySelectorAll('[data-box], [data-box] > :first-child')]);
+    const over = () => parts.some((e) => e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight);
+    for (let size = NODE_TEXT; size >= Math.min(least, NODE_TEXT); size--) {
+      for (const n of nodes) n.style.setProperty('--node-text', size + 'px');
+      if (!over()) return;
+    }
+  }
+
   // Each related item moved from its target's box (design px in the world), targets first.
   function relate(env, related) {
     const { items, world, kz, safe } = env, o = world.getBoundingClientRect();
     const boxOf = (it) => { const r = it.node.getBoundingClientRect(); return { x: (r.left - o.left) / kz, y: (r.top - o.top) / kz, w: r.width / kz, h: r.height / kz }; };
     const byId = new Map(items.filter((it) => it.key != null).map((it) => [it.key, it]));
-    const done = new Set(), busy = new Set();
+    const done = new Set(), busy = new Set(), small = new Map(); // small: a scaled-down flow's place -> its cards
     const target = (id) => { const t = byId.get(id); if (!t) throw new Error('layout relation names no element: ' + JSON.stringify(id)); return t; };
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
     function place(it) {
@@ -177,6 +190,7 @@
           const [x, y, w, h] = it.el.at, p = onSpot(boxOf(spot), spot.el._spot)({ x, y });
           it.at = [p.x, p.y];
           Object.assign(it.node.style, { left: p.x + 'px', top: p.y + 'px', width: w * p.k + 'px', height: h * p.k + 'px' });
+          if (p.k < 1) small.set(spot, [...(small.get(spot) || []), it.node]);
         }
       }
       const r = relOf(it);
@@ -187,11 +201,19 @@
         let { x, y } = me;
         if (t) {
           const b = boxOf(t);
+          let sides = ['right', 'below', 'left', 'above']; // the order `near` tries them in
           if (it.el._spot) { // a flow shrinks to what the safe area leaves on that side
-            const side = r.kind === 'beside' ? (r.side === 'left' ? 'left' : 'right') : r.kind;
-            const across = { left: b.x - g - safe.x, right: safe.x + safe.w - b.x - b.w - g }[side] ?? safe.w;
-            const down = { above: b.y - g - safe.y, below: safe.y + safe.h - b.y - b.h - g }[side] ?? safe.h;
-            const f = Math.min(1, across / me.w, down / me.h);
+            const room = (side) => {
+              const across = { left: b.x - g - safe.x, right: safe.x + safe.w - b.x - b.w - g }[side] ?? safe.w;
+              const down = { above: b.y - g - safe.y, below: safe.y + safe.h - b.y - b.h - g }[side] ?? safe.h;
+              return Math.min(1, across / me.w, down / me.h);
+            };
+            let side = r.kind === 'beside' ? (r.side === 'left' ? 'left' : 'right') : r.kind;
+            if (side === 'near') { // the first side it fits at its own size, else the one that shrinks it least
+              side = sides.reduce((m, k) => (room(k) > room(m) ? k : m));
+              if (room(side) > 0) sides = [side];
+            }
+            const f = room(side);
             if (f > 0) { me.w *= f; me.h *= f; it.node.style.width = me.w + 'px'; it.node.style.height = me.h + 'px'; } // else no room: E-OVERFLOW
           }
           const cx = b.x + (b.w - me.w) / 2, cy = b.y + (b.h - me.h) / 2;
@@ -203,7 +225,7 @@
             // the first side that fits the safe area (cross axis kept inside it), else the least spill
             const inX = (v) => clamp(v, safe.x, safe.x + safe.w - me.w), inY = (v) => clamp(v, safe.y, safe.y + safe.h - me.h);
             const spill = ([px, py]) => Math.max(0, safe.x - px, px + me.w - safe.x - safe.w) + Math.max(0, safe.y - py, py + me.h - safe.y - safe.h);
-            const tries = ['right', 'below', 'left', 'above'].map((k) => (k === 'right' || k === 'left' ? [at[k][0], inY(at[k][1])] : [inX(at[k][0]), at[k][1]]));
+            const tries = sides.map((k) => (k === 'right' || k === 'left' ? [at[k][0], inY(at[k][1])] : [inX(at[k][0]), at[k][1]]));
             const best = tries.find((p) => spill(p) === 0) || tries.reduce((m, p) => (spill(p) < spill(m) ? p : m));
             [x, y] = [inX(best[0]), inY(best[1])];
           } else [x, y] = at[r.kind === 'beside' ? (r.side === 'left' ? 'left' : 'right') : r.kind];
@@ -215,6 +237,9 @@
           const b = boxOf(a), e = r.align.edge;
           if (e === 'left') x = b.x; else if (e === 'center') x = b.x + (b.w - me.w) / 2; else if (e === 'right') x = b.x + b.w - me.w;
           else if (e === 'top') y = b.y; else if (e === 'middle') y = b.y + (b.h - me.h) / 2; else if (e === 'bottom') y = b.y + b.h - me.h;
+          if (it.el._spot) { // a flow too wide (or tall) for that edge stays in the safe area
+            if (['left', 'center', 'right'].includes(e)) x = clamp(x, safe.x, safe.x + safe.w - me.w); else y = clamp(y, safe.y, safe.y + safe.h - me.h);
+          }
         }
         const st = it.node.style, left = (parseFloat(st.left) || 0) + x - me.x, top = (parseFloat(st.top) || 0) + y - me.y;
         Object.assign(st, { position: 'absolute', margin: '0', left: left + 'px', top: top + 'px' });
@@ -224,6 +249,7 @@
     }
     for (const it of items) if (it.el._on) place(it);
     for (const it of related) place(it);
+    for (const nodes of small.values()) fitLabels(nodes, Math.ceil(env.fontMin / kz));
   }
 
   function pass(env) {
