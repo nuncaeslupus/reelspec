@@ -5,7 +5,7 @@ name: docker
 
 on:
   pull_request:
-    paths: [Dockerfile, pyproject.toml, src/reelspec/mcp_server.py, scripts/mcp_smoke.py, .github/workflows/docker.yml]
+    paths: [Dockerfile, pyproject.toml, uv.lock, src/reelspec/mcp_server.py, src/reelspec/runtime.py, scripts/mcp_smoke.py, .github/workflows/docker.yml]
   workflow_dispatch:
 
 permissions:

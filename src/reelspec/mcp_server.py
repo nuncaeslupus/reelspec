@@ -37,8 +37,9 @@ REFUSAL = (
     "A refused call is an error result with JSON text "
     '`{"ok": false, "error": "BoardError", "message": "...", "findings": [{"pointer": '
     '"/scenes/0/title", "code": "E-SCHEMA", "severity": "error", "message": "..."}]}`: '
-    "`error` is BoardError (fix the storyboard), UsageError or InvalidArgument (fix the "
-    "call), RenderError or InternalError; `pointer` is a JSON pointer into the storyboard, "
+    "`error` is BoardError (fix the storyboard), InvalidArgument (fix the call), UsageError "
+    "(a value, a file or a missing program; the message says which), RenderError or "
+    "InternalError; `pointer` is a JSON pointer into the storyboard, "
     "empty for the whole call; `findings` is never empty."
 )
 MAX_FINDINGS = 50  # listed in one refusal; its message says how many were left out

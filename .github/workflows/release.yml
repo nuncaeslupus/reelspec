@@ -5,8 +5,8 @@ name: release
 # is green on the merge commit, this uploads the package, then creates tag v<version> and its
 # release. A version that is already tagged is a no-op, so ordinary merges release nothing.
 # The tag comes after the upload: if PyPI refuses it, nothing is tagged and a manual run
-# (workflow_dispatch on main) tries again. If only the registry step fails, the tag exists, so
-# use "Re-run failed jobs" on that run instead. PyPI trusts this file by name: see CONTRIBUTING.md.
+# (workflow_dispatch on main) tries again. If a step after the upload fails, use "Re-run failed
+# jobs" on that same run, so the tag and its files stay the ones PyPI has. PyPI trusts this file by name: see CONTRIBUTING.md.
 
 on:
   workflow_run:
@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      checks: read # a manual run releases only a commit whose CI passed
     outputs:
       tag: ${{ steps.decide.outputs.tag }}
     steps:
@@ -49,6 +50,13 @@ jobs:
           if [ -n "${found}" ]; then
             echo "${tag} already exists; nothing to release."
             exit 0
+          fi
+          if [ "${GITHUB_EVENT_NAME}" = workflow_dispatch ]; then
+            passed="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?check_name=check" --jq '[.check_runs[] | select(.conclusion == "success")] | length')"
+            if [ "${passed}" = 0 ]; then
+              echo "::error::CI has not passed on ${GITHUB_SHA}; nothing released."
+              exit 1
+            fi
           fi
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2

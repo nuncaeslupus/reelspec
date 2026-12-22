@@ -200,6 +200,30 @@ def test_mcp_missing_browser_says_how_to_install(
     assert body["error"] == "UsageError" and "playwright install chromium" in body["message"]
 
 
+def test_mcp_server_draws_once_the_browser_is_installed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failed browser start leaves nothing behind that breaks the next call."""
+    board = str(_board(tmp_path))
+
+    def missing(pw: Any) -> Any:
+        raise runtime.BrowserMissing
+
+    async def go() -> CallToolResult:
+        server = mcp_server.server()
+        with monkeypatch.context() as patch:
+            patch.setattr(runtime, "launch", missing)
+            for _ in range(2):
+                result = await server.call_tool("render_still", {"board": board, "t": 0})
+                assert isinstance(result, CallToolResult)
+                assert "playwright install chromium" in _text(result)
+        result = await server.call_tool("render_still", {"board": board, "t": 0})
+        assert isinstance(result, CallToolResult)
+        return result
+
+    assert not anyio.run(go).is_error
+
+
 def _image(result: CallToolResult) -> Image.Image:
     block = result.content[1]
     assert isinstance(block, ImageContent)

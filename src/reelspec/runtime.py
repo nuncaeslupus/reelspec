@@ -146,6 +146,13 @@ class Session:
         return self._page
 
     def open(self) -> None:
+        try:
+            self._open()
+        except BaseException:  # a driver left running breaks the next session in this thread
+            self.close()
+            raise
+
+    def _open(self) -> None:
         self._pw = sync_playwright().start()
         self._browser = launch(self._pw)
         width, height = self.size
@@ -183,11 +190,13 @@ class Session:
         self._navigate()
 
     def close(self) -> None:
-        if self._browser is not None:
-            self._browser.close()
-        if self._pw is not None:
-            self._pw.stop()
-        self._pw = self._browser = self._context = self._page = None
+        try:
+            if self._browser is not None:
+                self._browser.close()
+        finally:
+            if self._pw is not None:
+                self._pw.stop()
+            self._pw = self._browser = self._context = self._page = None
 
     def _raise_page_errors(self) -> None:
         if self.errors:
