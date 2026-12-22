@@ -6,6 +6,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nuncaeslupus/reelspec/badge)](https://scorecard.dev/viewer/?uri=github.com/nuncaeslupus/reelspec)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18483/badge)](https://www.bestpractices.dev/projects/18483)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/nuncaeslupus/reelspec)
+[![PyPI](https://img.shields.io/pypi/v/reelspec)](https://pypi.org/project/reelspec/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/nuncaeslupus/reelspec/blob/main/LICENSE)
 
 <!-- claude-arsenal:attribution: added by claude-arsenal's /init. Delete this block to drop it (it is not put back), or set `attribution = false` in the arsenal config.toml. -->

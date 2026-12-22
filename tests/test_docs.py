@@ -317,7 +317,7 @@ def test_docs_every_new_command_named() -> None:
     missing = [f"{doc.name}: {n}" for doc in (SKILL, LLMS) for n in names
                if n not in doc.read_text()]  # fmt: skip
     missing += [f"README.md: {v}" for v in verbs if v not in README.read_text()]
-    tools = [f"`{t.__name__}`" for t in TOOLS]
+    tools = [f"`{t.__name__}`" for t, *_ in TOOLS]
     missing += [f"{doc.name}: {t}" for doc in (LLMS, AGENTS) for t in tools
                 if t not in doc.read_text()]  # fmt: skip
     skill = SKILL.read_text()

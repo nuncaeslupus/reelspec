@@ -1,0 +1,35 @@
+name: docker
+
+# Builds the MCP server's image and asks it for a still. MCP sites build the same Dockerfile,
+# and hide a server whose build fails.
+
+on:
+  pull_request:
+    paths: [Dockerfile, pyproject.toml, src/reelspec/mcp_server.py, scripts/mcp_smoke.py, .github/workflows/docker.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Build the image
+        run: docker build -t reelspec-mcp .
+      - name: Ask it for a still
+        run: |
+          mkdir -m 777 "$RUNNER_TEMP/work"
+          uv run --locked python scripts/mcp_smoke.py "$RUNNER_TEMP/work" \
+            docker run -i --rm -v "$RUNNER_TEMP/work:/work" reelspec-mcp

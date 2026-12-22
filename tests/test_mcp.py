@@ -86,6 +86,23 @@ def test_mcp_lists_the_contract_tools() -> None:
     assert anyio.run(names) == TOOLS
 
 
+def test_mcp_tools_are_described_for_agents_and_registries() -> None:
+    """MCP sites grade each tool: a title, hints, when to use it, and every argument."""
+    tools = {t.name: t for t in anyio.run(mcp_server.server().list_tools)}
+    vague = [
+        f"{t.name}.{arg}"
+        for t in tools.values()
+        for arg, schema in t.input_schema["properties"].items()
+        if len(schema.get("description", "")) < 15
+    ]
+    assert vague == []
+    for tool in tools.values():
+        assert tool.title and tool.annotations and tool.annotations.read_only_hint is not None
+        assert "`" in (tool.description or "") and len(tool.description or "") > 200
+    assert "element" in tools["list_scenes"].input_schema["properties"]["kind"]["enum"]
+    assert mcp_server.server().instructions
+
+
 def test_mcp_list_options_matches_cli_json(capsys: pytest.CaptureFixture[str]) -> None:
     assert json.loads(_call("list_options", as_json=True)) == json.loads(
         _cli(["options", "--json"], capsys)
