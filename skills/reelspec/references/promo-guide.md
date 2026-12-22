@@ -35,10 +35,10 @@ Length: 15-40 s for a README GIF, up to about 60 s for a video with a player.
   them up to make room for one short sentence; leave out the subtitle.
 - **Tell one real story.** Pick one believable use and follow it from the request to the
   result. A list of features with nothing happening is hard to remember.
-- **Mark the wrong way as wrong.** If you show life without the product, say so from the
-  first frame: a red X beside a "Without …" title and red labels on what goes wrong. Then
-  open the right way with a green check and "With …". Otherwise people take the bad example
-  for the product.
+- **Show life without it only if it helps.** A "Without X" scene followed by "With X" is one
+  style, not a rule: use it when the problem is not obvious. If you do, mark the wrong way
+  from the first frame (a red X, red labels on what goes wrong) and open the right way with a
+  green check. Otherwise people take the bad example for the product.
 - **Say what people gain, not what is refused.** "You don't need to write coordinates" tells
   more than "coordinates are refused".
 - **Title first, then motion.** When a title changes, nothing else moves: dim the drawing,
