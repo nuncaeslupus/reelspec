@@ -1645,10 +1645,10 @@ styles:                        # board, scene, or a styles/ part file
 | `reelspec new KIND NAME` | a commented skeleton in the project folder (`theme`, `palette`, `background`, `skin`, `typeset`, `element`, `action`), and `reelspec.toml` if missing | — |
 | `reelspec looks BOARD -o sheet.png [--themes …] [--dial energy=0,1]` | grid of stills | — |
 
-MCP server (`reelspec mcp`, stdio): `list_scenes`, `describe`, `get_schema`,
+MCP server (`reelspec mcp`, stdio): `list_scenes`, `describe_scene`, `get_schema`,
 `get_example`, `validate_storyboard`, `render_still`, `render_sheet`, `render_video`,
-`list_options`, `tune_board`, `scaffold`. Each tool wraps the CLI function and returns
-the same text or JSON.
+`list_options`, `tune_board`, `create_part`. Each tool wraps the CLI function and returns
+the same text or JSON; `get_schema` answers one part at a time (`all` for the whole).
 
 #### New finding codes
 

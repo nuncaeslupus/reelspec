@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 INSTALL = "reelspec: the MCP server needs the extra: pip install 'reelspec[mcp]'"
 INSTRUCTIONS = (
     "reelspec turns a storyboard file (YAML or JSON) into a GIF or MP4. Call `get_example` for "
-    "a board to start from and write it to a file; `list_scenes` and `describe` name the "
+    "a board to start from and write it to a file; `list_scenes` and `describe_scene` name the "
     "scenes and their fields. Then `validate_storyboard`, fix what it finds, look at "
     "`render_sheet` and `render_still`, and finish with `render_video`. For the look, "
     "`list_options` and `tune_board`. "
@@ -42,10 +42,20 @@ REFUSAL = (
     "empty for the whole call; `findings` is never empty."
 )
 MAX_FINDINGS = 50  # listed in one refusal; its message says how many were left out
+MAX_MESSAGE = 1000  # characters of one message: some quote the value they are about
+BOARD_SUFFIXES = (".yaml", ".yml", ".json")
 IMAGE_EDGE = 1568  # px, longest side of a picture in a reply; the file keeps its full size
 IMAGE_BYTES = 700_000  # a larger PNG goes as JPEG: some clients refuse replies over 1 MB
 _LINE = re.compile(r"(error|warning|info) ([A-Z]+-\S+) (\S*): (.*)")  # cli.print_findings
 _LOCK = threading.Lock()  # verbs print through sys.stdout/sys.stderr, which are process-wide
+
+
+def _clip(text: str) -> str:
+    return text if len(text) <= MAX_MESSAGE else f"{text[:MAX_MESSAGE]}... (cut)"
+
+
+def _clipped(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{**f, "message": _clip(f["message"])} for f in findings]
 
 
 class Refused(Exception):
@@ -58,12 +68,13 @@ class Refused(Exception):
             if (left := len(findings) - MAX_FINDINGS) > 0:
                 message += f" (the first {MAX_FINDINGS} are listed, {left} left out)"
         else:
+            message = _clip(message)
             findings = [{"pointer": "", "code": error, "severity": "error", "message": message}]
         self.body = {
             "ok": False,
             "error": error,
             "message": message,
-            "findings": findings[:MAX_FINDINGS],
+            "findings": _clipped(findings[:MAX_FINDINGS]),
         }
 
 
@@ -134,7 +145,7 @@ def _draw_picture(argv: list[str], out: str | None) -> "CallToolResult":
     from mcp.types import CallToolResult, ImageContent, TextContent
 
     with tempfile.TemporaryDirectory(prefix="reelspec-mcp-") as tmp:
-        path = Path(out) if out else Path(tmp) / "picture.png"
+        path = Path(_word(out)) if out else Path(tmp) / "picture.png"
         body = _draw([*argv, "-o", str(path)])
         data, mime = _picture(path)
     if not out:
@@ -149,32 +160,46 @@ def _draw_picture(argv: list[str], out: str | None) -> "CallToolResult":
 
 
 def _opts(**flags: Any) -> list[str]:
-    """Optional CLI flags from tool arguments: a value adds `--name value`, True adds `--name`."""
+    """Optional CLI flags from tool arguments: a value adds `--name=value`, True adds `--name`."""
     argv: list[str] = []
     for name, value in flags.items():
         flag = "--" + name.replace("_", "-")
         if value is True:
             argv.append(flag)
         elif value is not None and value is not False:  # 0 is a value (`t=0`)
-            argv += [flag, str(value)]
+            argv.append(f"{flag}={value}")
     return argv
 
 
 def _vars(variables: dict[str, str] | None) -> list[str]:
-    return [a for k, v in (variables or {}).items() for a in ("--var", f"{k}={v}")]
+    return [f"--var={k}={v}" for k, v in (variables or {}).items()]
+
+
+def _word(value: str) -> str:
+    """A positional CLI argument; one that starts with `-` would be read as an option."""
+    if value.startswith("-"):
+        raise Refused("InvalidArgument", f"{value!r} starts with `-`; write a file as `./{value}`")
+    return value
+
+
+def _board(path: str) -> str:
+    """A storyboard's path. Only storyboard files: errors quote the text they are about."""
+    if Path(path).suffix.lower() not in BOARD_SUFFIXES:
+        raise Refused("InvalidArgument", f"{path!r} is not a .yaml, .yml or .json file")
+    return _word(path)
 
 
 def list_scenes(kind: str = "template") -> str:
     """List the names a storyboard can use, one per line with what each is for.
 
     Call it first, to choose scenes (`kind` template) or canvas parts (`element`, `action`);
-    then `describe` one name for its fields. For looks (themes, palettes, backgrounds) prefer
+    then `describe_scene` one name for its fields. For looks (themes, palettes, backgrounds) prefer
     `list_options`, which also gives their knobs. Local and quick; plain text of 1 to 6 KB.
     Includes parts and plugins of the project in the server's working directory."""
     return _cli(["scenes", "--kind", kind])
 
 
-def describe(name: str) -> str:
+def describe_scene(name: str) -> str:
     """Get every field of one registered name, with type, whether it is required and its default.
 
     Use it after `list_scenes`, before writing that scene, element or action; use `get_schema`
@@ -182,17 +207,32 @@ def describe(name: str) -> str:
     `fields: [{name, type, required, default}]` and often an `example` to copy. Elements also
     list `place`, the keys that lay them out without `at`; a name shared by a template and an
     element lists the other under `also`. An unknown name is refused. Local, writes nothing."""
-    return _cli(["describe", name, "--json"])
+    return _cli(["describe", _word(name), "--json"])
 
 
-def get_schema() -> str:
-    """Get the JSON Schema of the whole storyboard format.
+def get_schema(part: str | None = None) -> str:
+    """Get the JSON Schema of the storyboard format, one part at a time.
 
-    It is large (about 240 KB), so to write a board by hand use `get_example` and `describe`
-    instead; ask for this only when a program needs the schema. It cannot express every rule
-    (missing vars, text that overflows, reading time): `validate_storyboard` checks those.
-    No arguments; local, writes nothing."""
-    return _cli(["schema"])
+    To write a board by hand use `get_example` and `describe_scene` instead; ask for this when
+    a program checks or generates boards. Without `part`: the top level, with the size of each
+    definition under `$defs` in place of its text (about 3 KB). With `part`: that definition,
+    up to 55 KB, whose `$ref`s name other parts. `all` is the whole schema, about 90 KB, the
+    only answer a validator can load. It cannot express every rule (missing vars, text that
+    overflows, reading time): `validate_storyboard` checks those. Local, writes nothing."""
+    schema = json.loads(_cli(["schema"]))
+    defs = schema["$defs"]
+    if part is None:
+        sizes = {name: f"{len(_compact(body))} characters" for name, body in defs.items()}
+        return _compact({**schema, "$defs": sizes})
+    if part == "all":
+        return _compact(schema)
+    if part not in defs:
+        raise Refused("InvalidArgument", f"no part {part!r}; one of: {', '.join(defs)}, all")
+    return _compact(defs[part])
+
+
+def _compact(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
 def get_example(name: str | None = None) -> str:
@@ -200,9 +240,9 @@ def get_example(name: str | None = None) -> str:
 
     The fastest start: pass a template name from `list_scenes` for a one-scene board of it,
     `walkthrough` for a product walkthrough on one canvas, or nothing for the full README
-    demo. For the fields the example leaves out, call `describe`. An unknown name is refused.
+    demo. For the fields the example leaves out, call `describe_scene`. An unknown name is refused.
     Local, writes nothing: saving the text is up to you, since the other tools take a path."""
-    return _cli(["example", *([name] if name else [])])
+    return _cli(["example", *([_word(name)] if name else [])])
 
 
 def validate_storyboard(
@@ -221,7 +261,8 @@ def validate_storyboard(
     answer, not a refusal. Takes seconds. May download the board's fonts and pin them in
     `reelspec.fonts.lock` beside it; `offline` prevents the downloads."""
     flags = _opts(preset=preset, locale=locale, offline=offline)
-    return _cli(["check", board, "--json", *flags, *_vars(vars)], ok=(0, 1))
+    answer = json.loads(_cli(["check", _board(board), "--json", *flags, *_vars(vars)], ok=(0, 1)))
+    return json.dumps({**answer, "findings": _clipped(answer["findings"])}, indent=2) + "\n"
 
 
 def render_still(
@@ -241,7 +282,7 @@ def render_still(
     is saved unless `out` names a file, which is written full size, replacing any file there.
     A board with errors is refused with its findings, unless `force`. Takes seconds."""
     flags = _opts(t=t, preset=preset, force=force, offline=offline)
-    return _draw_picture(["still", board, *flags, *_vars(vars)], out)
+    return _draw_picture(["still", _board(board), *flags, *_vars(vars)], out)
 
 
 def render_sheet(
@@ -260,7 +301,7 @@ def render_sheet(
     file, which is written full size, replacing any file there. A board with errors is refused
     with its findings, unless `force`. Takes seconds."""
     flags = _opts(preset=preset, force=force, offline=offline)
-    return _draw_picture(["sheet", board, *flags, *_vars(vars)], out)
+    return _draw_picture(["sheet", _board(board), *flags, *_vars(vars)], out)
 
 
 def render_video(
@@ -279,7 +320,9 @@ def render_video(
     and answers with JSON `{ok, files, findings}`, the paths but not the video itself. Needs
     ffmpeg on PATH. A board with errors is refused with its findings, unless `force`."""
     flags = _opts(format=formats, preset=preset, force=force, offline=offline)
-    return _draw(["render", board, *(["-o", out] if out else []), *flags, *_vars(vars)])
+    return _draw(
+        ["render", _board(board), *(["-o", _word(out)] if out else []), *flags, *_vars(vars)]
+    )
 
 
 def list_options(part: str | None = None, as_json: bool = False) -> str:
@@ -288,8 +331,8 @@ def list_options(part: str | None = None, as_json: bool = False) -> str:
     Use it when choosing or changing a style; `tune_board` instead suggests changes for one
     board. Without `part`, every part with its entries and the board's layout, media and story
     building blocks (about 10 KB, 80 KB as JSON); with `part`, that part and all its knobs.
-    Show the user these choices, and that `scaffold` adds their own. Local, writes nothing."""
-    return _cli(["options", *([part] if part else []), *_opts(json=as_json)])
+    Show the user these choices, and that `create_part` adds their own. Local, writes nothing."""
+    return _cli(["options", *([_word(part)] if part else []), *_opts(json=as_json)])
 
 
 def tune_board(board: str) -> str:
@@ -299,28 +342,28 @@ def tune_board(board: str) -> str:
     alternatives and the dial moves with most effect, in the words a board takes. It changes
     nothing: edit the board, then compare with `render_sheet`. For the full catalogue use
     `list_options`. A file that does not parse is refused."""
-    return _cli(["tune", board])
+    return _cli(["tune", _board(board)])
 
 
-def scaffold(kind: str, name: str, root: str = ".") -> str:
+def create_part(kind: str, name: str, root: str = ".") -> str:
     """Create a commented skeleton for a look or element of your own in a project folder.
 
     Use it when `list_options` and `list_scenes` have nothing that fits. Writes new files under
     `root` (YAML for theme, palette, background, skin and typeset; Python and JavaScript for
     element and action) plus `reelspec.toml` if missing, and never replaces a file: a name
     that exists or is built in is refused. Answers with one line on how to use the part."""
-    return _cli(["new", kind, name, "--root", root])
+    return _cli(["new", _word(kind), _word(name), f"--root={root}"])
 
 
 # The tools, each with its title and MCP annotations. Reading tools change nothing; the
 # others say what they may touch: files (`out`, a font lock) and the network (fonts, `from:`).
 _READS = {"read_only_hint": True, "idempotent_hint": True, "open_world_hint": False}
-_CHECKS = {"read_only_hint": False, "destructive_hint": False, "idempotent_hint": True}
-_WRITES = {"read_only_hint": False, "destructive_hint": True, "idempotent_hint": True}
+_CHECKS = {**_READS, "read_only_hint": False, "destructive_hint": False, "open_world_hint": True}
+_WRITES = {**_CHECKS, "destructive_hint": True}
 _CREATES = {"read_only_hint": False, "destructive_hint": False, "open_world_hint": False}
 TOOLS: tuple[tuple[Callable[..., Any], str, dict[str, bool]], ...] = (
     (list_scenes, "List scenes and parts", _READS),
-    (describe, "Describe one name", _READS),
+    (describe_scene, "Describe one name", _READS),
     (get_schema, "Get the storyboard JSON Schema", _READS),
     (get_example, "Get an example storyboard", _READS),
     (validate_storyboard, "Validate a storyboard", _CHECKS),
@@ -329,7 +372,7 @@ TOOLS: tuple[tuple[Callable[..., Any], str, dict[str, bool]], ...] = (
     (render_video, "Render the GIF or MP4", _WRITES),
     (list_options, "List the looks", _READS),
     (tune_board, "Suggest look changes", _READS),
-    (scaffold, "Create your own part", _CREATES),
+    (create_part, "Create your own part", _CREATES),
 )
 
 
@@ -367,10 +410,14 @@ def _arguments() -> dict[str, dict[str, Any]]:
             "description": "What to list (default template).",
             "enum": [*canvas.KINDS, *CATALOGUED[2:]],
         },
-        "describe.name": {
+        "describe_scene.name": {
             "description": "A name from `list_scenes`, e.g. `terminal`; `bg:TYPE` for a "
             "background, e.g. `bg:mesh`; `element:NAME`, `template:NAME` or `action:NAME` "
             "when a name is shared, e.g. `element:quote`."
+        },
+        "get_schema.part": {
+            "description": "One definition, e.g. `scene` or `element`; the names are in the "
+            "answer without it. `all`: the whole schema. Default: the top level."
         },
         "get_example.name": {
             "description": "A template name, e.g. `terminal`, or `walkthrough`. "
@@ -394,8 +441,8 @@ def _arguments() -> dict[str, dict[str, Any]]:
             f"{', '.join(PARTS)}. Default: every part, in short."
         },
         "as_json": {"description": "JSON with each entry's source, not text (default false)."},
-        "scaffold.kind": {"description": "What to create.", "enum": list(NEW_KINDS)},
-        "scaffold.name": {
+        "create_part.kind": {"description": "What to create.", "enum": list(NEW_KINDS)},
+        "create_part.name": {
             "description": "Its name: lower-case letters, digits and `-`, from a letter, "
             "e.g. `acme-night`."
         },
