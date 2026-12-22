@@ -47,7 +47,9 @@ FLOW_ELEMENTS: list[Element] = [
         " {label, dash}] or auto: list order), `dir` lr or tb, `lanes` as bands; nodes are"
         " targetable as `<id>.<node>` (or the bare node id when unique), edges as `<id>.e1`...;"
         " `reveal: grow` shows each node as the edge reaching it finishes (from `start` s,"
-        " `step` s per edge). `E-LAYOUT` when nodes overlap or an edge crosses a node.",
+        " `step` s per edge). In a container or a relation it takes its own size,"
+        " less where its room is less, and a node's `at` counts from its corner."
+        " `E-LAYOUT` when nodes overlap or an edge crosses a node.",
         obj(
             ["nodes"],
             nodes={"type": "array", "items": NODE_SCHEMA, "minItems": 1},

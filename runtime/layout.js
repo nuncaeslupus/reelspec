@@ -85,12 +85,15 @@
     && (up ? !!up.def.container : !!root);
 
   // A flowed node's style before the read: in flow, with its own size.
-  function inFlow(it, parentType) {
+  function inFlow(it, parentType, room) {
     const st = it.node.style, size = it.el._spot || sizeOf(it);
     Object.assign(st, { position: 'relative', left: '', top: '', width: '', height: '', margin: '0', flex: '0 0 auto', minWidth: '', minHeight: '', maxWidth: '', aspectRatio: '', alignSelf: '', justifySelf: '', gridArea: '' });
     if (it.el._spot) { // a flow's place: its own size, less where its room is less, in its shape
       const mid = it.up && it.up.el.align ? '' : 'center';
-      Object.assign(st, { width: size[0] + 'px', maxWidth: '100%', aspectRatio: size[0] + ' / ' + size[1], flex: '0 1 auto', minWidth: '0', minHeight: '0', alignSelf: mid, justifySelf: mid });
+      // a parent sized by its content has no width to give: the safe area's, less every pad around it
+      let most = room;
+      for (let u = it.up; u && u.def.container; u = u.up) most -= 2 * px(u.el.pad, BASE, 0);
+      Object.assign(st, { width: Math.max(1, Math.min(size[0], most)) + 'px', maxWidth: '100%', aspectRatio: size[0] + ' / ' + size[1], flex: '0 1 auto', minWidth: '0', minHeight: '0', alignSelf: mid, justifySelf: mid });
     } else if (Array.isArray(size)) { st.width = size[0] + 'px'; st.height = size[1] + 'px'; }
     else if (size === 'fill') Object.assign(st, { flex: '1 1 0', minWidth: '0', minHeight: '0', alignSelf: 'stretch', justifySelf: 'stretch' });
     if (parentType === 'overlay') st.gridArea = '1 / 1';
@@ -228,7 +231,7 @@
         marks.set(it.node, it.node.parentElement.insertBefore(document.createComment('flow'), it.node));
         root.slot(it.el).appendChild(it.node);
       }
-      inFlow(it, it.up ? it.up.el.type : s.layout);
+      inFlow(it, it.up ? it.up.el.type : s.layout, env.safe.w);
     }
     // read every box, then freeze them all: absolute in the same positioned parent
     // (a container sized by its content that does not flow itself is frozen too)

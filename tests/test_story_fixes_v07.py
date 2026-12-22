@@ -257,6 +257,14 @@ def test_a_placed_flow_fits_the_window_that_holds_its_stack(session: Session) ->
     assert nodes[0]["right"] - 2 <= wire["left"] and wire["right"] <= nodes[1]["left"] + 2
 
 
+@pytest.mark.parametrize("outer", ["center", "stack", "row"])
+def test_a_long_flow_fits_through_content_sized_parents(check: Any, outer: str) -> None:
+    nodes = [{"id": f"n{k}"} for k in range(6)]
+    inner = {"type": "stack", "items": [_flow(nodes=nodes)]}
+    top = {"type": outer, "size": "fill", "pad": 40, "align": "center", "items": [inner]}
+    assert not [f for f in check(_board([_page(top)])) if f[0] in ("E-OVERFLOW", "W-EDGE")]
+
+
 def test_a_relation_to_a_node_of_a_placed_flow_sits_by_it(session: Session) -> None:
     tip = {"type": "text", "id": "tip", "text": "here", "size": 20, "below": "Trial"}
     _load(
