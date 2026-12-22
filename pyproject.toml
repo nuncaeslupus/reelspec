@@ -74,10 +74,11 @@ packages = ["src/reelspec"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "runtime" = "reelspec/runtime"
+"skills/reelspec" = "reelspec/skill"  # printed by `reelspec guide`
 "LICENSES" = "reelspec/LICENSES"  # notices for vendored assets (src/reelspec/assets/icons)
 
 [tool.hatch.build.targets.sdist]
-only-include = ["src", "runtime", "LICENSES"]  # what the wheel is built from
+only-include = ["src", "runtime", "skills", "LICENSES"]  # what the wheel is built from
 
 [tool.ruff]
 line-length = 100

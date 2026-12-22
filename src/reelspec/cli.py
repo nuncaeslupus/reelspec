@@ -35,6 +35,18 @@ from reelspec.templates import EASES, TEMPLATES, TRANSITIONS, Json, Template, bu
 
 EXAMPLE = "readme-demo.yaml"
 BOARDS = {"walkthrough": "walkthrough.yaml"}  # whole example boards, by name
+_SKILL = Path(__file__).parent / "skill"  # the wheel's copy; a checkout reads skills/reelspec/
+SKILL_DIR = _SKILL if _SKILL.is_dir() else Path(__file__).resolve().parents[2] / "skills/reelspec"
+GUIDES = {  # `reelspec guide TOPIC`, under SKILL_DIR
+    "promo": "references/promo-guide.md",
+    "skill": "SKILL.md",
+    "inputs": "references/project-inputs.md",
+    "layouts": "references/story-layouts.md",
+}
+GUIDE_HINT = (
+    "Before a promo or a repo demo, run `reelspec guide`: how to choose what to show and "
+    "agree an outline first."
+)
 CATALOGUED = ("skin", "theme", "palette", "type", "background", "preset")  # `scenes` kinds
 
 
@@ -582,9 +594,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="reelspec",
         description="Storyboards an agent can check, rendered to GIF and MP4.",
+        epilog=GUIDE_HINT + " `reelspec guide skill` has the whole write, check, render loop.",
     )
     parser.add_argument("--version", action="version", version=f"reelspec {__version__}")
     sub = parser.add_subparsers(dest="verb")
+    guide = sub.add_parser("guide", help="how to plan a good video; read it before a first board")
+    guide.add_argument(
+        "topic",
+        nargs="?",
+        choices=GUIDES,
+        default="promo",
+        help="promo (default): from a product to an agreed outline; skill: the whole loop; "
+        "inputs: live numbers, screenshots, brand kits; layouts: scenes without coordinates",
+    )
     scenes = sub.add_parser("scenes", help="list registered names with one docs line each")
     scenes.add_argument("--kind", choices=(*canvas.KINDS, *CATALOGUED[2:]), default="template")
     describe = sub.add_parser("describe", help="fields of any registered name, with defaults")
@@ -718,6 +740,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.name is not None and args.name not in {*TEMPLATES, *BOARDS}:
             return _unknown(args.name)
         sys.stdout.write(_example(args.name))
+        print(f"reelspec: {GUIDE_HINT}", file=sys.stderr)  # stdout stays a clean board
+    elif args.verb == "guide":
+        sys.stdout.write((SKILL_DIR / GUIDES[args.topic]).read_text(encoding="utf-8"))
     else:
         parser.print_help()
     return 0
