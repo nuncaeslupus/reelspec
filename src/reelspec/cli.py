@@ -461,6 +461,7 @@ def _draw(args: argparse.Namespace) -> int:
                 fm,
                 loc,
                 jobs=args.jobs,
+                fresh=args.fresh,
             )
     except (render.UsageError, encode.FfmpegMissing) as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
@@ -477,8 +478,9 @@ def _draw(args: argparse.Namespace) -> int:
     print_findings(out.findings, args.json)
     if not out.outputs:
         return 1
+    kept = f" ({out.reused} of {len(out.frame_hashes)} frames reused)" if out.reused else ""
     for path in out.outputs.values():
-        print(f"wrote {path}", file=sys.stderr)
+        print(f"wrote {path}{kept}", file=sys.stderr)
     return 0
 
 
@@ -628,6 +630,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=_jobs,
         metavar="N",
         help="pages that draw frames at once (default: REELSPEC_JOBS, else one per CPU, up to 4)",
+    )
+    render.add_argument(
+        "--fresh",
+        action="store_true",
+        help="draw every frame again, also those kept from the last render of this output",
     )
     batch = sub.add_parser("batch", help="one render per row of a CSV/JSON/JSONL/YAML file")
     _board_args(batch)

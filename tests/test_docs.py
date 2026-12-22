@@ -273,12 +273,10 @@ def test_readme_sources_hash_ignores_version_and_tracks_assets(
 
 
 def test_readme_gif_is_built_by_build_within_budget() -> None:
-    """README.md shows the GIF that `reelspec build` wrote for the README board, and
-    `sources.sha256` matches the board and the files it names (not reelspec's version, so a
-    release needs no rebuild), within the readme-gif budget."""
+    """The GIF is the one `reelspec build` wrote for the README board, and `sources.sha256`
+    matches the board and the files it names (not reelspec's version, so a release needs no
+    rebuild), within the readme-gif budget."""
     gif = "examples/readme/board.gif"
-    raw = "https://raw.githubusercontent.com/nuncaeslupus/reelspec/main"  # PyPI needs full URLs
-    assert f"]({raw}/{gif})" in README.read_text()
     entry = json.loads(README_MANIFEST.read_text())["boards"]["examples/readme/board.yaml"]
     assert entry["outputs"] == [gif]
     digest = readme_sources_hash(README_BOARD)
@@ -291,6 +289,23 @@ def test_readme_gif_is_built_by_build_within_budget() -> None:
     size = (ROOT / gif).stat().st_size
     print(f"readme_gif_bytes == {size}")
     assert size <= load_presets()["readme-gif"].budget_bytes
+
+
+def test_readme_shows_the_showcase_as_its_boards_are_now() -> None:
+    """README.md opens with the showcase, and its outputs were made from the boards beside them.
+    10 MB is the most GitHub shows inline."""
+    here = ROOT / "examples" / "showcase"
+    raw = "https://raw.githubusercontent.com/nuncaeslupus/reelspec/main"  # PyPI needs full URLs
+    assert f"]({raw}/examples/showcase/showcase.gif)" in README.read_text()
+    now = "".join(
+        readme_sources_hash(here / f"{n}.yaml") + "\n" for n in ("showcase", "thirsty-looks")
+    )
+    assert (here / "sources.sha256").read_text() == now, (
+        "stale showcase: a board or a file it names changed. Follow examples/showcase/README.md, "
+        f"write these lines to its sources.sha256 and commit all of it:\n{now}"
+    )
+    for name in ("showcase.gif", "showcase.mp4"):
+        assert (here / name).stat().st_size <= 10_000_000
 
 
 def _choices(verb: str) -> list[str]:

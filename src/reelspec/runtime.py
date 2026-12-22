@@ -10,8 +10,11 @@ aborted, so inlined HTML or SVG cannot reach the network or the disk. Assets arr
 Loaded plugins' JS (`plugins.SCRIPTS`) is added inline after the built-in scripts.
 """
 
+import json
 import os
 import re
+import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 from types import TracebackType
 from typing import Any, Literal, Self
@@ -107,9 +110,10 @@ RUNTIME_PREFIX = RUNTIME_DIR.resolve().as_uri() + "/"
 ALLOWED = ("data:", "about:", RUNTIME_PREFIX)
 
 
-def _guard(route: Route) -> None:
-    """Let through data:, about: and the runtime's own files; abort everything else."""
-    if route.request.url.startswith(ALLOWED):
+def _guard(route: Route, own: str) -> None:
+    """Let through data:, about:, the runtime's own files and those under `own` (the session's
+    clips); abort everything else."""
+    if route.request.url.startswith((*ALLOWED, own)):
         route.continue_()
     else:
         route.abort("blockedbyclient")
@@ -132,6 +136,8 @@ class Session:
         self._context: BrowserContext | None = None
         self._page: Page | None = None
         self._scripts = 0  # how many of plugins.SCRIPTS this page holds
+        self._clips = tempfile.TemporaryDirectory(prefix="reelspec-clips-")
+        self._held: set[str] = set()  # the clips (`_media` keys) this page holds
 
     def __enter__(self) -> Self:
         self.open()
@@ -163,9 +169,11 @@ class Session:
         self._browser = launch(self._pw)
         width, height = self.size
         self._context = self._browser.new_context(viewport={"width": width, "height": height})
-        self._context.route("**/*", _guard)
+        own = Path(self._clips.name).resolve().as_uri() + "/"
+        fine = (*ALLOWED, own)
+        self._context.route("**/*", lambda route: _guard(route, own))
         self._context.on(
-            "request", lambda r: None if r.url.startswith(ALLOWED) else self.requests.append(r.url)
+            "request", lambda r: None if r.url.startswith(fine) else self.requests.append(r.url)
         )
         self._context.route_web_socket(re.compile(r".*"), _no_socket)
         page = self._context.new_page()
@@ -180,6 +188,7 @@ class Session:
         else:
             self.page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
         self._scripts = 0
+        self._held = set()
         self._raise_page_errors()
 
     def _plugin_scripts(self) -> None:
@@ -203,6 +212,7 @@ class Session:
             if self._pw is not None:
                 self._pw.stop()
             self._pw = self._browser = self._context = self._page = None
+            self._clips.cleanup()
 
     def _raise_page_errors(self) -> None:
         if self.errors:
@@ -220,15 +230,42 @@ class Session:
     def anims(self, board: dict[str, Any]) -> list[float]:
         """Each scene's animation seconds, from the templates' own timing."""
         self._plugin_scripts()
-        result: list[float] = self._call("b => reelspec.anims(b)", board)
+        light = {k: v for k, v in board.items() if k not in ("_media", "_fonts")}  # no timing there
+        result: list[float] = self._call("b => reelspec.anims(b)", light)
         return result
 
     def load(self, board: dict[str, Any]) -> dict[str, Any]:
         """Build every scene; returns {scenes: [{id, start, dur, anim}], total}."""
         self._plugin_scripts()
-        result: dict[str, Any] = self._call("b => reelspec.load(b)", board)
+        clips: dict[str, list[str]] = board.get("_media", {})
+        self._add_clips(clips)
+        call = """([b, keys]) => {
+          const held = window.reelspecClips || {};
+          return reelspec.load({ ...b, _media: Object.fromEntries(keys.map((k) => [k, held[k]])) });
+        }"""
+        light = {k: v for k, v in board.items() if k != "_media"}
+        result: dict[str, Any] = self._call(call, [light, list(clips)])
         self._call("() => document.fonts.ready.then(() => true)")
         return result
+
+    def _add_clips(self, clips: dict[str, list[str]]) -> None:
+        """Give the page the frames of the clips it lacks. They go as a script the browser reads
+        from disk: tens of MB take half a minute as an argument, and a second this way."""
+        for key, frames in clips.items():
+            if key in self._held:
+                continue
+            code = f"(window.reelspecClips ||= {{}})[{json.dumps(key)}] = {json.dumps(frames)};"
+            try:
+                if self.inline:  # a set_content page may not open files
+                    self.page.add_script_tag(content=code)
+                else:
+                    path = Path(self._clips.name) / f"{len(self._held)}.js"
+                    path.write_text(code, encoding="utf-8")
+                    self.page.add_script_tag(url=path.resolve().as_uri())
+                    path.unlink()
+            except PlaywrightError as exc:
+                raise PageError(str(exc)) from exc
+            self._held.add(key)
 
     def reads(self) -> list[dict[str, Any]]:
         """Each loaded scene's reveal: [{end, words, lines}] (zeros under `pace: hold`)."""
@@ -237,6 +274,16 @@ class Session:
 
     def seek(self, t: float) -> None:
         self._call("t => reelspec.seek(t)", t)
+
+    def views(self, times: Sequence[float]) -> list[dict[str, Any]]:
+        """What the frame at each of `times` depends on: {on: [{scene, at, ...}], clock}."""
+        call = "([ts, plugged]) => { reelspec.plugged = plugged; return reelspec.views(ts); }"
+        result: list[dict[str, Any]] = self._call(call, [list(times), bool(plugins.SCRIPTS)])
+        return result
+
+    @property
+    def browser_version(self) -> str:
+        return self._browser.version if self._browser else ""
 
     def boxes(self, t: float) -> list[dict[str, Any]]:
         """Element boxes at t in page px: [{scene, target, box, tip?}] (tip: a cursor's)."""

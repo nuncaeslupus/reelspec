@@ -34,3 +34,6 @@ dist/
 .coverage
 htmlcov/
 .reelspec/
+
+# tests/test_v01_compat.py writes these beside a board while it renders
+.*.hold.json

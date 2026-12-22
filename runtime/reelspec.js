@@ -261,6 +261,14 @@
     }
   }
 
+  // A clock for a key: without the float noise a scene's start leaves in it, so a scene that only
+  // moves in time keeps its frames. The noise's sign stays, as it says on which side of a step
+  // at that very time the frame falls.
+  const clock = (x) => { const r = Math.round(x * 1e7) / 1e7 + 0; return [r, Math.sign(x - r)]; };
+  // On screen at its own time lt. The last scene stays to the end: total - start can come out a
+  // rounding step above its dur, which left the video's last frame empty.
+  const shown = (lt, sc, last) => lt >= 0 && (last || lt < sc.dur);
+
   function seek(t) {
     const { scenes, loop, total } = state;
     t = Math.max(0, Math.min(total, t));
@@ -269,7 +277,7 @@
     window.reelspec.reveal.clear();
     scenes.forEach((sc, i) => {
       const lt = t - sc.start, last = i === scenes.length - 1;
-      const on = lt >= 0 && (lt < sc.dur || (last && lt <= sc.dur));
+      const on = shown(lt, sc, last);
       sc.el.style.visibility = on ? 'visible' : 'hidden';
       if (!on) { sc.el.style.opacity = 0; return; }
       let style = { opacity: 1, transform: '', clip: '' };
@@ -301,6 +309,30 @@
     for (const sc of scenes) root.appendChild(sc.el);
     if (loop) root.appendChild(loop.el);
     window.reelspec.bg.seek(t);
+  }
+
+  // What the frame at each of `times` depends on, for reuse.py: the scenes on screen, as seek()
+  // decides it, each with its own clock and its transitions, and the video's clock (with its
+  // length) when a background on screen moves by it or a plugin may read it.
+  function views(times) {
+    const { board, scenes, loop, total } = state;
+    const moves = (bg) => !!bg && typeof bg === 'object' && bg.motion !== 'none' && bg.type !== 'solid';
+    const shared = moves((board.defaults || {}).bg), plugged = window.reelspec.plugged;
+    const own = (sc) => moves(sc.scene.bg) || (sc.name === 'canvas' && moves(sc.s.bg));
+    return times.map((at) => {
+      const t = Math.max(0, Math.min(total, at)), on = [];
+      scenes.forEach((sc, i) => {
+        const lt = t - sc.start, last = i === scenes.length - 1, next = scenes[i + 1];
+        if (!shown(lt, sc, last)) return;
+        on.push({
+          scene: i, at: clock(lt), enter: sc.tr > 0 && lt < sc.tr ? [sc.kind, sc.tr] : null,
+          leave: next && next.tr > 0 && t >= next.start ? [next.kind, next.tr, clock(t - next.start)] : null,
+        });
+      });
+      if (loop && t >= loop.start) on.push({ scene: 0, loop: loop.tr, at: clock(t - loop.start) });
+      const moving = shared || plugged || on.some((v) => own(scenes[v.scene]));
+      return { on, clock: moving ? [t, total, on.map((v) => scenes[v.scene].start)] : null };
+    });
   }
 
   function lineCount(e) {
@@ -578,7 +610,7 @@
     transition: (name, style) => { window.reelspec.styles.transitions[name] = style; },
   };
   window.reelspec = {
-    anims, load, seek, measure, define, templates, register,
+    anims, load, seek, views, measure, define, templates, register,
     scenes: () => state.scenes, now: () => state.t,
     util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, read, heading, caption, textRect },
   };
