@@ -23,7 +23,7 @@ import warnings
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, UnidentifiedImageError
 
 Box = tuple[int, int, int, int]  # x, y, w, h
 RGB = tuple[int, int, int]
@@ -35,6 +35,8 @@ BAND = 0.4
 SEPARATOR = 3
 PIXELS = 25_000_000  # the largest screenshot analysed
 # What opening or decoding an unusable picture raises (`load`, then any use of the image).
+RASTER = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+ORIENTATION = 0x0112  # EXIF tag; 5 to 8 are quarter turns
 BAD_IMAGE = (OSError, Image.DecompressionBombError, Image.DecompressionBombWarning)
 
 
@@ -49,6 +51,27 @@ def load(path: Path) -> Image.Image:
         image.close()
         raise Image.DecompressionBombError(f"{w}x{h} px is over the {PIXELS // 10**6} MP limit")
     return image
+
+
+def broken(path: Path) -> str:
+    """Why the picture at `path` cannot be decoded to its end; empty when it can. The browser
+    draws such a file as a hole, or as the part it has."""
+    try:
+        with load(path) as image:
+            image.load()
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning):
+        return ""  # large, not broken
+    except UnidentifiedImageError:
+        return "not a picture file"  # Pillow's message holds the full path
+    except (OSError, SyntaxError, ValueError) as exc:  # Pillow raises all three
+        return str(exc)
+    return ""
+
+
+def upright(image: Image.Image) -> tuple[int, int]:
+    """[w, h] px of `image` as a browser shows it: turned as its EXIF note says."""
+    w, h = image.size
+    return (h, w) if image.getexif().get(ORIENTATION, 1) >= 5 else (w, h)
 
 
 class _Lines:

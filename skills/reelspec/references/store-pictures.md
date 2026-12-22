@@ -57,12 +57,13 @@ For different screenshots per store, write a board per store.
 | Code | Fix |
 |---|---|
 | `E-PICTURE-STORE` | no such store or `for` name: `reelspec pictures` lists the stores |
-| `E-PICTURE-COUNT` | more scenes than the store takes: drop some, or give one another `for` |
+| `E-PICTURE-COUNT` | more scenes than the store takes (drop some, or give one another `for`), or none at all |
 | `W-PICTURE-COUNT`, `W-PICTURE-UNUSED` | fewer than the store wants, or a scene no chosen store takes |
 | `E-OVERFLOW` on `text` or `sub`, `W-TEXT-SMALL` | too long for this size: write fewer words |
 | `E-OVERFLOW` on `image` | the frame's own `url` or `title` is too long: shorten it |
+| `E-ASSET` | a picture is missing, or cut short or damaged: export it again |
 | `E-SIZE-BUDGET` | over the store's file limit even as a JPEG: use a plainer background |
-| `W-BLURRY` | a screenshot drawn larger than its own pixels: capture it at 2x, a phone at its full resolution |
+| `W-BLURRY` | a picture drawn larger than its own pixels: capture at 2x, a phone at its full resolution; a logo as SVG |
 | `E-PICTURE-SHAPE` | a whole page's capture is too narrow to read: capture one screen, or `layout: bleed` |
 | `W-PICTURE-SHAPE` | a wide screenshot in a phone's picture is small: capture the app at a phone's size |
 | `I-PICTURE-JPEG` | (`check --info`) the PNG was over the store's file limit, so it is a JPEG |

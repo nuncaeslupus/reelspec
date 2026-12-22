@@ -10,7 +10,8 @@ preset (`_draw`), checked, and drawn once everything they show is in. Findings a
 (timing, motion, length) do not apply and are left out. Checked here besides:
 
 - `E-PICTURE-STORE`: a store or `for` name that does not exist.
-- `E-PICTURE-COUNT`: more scenes than the store takes; `W-PICTURE-COUNT`: fewer than it wants.
+- `E-PICTURE-COUNT`: more scenes than the store takes, or none for any chosen store;
+  `W-PICTURE-COUNT`: fewer than it wants.
 - `W-PICTURE-UNUSED`: a scene none of the chosen stores takes.
 - `W-TEXT-SMALL`: a text `fit: shrink` made smaller than `SMALL` of its size.
 - `E-SIZE-BUDGET`: a picture over the store's file limit even as a JPEG.
@@ -175,6 +176,9 @@ def plan(
         if i not in used:
             msg = f"no chosen store takes this scene (for: {', '.join(wants[i])})"
             found.append(_err(f"/scenes/{i}", "W-PICTURE-UNUSED", msg, i))
+    if not out:
+        msg = f"nothing to draw: no scene is for {', '.join(names)}"
+        found.append(_err("/scenes", "E-PICTURE-COUNT", msg))
     return out, found
 
 
@@ -228,13 +232,13 @@ def _screenshots(board: Json) -> list[Finding]:
     out = []
     for i, scene in enumerate(board["scenes"]):
         for _, el in elements_of(scene):
-            have, drawn = el.get("_shown", (1, 0))
-            at = f"/scenes/{i}/{scene.get('_from', {}).get('template')}/image"
+            have, drawn, field = el.get("_shown", (1, 0, "image"))
+            at = f"/scenes/{i}/{scene.get('_from', {}).get('template')}/{field}"
             if "_shape" in el:
                 out.append(_err(at, *SHAPES[el["_shape"]], i))
             if drawn > BLUR * have:
-                msg = f"the screenshot is {have:g} px wide and is drawn {drawn:g} px wide, so it"
-                msg += " looks blurry; capture it larger (at 2x), or leave more room for text"
+                msg = f"the picture is {have:g} px wide and is drawn {drawn:g} px wide, so it"
+                msg += " looks blurry; use a larger one (a screenshot at 2x, a logo as SVG)"
                 out.append(_err(at, "W-BLURRY", msg, i))
     return out
 
@@ -304,6 +308,11 @@ def pictures(
     jobs, out.findings = plan(raw, names, "" if stores else "/stores")
     if any(f.code == "E-PICTURE-STORE" for f in out.findings):
         return out
+    drawn_scenes = {i for _, scenes in jobs for i in scenes}  # the rest are only validated
+    for f in validate(raw):
+        parts = f.pointer.split("/")
+        if parts[1:2] == ["scenes"] and parts[2:] and int(parts[2]) not in drawn_scenes:
+            out.findings.append(f)
     made: list[tuple[str, Picture, int, int, bytes, str]] = []
     per_locale: list[list[Finding]] = []
     with ExitStack() as stack:

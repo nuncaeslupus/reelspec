@@ -186,7 +186,7 @@ class _Shot:
     def note(self, el: Json, width: float) -> None:
         """`_shown`: picture px across, and the px it is drawn at (W-BLURRY, `pictures`)."""
         if self.known and not str(self.fields["image"]).lower().endswith(".svg"):
-            el["_shown"] = [self.known[0], round(width * self.space.scale)]
+            el["_shown"] = [self.known[0], round(width * self.space.scale), "image"]
 
 
 def shot(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
@@ -272,7 +272,10 @@ def promo(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
     if logo is not None:
         x = pad if layout == "left" else (w - lw) / 2
         at = [round(v, 2) for v in (x, y, lw, lh)]
-        c.add("/logo", {"type": "image", "src": logo, "fit": "contain", "at": at}, src="/logo")
+        el: Json = {"type": "image", "src": logo, "fit": "contain", "at": at}
+        if not str(logo).lower().endswith(".svg"):
+            el["_shown"] = [size[0], round(lw * space.scale), "logo"]
+        c.add("/logo", el, src="/logo")
     words.draw(c, pad, y + lh + gap, layout)
     return c.done((w, h))
 

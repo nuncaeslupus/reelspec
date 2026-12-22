@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import brand, emphasis, i18n, layout, media, plugins, resolvers
+from reelspec import brand, emphasis, framing, i18n, layout, media, plugins, resolvers
 from reelspec.actions import stream_durs
 from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import named, slots
@@ -148,7 +148,15 @@ class _Inliner:
             return {"svg": p.read_text(encoding="utf-8")}
         if ext == ".txt":
             return {"text": p.read_text(encoding="utf-8")}
-        return {"src": _data_url(p)}
+        src = self.picture(p, value, path)
+        return {"src": src} if src else None
+
+    def picture(self, file: Path, ref: str, path: Ptr) -> str | None:
+        """The data URL of a picture; E-ASSET at `path` for one that is damaged."""
+        if file.suffix.lower() in framing.RASTER and (why := framing.broken(file)):
+            self.findings.append(_finding("E-ASSET", path, f"{ref} is not a whole picture: {why}"))
+            return None
+        return _data_url(file)
 
     def code(self, value: Any, path: Ptr) -> str:
         """A string is literal code; `{file: path}` reads that file, minus `$schema` lines."""
@@ -246,8 +254,9 @@ def inline_assets(
     story_prepare(out, inl.asset)  # story elements' pictures and density padding
     for parts, bg in slots(out):  # an image background's picture
         if isinstance(bg, dict) and isinstance(bg.get("src"), str):
-            p = inl.file(bg["src"], [*parts, "src"], _media_file)
-            bg["src"] = _data_url(p) if p else None
+            ref, at = bg["src"], [*parts, "src"]
+            p = inl.file(ref, at, _media_file)
+            bg["src"] = inl.picture(p, ref, at) if p else None
     inl.fonts(out, font_mode)
     return out, inl.findings
 

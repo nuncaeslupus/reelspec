@@ -51,7 +51,7 @@ class Space:
             return _svg_size(path.read_text(encoding="utf-8", errors="replace"))
         try:
             with framing.load(path) as image:
-                return framing.content_box(image)[2:] if trim else image.size
+                return framing.content_box(image)[2:] if trim else framing.upright(image)
         except framing.BAD_IMAGE:
             return None
 
@@ -59,8 +59,17 @@ class Space:
 def _svg_size(text: str) -> tuple[float, float] | None:
     box = re.search(r"viewBox=[\"'][\d.eE+-]+[ ,]+[\d.eE+-]+[ ,]+([\d.]+)[ ,]+([\d.]+)", text)
     if box is None:
-        return None
-    w, h = float(box[1]), float(box[2])
+        root = re.search(r"<svg\b[^>]*>", text)
+        sides = (
+            [re.search(rf"\s{k}=[\"']([\d.]+)(?:px)?[\"']", root[0]) for k in ("width", "height")]
+            if root
+            else []
+        )
+        if len(sides) < 2 or None in sides:
+            return None
+        w, h = (float(s[1]) for s in sides if s)
+    else:
+        w, h = float(box[1]), float(box[2])
     return (w, h) if w > 0 and h > 0 else None
 
 

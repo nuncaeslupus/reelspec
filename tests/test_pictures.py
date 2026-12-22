@@ -255,3 +255,42 @@ def test_a_screenshot_of_the_wrong_shape_is_found(
     found = pictures.pictures(_board(tmp_path, [scene], size, stores=[store]), draw=False).findings
     shape = [(f.code, f.pointer) for f in found if "SHAPE" in f.code]
     assert shape == ([(code, "/scenes/0/shot/image")] if code else [])
+
+
+@pytest.mark.parametrize("damage", ["text", "cut", "empty"])
+@pytest.mark.parametrize("field", ["image", "logo"])
+def test_a_damaged_picture_is_an_error(tmp_path: Path, field: str, damage: str) -> None:
+    scene = {"promo": {"text": "Tabkeeper", field: "bad.png"}}
+    path = _board(tmp_path, [scene], stores=["github"])
+    noise = Image.effect_noise((300, 200), 90)
+    noise.save(tmp_path / "bad.png")
+    whole = (tmp_path / "bad.png").read_bytes()
+    data = {"text": b"not a picture", "cut": whole[: len(whole) // 3], "empty": b""}[damage]
+    (tmp_path / "bad.png").write_bytes(data)
+    out = pictures.pictures(path, tmp_path / "out")
+    assert "E-ASSET" in _codes(out.findings) and not out.outputs
+
+
+def test_a_turned_photo_is_framed_as_shown(tmp_path: Path) -> None:
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    Image.new("RGB", (2532, 1170)).save(tmp_path / "turned.jpg", exif=exif)
+    assert Space(base=tmp_path).picture("turned.jpg") == (1170, 2532)
+
+
+def test_an_svg_without_a_viewbox_has_its_own_size(tmp_path: Path) -> None:
+    (tmp_path / "logo.svg").write_text('<svg xmlns="x" width="300" height="100px"></svg>')
+    assert Space(base=tmp_path).picture("logo.svg") == (300, 100)
+
+
+def test_a_small_logo_is_found_blurry(tmp_path: Path) -> None:
+    path = _board(tmp_path, [{"promo": {"text": "T", "logo": "shot.png"}}], (16, 16))
+    found = pictures.pictures(path, stores=["github"], draw=False).findings
+    assert [(f.code, f.pointer) for f in found] == [("W-BLURRY", "/scenes/0/promo/logo")]
+
+
+def test_a_run_with_nothing_to_draw_is_an_error(tmp_path: Path) -> None:
+    path = _board(tmp_path, [SHOT, {"shott": {}}], stores=["github"])
+    out = pictures.pictures(path, tmp_path / "out")
+    codes = _codes(out.findings)
+    assert "E-PICTURE-COUNT" in codes and "E-SCHEMA" in codes and not out.outputs
