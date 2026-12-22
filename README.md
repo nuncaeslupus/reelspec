@@ -79,12 +79,13 @@ several browser pages at once, one per CPU core up to 4; `--jobs N` or `REELSPEC
 Rendering a board again draws only the frames that changed since the last render of the same
 output; `--fresh` (or `REELSPEC_REUSE=0`) draws them all.
 
-Verbs: `scenes`, `describe <template>`, `schema`, `example [template]`,
+Verbs: `guide` (how to plan a good video), `scenes`, `describe <template>`, `schema`, `example [template]`,
 `check <board> [--json]`, `still <board> --t <s> -o f.png`, `sheet <board> -o f.png`,
 `render <board> [-o base] [--format gif,mp4]`, `styles`, `batch`, `build`, and in v0.4
 `capture`, `frame`, `brand` (below). Common flags: `--var k=v`, `--preset`.
 
 ```bash
+reelspec guide                        # read first: from your project to an agreed outline
 reelspec example > demo.yaml          # a full board to start from
 reelspec scenes                       # templates; `reelspec describe terminal` for fields
 reelspec check demo.yaml --json       # findings with pointer and code; exit 1 on errors

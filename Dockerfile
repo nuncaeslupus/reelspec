@@ -8,6 +8,7 @@ COPY pyproject.toml README.md LICENSE ./
 COPY LICENSES ./LICENSES
 COPY src ./src
 COPY runtime ./runtime
+COPY skills ./skills
 RUN pip install --no-cache-dir '.[mcp]' \
     && apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \

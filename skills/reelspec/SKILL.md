@@ -37,7 +37,7 @@ When the user wants store listing pictures, not a video, load [references/store-
 | `reelspec scenes [--kind template\|element\|action\|skin\|theme\|resolver]` | names of a kind (default `template`), one docs line each |
 | `reelspec describe <name> [--json]` | any registered name (also `bg:<type>`): fields, types, defaults, actions |
 | `reelspec schema` | the storyboard JSON Schema |
-| `reelspec example [template\|walkthrough]` | a full example board, or one for a template |
+| `reelspec guide [promo\|skill\|inputs\|layouts]`, `reelspec example [template\|walkthrough]` | this skill's guides from the installed package (default: the promo guide); a full example board, or one for a template |
 | `reelspec check <board> [--json] [--info]` | findings (every locale); exit 0 / 1 / 2; `--info` adds `info` findings |
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
