@@ -228,10 +228,11 @@ def test_look_info_is_one_line_per_distinct_scene_look(tmp_path: Path) -> None:
 
 def test_look_brand_ground_replaces_the_themes_background(tmp_path: Path) -> None:
     palette = {"primary": "#e4001b", "bg": "primary"}
-    look = {"name": "optimistic", "texture": 1, "palette": palette}
+    (tmp_path / "wavy.yaml").write_text("extends: calm\nbackground: {type: waves, grain: 0.1}\n")
+    look = {"extends": "wavy.yaml", "palette": palette}
     theme = resolve(_board(look), tmp_path).board["theme"]
     assert theme["bg"] == "#e4001b"
-    assert theme["background"] == {"type": "solid", "colors": ["bg"], "grain": 0.3}
-    waves = {"type": "waves"}
-    own = resolve(_board({**look, "background": waves}), tmp_path).board["theme"]
-    assert own["background"]["type"] == "waves"
+    assert theme["background"] == {"type": "solid", "colors": ["bg"], "grain": 0.1}
+    dots = {"type": "dots"}
+    own = resolve(_board({**look, "background": dots}), tmp_path).board["theme"]
+    assert own["background"]["type"] == "dots"
