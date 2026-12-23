@@ -304,7 +304,7 @@ person on a call), use one `canvas` scene and let actions carry the motion:
 4. `check`, then `still --t` at the middle of each beat: frames are a function of t, so
    a still shows exactly what the video will.
 
-Generic boards: `examples/explainers/flow.yaml` (dots along a flow), `examples/explainers/formula.yaml`, `examples/explainers/text-effects.yaml` (curves and a race from formulas),
+Generic boards: `examples/explainers/flow.yaml` (dots along a flow), `examples/explainers/formula.yaml` (curves and a race from formulas), `examples/explainers/text-effects.yaml` (words that spin and burst, maths),
 `examples/explainers/chart.yaml` (a line past a moving target), `examples/explainers/call.yaml`
 (a call with a waveform), and in the same folder `run.yaml` (an agent run), `sessions.yaml`
 (sessions in parallel), `edit-list.yaml` (rules pruned from a file).

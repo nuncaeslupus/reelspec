@@ -134,6 +134,8 @@ class _Reader:
         return {"k": "row", "c": [self.node(depth + 1)]}
 
     def node(self, depth: int) -> Json:
+        if depth > DEEPEST:
+            raise MathsError(f"more than {DEEPEST} levels inside one another")
         tok = self.take()
         if tok == "{":
             return self.row("}", depth + 1)
@@ -175,13 +177,14 @@ class _Reader:
         """`{...}` as written, spaces kept."""
         if self.peek() != "{":
             raise MathsError(r"\text needs its words in { }")
-        start = self.i + 1
-        try:
-            end = self.toks.index("}", start)
-        except ValueError:
-            raise MathsError("a } is missing") from None
-        self.i = end + 1
-        return "".join(self.toks[start:end])
+        words, depth, self.i = "", 1, self.i + 1
+        for tok in self.toks[self.i :]:
+            self.i += 1
+            depth += {"{": 1, "}": -1}.get(tok, 0)
+            if not depth:
+                return words
+            words += tok[1:] if tok[0] == "\\" and len(tok) == 2 else tok
+        raise MathsError("a } is missing")
 
 
 def _joins(out: list[Json], node: Json) -> bool:
@@ -197,13 +200,21 @@ def _signs(nodes: list[Json]) -> list[Json]:
     return nodes
 
 
+def _shows(node: Json) -> bool:
+    if str(node.get("s", "")).strip() or node["k"] == "fence":
+        return True
+    kids = [node[k] for k in ("a", "b", "up", "down", "n") if k in node]
+    return any(map(_shows, [*kids, *node.get("c", [])]))
+
+
 def maths(text: str) -> Json:
     """The nodes of `text`; MathsError when it cannot be read."""
     if len(text) > LONGEST:
         raise MathsError(f"longer than {LONGEST} characters")
-    if not text.strip():
+    nodes = _Reader(text).row(None, 0)
+    if not _shows(nodes):
         raise MathsError("nothing to show")
-    return _Reader(text).row(None, 0)
+    return nodes
 
 
 def expand_maths(board: Json) -> list[Finding]:

@@ -50,6 +50,7 @@ def _flat(n: dict[str, Any]) -> str:
         ("[0, 1)", "[0,1)"),
         (r"\text{if } x", "if x"),
         ("7!", "7!"),
+        (r"\text{50\% {of} it}", "50% {of} it"),
         ("(" * 300 + "x", "(" * 300 + "x"),
         ("(a, b]) + (c)", "(a,b]) + (c)"),
         ("n ∈ ℕ", "n ∈ ℕ"),
@@ -63,6 +64,10 @@ def test_read(text: str, want: str) -> None:
     ("text", "says"),
     [
         ("", "nothing"),
+        ("{}", "nothing"),
+        (r"\quad", "nothing"),
+        (r"\sqrt" * 20 + "x", "levels"),
+        (r"\text{a", "} is missing"),
         (r"\frac{1}", "missing"),
         (r"\frac{1}{2", "} is missing"),
         ("x}", "no {"),

@@ -13,6 +13,7 @@ import pytest
 
 from reelspec import timeline
 from reelspec.actions_letters import LETTER_ACTIONS, PAIRS
+from reelspec.canvas import canvas_checks
 from reelspec.elements_basic import TEXT_EFFECTS
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
@@ -117,11 +118,37 @@ def test_flip_turns_one_word_into_another(session: Session) -> None:
     assert _shot(session, 2.5) == ended
 
 
-def test_flip_text_needs_a_text() -> None:
-    shape = {"id": "x", "type": "shape", "kind": "rect", "at": [10, 10, 100, 100]}
-    flip = {"at": 1, "target": "x", "action": "flip"}
-    assert _board(shape, [flip]).ok
-    from reelspec.canvas import canvas_checks
+def test_scramble_fades_joined_words(session: Session) -> None:
+    arabic = {**TEXT, "text": "مرحبا بكم"}
+    _load(session, arabic, [{"at": 1, "target": "x", "action": "scramble-out", "dur": 1}])
+    session.seek(1.4)
+    words = session.page.locator(".fx > span").all_text_contents()
+    assert words and set(words) <= {"مرحبا", "بكم"}
 
-    board = _board(shape, [{**flip, "text": "no"}]).board
-    assert [f.code for f in canvas_checks(board)] == ["E-ACTION"]
+
+def test_dust_that_flies_far_still_draws(session: Session) -> None:
+    far = {"at": 1, "target": "x", "action": "dust-out", "dur": 1, "by": 20000}
+    _load(session, TEXT, [far])
+    assert _shot(session, 1.5) != _shot(session, 0.5)
+
+
+FLIPPED = [
+    ({"type": "shape", "kind": "rect", "at": [10, 10, 100, 100]}, False),
+    ({"type": "badge", "text": "New", "target": [10, 10, 100, 100]}, False),
+    ({"type": "quote", "text": "Yes", "at": [10, 10, 500, 200]}, False),
+    ({"type": "qr", "text": "Yes", "at": [10, 10]}, False),
+    ({"type": "button", "text": "Yes", "at": [10, 10]}, True),
+    ({"type": "sticker", "text": "Yes", "at": [10, 10]}, True),
+    ({"type": "callout", "text": "Yes", "target": [10, 100, 100, 100]}, True),
+]
+
+
+@pytest.mark.parametrize(("el", "takes"), FLIPPED)
+def test_flip_changes_the_text_or_says_it_cannot(session: Session, el: Any, takes: bool) -> None:
+    flip = {"at": 1, "target": "x", "action": "flip", "text": "PRIME", "dur": 1}
+    got = _board({**el, "id": "x"}, [flip])
+    assert [f.code for f in canvas_checks(got.board)] == ([] if takes else ["E-ACTION"])
+    if takes:
+        timeline.load(session, got.board)
+        session.seek(2.5)
+        assert "PRIME" in session.page.locator("#root").inner_text()

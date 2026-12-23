@@ -198,9 +198,12 @@ def _bad_props(element: str, props: Json) -> str | None:
     return errors[0].message if errors else None
 
 
-def _has_text(kind: str | None) -> bool:
+def _redraws_text(kind: str | None) -> bool:
+    """True for an element with a `text` that it draws anew when an action changes it."""
     element = ELEMENTS.get((kind or "").removeprefix("element:"))
-    return element is not None and "text" in element.schema.get("properties", {})
+    if element is None or "text" not in element.schema.get("properties", {}):
+        return False
+    return not {"set", "typewriter"}.isdisjoint(element.actions)
 
 
 TYPED = (
@@ -305,8 +308,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                         "E-ACTION",
                         f"set fields do not fit {target!r}: {bad}",
                     )
-            elif action == "flip" and "text" in entry and not _has_text(kind):
-                err([*at, "text"], "E-ACTION", f"{target!r} has no `text` for a flip to change")
+            elif action == "flip" and "text" in entry and not _redraws_text(kind):
+                err([*at, "text"], "E-ACTION", f"{target!r} has no `text` that a flip can change")
             elif (
                 kind == "element:cursor"
                 and action == "type"

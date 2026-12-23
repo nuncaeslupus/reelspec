@@ -32,7 +32,7 @@
     try { return fn(box, zoom || 1); } finally { for (const [a, v] of saved) a.style.transform = v; }
   }
 
-  // [{x, y, w, h, em, text? , css | part}] in node px, in reading order.
+  // [{x, y, w, h, em, text, joined, css, font, line | part}] in node px, in reading order.
   function measure(node) {
     return flat(node, (o, z) => {
       const out = [], walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
@@ -47,7 +47,7 @@
         const css = 'font:' + cs.font + ';letter-spacing:0;text-transform:' + cs.textTransform + ';color:' + cs.color + ';' + (parseFloat(cs.webkitTextStrokeWidth) ? '-webkit-text-stroke:' + cs.webkitTextStrokeWidth + ';' : '');
         for (const [a, b] of pieces(n.data)) {
           range.setStart(n, a); range.setEnd(n, b);
-          add(range.getBoundingClientRect(), { text: n.data.slice(a, b), css, font: cs.font, line: parseFloat(cs.webkitTextStrokeWidth) || 0, color: cs.color, em: parseFloat(cs.fontSize) });
+          add(range.getBoundingClientRect(), { text: n.data.slice(a, b), joined: JOINED.test(n.data), css, font: cs.font, line: parseFloat(cs.webkitTextStrokeWidth) || 0, color: cs.color, em: parseFloat(cs.fontSize) });
         }
       }
       return out;
@@ -93,6 +93,7 @@
       const u = clamp((f.q - at) / 0.35); // the first letters settle first and leave last
       if (u <= 0) return;
       if (u >= 1) { l.opacity = 0; return; }
+      if (l.joined) { l.opacity *= 1 - u; return; } // no one letter stands for a word
       if (l.text) l.text = other(l.text, rnd(i * 31 + Math.floor(f.s * 16) * 17));
     },
     drop(l, i, all, f) {
@@ -143,11 +144,13 @@
   }
 
   // The letters as grains that blow away from the left, up and to the right.
-  const SHARP = 2; // canvas px a design px
+  const SHARPEST = 2, LARGEST = 16e6, FARTHEST = 1500; // canvas px a design px; canvas px in all; px a grain flies
   function dust(layer, letters, f) {
-    const b = f.box, em = letters[0].em, by = f.e.by != null ? f.e.by : 3 * em, m = Math.ceil(by * 1.6 + em);
-    const w = Math.ceil(b.w + 2 * m), h = Math.ceil(b.h + 2 * m), x0 = b.x - m, y0 = b.y - m;
-    const sheet = () => { const c = document.createElement('canvas'); c.width = w * SHARP; c.height = h * SHARP; return c; };
+    const b = f.box, em = letters[0].em, by = Math.min(f.e.by != null ? f.e.by : 3 * em, FARTHEST);
+    const left = Math.ceil(0.15 * by + em / 2), top = Math.ceil(0.8 * by + em / 2); // room for the grains' flight
+    const w = Math.ceil(left + b.w + 1.65 * by + em / 2), h = Math.ceil(top + b.h + 0.2 * by + em / 2), x0 = b.x - left, y0 = b.y - top;
+    const SHARP = Math.min(SHARPEST, Math.sqrt(LARGEST / (w * h)));
+    const sheet = () => { const c = document.createElement('canvas'); c.width = Math.ceil(w * SHARP); c.height = Math.ceil(h * SHARP); return c; };
     const src = sheet(), g = src.getContext('2d', { willReadFrequently: true });
     for (const l of letters) {
       g.setTransform(SHARP, 0, 0, SHARP, 0, 0);
@@ -177,7 +180,7 @@
     for (let cy = 0; cy < src.height; cy += cell) {
       for (let cx = 0; cx < src.width; cx += cell) {
         const mid = 4 * (Math.min(src.height - 1, cy + (cell >> 1)) * src.width + Math.min(src.width - 1, cx + (cell >> 1)));
-        const r = rnd(cx * 0.731 + cy * 1.137), share = (cx / SHARP - m) / b.w;
+        const r = rnd(cx * 0.731 + cy * 1.137), share = (cx / SHARP - left) / b.w;
         const u = clamp((f.q - 0.5 * clamp(share) - 0.12 * r) / 0.38);
         if (u <= 0) continue;
         d.clearRect(cx, cy, cell, cell);
@@ -189,7 +192,7 @@
       d.globalAlpha = 1 - u * u;
       d.drawImage(src, cx, cy, cell, cell, cx + far * (0.5 + r) + 0.12 * far * Math.sin(TAU * (u + r2)), cy - far * (0.9 * r2 - 0.15), size, size);
     }
-    out.style.cssText = 'position:absolute;left:' + x0 + 'px;top:' + y0 + 'px;width:' + w + 'px;height:' + h + 'px';
+    out.style.cssText = 'position:absolute;left:' + x0 + 'px;top:' + y0 + 'px;width:' + out.width / SHARP + 'px;height:' + out.height / SHARP + 'px';
     layer.appendChild(out);
   }
 
