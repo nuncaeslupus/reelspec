@@ -11,8 +11,10 @@ on one key (or a `wiggle` over a `rotate`) are `E-TIMELINE`.
 
 `along` (R22) moves its target's centre along `path`: a `connector` id, `<svg id>#<path
 id>`, a polyline `[[x, y], ...]` or `{circle: [cx, cy, r], from, to}` (degrees, clockwise
-from 3 o'clock), each pass taking `dur`. A list of targets starts each `stagger` s after the
-one before; `repeat: n` runs n passes, `loop` until the scene ends. An entry spans
+from 3 o'clock), or by formulas of t, `{x, y, t: [from, to], unit}` (see `formula`): `unit`
+px right and up of where the element is, t running evenly over the pass. Each pass takes
+`dur`. A list of targets starts each `stagger` s after the one before; `repeat: n` runs n
+passes, `loop` until the scene ends. An entry spans
 `dur x repeat + stagger x (targets - 1)` (`along_span`).
 
 `wipe-in` / `wipe-out` (R29) reveal or hide an element by a clip that moves with t, from a
@@ -28,7 +30,7 @@ morph ends, and the target is hidden from then on.
 from typing import Any
 
 from reelspec.actions import Action
-from reelspec.templates import NUM, POS, STR, XY, Json, obj
+from reelspec.templates import NUM, POS, SPAN, STR, XY, Json, obj
 
 BOX = {"type": "array", "items": NUM, "minItems": 4, "maxItems": 4}
 MOTION_DRIVES = {
@@ -74,8 +76,11 @@ def along_span(entry: Json, dur: float) -> float:
     return float(dur * passes + lag)
 
 
+FORMULA = {"anyOf": [NUM, STR]}
 PATH = {
-    "description": "A connector id, <svg id>#<path id>, [[x, y], ...] or {circle: [cx, cy, r]}.",
+    "description": "A connector id, <svg id>#<path id>, [[x, y], ...] {circle: [cx, cy, r]}, or"
+    " formulas of t as offsets from the element's place, y up: {x: 2^t - 1, y: 0, t: [0, 3],"
+    " unit: 185} (t defaults to the seconds of `dur`, unit to 1 px).",
     "anyOf": [
         STR,
         {"type": "array", "items": XY, "minItems": 2},
@@ -84,6 +89,10 @@ PATH = {
             circle={"type": "array", "items": NUM, "minItems": 3, "maxItems": 3},
             **{"from": NUM, "to": NUM},
         ),
+        {
+            **obj([], x=FORMULA, y=FORMULA, t=SPAN, unit=NUM),
+            "anyOf": [{"required": ["x"]}, {"required": ["y"]}],
+        },
     ],
 }
 ORIGIN = {"enum": ["center", "left", "right", "top", "bottom"]}
@@ -112,7 +121,8 @@ MOTION_ACTIONS: list[Action] = [
     Action(
         "along",
         "Motion along `path` (a connector id, `<svg id>#<path id>`, `[[x, y], ...]` or"
-        " `{circle: [cx, cy, r], from: 0, to: 360}`), `dur` a pass; `target` may be a list"
+        " `{circle: [cx, cy, r], from: 0, to: 360}`, or formulas of t `{x: 2^t - 1, y: 0,"
+        " t: [0, 3], unit: 185}`: px from its place, y up), `dur` a pass; `target` may be a list"
         " of ids, each `stagger` s after the last; `repeat: n|loop`; `trail` (s) draws a"
         " fading tail; `rotate: auto` turns it to the tangent.",
         obj(

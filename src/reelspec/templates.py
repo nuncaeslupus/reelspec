@@ -152,6 +152,15 @@ VAR_TYPES = ("text", "number", "image", "colour", "list")
 VAR_NAME = r"^(?!(t|row)\.)[A-Za-z_][\w.-]*$"  # {{t.key}} and {{row.col}} are reserved
 
 
+# [from, to]: numbers, or constant formulas such as 2*pi (see `formula`)
+SPAN: Json = {
+    "type": "array",
+    "items": {"anyOf": [NUM, STR]},
+    "minItems": 2,
+    "maxItems": 2,
+}
+
+
 def obj(required: list[str], **props: Json) -> Json:
     """A closed object schema: unknown fields are errors, so typos surface."""
     out: Json = {"type": "object", "properties": props, "additionalProperties": False}

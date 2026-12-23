@@ -78,7 +78,15 @@
       return { x: ox + k * (m.a * q.x + m.c * q.y + m.e), y: oy + k * (m.b * q.x + m.d * q.y + m.f) };
     };
   }
-  function pathOf(path, ctx) {
+  // Offsets from `from` at even steps of t (formulas, worked out at resolve: formula.py).
+  function offsets(pts, from) {
+    return (s) => {
+      const u = Math.min(1, Math.max(0, s)) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(u));
+      return { x: from[0] + lerp(pts[i][0], pts[i + 1][0], u - i), y: from[1] + lerp(pts[i][1], pts[i + 1][1], u - i) };
+    };
+  }
+  function pathOf(path, ctx, st) {
+    if (path.pts) return offsets(path.pts, [st.home[0] + st.tx, st.home[1] + st.ty]);
     if (Array.isArray(path)) return polyline(path);
     if (path.circle) {
       const [cx, cy, r] = path.circle, a0 = path.from || 0, a1 = path.to != null ? path.to : 360;
@@ -95,7 +103,7 @@
       + (Array.isArray(e.target) ? (e.stagger || 0) * (e.target.length - 1) : 0),
     apply(st, p, e, ctx, since) {
       const dur = e.dur != null ? e.dur : 1, passes = e.repeat === 'loop' ? Infinity : e.repeat || 1;
-      const ease = R.tween.ease(e.ease || 'linear'), at = pathOf(e.path, ctx);
+      const ease = R.tween.ease(e.ease || 'linear'), at = pathOf(e.path, ctx, st);
       // the share of the path at s seconds into the entry
       const share = (s) => { const u = dur > 0 ? Math.max(0, s) / dur : passes; return ease(u >= passes ? 1 : u - Math.floor(u)); };
       const q = share(since), pt = at(q);

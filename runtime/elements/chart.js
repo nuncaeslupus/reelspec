@@ -6,6 +6,9 @@
 // `<id>.ref` chart-ref element's props.y this frame (animate `to: {y}` tweens it), else
 // props.ref.y. Hooks for tests: [data-plot] (the plot area), [data-bar], [data-ref],
 // [data-chart-tip] (not data-tip: that marks a cursor's tip).
+// A chart with a `domain` draws formulas (formula.py: `data` at even points, null where a
+// curve breaks; `_y` the value axis when the board gives none): numbers along x, and lines
+// cut at the plot's top and bottom.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -18,7 +21,7 @@
   };
   const PALETTE = ['var(--ac)', 'var(--ac2)', 'var(--ink)', 'var(--dim)'];
   const DIM = 0.3; // opacity of what a highlight leaves out
-  const FONT = 18;
+  const FONT = 18, BOLD = 1.8; // `weight: bold` scales text, lines and dots, to be read over a video
   let clips = 0; // clipPath ids, unique in the page
 
   // A rounded-up axis end: 1, 2, 2.5 or 5 x 10^k.
@@ -29,11 +32,25 @@
   };
   const seriesOf = (data) => (Array.isArray(data) ? [{ data }] : data.series);
 
+  // The stretches of pts that have a y: a curve is broken where its formula has no value.
+  function runs(pts) {
+    const out = [];
+    pts.forEach((q, i) => {
+      if (q[1] == null) return;
+      if (i && pts[i - 1][1] != null) out[out.length - 1].push(q); else out.push([q]);
+    });
+    return out;
+  }
+  // The x axis of a chart of formulas: its labels, else numbers at even steps of the domain.
+  const domainLabels = (p, ticks) => p.labels
+    || Array.from({ length: ticks + 1 }, (_, i) => String(+(p.domain[0] + (p.domain[1] - p.domain[0]) * i / ticks).toFixed(2)));
+
   // The y of a polyline at x (pts sorted by x), or null outside it.
   function yAt(pts, x) {
     if (!pts.length || x < pts[0][0] - 1e-6) return null;
     for (let i = 1; i < pts.length; i++) {
       const [a, b] = [pts[i - 1], pts[i]];
+      if (x <= b[0] && (a[1] == null || b[1] == null)) return null;
       if (x <= b[0]) return b[0] === a[0] ? b[1] : a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
     }
     return pts[pts.length - 1][1];
@@ -53,12 +70,13 @@
           const kind = p.kind || 'column', flip = kind === 'bar', bars = flip || kind === 'column';
           const series = seriesOf(p.data), ns = series.length, n = Math.max(...series.map((s) => s.data.length));
           const axes = p.axes !== false, ax = (axes && p.axes) || {};
-          const all = series.flatMap((s) => s.data);
-          const [lo, hi] = ax.y || [Math.min(0, ...all), nice(Math.max(0, ...all)) || 1];
-          const ink = { fill: 'var(--dim-text, var(--dim))', 'font-family': 'var(--font-ui)', 'font-size': FONT };
+          const all = series.flatMap((s) => s.data).filter((v) => v != null);
+          const [lo, hi] = ax.y || p._y || [Math.min(0, ...all), nice(Math.max(0, ...all)) || 1];
+          const big = p.weight === 'bold' ? BOLD : 1, px = (v) => v * big;
+          const ink = { fill: 'var(--dim-text, var(--dim))', 'font-family': 'var(--font-ui)', 'font-size': px(FONT), ...(big > 1 ? { 'font-weight': 700 } : {}) };
           const ticks = ax.ticks || 4, tickAt = (i) => lo + (hi - lo) * i / ticks;
           const tickText = (v) => (el._tick ? el._tick(+v.toFixed(2)) : String(+v.toFixed(2))); // `_tick`: a preset's number format
-          const pad = axes ? (flip ? { l: 72, r: 16, t: 12, b: 36 } : { l: 56, r: 16, t: 12, b: 36 }) : { l: 8, r: 8, t: 8, b: 8 };
+          const pad = axes ? (flip ? { l: px(72), r: px(16), t: px(12), b: px(36) } : { l: px(56), r: px(16), t: px(12), b: px(36) }) : { l: 8, r: 8, t: 8, b: 8 };
           if (axes && el._tick && !flip) { // formatted values run longer: make room for the widest
             const probe = svgEl(svg, 'text', ink), widths = [];
             for (let i = 0; i <= ticks; i++) { probe.textContent = tickText(tickAt(i)); widths.push(probe.getComputedTextLength()); }
@@ -85,26 +103,34 @@
             for (let i = 0; i <= ticks; i++) {
               const v = tickAt(i), q = val(v);
               const line = flip ? { x1: q, x2: q, y1: plot.y, y2: plot.y + plot.h } : { x1: plot.x, x2: plot.x + plot.w, y1: q, y2: q };
-              svgEl(svg, 'line', { ...line, stroke: 'var(--line)', 'stroke-width': 1 });
-              const label = svgEl(svg, 'text', flip ? { ...ink, x: q, y: plot.y + plot.h + 26, 'text-anchor': 'middle' }
-                : { ...ink, x: plot.x - 10, y: q + 6, 'text-anchor': 'end' });
+              svgEl(svg, 'line', { ...line, stroke: 'var(--line)', 'stroke-width': big > 1 ? 2 : 1 });
+              const label = svgEl(svg, 'text', flip ? { ...ink, x: q, y: plot.y + plot.h + px(26), 'text-anchor': 'middle' }
+                : { ...ink, x: plot.x - px(10), y: q + px(6), 'text-anchor': 'end' });
               label.textContent = tickText(v);
             }
-            (p.labels || []).slice(0, n).forEach((text, i) => {
-              const label = svgEl(svg, 'text', flip ? { ...ink, x: plot.x - 10, y: cat(i) + 6, 'text-anchor': 'end' }
-                : { ...ink, x: cat(i), y: plot.y + plot.h + 26, 'text-anchor': 'middle' });
+            const along = p.domain ? domainLabels(p, ticks) : (p.labels || []).slice(0, n);
+            along.forEach((text, i) => {
+              const x = p.domain ? plot.x + plot.w * (along.length > 1 ? i / (along.length - 1) : 0.5) : cat(i);
+              const label = svgEl(svg, 'text', flip ? { ...ink, x: plot.x - px(10), y: cat(i) + px(6), 'text-anchor': 'end' }
+                : { ...ink, x, y: plot.y + plot.h + px(26), 'text-anchor': 'middle' });
               label.textContent = text;
-              label.dataset.pointer = ptr + '/labels/' + i; // measured, like HTML text
+              if (p.labels) label.dataset.pointer = ptr + '/labels/' + i; // measured, like HTML text
             });
           }
 
+          // a formula's line past the axis ends at the plot's edge (`edge`: half a line and a bit spare)
+          const edge = big > 1 ? 6 : 3;
+          const tall = p.domain ? { y: plot.y - edge, height: plot.h + 2 * edge } : { y: -h, height: 3 * h };
           series.forEach((s, j) => {
             const g = svgEl(svg, 'g', { opacity: seriesDim(s) });
             const fill = colour(s, j);
             if (p.reveal === 'sweep') {
               // done: unclipped (line caps and dots past the plot's edges show)
               const k = prog(j), r = k >= 1 ? { x: -w, width: 3 * w } : { x: plot.x, width: plot.w * k };
-              svgEl(svgEl(svg, 'clipPath', { id: id + '-' + j }), 'rect', { ...r, y: -h, height: 3 * h });
+              svgEl(svgEl(svg, 'clipPath', { id: id + '-' + j }), 'rect', { ...r, ...tall });
+              g.setAttribute('clip-path', 'url(#' + id + '-' + j + ')');
+            } else if (p.domain) {
+              svgEl(svgEl(svg, 'clipPath', { id: id + '-' + j }), 'rect', { x: -w, width: 3 * w, ...tall });
               g.setAttribute('clip-path', 'url(#' + id + '-' + j + ')');
             }
             const rise = (k) => (p.reveal === 'rise' ? prog(k) : 1);
@@ -120,22 +146,24 @@
               return;
             }
             const k = rise(j);
-            const pts = s.data.map((v, i) => [cat(i), val(base + (v - base) * k)]);
-            const d = pts.map(([x, y], i) => (i ? 'L' : 'M') + x + ' ' + y).join('');
+            const pts = s.data.map((v, i) => [cat(i), v == null ? null : val(base + (v - base) * k)]);
+            const lines = runs(pts).map((run) => run.map(([x, y], i) => (i ? 'L' : 'M') + x + ' ' + y).join(''));
+            const d = lines.join('');
             if (kind === 'area') {
               const y0 = val(base);
-              svgEl(g, 'path', { d: d + 'L' + pts[pts.length - 1][0] + ' ' + y0 + 'L' + pts[0][0] + ' ' + y0 + 'Z', fill, 'fill-opacity': 0.25, stroke: 'none' });
+              const under = runs(pts).map((run, i) => lines[i] + 'L' + run[run.length - 1][0] + ' ' + y0 + 'L' + run[0][0] + ' ' + y0 + 'Z');
+              svgEl(g, 'path', { d: under.join(''), fill, 'fill-opacity': 0.25, stroke: 'none' });
             }
-            svgEl(g, 'path', { 'data-series': j, d, fill: 'none', stroke: fill, 'stroke-width': 4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
-            if (typeof hl === 'number' && pts[hl]) svgEl(g, 'circle', { cx: pts[hl][0], cy: pts[hl][1], r: 8, fill: 'var(--bg)', stroke: fill, 'stroke-width': 4 });
+            svgEl(g, 'path', { 'data-series': j, d, fill: 'none', stroke: fill, 'stroke-width': big > 1 ? 10 : 4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+            if (typeof hl === 'number' && pts[hl]) svgEl(g, 'circle', { cx: pts[hl][0], cy: pts[hl][1], r: px(8), fill: 'var(--bg)', stroke: fill, 'stroke-width': px(4) });
             if (!p.tip) return;
             // the tip: at the sweep's edge, else the last point
             const sw = p.reveal === 'sweep' ? prog(j) : 1;
             const x = sw >= 1 ? pts[pts.length - 1][0] : plot.x + plot.w * sw, y = yAt(pts, x);
-            if (sw <= 0 || y == null) return;
+            if (sw <= 0 || y == null || (p.domain && (y < plot.y - edge || y > plot.y + plot.h + edge))) return;
             const tip = svgEl(svg, 'g', { 'data-chart-tip': j, opacity: seriesDim(s) });
-            svgEl(tip, 'circle', { cx: x, cy: y, r: 16, fill, 'fill-opacity': 0.25 });
-            svgEl(tip, 'circle', { cx: x, cy: y, r: 6, fill });
+            svgEl(tip, 'circle', { cx: x, cy: y, r: px(16), fill, 'fill-opacity': 0.25 });
+            svgEl(tip, 'circle', { cx: x, cy: y, r: px(6), fill });
           });
 
           const ref = p.id ? ctx.state(p.id + '.ref') : null;
@@ -143,10 +171,10 @@
           if (rp) {
             const q = val(rp.y), stroke = R.paint(rp.color, 'var(--ink)');
             const line = flip ? { x1: q, x2: q, y1: plot.y, y2: plot.y + plot.h } : { x1: plot.x, x2: plot.x + plot.w, y1: q, y2: q };
-            svgEl(svg, 'line', { 'data-ref': '', ...line, stroke, 'stroke-width': 2, 'stroke-dasharray': (rp.dash || [8, 6]).join(' ') });
+            svgEl(svg, 'line', { 'data-ref': '', ...line, stroke, 'stroke-width': px(2), 'stroke-dasharray': (rp.dash || [px(8), px(6)]).join(' ') });
             if (rp.label != null) {
               const label = svgEl(svg, 'text', { ...ink, fill: stroke, 'text-anchor': flip ? 'end' : 'start',
-                x: flip ? q - 8 : plot.x + 8, y: flip ? plot.y + FONT : q - 8 }); // left: tips sit at the right end
+                x: flip ? q - 8 : plot.x + 8, y: flip ? plot.y + px(FONT) : q - 8 }); // left: tips sit at the right end
               label.textContent = rp.label;
             }
           }
