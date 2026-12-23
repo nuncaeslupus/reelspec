@@ -159,7 +159,11 @@
             if (!p.tip) return;
             // the tip: at the sweep's edge, else the last point
             const sw = p.reveal === 'sweep' ? prog(j) : 1;
-            const x = sw >= 1 ? pts[pts.length - 1][0] : plot.x + plot.w * sw, y = yAt(pts, x);
+            let x = sw >= 1 ? pts[pts.length - 1][0] : plot.x + plot.w * sw, y = yAt(pts, x);
+            if (y == null) { // a formula's curve ended before here: the tip stays at its last point
+              const last = pts.filter((q) => q[1] != null && q[0] <= x).pop();
+              if (last) [x, y] = last;
+            }
             if (sw <= 0 || y == null || (p.domain && (y < plot.y - edge || y > plot.y + plot.h + edge))) return;
             const tip = svgEl(svg, 'g', { 'data-chart-tip': j, opacity: seriesDim(s) });
             svgEl(tip, 'circle', { cx: x, cy: y, r: px(16), fill, 'fill-opacity': 0.25 });

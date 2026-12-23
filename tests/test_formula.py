@@ -97,6 +97,9 @@ PATH = "/scenes/0/canvas/timeline/0/path"
         (_chart([{"fn": "x"}], domain=[0, 1], kind="bar"), EL + "/kind", "line"),
         (_chart([{"fn": "1/x"}], domain=[-1, 1]), EL + "/axes", "axes"),
         (_chart([{"data": [1, 2]}], domain=[0, 1]), EL + "/domain", "fn"),
+        (_chart([{"fn": "1/x"}], domain=[0, 2]), EL + "/axes", "axes"),
+        (_chart([{"fn": "1/(x-1.999)"}], domain=[0, 2]), EL + "/axes", "axes"),
+        (_chart([{"fn": "x"}], domain=[0, 1], highlight=2), EL + "/highlight", "name"),
         (_chart([{"name": "none"}]), EL + "/data/series/0", ""),
     ],
 )
@@ -112,6 +115,8 @@ def test_chart_findings(chart: Any, pointer: str, says: str) -> None:
         ({"x": "2t"}, PATH + "/x", "sign"),
         ({"y": "1/t"}, PATH + "/y", "at t = 0"),
         ({"x": "t", "t": [1, 1]}, PATH + "/t", "below"),
+        ({"x": "t", "unit": 1e308}, PATH + "/x", "away"),
+        ({"x": "t", "unit": math.inf}, PATH + "/x", "away"),
         ({"unit": 4}, PATH, ""),
     ],
 )
@@ -171,6 +176,24 @@ def test_curve_breaks_and_leaves_the_plot_unspoiled(page: Session) -> None:
         "[...document.querySelectorAll('svg text')].map((n) => n.textContent)"
     )
     assert texts[-5:] == ["-2", "-1", "0", "1", "2"]
+
+
+@pytest.mark.parametrize("fn", ["5e-324", "-5e-324", "1e14*x", "ln(x)", "sqrt(1 - x)", "0"])
+def test_axis_of_unusual_curves_is_finite(fn: str) -> None:
+    out = resolve(_board([_chart([{"fn": fn}], domain=[0, 4])]), Path("."))
+    lo, hi = out.board["scenes"][0]["canvas"]["elements"][0]["_y"]
+    assert out.ok and lo < hi and math.isfinite(hi - lo)
+
+
+def test_tip_stays_where_a_curve_ends(page: Session) -> None:
+    _load(page, [_chart([{"fn": "sqrt(4 - x^2)"}], domain=[0, 4], tip=True)])
+    page.seek(1)
+    (x0, y0, w, h), _ = page.page.evaluate(CURVE, 0)
+    x, y = page.page.evaluate(
+        "() => { const c = document.querySelector('[data-chart-tip] circle');"
+        " return [+c.getAttribute('cx'), +c.getAttribute('cy')]; }"
+    )
+    assert abs(x - (x0 + w / 2)) < 0.1 and abs(y - (y0 + h)) < 0.1
 
 
 def test_axis_fits_the_curve() -> None:

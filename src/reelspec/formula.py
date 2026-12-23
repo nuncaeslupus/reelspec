@@ -10,6 +10,7 @@ no value, and at a pole, so the line breaks there) and a path's `pts`.
 
 import ast
 import math
+import statistics
 from collections.abc import Callable
 from functools import partial
 from typing import Any
@@ -37,6 +38,9 @@ VARIABLES = ("x", "t")
 SIGNS = str.maketrans({"^": "**", "−": "-", "–": "-", "×": "*", "·": "*", "÷": "/", "π": "pi"})
 LONGEST = 200  # characters
 STEPS = 400  # a curve's points, less one
+LARGEST = 1e15  # a value past this counts as none, one below 1 / LARGEST^10 as 0
+FARTHEST = 1e6  # px a motion may take its element away
+STEEP = 20  # times a curve's median: a value this large beside a gap is on its way to infinity
 MOST_STEPS = 3000  # a long motion's points, less one
 
 
@@ -125,7 +129,9 @@ def formula(text: str | float) -> Fn:
             out = float(run(v))
         except (ValueError, ArithmeticError):
             return None
-        return out if math.isfinite(out) else None
+        if not abs(out) <= LARGEST:  # nan too
+            return None
+        return out if abs(out) > LARGEST**-10 else 0.0
 
     return value
 
@@ -169,6 +175,16 @@ def curve(fn: Fn, lo: float, hi: float, steps: int = STEPS) -> list[float | None
     return [None if v is None else float(f"{v:.7g}") for v in out]
 
 
+def _broken(values: list[float | None]) -> bool:
+    """Whether a curve has a gap inside it, or runs off to infinity at one of its ends."""
+    drawn = [k for k, v in enumerate(values) if v is not None]
+    if len(drawn) <= drawn[-1] - drawn[0]:
+        return True
+    sizes = [abs(v) for v in values if v is not None]
+    ends = [sizes[0]] * (drawn[0] > 0) + [sizes[-1]] * (drawn[-1] < len(values) - 1)
+    return any(size > STEEP * statistics.median(sizes) for size in ends)
+
+
 def _nice(v: float) -> float:
     """`v` rounded up to 1, 2, 2.5 or 5 x 10^k (as chart.js rounds an axis' end)."""
     if v <= 0:
@@ -190,6 +206,8 @@ def _chart(el: Json, bad: Bad) -> None:
     if len(drawn) < len(series):
         other = next(j for j in range(len(series)) if j not in drawn)
         return bad(["data", "series", other], "give every series fn, or every series data")
+    if isinstance(el.get("highlight"), int):
+        return bad(["highlight"], "a chart of formulas highlights a series by its name")
     if "domain" not in el:
         return bad(["domain"], "fn needs domain: [from, to], the values of x to draw")
     try:
@@ -205,16 +223,18 @@ def _chart(el: Json, bad: Bad) -> None:
         except FormulaError as exc:
             bad(at, str(exc))
             continue
-        drawn_at = [k for k, v in enumerate(s["data"]) if v is not None]
-        if not drawn_at:
+        if all(v is None for v in s["data"]):
             bad(at, f"formula {s['fn']!r} has no value from {lo:g} to {hi:g}")
             continue
-        broken = broken or len(drawn_at) <= drawn_at[-1] - drawn_at[0]  # a gap inside it
+        broken = broken or _broken(s["data"])
     axes = el.get("axes")
     if (axes and "y" in axes) or not all("data" in s for s in series):
         return
     if broken:
-        return bad(["axes"], "a curve here has a gap: set the values to show, axes: {y: [lo, hi]}")
+        return bad(
+            ["axes"],
+            "a curve here has a gap or goes to infinity: set axes: {y: [lo, hi]}",
+        )
     points = [v for s in series for v in s["data"] if v is not None] or [0.0]
     top, low = _nice(max(points)), -_nice(-min(points))
     el["_y"] = [low, top if top > low else low + 1]
@@ -227,7 +247,7 @@ def _path(entry: Json, bad: Bad) -> None:
         lo, hi = _span(path["t"]) if "t" in path else (0.0, dur or 1.0)
     except FormulaError as exc:
         return bad(["t"], str(exc))
-    steps = min(MOST_STEPS, max(STEPS, round(60 * dur)))
+    steps = max(STEPS, round(min(MOST_STEPS, 60 * dur)))
     unit, axes = path.get("unit", 1), []
     for key, sign in (("x", 1), ("y", -1)):  # y up, as in maths; the page's y runs down
         try:
@@ -239,6 +259,9 @@ def _path(entry: Json, bad: Bad) -> None:
         if None in values:
             gap = ts[values.index(None)]
             return bad([key], f"formula {path[key]!r} has no value at t = {gap:.4g}")
+        far = max(abs(unit * v) for v in values if v is not None)
+        if not far <= FARTHEST:
+            return bad([key], f"goes {far:.3g} px away; lower unit, or shorten t")
         axes.append([round(sign * unit * v, 2) for v in values if v is not None])
     entry["path"] = {"pts": [list(p) for p in zip(*axes, strict=True)]}
 
