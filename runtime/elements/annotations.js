@@ -144,16 +144,21 @@
       const [fx, fy, p] = kind === 'circle' ? [8, 20, pad] : [0, 0, kind === 'marker' ? Math.min(pad, 3) : pad];
       g.style.cssText = 'position:absolute;overflow:visible;left:calc(-' + fx + '% - ' + p + 'px);top:calc(-' + fy + '% - ' + p + 'px);'
         + 'width:calc(' + (100 + 2 * fx) + '% + ' + 2 * p + 'px);height:calc(' + (100 + 2 * fy) + '% + ' + 2 * p + 'px)';
-      const s = kind === 'circle'
+      const [line, follow] = el.hand && kind !== 'marker' ? R.handLine(kind === 'circle' ? 'ellipse' : 'rect', el.id || 'highlight' + el.target) : [];
+      const s = line || (kind === 'circle'
         ? svgEl('ellipse', { cx: '50%', cy: '50%', rx: '50%', ry: '50%' })
-        : svgEl('rect', { width: '100%', height: '100%', rx: kind === 'marker' ? 4 : 10 });
+        : svgEl('rect', { width: '100%', height: '100%', rx: kind === 'marker' ? 4 : 10 }));
       if (kind === 'marker') { s.style.fill = color; s.style.fillOpacity = '0.35'; } else {
-        s.style.fill = 'none'; s.style.stroke = color; s.style.strokeWidth = String(el.width || 4);
+        s.style.fill = 'none'; s.style.stroke = color; s.style.strokeWidth = String(el.width || (el.hand ? 6 : 4));
       }
       g.appendChild(s); node.appendChild(g);
       return {
         update(st) {
           const d = st.props.draw;
+          if (follow) {
+            const own = [node.offsetWidth, node.offsetHeight], [w, h] = st.size ? R.tween.size(st.size, own) : own;
+            follow(w * (1 + fx / 50) + 2 * p, h * (1 + fy / 50) + 2 * p);
+          }
           if (kind === 'marker') g.style.clipPath = d != null ? 'inset(0 ' + (1 - d) * 100 + '% 0 0)' : '';
           else trace(g, d, [s]);
         },

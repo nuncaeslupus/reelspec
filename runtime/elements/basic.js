@@ -146,24 +146,67 @@
     build(node, el) { node.appendChild(asset(el.src)); },
   });
 
+  // A w x h rectangle or ellipse as one pen line by hand: sides that bow, corners a little off,
+  // the end run past the start. The wobble comes from `name` alone, so every frame has the same.
+  R.handPath = (kind, w, h, name) => {
+    if (!(w > 0 && h > 0)) return ''; // no box, no line
+    let k = [...String(name)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
+    const off = (r) => (R.util.rnd(k++) * 2 - 1) * r;
+    const j = Math.max(2, Math.min(9, Math.min(w, h) * 0.03));
+    const f = (v) => Math.round(v * 100) / 100, P = (x, y) => f(x) + ' ' + f(y);
+    if (kind === 'ellipse') {
+      const N = 14, turn = Math.PI * 2 + 0.35, from = -2 + off(0.2), a = off(1), b = off(1);
+      const at = (i) => {
+        const u = i / N, q = from + turn * u, r = 1 + (j / Math.min(w, h)) * (1.2 * Math.sin(q + 3 * a) + 0.8 * Math.sin(2 * q + 3 * b) + 2.4 * (u - 0.5));
+        return [w / 2 + (w / 2) * r * Math.cos(q), h / 2 + (h / 2) * r * Math.sin(q)];
+      };
+      let d = 'M' + P(...at(0));
+      for (let i = 0; i < N; i++) { // Catmull-Rom through the points
+        const [p0, p1, p2, p3] = [i - 1, i, i + 1, i + 2].map(at);
+        d += 'C' + [[p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6], p2].map((p) => P(...p)).join(' ');
+      }
+      return d;
+    }
+    const c = [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => [x + off(j), y + off(j)]);
+    c.push([c[0][0] + off(j), c[0][1] - j * 1.6]);
+    let d = 'M' + P(c[0][0] - j * 1.6, c[0][1] + off(j));
+    c.slice(1).forEach(([x, y], i) => {
+      const [px, py] = c[i], nx = (y - py) / (Math.hypot(x - px, y - py) || 1), ny = (px - x) / (Math.hypot(x - px, y - py) || 1);
+      const [m, n] = [off(j), off(j)]; // how far the side bows, a third and two thirds along
+      d += (i ? '' : 'L' + P(px, py)) + 'C' + [[px + (x - px) / 3 + nx * m, py + (y - py) / 3 + ny * m], [px + ((x - px) * 2) / 3 + nx * n, py + ((y - py) * 2) / 3 + ny * n], [x, y]].map((p) => P(...p)).join(' ');
+    });
+    return d;
+  };
+  // A path that follows its box: call the result with the node on each update.
+  R.handLine = (kind, name) => {
+    const s = svgEl('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    let size = '';
+    return [s, (w, h) => { if (size !== (size = w + 'x' + h)) s.setAttribute('d', R.handPath(kind, w, h, name)); }];
+  };
+
   R.element('shape', {
     size: [160, 100],
     build(node, el) {
       const g = svgEl('svg', { width: '100%', height: '100%' });
       g.style.cssText = FILL + ';overflow:visible';
-      const s = el.kind === 'ellipse'
+      const [line0, follow] = el.hand ? R.handLine(el.kind, el.id || 'shape' + el.at) : [];
+      const s = line0 || (el.kind === 'ellipse'
         ? svgEl('ellipse', { cx: '50%', cy: '50%', rx: '50%', ry: '50%' })
-        : svgEl('rect', { width: '100%', height: '100%', rx: el.radius || 0 });
+        : svgEl('rect', { width: '100%', height: '100%', rx: el.radius || 0 }));
       g.appendChild(s); node.appendChild(g);
       let glint = null; // the shimmer gradient, made when the fill first is `shimmer`
       return {
         update(st, t) {
-          const { fill: f, draw: d, dash } = st.props, width = st.props['stroke-width'] ?? st.props.width;
+          if (follow) {
+            const own = [node.offsetWidth, node.offsetHeight];
+            follow(...(st.size ? R.tween.size(st.size, own) : own)); // `animate` sizes the node after this
+          }
+          const { fill: f = el.hand ? 'none' : undefined, draw: d, dash } = st.props, width = st.props['stroke-width'] ?? st.props.width;
           const fill = f === 'shimmer' ? (glint ||= shimmer(g))(t) : paint(f, 'var(--ac)');
-          const stroke = paint(st.props.stroke, null), line = stroke || (d != null ? fill : null);
+          const stroke = paint(st.props.stroke, el.hand ? 'var(--ac)' : null), line = stroke || (d != null ? fill : null);
           s.style.fill = fill;
           s.style.stroke = line || 'none';
-          s.style.strokeWidth = line ? String(width != null ? width : 2) : '';
+          s.style.strokeWidth = line ? String(width != null ? width : el.hand ? 6 : 2) : '';
           drawn(g, d, [s]);
           dashed([s], dash, d);
         },
