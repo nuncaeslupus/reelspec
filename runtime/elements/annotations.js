@@ -155,7 +155,10 @@
       return {
         update(st) {
           const d = st.props.draw;
-          if (follow) follow(g.clientWidth, g.clientHeight);
+          if (follow) {
+            const own = [node.offsetWidth, node.offsetHeight], [w, h] = st.size ? R.tween.size(st.size, own) : own;
+            follow(w * (1 + fx / 50) + 2 * p, h * (1 + fy / 50) + 2 * p);
+          }
           if (kind === 'marker') g.style.clipPath = d != null ? 'inset(0 ' + (1 - d) * 100 + '% 0 0)' : '';
           else trace(g, d, [s]);
         },

@@ -46,8 +46,9 @@ def test_a_hand_shape_is_an_unfilled_line_that_draws_itself(session: Session, ki
     assert session.page.evaluate(INK, "s")[2] == 0
 
 
-def test_a_hand_shape_follows_its_box(session: Session) -> None:
-    shape = {"type": "shape", "id": "s", "hand": True, "at": [100, 100, 200, 100]}
+@pytest.mark.parametrize("kind", [{"type": "shape"}, {"type": "highlight", "kind": "box"}])
+def test_a_hand_line_follows_its_box(session: Session, kind: dict[str, Any]) -> None:
+    shape = {**kind, "id": "s", "hand": True, "at": [100, 100, 200, 100]}
     grow = {"at": 0, "target": "s", "action": "animate", "dur": 1, "to": {"size": [600, 300]}}
     _load(session, [shape], [grow])
     width = "(id) => document.querySelector(`[data-el=${id}] path`).getBBox().width"

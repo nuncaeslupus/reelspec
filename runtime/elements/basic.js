@@ -149,6 +149,7 @@
   // A w x h rectangle or ellipse as one pen line by hand: sides that bow, corners a little off,
   // the end run past the start. The wobble comes from `name` alone, so every frame has the same.
   R.handPath = (kind, w, h, name) => {
+    if (!(w > 0 && h > 0)) return ''; // no box, no line
     let k = [...String(name)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
     const off = (r) => (R.util.rnd(k++) * 2 - 1) * r;
     const j = Math.max(2, Math.min(9, Math.min(w, h) * 0.03));
