@@ -302,15 +302,15 @@
       sc.el.style.clipPath = style.clip;
       sc.el.style.filter = style.filter || '';
       sc.el.style.zIndex = i;
+      window.reelspec.reveal.apply(sc.plan, Math.min(lt, sc.dur)); // first: letters.js reads what is hidden
       sc.upd(Math.min(lt, sc.dur));
-      window.reelspec.reveal.apply(sc.plan, Math.min(lt, sc.dur));
     });
     // Re-attach the scenes so Chromium rebuilds their layout and paint layers: its compositing
     // heuristics remember earlier transforms, which would make a frame depend on the frames before.
     if (loop) {
       const on = t >= loop.start, e = loop.tr > 0 ? ease((t - loop.start) / loop.tr) : 1;
       Object.assign(loop.el.style, { visibility: on ? 'visible' : 'hidden', opacity: on ? e : 0, zIndex: scenes.length });
-      if (on) { loop.upd(0); window.reelspec.reveal.apply(loop.plan, 0); }
+      if (on) { window.reelspec.reveal.apply(loop.plan, 0); loop.upd(0); }
     }
     const root = document.getElementById('root');
     for (const sc of scenes) root.appendChild(sc.el);

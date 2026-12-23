@@ -89,6 +89,7 @@ V05_EXAMPLES = [
     "examples/explainers/chart.yaml",
     "examples/explainers/call.yaml",
     "examples/explainers/formula.yaml",
+    "examples/explainers/text-effects.yaml",
 ]
 SKILL_MAX_LINES = 400
 README_BOARD = ROOT / "examples" / "readme" / "board.yaml"

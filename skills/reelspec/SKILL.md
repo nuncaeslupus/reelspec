@@ -243,7 +243,7 @@ Elements (`reelspec describe <name>` for props and accepted actions):
 
 | Group | Elements |
 |-------|----------|
-| Basics | `text`, `image`, `svg`, `html`, `shape`, `icon`, `logo`, `kbd`; `brand-logo` (the theme kit's `brand.logo`); `video` (`src` a local clip, `trim`, `speed`, `loop`, no audio); on both and on `bg` types `image`/`video`: `fit: cover\|contain\|fill`, `focal: [x, y]` (0-1, kept in view under cover), `kenburns: in\|out\|left\|right` or `{from, to, pan}`, `tint: {color, alpha}` (role, ramp step or CSS colour) |
+| Basics | `text`, `math` (simple LaTeX in the text's font: `text: '\frac{1}{x+1}'`, `x^2`, `a_n`, `\sqrt{x}`, `\sum_{n=1}^{\infty}`, `\le`; quote it with `'`), `image`, `svg`, `html`, `shape`, `icon`, `logo`, `kbd`; `brand-logo` (the theme kit's `brand.logo`); `video` (`src` a local clip, `trim`, `speed`, `loop`, no audio); on both and on `bg` types `image`/`video`: `fit: cover\|contain\|fill`, `focal: [x, y]` (0-1, kept in view under cover), `kenburns: in\|out\|left\|right` or `{from, to, pan}`, `tint: {color, alpha}` (role, ramp step or CSS colour) |
 | Frames | `frame-window`, `frame-browser`, `frame-device`, `frame-terminal` |
 | UI kit | `composer`, `bubble`, `button`, `card`, `list`, `modal`, `popup`, `consent`, `toast`, `checklist` (`style: select`), `connector-row`, `table`, `stepper`, `search`, `tooltip`; `list`/`checklist`/`stepper` rows are 48 px tall, so their `h` is 48 x rows (5 rows: 240), and a `modal` holding them is that plus its title (~60) and button rows |
 | AI | `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |
@@ -260,10 +260,10 @@ Actions:
 
 | Group | Actions |
 |-------|---------|
-| Enter/exit | `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out`, `blur-in`, `blur-out`, `genie-in`, `genie-out` (`to`: where it minimises), `typewriter`, `draw` |
+| Enter/exit | `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out`, `blur-in`, `blur-out`, `genie-in`, `genie-out` (`to`: where it minimises), `flip-in`, `flip-out` (3D turn, `axis: x\|y`), `pixelate-in`, `pixelate-out` (`size` px), `typewriter`, `draw` |
+| Letter by letter (`text`, `math`) | `scatter-in`, `scatter-out`, `explode-in`, `explode-out`, `scramble-in`, `scramble-out`, `drop-in`, `drop-out`, `dust-in`, `dust-out`; emphasis `wave`, `glitch` (`by` px: how far). One or two a video |
 | Emphasis | `pulse`, `wiggle`, `glow`, `spotlight` |
-| In place | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send` |
-| Data | `count`, `grow` |
+| In place, data | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send`; `flip` (`text: After` turns one word into another); `count`, `grow` |
 | Tween | `animate` (`to`: `at`, `size`, `fill`, `stroke`, `color`, `opacity`, `rotate`, `scale`; colours mix in OKLab; any element; overlapping tweens of one key are `E-TIMELINE`) |
 | Path motion | `along` (`path`: a `connector` id, `<svg id>#<path id>`, `[[x, y], ...]`, `{circle: [cx, cy, r], from: 0, to: 360}`, or formulas of t: `{x: 2^t - 1, y: 0, t: [0, 3], unit: 185}` = `unit` px from the element's place, y up, `t` even in time (default: seconds of `dur`); `target` may be a list of ids with `stagger`; `repeat: n\|loop`, `dur` a pass; `trail` s; `rotate: auto`) |
 | Voice and morph | `waveform` (`bars: 24`, `level: 0.6`; `level: 0` draws flat bars; `animate` `to: {level: 0}` tweens it), `ripple` (`rings: 3`, `period: 1.5` s); `frame-device` `screen: call`, `caller`, `timer` (s at t = 0, counts with t); `morph` (`{ target: pop, action: morph, to: consent, dur: 0.5 }`): box, radius and fill tween while the contents crossfade, `to` hidden until the end |
@@ -304,7 +304,7 @@ person on a call), use one `canvas` scene and let actions carry the motion:
 4. `check`, then `still --t` at the middle of each beat: frames are a function of t, so
    a still shows exactly what the video will.
 
-Generic boards: `examples/explainers/flow.yaml` (dots along a flow), `examples/explainers/formula.yaml` (curves and a race from formulas),
+Generic boards: `examples/explainers/flow.yaml` (dots along a flow), `examples/explainers/formula.yaml` (curves and a race from formulas), `examples/explainers/text-effects.yaml` (words that spin and burst, maths),
 `examples/explainers/chart.yaml` (a line past a moving target), `examples/explainers/call.yaml`
 (a call with a waveform), and in the same folder `run.yaml` (an agent run), `sessions.yaml`
 (sessions in parallel), `edit-list.yaml` (rules pruned from a file).

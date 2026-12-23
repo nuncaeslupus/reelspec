@@ -193,9 +193,19 @@ def _bad_props(element: str, props: Json) -> str | None:
     own = schema.get("properties", {})
     motion = {k: v for k, v in props.items() if k not in own and k in TO["properties"]}
     fields = {k: v for k, v in props.items() if k not in motion}
+    if "text" in fields:
+        fields.pop("_math", None)  # what resolve read from a maths `text` (`maths`)
     errors = [*Draft202012Validator(schema).iter_errors(fields)]
     errors += Draft202012Validator(TO).iter_errors(motion)
     return errors[0].message if errors else None
+
+
+def _redraws_text(kind: str | None) -> bool:
+    """True for an element with a `text` that it draws anew when an action changes it."""
+    element = ELEMENTS.get((kind or "").removeprefix("element:"))
+    if element is None or "text" not in element.schema.get("properties", {}):
+        return False
+    return not {"set", "typewriter"}.isdisjoint(element.actions)
 
 
 TYPED = (
@@ -300,6 +310,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                         "E-ACTION",
                         f"set fields do not fit {target!r}: {bad}",
                     )
+            elif action == "flip" and "text" in entry and not _redraws_text(kind):
+                err([*at, "text"], "E-ACTION", f"{target!r} has no `text` that a flip can change")
             elif (
                 kind == "element:cursor"
                 and action == "type"
