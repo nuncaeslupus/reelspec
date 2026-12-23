@@ -391,7 +391,7 @@ def test_bold_thickens_lines_and_colours_a_venns_sets(session: Session) -> None:
     timeline.load(session, _resolve(_board([_venn(weight="bold")])).board)
     strokes = session.page.evaluate(
         "() => [...document.querySelectorAll('[data-el=d] ellipse')]"
-        ".map((c) => getComputedStyle(c).stroke)"
+        ".map((c) => getComputedStyle(c).stroke).filter((s) => s !== 'none')"
     )
     assert len(set(strokes)) == 3
 

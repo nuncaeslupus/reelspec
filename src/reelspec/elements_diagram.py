@@ -33,8 +33,8 @@
   own id, what several share is `<set>+<set>` (as its `in` lists them) and shows with the last
   of its sets.
 - `weight: bold` draws for a video seen small or over footage: every stroke `BOLD_LINE` and
-  every type size `BOLD_TEXT` times drawspec's, semibold text outlined in the
-  ground's colour, and each set of a venn in a
+  every type size `BOLD_TEXT` times drawspec's, bold text with a soft shadow and
+  closed shapes on a translucent fill, both in the ground's colour, and each set of a venn in a
   palette colour of its own over a light tint of it (`_sets`).
 """
 

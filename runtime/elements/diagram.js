@@ -6,9 +6,10 @@
 // step k starts at start + k * dur / steps and fades in over FADE s (or the step, if shorter);
 // an edge's solid paths also draw on. Every [data-id] match of an id is revealed (an edge's
 // label is a second group).
-// weight: bold (its strokes and sizes come in the SVG) sets the text semibold, outlined in
-// the ground's colour (unseen on the ground, legible over footage in a .mov); each set of a
-// venn (el._sets) takes a colour of SETS, its circle filled with a tint of it. parts() gives canvas.js the groups behind `<id>#<part>` targets.
+// weight: bold (its strokes and sizes come in the SVG): bold text and edges with a soft shadow,
+// closed shapes on a translucent fill, both in the ground's colour (unseen on the ground,
+// legible over footage in a .mov); each set of a venn (el._sets) takes a colour of SETS, its
+// circle filled with a tint of it. parts() gives canvas.js the groups behind `<id>#<part>` targets.
 // Size: the box given by `at` [x, y, w, h], else el._size (the SVG's aspect, at most 960 x 560).
 'use strict';
 (() => {
@@ -52,13 +53,22 @@
         if (!groups.has(g.dataset.id)) groups.set(g.dataset.id, []);
         groups.get(g.dataset.id).push(g);
       }
-      if (el.weight === 'bold') svg.style.filter = 'drop-shadow(0 0 3px var(--bg))'; // the lines' own outline
-      if (el.weight === 'bold') for (const t of svg.querySelectorAll('text')) t.style.cssText += ';font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:.22em;stroke-linejoin:round';
-      (el._sets || []).forEach((id, k) => {
-        for (const c of (groups.get(id) || []).flatMap((g) => [...g.querySelectorAll('ellipse, circle')])) {
-          c.style.stroke = SETS[k];
-          c.style.fill = 'color-mix(in srgb, ' + SETS[k] + ' 20%, transparent)';
-        }
+      const bold = el.weight === 'bold';
+      if (bold) {
+        for (const t of svg.querySelectorAll('text')) t.style.cssText += ';font-weight:700;filter:drop-shadow(0 0 .14em var(--bg))';
+        for (const [id, gs] of groups) if (EDGE.test(id)) for (const g of gs) g.style.filter = 'drop-shadow(0 0 2px var(--bg))';
+        // closed shapes get a translucent ground of their own, so the words in them read on any footage
+        for (const c of svg.querySelectorAll('[data-id] :is(rect, ellipse, circle, polygon)[fill=none]')) c.style.fill = 'color-mix(in srgb, var(--bg) 60%, transparent)';
+      }
+      // a set's tint stays where its circle was; the lines go above every tint, none dimmed by another
+      const sets = (el._sets || []).map((id) => (groups.get(id) || []).find((g) => g.querySelector('ellipse, circle')));
+      let last = sets[sets.length - 1];
+      sets.forEach((g, k) => {
+        const c = g.querySelector('ellipse, circle'), line = g.cloneNode(false);
+        line.appendChild(c.cloneNode(false)).style.cssText = 'fill:none;stroke:' + SETS[k];
+        c.style.cssText = 'stroke:none;fill:color-mix(in srgb, color-mix(in srgb, ' + SETS[k] + ' 55%, var(--bg)) 50%, transparent)';
+        last.after(line); last = line;
+        groups.get(g.dataset.id).push(line);
       });
       const steps = (el._steps || []).map((ids) => ids.flatMap((id) => (groups.get(id) || []).map((g) => ({ g, edge: EDGE.test(id) }))));
       const solid = (p) => !p.getAttribute('stroke-dasharray') && p.getAttribute('stroke') !== 'none';
