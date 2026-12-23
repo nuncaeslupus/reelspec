@@ -54,16 +54,17 @@ def _lines(text: str, size: float, width: float, glyph: float) -> int:
 
 class _Words:
     """A headline and its second line, sized to `width`: the largest headline from `top` down
-    to half of it that wraps to at most `most` lines and fits `room`. Text that would still be
+    to `least` of it that wraps to at most `most` lines and fits `room`. Text that would still be
     taller is marked `_cramped`, an E-OVERFLOW (`canvas`): the picture needs the rest."""
 
     def __init__(
-        self, fields: Json, width: float, top: float, most: int, sub: float, room: float
-    ) -> None:
+        self, fields: Json, width: float, top: float, most: int, sub: float, room: float,
+        least: float = 0.5,
+    ) -> None:  # fmt: skip
         self.fields, self.width = fields, width
         self.size, text = top, fields.get("text", "")
         longest = max((len(w) for w in _pieces(text)), default=0)
-        while self.size > top / 2 and (
+        while self.size > top * least and (
             _lines(text, self.size, width, GLYPH) > most
             or longest * GLYPH * self.size > width
             or self._tall(sub) > room
@@ -198,7 +199,7 @@ class _Shot:
 def shot(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
     c, pic = Canvas(), _Shot(fields, space)
     w, h = space.w, space.h
-    pad, end, portrait = max(PAD, space.margin), max(PAD, space.ends), h >= w
+    pad, end, portrait = max(PAD, space.margin), max(PAD, space.ends + 4), h >= w
     layout = fields.get("layout", "top")
     if portrait and layout in ("left", "right"):
         layout = "top"  # no room beside it
@@ -266,7 +267,8 @@ def promo(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
         lw, lh = size[0] * k, size[1] * k
     gap = GAP * 0.8 if logo is not None else 0.0
     room = (h / 2 if has_picture and portrait else h - end) - end - lh - gap
-    words = _Words(fields, width, 128, 3 if beside or portrait else 2, 0.36, room)
+    least = 0.35 if has_picture and portrait else 0.5  # a logo, words and a picture stacked
+    words = _Words(fields, width, 128, 3 if beside or portrait else 2, 0.36, room, least)
     block = lh + gap + words.height
     y = end if has_picture and portrait else max(end, (h - block) / 2)
     if has_picture:

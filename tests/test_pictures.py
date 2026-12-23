@@ -376,3 +376,22 @@ def test_a_still_uses_its_own_file_limit_not_the_videos() -> None:
     square = next(p for p in pictures.load_stores()["instagram"].pictures if p.name == "square")
     assert square.budget == 8_000_000
     assert all(p.budget <= 100_000_000 for s in pictures.load_stores().values() for p in s.pictures)
+
+
+@pytest.mark.parametrize("text", ["Tabkeeper keeps your tabs", "Every tab you open, in its place"])
+def test_a_sentence_with_logo_and_screenshot_fits_every_social_shape(
+    tmp_path: Path, text: str
+) -> None:
+    (tmp_path / "logo.svg").write_text((STORE / "logo.svg").read_text())
+    fields = {"text": text, "sub": "Tidy", "image": "shot.png", "logo": "logo.svg"}
+    for scene in ({"promo": fields}, {"promo": {k: v for k, v in fields.items() if k != "sub"}}):
+        path = _board(tmp_path, [scene], stores=["social"])
+        assert not pictures.pictures(path, draw=False).findings
+
+
+@pytest.mark.parametrize("layout", SHOT_LAYOUTS)
+def test_a_shot_fits_every_wide_social_shape(tmp_path: Path, layout: str) -> None:
+    fields = {**SHOT["shot"], "sub": "What you have open, grouped by topic", "layout": layout}
+    path = _board(tmp_path, [{"shot": fields, "for": "banner"}])
+    found = pictures.pictures(path, stores=["github", "x", "linkedin"], draw=False).findings
+    assert not found
