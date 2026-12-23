@@ -93,7 +93,8 @@ BASIC_ELEMENTS: list[Element] = [
         "shape",
         "A rectangle or ellipse with a `fill` (default accent; `none`, or `shimmer`: a moving"
         " loading gradient) and an optional `stroke` (`stroke-width` or `width`, `dash`)."
-        " `hand: true`: one pen line by hand (default no fill, accent, 6 px; no `radius`); `draw` draws it.",
+        " `hand: true`: one pen line by hand (default no fill, accent, 6 px; no `radius`);"
+        " `draw` draws it.",
         obj(
             [],
             kind={"enum": ["rect", "ellipse"]},
