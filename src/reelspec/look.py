@@ -116,7 +116,7 @@ KNOB_BOUNDS: dict[tuple[str, str], tuple[float, float | None]] = {
 CSS_COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}|rgba?\([0-9.,%\s/]+\)|[a-zA-Z]+")
 RAMP_STEP = re.compile(rf"(?:{'|'.join(palettes.SOURCES)})\.\d+")
 # what the page sets on a scene's element
-SCENE_KEYS = (*THEME_COLORS, "radius", "fonts", "type_scale", "type_weights")
+SCENE_KEYS = (*THEME_COLORS, "brandGround", "radius", "fonts", "type_scale", "type_weights")
 PER_BOARD = ("surface", "motion", "density")
 RADIUS_BOUNDS = (0, 32)
 # What each dial moves unless the theme's `dial_map` maps that dial itself; a null value
@@ -495,6 +495,8 @@ def _layer(
             roles, found = palettes.derive(entry, tone)
             errors += [Finding(f"{at}/palette", f.code, f.severity, f.message) for f in found]
             flat |= roles
+            if "bg" in entry:
+                flat["brandGround"] = True  # the page picks what is drawn on an accent
             if "bg" in entry and over_bg:  # the ground itself shows
                 under_bg = flat.get("background")
                 grain = under_bg.get("grain") if isinstance(under_bg, dict) else None

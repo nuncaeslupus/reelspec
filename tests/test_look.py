@@ -247,34 +247,56 @@ def test_look_brand_ground_replaces_the_themes_background(tmp_path: Path) -> Non
     assert kit["background"]["type"] == "dots" and kit["bg"] == "#e4001b"
 
 
-def test_look_marks_show_when_the_accent_is_the_text_colour(tmp_path: Path) -> None:
-    """White on red has no other colour for an accent: ticks, knobs and title bars on it."""
-    look = {
-        "name": "default",
-        "palette": {"primary": "#e4001b", "bg": "primary"},
-        "surface": "hard",
-    }
+def test_look_marks_read_on_every_brand_ground(tmp_path: Path) -> None:
+    """Ticks, knobs, title bars and compare labels sit on an accent that may be any colour,
+    the text colour included; a board without a brand ground keeps its own marks."""
     elements = [
         {"type": "checklist", "at": [40, 40, 300, 60], "items": [{"text": "a", "done": True}]},
         {"type": "connector-row", "at": [40, 140, 400, 80], "name": "a", "on": True},
     ]
-    board = _board(look)
-    board["scenes"] = [
+    red = {"primary": "#e4001b", "bg": "primary"}
+    navy = {"primary": "#0b1f4b", "secondary": "#ffda1a", "bg": "primary"}
+    yellow = {"primary": "#0058a3", "secondary": "#ffda1a", "bg": "secondary"}
+    script = """() => {
+      const hex = (c) => { const x = document.createElement('canvas').getContext('2d');
+        x.fillStyle = c; x.fillRect(0, 0, 1, 1);
+        return '#' + [...x.getImageData(0, 0, 1, 1).data].slice(0, 3)
+          .map((v) => v.toString(16).padStart(2, '0')).join(''); };
+      const css = (el) => getComputedStyle(el);
+      return [...document.querySelectorAll('.scene')].map((s) => {
+        const sw = s.querySelector('[data-switch]'), bar = s.querySelector('.bar');
+        const tick = s.querySelector('svg path[pathLength]'), chip = s.querySelector('.chip.r');
+        const on = (el) => [hex(css(el).color), hex(css(el).backgroundColor)];
+        if (bar) return [on(bar)];
+        if (chip) return [on(chip)];
+        return [[hex(css(sw.firstElementChild).backgroundColor), hex(css(sw).backgroundColor)],
+                [hex(css(tick).stroke), hex(css(sw).backgroundColor)]];
+      });
+    }"""
+    scenes: list[dict[str, Any]] = [
         {"canvas": {"elements": elements}},
         {"terminal": {"lines": [{"cmd": "a"}]}},
-    ]
-    out = resolve(board, tmp_path)
-    assert _errors(out) == []
-    script = """() => {
-      const css = (q, p) => getComputedStyle(document.querySelector(q))[p];
-      const sw = document.querySelector('[data-switch]');
-      return [css('.bar', 'color'), css('.bar', 'backgroundColor'),
-              getComputedStyle(sw.firstElementChild).backgroundColor,
-              getComputedStyle(document.querySelector('svg path[pathLength]')).stroke];
-    }"""
+        {"compare": {"from": {"html": "a"}, "to": {"html": "b"},
+                     "fromLabel": "Before", "toLabel": "After"}},
+    ]  # fmt: skip
     with Session((1280, 720)) as session:
-        session.load(out.board)
-        bar, on, knob, tick = session.page.evaluate(script)
-    assert (bar, on) == ("rgb(228, 0, 27)", "rgb(255, 255, 255)")
-    assert knob.startswith("oklch(0 ")  # black on the white track
-    assert tick.startswith("oklch(0 ")
+
+        def pairs(board_palette: Any, scene_palette: Any = None) -> list[list[list[str]]]:
+            board = _board({"name": "default", "surface": "hard", "palette": board_palette})
+            own = {"theme": {"palette": scene_palette}} if scene_palette else {}
+            board["scenes"] = [{**s, **own} for s in scenes]
+            out = resolve(board, tmp_path)
+            assert _errors(out) == []
+            session.load(out.board)
+            got: list[list[list[str]]] = session.page.evaluate(script)
+            return got
+
+        plain = pairs("ocean")
+        for board, scene in ((red, None), (navy, None), (yellow, None), (red, yellow),
+                             ("ocean", navy), (red, "ocean")):  # fmt: skip
+            for marks in pairs(board, scene):
+                for mark, fill in marks:
+                    assert palettes.contrast(mark, fill) >= 3, (board, scene, mark, fill)
+        assert pairs("ocean") == plain  # nothing stays from the boards before
+        assert [m for m, _ in plain[0]] == ["#ffffff", "#ffffff"]
+        assert plain[2][0][0] == "#16110c"
