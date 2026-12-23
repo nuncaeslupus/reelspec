@@ -102,12 +102,11 @@ jobs:
           # stop here, or it would tag another commit than the one published.
           skip-existing: ${{ github.run_attempt > 1 }}
 
-  release:
+  sign:
     needs: [build, pypi]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write # create the tag and the release
       id-token: write # sign as this workflow, with no stored key
       attestations: write # record where the files were built
     steps:
@@ -124,13 +123,37 @@ jobs:
         uses: sigstore/gh-action-sigstore-python@790bc6befb9d733738f18d8f895854b453640ec9 # v3.5.0
         with:
           inputs: ./dist/*
+      - name: Collect the signatures
+        env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          mkdir signatures
+          cp dist/*.sigstore.json signatures/
+          cp "${BUNDLE}" "signatures/reelspec-${TAG#v}.intoto.jsonl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signatures
+          path: signatures/
+          overwrite: true # a re-run signs again
+
+  release:
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the tag and the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{distribution,signatures}"
+          merge-multiple: true
+          path: dist/
       - name: Tag and release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
-          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
         run: |
-          cp "${BUNDLE}" "dist/reelspec-${TAG#v}.intoto.jsonl"
           gh release create "${TAG}" dist/* --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
             --title "reelspec ${TAG#v}" --generate-notes
 
