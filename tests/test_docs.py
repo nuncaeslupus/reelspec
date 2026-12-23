@@ -88,6 +88,7 @@ V05_EXAMPLES = [
     "examples/explainers/flow.yaml",
     "examples/explainers/chart.yaml",
     "examples/explainers/call.yaml",
+    "examples/explainers/formula.yaml",
 ]
 SKILL_MAX_LINES = 400
 README_BOARD = ROOT / "examples" / "readme" / "board.yaml"
@@ -412,10 +413,11 @@ def test_skill_md_under_400_lines() -> None:
 
 
 def test_v05_examples_check_clean() -> None:
-    """The generic v0.5 explainer boards check clean, info findings included."""
+    """The generic v0.5 explainer boards check clean, info findings included
+    (but I-LOOK, which only names the look a `theme` gives)."""
     dirty = {}
     for name in V05_EXAMPLES:
-        found = render.check(ROOT / name).findings
+        found = [f for f in render.check(ROOT / name).findings if f.code != "I-LOOK"]
         if found:
             dirty[name] = [(f.code, f.pointer) for f in found]
     assert dirty == {}

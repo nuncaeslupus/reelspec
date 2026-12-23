@@ -249,6 +249,8 @@ def _path(entry: Json, bad: Bad) -> None:
         return bad(["t"], str(exc))
     steps = max(STEPS, round(min(MOST_STEPS, 60 * dur)))
     unit, axes = path.get("unit", 1), []
+    if not abs(unit) <= LARGEST:  # an int past a float's range cannot be multiplied
+        return bad(["unit"], "unit is px, and this is too many")
     for key, sign in (("x", 1), ("y", -1)):  # y up, as in maths; the page's y runs down
         try:
             fn = formula(path.get(key, 0))

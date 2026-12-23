@@ -41,9 +41,11 @@
     });
     return out;
   }
+  // v as an axis number: 2 decimals, or as many as an axis `span` long needs to tell its ticks apart.
+  const brief = (v, span) => String(+v.toFixed(Math.min(12, Math.max(2, 2 - Math.floor(Math.log10(Math.abs(span) || 1))))));
   // The x axis of a chart of formulas: its labels, else numbers at even steps of the domain.
   const domainLabels = (p, ticks) => p.labels
-    || Array.from({ length: ticks + 1 }, (_, i) => String(+(p.domain[0] + (p.domain[1] - p.domain[0]) * i / ticks).toFixed(2)));
+    || Array.from({ length: ticks + 1 }, (_, i) => brief(p.domain[0] + (p.domain[1] - p.domain[0]) * i / ticks, p.domain[1] - p.domain[0]));
 
   // The y of a polyline at x (pts sorted by x), or null outside it.
   function yAt(pts, x) {
@@ -75,13 +77,13 @@
           const big = p.weight === 'bold' ? BOLD : 1, px = (v) => v * big;
           const ink = { fill: 'var(--dim-text, var(--dim))', 'font-family': 'var(--font-ui)', 'font-size': px(FONT), ...(big > 1 ? { 'font-weight': 700 } : {}) };
           const ticks = ax.ticks || 4, tickAt = (i) => lo + (hi - lo) * i / ticks;
-          const tickText = (v) => (el._tick ? el._tick(+v.toFixed(2)) : String(+v.toFixed(2))); // `_tick`: a preset's number format
+          const tickText = (v) => (el._tick ? el._tick(+v.toFixed(2)) : p.domain ? brief(v, hi - lo) : String(+v.toFixed(2))); // `_tick`: a preset's number format
           const pad = axes ? (flip ? { l: px(72), r: px(16), t: px(12), b: px(36) } : { l: px(56), r: px(16), t: px(12), b: px(36) }) : { l: 8, r: 8, t: 8, b: 8 };
-          if (axes && el._tick && !flip) { // formatted values run longer: make room for the widest
+          if (axes && (el._tick || p.domain) && !flip) { // formatted or small values run longer: make room for the widest
             const probe = svgEl(svg, 'text', ink), widths = [];
             for (let i = 0; i <= ticks; i++) { probe.textContent = tickText(tickAt(i)); widths.push(probe.getComputedTextLength()); }
             probe.remove();
-            pad.l = Math.max(pad.l, Math.ceil(Math.max(...widths)) + 14); // 10 to the plot, 4 to the edge
+            pad.l = Math.max(pad.l, Math.ceil(Math.max(...widths)) + px(14)); // 10 to the plot, 4 to the edge
           }
           const plot = { x: pad.l, y: pad.t, w: Math.max(1, w - pad.l - pad.r), h: Math.max(1, h - pad.t - pad.b) };
           svgEl(svg, 'rect', { 'data-plot': '', x: plot.x, y: plot.y, width: plot.w, height: plot.h, fill: 'none', stroke: 'none' });

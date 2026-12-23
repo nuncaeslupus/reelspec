@@ -65,6 +65,12 @@ def test_curve_breaks_at_a_pole_only() -> None:
     assert tan.count(None) == 1
     assert None not in curve(formula("sin(5*x)"), -3, 3)
     assert None not in curve(formula("floor(x)"), -2.5, 2)
+    for text, lo, hi in (
+        ("exp(-x^2)", -1995, 2005),
+        ("x^3 - 6*x^2 + 12*x - 8", 0, 4.9),
+        ("(x + 1)^2 - x^2 - 2*x - 1", 0, 3),
+    ):
+        assert None not in curve(formula(text), lo, hi), text  # finite, if thinly sampled
 
 
 def _chart(series: list[Any], **fields: Any) -> dict[str, Any]:
@@ -115,8 +121,9 @@ def test_chart_findings(chart: Any, pointer: str, says: str) -> None:
         ({"x": "2t"}, PATH + "/x", "sign"),
         ({"y": "1/t"}, PATH + "/y", "at t = 0"),
         ({"x": "t", "t": [1, 1]}, PATH + "/t", "below"),
-        ({"x": "t", "unit": 1e308}, PATH + "/x", "away"),
-        ({"x": "t", "unit": math.inf}, PATH + "/x", "away"),
+        ({"x": "t", "unit": 1e308}, PATH + "/unit", "too many"),
+        ({"x": "t", "unit": 1e9}, PATH + "/x", "away"),
+        ({"x": "t", "unit": 10**400}, PATH + "/unit", "too many"),
         ({"unit": 4}, PATH, ""),
     ],
 )
@@ -194,6 +201,23 @@ def test_tip_stays_where_a_curve_ends(page: Session) -> None:
         " return [+c.getAttribute('cx'), +c.getAttribute('cy')]; }"
     )
     assert abs(x - (x0 + w / 2)) < 0.1 and abs(y - (y0 + h)) < 0.1
+
+
+def test_axis_numbers_of_a_small_range_differ(page: Session) -> None:
+    _load(page, [_chart([{"fn": "x"}], domain=[0, 0.01])])
+    page.seek(1)
+    texts = page.page.evaluate(
+        "[...document.querySelectorAll('svg text')].map((n) => n.textContent)"
+    )
+    assert texts == ["0", "0.0025", "0.005", "0.0075", "0.01"] * 2
+    left = page.page.evaluate("document.querySelector('svg text').getBBox().x")
+    assert left >= 0
+    _load(page, [_chart([{"fn": "x"}], domain=[0, 1], axes={"y": [1, 0]})])  # y runs down
+    page.seek(1)
+    texts = page.page.evaluate(
+        "[...document.querySelectorAll('svg text')].map((n) => n.textContent)"
+    )
+    assert texts[:5] == ["1", "0.75", "0.5", "0.25", "0"]
 
 
 def test_axis_fits_the_curve() -> None:
