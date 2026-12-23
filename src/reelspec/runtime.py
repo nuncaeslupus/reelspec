@@ -10,6 +10,7 @@ aborted, so inlined HTML or SVG cannot reach the network or the disk. Assets arr
 Loaded plugins' JS (`plugins.SCRIPTS`) is added inline after the built-in scripts.
 """
 
+import io
 import json
 import os
 import re
@@ -19,6 +20,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any, Literal, Self
 
+from PIL import Image
 from playwright.sync_api import (
     Browser,
     BrowserContext,
@@ -34,6 +36,7 @@ from reelspec import plugins
 from reelspec.model import Finding
 
 TIMEOUT_MS = 30_000
+PNG_COLOUR_TYPE = 25  # its byte in a PNG file: 2 RGB, 6 RGBA
 _PACKAGED = Path(__file__).parent / "runtime"
 RUNTIME_DIR = _PACKAGED if _PACKAGED.is_dir() else Path(__file__).resolve().parents[2] / "runtime"
 BROWSER_DIRS = (
@@ -303,3 +306,20 @@ class Session:
         if fmt == "png":
             return self.page.screenshot(type="png")
         return self.page.screenshot(type="jpeg", quality=quality)
+
+    def cutout(self) -> bytes:
+        """The frame as a PNG without any background (page, glow, `bg`): transparent there."""
+        clear = "on => document.documentElement.classList.toggle('no-bg', on)"
+        self.page.evaluate(clear, True)
+        try:
+            png = self.page.screenshot(type="png", omit_background=True)
+        finally:
+            self.page.evaluate(clear, False)
+        if png[PNG_COLOUR_TYPE] == 6:  # RGBA
+            return png
+        # Chromium drops the alpha of a wholly opaque frame, and ffmpeg gets the colours wrong
+        # when a sequence changes from one form to the other
+        out = io.BytesIO()
+        with Image.open(io.BytesIO(png)) as im:
+            im.convert("RGBA").save(out, "PNG", compress_level=1)
+        return out.getvalue()

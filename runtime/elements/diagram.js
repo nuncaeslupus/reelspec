@@ -5,7 +5,11 @@
 // -> --font-heading, else --font-body). el._steps lists the data-id groups shown together;
 // step k starts at start + k * dur / steps and fades in over FADE s (or the step, if shorter);
 // an edge's solid paths also draw on. Every [data-id] match of an id is revealed (an edge's
-// label is a second group). parts() gives canvas.js the groups behind `<id>#<part>` targets.
+// label is a second group).
+// weight: bold (its strokes and sizes come in the SVG): bold text and edges with a soft shadow,
+// closed shapes on a translucent fill, both in the ground's colour (unseen on the ground,
+// legible over footage in a .mov); each set of a venn (el._sets) takes a colour of SETS, its
+// circle filled with a tint of it. parts() gives canvas.js the groups behind `<id>#<part>` targets.
 // Size: the box given by `at` [x, y, w, h], else el._size (the SVG's aspect, at most 960 x 560).
 'use strict';
 (() => {
@@ -13,6 +17,7 @@
   const { clamp } = R.util;
   const FADE = 0.4; // s
   const EDGE = /->/;
+  const SETS = ['var(--ac)', 'var(--ac2)', 'var(--n)', 'var(--s)'];
 
   function clean(svg) {
     for (const n of svg.querySelectorAll('script, foreignObject')) n.remove();
@@ -48,6 +53,26 @@
         if (!groups.has(g.dataset.id)) groups.set(g.dataset.id, []);
         groups.get(g.dataset.id).push(g);
       }
+      const bold = el.weight === 'bold';
+      if (bold) {
+        for (const t of svg.querySelectorAll('text')) t.style.cssText += ';font-weight:700;filter:drop-shadow(0 0 .14em var(--bg))';
+        for (const [id, gs] of groups) if (EDGE.test(id)) for (const g of gs) g.style.filter = 'drop-shadow(0 0 2px var(--bg))';
+        // closed shapes get a translucent ground of their own, so the words in them read on any footage
+        for (const c of svg.querySelectorAll('[data-id] :is(rect, ellipse, circle, polygon)[fill=none]')) c.style.fill = 'color-mix(in srgb, var(--bg) 60%, transparent)';
+      }
+      // a set's tint stays where its circle was; the lines go above every tint, none dimmed by another
+      const OUTLINE = 'ellipse, circle, path, polygon'; // three sets; four, or a sketch's strokes
+      const sets = (el._sets || []).map((id) => (groups.get(id) || []).find((g) => g.querySelector(OUTLINE)));
+      let last = sets.filter(Boolean).pop();
+      sets.forEach((g, k) => {
+        if (!g) return;
+        const line = g.cloneNode(false), shapes = [...g.querySelectorAll(OUTLINE)];
+        for (const c of shapes) line.appendChild(c.cloneNode(false)).style.cssText = 'fill:none;stroke:' + SETS[k];
+        for (const c of shapes) c.style.cssText = 'stroke:none;fill:none';
+        shapes[0].style.cssText = 'stroke:none;fill:color-mix(in srgb, color-mix(in srgb, ' + SETS[k] + ' 55%, var(--bg)) 50%, transparent)';
+        last.after(line); last = line;
+        groups.get(g.dataset.id).push(line);
+      });
       const steps = (el._steps || []).map((ids) => ids.flatMap((id) => (groups.get(id) || []).map((g) => ({ g, edge: EDGE.test(id) }))));
       const solid = (p) => !p.getAttribute('stroke-dasharray') && p.getAttribute('stroke') !== 'none';
       let lengths = null; // an edge path's length, measured on first use (needs the page)

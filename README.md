@@ -81,7 +81,7 @@ output; `--fresh` (or `REELSPEC_REUSE=0`) draws them all.
 
 Verbs: `guide` (how to plan a good video), `scenes`, `describe <template>`, `schema`, `example [template]`,
 `check <board> [--json]`, `still <board> --t <s> -o f.png`, `sheet <board> -o f.png`,
-`render <board> [-o base] [--format gif,mp4]`, `styles`, `batch`, `build`, and in v0.4
+`render <board> [-o base] [--format gif,mp4,mov]`, `styles`, `batch`, `build`, and in v0.4
 `capture`, `frame`, `brand` (below). Common flags: `--var k=v`, `--preset`.
 
 ```bash
@@ -242,7 +242,10 @@ Presentations: a story told in slides, written without coordinates.
 - **Story elements**: `kpi`, `growth`, `timeline`, `quote`, `team`, `logo-wall`,
   `feature-grid`, `before-after` and `cta`, each timing itself and taking the theme's colours.
 - **Diagrams**: a `diagram` scene or element draws a drawspec document and reveals it node
-  by node (`pip install 'reelspec[drawspec]'`).
+  by node (`pip install 'reelspec[drawspec]'`); `weight: bold` gives it thick lines and large
+  text for video.
+- **Overlays for a video editor**: `render --format mov` leaves the background out (ProRes 4444
+  with alpha, for Premiere and the like); `still --transparent` does the same for one PNG.
 
 Examples: [`examples/stories/`](https://github.com/nuncaeslupus/reelspec/tree/main/examples/stories/) (a growth story, a product launch, a team
 intro, an investor update with a diagram).

@@ -472,7 +472,15 @@ def _draw(args: argparse.Namespace) -> int:
             )
         elif args.verb == "still":
             out = render.still(
-                args.board, args.t, args.o, args.preset, args.force, variables, fm, loc
+                args.board,
+                args.t,
+                args.o,
+                args.preset,
+                args.force,
+                variables,
+                fm,
+                loc,
+                args.transparent,
             )
         elif args.verb == "sheet":
             from reelspec import sheet
@@ -658,6 +666,7 @@ def build_parser() -> argparse.ArgumentParser:
     _board_args(still)
     still.add_argument("--t", type=float, required=True, help="time in seconds")
     still.add_argument("-o", type=Path, required=True, metavar="FILE.png")
+    still.add_argument("--transparent", action="store_true", help="leave the background out")
     sheet = sub.add_parser("sheet", help="contact-sheet PNG, one tile per scene")
     _board_args(sheet)
     sheet.add_argument("-o", type=Path, required=True, metavar="FILE.png")
@@ -683,10 +692,14 @@ def build_parser() -> argparse.ArgumentParser:
     _var_args(pics)
     _font_args(pics)
     _seed_arg(pics)
-    render = sub.add_parser("render", help="render to <base>.gif / <base>.mp4")
+    render = sub.add_parser("render", help="render to <base>.gif / .mp4 / .mov (transparent)")
     _board_args(render)
     render.add_argument("-o", type=Path, metavar="BASE", help="output base (default: board name)")
-    render.add_argument("--format", help="comma list of gif, mp4 (default: the preset's)")
+    render.add_argument(
+        "--format",
+        help="comma list of gif, mp4, mov (no background, to lay over footage in a video"
+        " editor); default: the preset's",
+    )
     render.add_argument(
         "--jobs",
         type=_jobs,
@@ -705,7 +718,10 @@ def build_parser() -> argparse.ArgumentParser:
         "-o", required=True, metavar="BASE", help='output base per row, e.g. "out/{{row.slug}}"'
     )
     batch.add_argument(
-        "--format", "--formats", dest="format", help="comma list of gif, mp4 (default: preset's)"
+        "--format",
+        "--formats",
+        dest="format",
+        help="comma list of gif, mp4, mov (default: preset's)",
     )
     build = sub.add_parser("build", help="render only boards whose input hash changed")
     build.add_argument("boards", nargs="+", metavar="GLOB", help="board files or globs (** ok)")
@@ -719,7 +735,10 @@ def build_parser() -> argparse.ArgumentParser:
     build.add_argument("--preset", help="output preset (default: each board's, else readme-gif)")
     build.add_argument("--force", action="store_true", help="draw despite check errors")
     build.add_argument(
-        "--format", "--formats", dest="format", help="comma list of gif, mp4 (default: preset's)"
+        "--format",
+        "--formats",
+        dest="format",
+        help="comma list of gif, mp4, mov (default: preset's)",
     )
     _var_args(build)
     build.add_argument("--json", action="store_true", help="one JSON line per board on stdout")

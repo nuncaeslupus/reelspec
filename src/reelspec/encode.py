@@ -1,7 +1,9 @@
-"""ffmpeg encoding: a directory of numbered JPEG frames to MP4 (H.264, yuv420p) and GIF.
+"""ffmpeg encoding: a directory of numbered frames to MP4 (H.264, yuv420p), GIF and MOV.
 
 The GIF uses a two-pass palette (palettegen + paletteuse) at the preset's fps, scaled to its
-`gif_width`. ffmpeg must be on PATH; without it the caller exits 2 with an install hint.
+`gif_width`. The MOV is for laying over other footage in a video editor: ProRes 4444 with an
+alpha channel, from PNG frames drawn without a background (`ALPHA`). ffmpeg must be on PATH;
+without it the caller exits 2 with an install hint.
 """
 
 import json
@@ -10,11 +12,13 @@ import subprocess
 from pathlib import Path
 
 FRAME_PATTERN = "%05d.jpg"
+ALPHA_PATTERN = "%05d.png"
 INSTALL_HINT = (
     "ffmpeg not found on PATH; install ffmpeg (apt install ffmpeg, brew install ffmpeg, "
     "or https://ffmpeg.org/download.html)"
 )
-FORMATS = ("gif", "mp4")
+FORMATS = ("gif", "mp4", "mov")
+ALPHA = ("mov",)  # formats with a transparent background
 
 
 class FfmpegMissing(Exception):
@@ -42,7 +46,7 @@ def _run(args: list[str]) -> None:
         raise FfmpegFailed(f"ffmpeg exited {proc.returncode}: {tail}")
 
 
-def _input(frames: Path, fps: int) -> list[str]:
+def _input(frames: Path, fps: int, pattern: str = FRAME_PATTERN) -> list[str]:
     return [
         ffmpeg(),
         "-y",
@@ -51,7 +55,7 @@ def _input(frames: Path, fps: int) -> list[str]:
         "-framerate",
         str(fps),
         "-i",
-        str(frames / FRAME_PATTERN),
+        str(frames / pattern),
     ]
 
 
@@ -73,13 +77,26 @@ def gif(frames: Path, fps: int, width: int, out: Path) -> None:
     _run(_input(frames, fps) + ["-vf", graph, "-loop", "0", str(out)])
 
 
+def mov(frames: Path, fps: int, out: Path) -> None:
+    """ProRes 4444 with straight (not premultiplied) 16-bit alpha, BT.709, even dimensions."""
+    colour = "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv"
+    tags = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
+    _run(
+        _input(frames, fps, ALPHA_PATTERN)
+        + ["-vf", colour, "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le"]
+        + ["-alpha_bits", "16", "-vendor", "apl0", *tags, str(out)]
+    )
+
+
 def encode(frames: Path, fps: int, gif_width: int, outputs: dict[str, Path]) -> None:
-    """Write each requested format ('gif', 'mp4') from the frames directory."""
+    """Write each requested format of FORMATS from the frames directory."""
     for fmt, out in outputs.items():
         if fmt == "gif":
             gif(frames, fps, gif_width, out)
         elif fmt == "mp4":
             mp4(frames, fps, out)
+        elif fmt == "mov":
+            mov(frames, fps, out)
         else:
             raise ValueError(f"unknown format {fmt!r}")
 

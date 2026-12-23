@@ -29,12 +29,19 @@
   edges into a node a step before it (the arrow grows, then the box appears); `edges` every
   node first, then an edge a step. `order` lists the nodes (edges for `edges`) to go first,
   the rest follow in drawing order; an id it names that is no such part is `E-DIAGRAM`.
+- A venn's regions get parts too (`_regions`): what one set holds alone is part of that set's
+  own id, what several share is `<set>+<set>` (as its `in` lists them) and shows with the last
+  of its sets.
+- `weight: bold` draws for a video seen small or over footage: every stroke `BOLD_LINE` and
+  every type size `BOLD_TEXT` times drawspec's, bold text with a soft shadow and
+  closed shapes on a translucent fill, both in the ground's colour, and each set of a venn in a
+  palette colour of its own over a light tint of it (`_sets`).
 """
 
 import html
 import re
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -50,9 +57,14 @@ MIN_VERSION = (0, 7, 0)
 HINT = "install it with: pip install 'reelspec[drawspec]' (drawspec >= 0.7.0, Python >= 3.12)"
 REVEALS = ("all", "nodes", "edges", "steps")
 SUFFIXES = (".json", ".yaml", ".yml")
+WEIGHTS = ("normal", "bold")
+BOLD_LINE, BOLD_TEXT = 2.4, 1.6
 STEP = 0.6  # s a reveal step when no `dur` is given
 SIZE = (960.0, 560.0)  # the most a diagram takes when its box is not given
-GROUP = re.compile(r'<g data-id="([^"]*)"')
+GROUP = re.compile(r'<[a-z]+ data-id="([^"]*)"')
+REGION = re.compile(r' data-ds-item="region:(\d+)"')
+TAG = re.compile(r"<[a-zA-Z][^>]*>")
+DS_ITEM = re.compile(r' data-ds-[a-z-]+="[^"]*"')
 EDGE = re.compile(r"^(.*?)->(.*?)(?:#\d+)?$")
 FileOf = Callable[[Path, str], tuple[Path | None, str]]
 SECONDS: Json = {"type": "number", "minimum": 0}
@@ -67,14 +79,15 @@ DIAGRAM = Element(
     "diagram",
     "A drawspec diagram: `spec` (a drawspec document) or `src` (its .json/.yaml file);"
     " `reveal: all|nodes|edges|steps` over `dur` s from `start`, in `order`; `<id>#<node>`"
-    " is a camera and connector target. In the board's palette and fonts. Needs"
-    " reelspec[drawspec].",
+    " is a camera and connector target; `weight: bold` thick lines and large text. In the"
+    " board's palette and fonts. Needs reelspec[drawspec].",
     obj(
         [],
         spec={"type": "object", "description": "A drawspec document (kind, nodes, edges, ...)."},
         src=STR,
         reveal={"enum": list(REVEALS)},
         order={"type": "array", "items": STR},
+        weight={"enum": list(WEIGHTS)},
         start=SECONDS,
         dur=SECONDS,
     ),
@@ -144,26 +157,59 @@ def drawspec_theme(flat: Json) -> Json:
     return theme
 
 
-def _steps(parts: list[str], reveal: str, order: list[str]) -> list[list[str]]:
+def _bold(ds: Any, theme: Json) -> Json:
+    """`theme` with every stroke and type size scaled for `weight: bold`."""
+    loaded = ds.load_theme(theme)
+    out = dict(theme)
+    for key, roles in (("role", loaded.roles), ("edge_role", loaded.edge_roles)):
+        out[key] = {
+            name: {**theme.get(key, {}).get(name, {}), "stroke_width": r.stroke_width * BOLD_LINE}
+            for name, r in roles.items()
+        }
+    out["edge"] = {"head_length": loaded.edge.head_length * BOLD_TEXT}
+    sizes = ("title", "heading", "body", "label")
+    out["scale"] = {k: getattr(loaded.scale, k) * BOLD_TEXT for k in sizes}
+    return out
+
+
+def _regions(doc: Json) -> list[list[str]]:
+    """The sets each region of a venn is in; none for the other kinds."""
+    return [r["in"] for r in doc.get("regions", [])] if doc.get("kind") == "venn" else []
+
+
+def _name_regions(svg: str, regions: list[list[str]]) -> str:
+    """drawspec's item tags of a venn's regions as the `data-id` it does not give them."""
+
+    def name(m: re.Match[str]) -> str:
+        return f' data-id="{html.escape("+".join(regions[int(m[1])]))}"'
+
+    return TAG.sub(lambda tag: DS_ITEM.sub("", REGION.sub(name, tag[0])), svg)
+
+
+def _steps(
+    parts: list[str], reveal: str, order: list[str], regions: Sequence[list[str]] = ()
+) -> list[list[str]]:
     """The ids revealed together, step by step (see the module docstring)."""
     if reveal == "all":
         return [parts]
+    shared = {"+".join(r): set(r) for r in regions if len(r) > 1}
     edges = [p for p in parts if EDGE.match(p)]
-    nodes = [p for p in parts if p not in edges]
+    nodes = [p for p in parts if p not in edges and p not in shared]
     first = [p for p in order if p in (edges if reveal == "edges" else nodes)]
     if reveal == "edges":
-        return [nodes, *([e] for e in dict.fromkeys(first + edges))]
+        return [[*nodes, *shared], *([e] for e in dict.fromkeys(first + edges))]
     out: list[list[str]] = []
     shown: set[str] = set()
     left = list(edges)
     for node in dict.fromkeys(first + nodes):
         shown.add(node)
+        now = [node, *(r for r, sets in shared.items() if node in sets and sets <= shown)]
         ready = [e for e in left if set(EDGE.match(e).groups()[:2]) <= shown]  # type: ignore[union-attr]
         left = [e for e in left if e not in ready]
         if reveal == "steps":
-            out += [ready, [node]] if ready else [[node]]
+            out += [ready, now] if ready else [now]
         else:
-            out.append([node, *ready])
+            out.append([*now, *ready])
     if left:  # edges to something that is not a node of the document
         out.append(left)
     return out
@@ -229,20 +275,37 @@ def resolve_diagrams(board: Json, base: Path, file_of: FileOf) -> list[Any]:
             el.pop("spec", None)
             el.pop("src", None)  # rendered here, never inlined as an asset
             tour = el.pop("_tour", [])
-            svg = doc and _render(ds, doc, _theme_of(board, scene), at, inline, err)
-            if svg:
-                _place(el, svg, at, err)
+            bold = el.get("weight") == "bold"
+            svg = doc and _render(ds, doc, _theme_of(board, scene), bold, at, inline, err)
+            if doc and svg:
+                regions = _regions(doc)
+                sets = [s["id"] for s in doc["sets"]] if doc.get("kind") == "venn" else []
+                if bold and sets:
+                    el["_sets"] = sets
+                _place(el, _name_regions(svg, regions) if sets else svg, regions, sets, at, err)
             _tour(el, tour, scene, at, err if svg else None)
     return out
 
 
-def _render(ds: Any, doc: Json, flat: Json, at: list[Any], inline: bool, err: Any) -> str | None:
+def _render(
+    ds: Any, doc: Json, flat: Json, bold: bool, at: list[Any], inline: bool, err: Any
+) -> str | None:
     """drawspec's SVG, or None after an E-DIAGRAM."""
     theme = drawspec_theme(flat)
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # a family not installed is measured as DejaVu
-            svg: str = ds.render(doc, theme, "inline")
+            theme = _bold(ds, theme) if bold else theme
+            items = doc.get("kind") == "venn"  # a venn's regions are known only by these tags
+            try:
+                svg: str = ds.render(doc, theme, "inline", items=items)
+            except ds.FitError:
+                if not bold:
+                    raise
+                # the larger type is too wide for drawspec's page: a page as much wider
+                wide = ds.load_theme(theme).canvas.width * BOLD_TEXT
+                theme["canvas"]["width"] = wide
+                svg = ds.render(doc, theme, "inline", items=items)
             loaded = ds.load_theme(theme)
     except ds.DocumentError as exc:
         for v in exc.violations:
@@ -264,10 +327,14 @@ def _render(ds: Any, doc: Json, flat: Json, at: list[Any], inline: bool, err: An
     return svg
 
 
-def _place(el: Json, svg: str, at: list[Any], err: Any) -> None:
-    parts = list(dict.fromkeys(html.unescape(g) for g in GROUP.findall(svg)))
+def _place(
+    el: Json, svg: str, regions: list[list[str]], sets: list[str], at: list[Any], err: Any
+) -> None:
+    drawn = [html.unescape(g) for g in GROUP.findall(svg)]
+    parts = list(dict.fromkeys([*sets, *drawn]))  # an emphasised region is drawn before its sets
     reveal, order = el.get("reveal", "all"), el.get("order", [])
-    kind = [p for p in parts if bool(EDGE.match(p)) == (reveal == "edges")]
+    shared = {"+".join(r) for r in regions if len(r) > 1}  # shown with their sets, not in order
+    kind = [p for p in parts if bool(EDGE.match(p)) == (reveal == "edges") and p not in shared]
     for j, name in enumerate(order):
         if reveal != "all" and name not in kind:
             what = "edges (from->to)" if reveal == "edges" else "nodes"
@@ -276,7 +343,7 @@ def _place(el: Json, svg: str, at: list[Any], err: Any) -> None:
     w, h = (float(view[1]), float(view[2])) if view else SIZE
     k = min(SIZE[0] / w, SIZE[1] / h)
     el.update(_svg=svg, _parts=parts, _size=[round(w * k, 1), round(h * k, 1)])
-    el["_steps"] = _steps(parts, reveal, order)
+    el["_steps"] = _steps(parts, reveal, order, regions)
     el.setdefault("start", 0)
     el.setdefault("dur", round(STEP * len(el["_steps"]), 3))
 

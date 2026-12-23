@@ -323,11 +323,11 @@ def render_video(
     vars: dict[str, str] | None = None,
     offline: bool = False,
 ) -> dict[str, Any]:
-    """Render the finished storyboard to GIF and/or MP4 files on disk.
+    """Render the finished storyboard to GIF, MP4 and/or transparent MOV files on disk.
 
     The last step, once `render_sheet` looks right: it draws every frame, so it takes from
-    several seconds to minutes. Writes `<out>.gif` / `<out>.mp4`, replacing files of that name,
-    and answers with JSON `{ok, files, findings}`, the paths but not the video itself. Needs
+    several seconds to minutes. Writes `<out>.<format>`, replacing files of that name, and
+    answers with JSON `{ok, files, findings}`, the paths but not the video itself. Needs
     ffmpeg on PATH. A board with errors is refused with its findings, unless `force`."""
     flags = _opts(format=formats, preset=preset, force=force, offline=offline)
     return _draw(
@@ -476,7 +476,10 @@ def _arguments() -> dict[str, dict[str, Any]]:
             "description": f"Comma list of stores: {', '.join([*load_stores(), *load_groups()])}. "
             "Default: the board's `stores`."
         },
-        "formats": {"description": "`gif`, `mp4` or `gif,mp4`. Default: the preset's formats."},
+        "formats": {
+            "description": "Comma list of `gif`, `mp4` and `mov` (ProRes 4444 without background,"
+            " to lay over footage). Default: the preset's formats."
+        },
         "part": {
             "description": "One part, with all its knobs: "
             f"{', '.join(PARTS)}. Default: every part, in short."

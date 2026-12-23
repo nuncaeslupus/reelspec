@@ -334,3 +334,106 @@ def test_diagram_preset_tour_on_a_failed_diagram_adds_no_e_target() -> None:
     found = [f.code for f in out.findings]
     found += [f.code for f in static_checks(out.board) if f.severity == "error"]
     assert found and set(found) == {"E-DIAGRAM"}
+
+
+VENN: Json = {
+    "kind": "venn",
+    "sets": [
+        {"id": "e", "text": "Even"},
+        {"id": "t", "text": "Threes"},
+        {"id": "p", "text": "Prime"},
+    ],
+    "regions": [
+        {"in": ["e"], "text": "4 8"},
+        {"in": ["t"], "text": "9"},
+        {"in": ["e", "t"], "text": "6 12", "role": "emphasis"},
+        {"in": ["p", "e"], "text": "2"},
+    ],
+}
+
+
+def _venn(**fields: Any) -> Json:
+    return _diagram(spec=VENN, start=0, dur=3, **fields)
+
+
+@pytest.mark.parametrize("reveal", ["nodes", "steps"])
+def test_a_venns_words_appear_with_the_last_of_their_sets(reveal: str) -> None:
+    el = _resolve(_board([_venn(reveal=reveal, order=["t"])])).board["scenes"][0]["canvas"][
+        "elements"
+    ][0]
+    assert el["_steps"] == [["t"], ["e", "e+t"], ["p", "p+e"]]
+    assert "data-ds-" not in el["_svg"]
+
+
+def test_a_venns_shared_words_are_hidden_until_then_on_the_page(session: Session) -> None:
+    board = _resolve(_board([_venn(reveal="nodes")])).board
+    timeline.load(session, board)
+    session.seek(0.9)
+    seen = {i: session.page.evaluate(OPACITY, i) for i in ("e", "e+t", "p+e")}
+    session.seek(3)
+    end = session.page.evaluate(OPACITY, "p+e")
+    assert set(seen["e"]) == {1} and len(seen["e"]) == 3  # circle, name, its own words
+    assert set(seen["e+t"]) == {0} and set(seen["p+e"]) == {0}
+    assert end == [1]
+
+
+def test_bold_thickens_lines_and_colours_a_venns_sets(session: Session) -> None:
+    def widths(**fields: Any) -> tuple[float, float]:
+        svg = _resolve(_board([_venn(**fields)])).board["scenes"][0]["canvas"]["elements"][0][
+            "_svg"
+        ]
+        width, size = (re.search(rf'{k}="([\d.]+)"', svg) for k in ("stroke-width", "font-size"))
+        assert width and size
+        return float(width[1]), float(size[1])
+
+    (thin, small), (thick, large) = widths(), widths(weight="bold")
+    assert thick == pytest.approx(2.4 * thin) and large > 1.3 * small
+    timeline.load(session, _resolve(_board([_venn(weight="bold")])).board)
+    strokes = session.page.evaluate(
+        "() => [...document.querySelectorAll('[data-el=d] ellipse')]"
+        ".map((c) => getComputedStyle(c).stroke).filter((s) => s !== 'none')"
+    )
+    assert len(set(strokes)) == 3
+
+
+def test_bold_draws_every_kind_that_normal_draws() -> None:
+    from drawspec.examples import EXAMPLES
+
+    for kind, doc in EXAMPLES.items():
+        found = _resolve(_board([_diagram(spec=doc, weight="bold")])).findings
+        assert not [f for f in found if f.code == "E-DIAGRAM"], kind
+
+
+FOUR: Json = {
+    "kind": "venn",
+    "sets": [{"id": i, "text": i.upper()} for i in "abcd"],
+    "regions": [{"in": ["a"], "text": "1"}, {"in": ["a", "b"], "text": "2"}],
+}
+
+
+@pytest.mark.parametrize("doc", [FOUR, VENN | {"sketch": True}, FOUR | {"regions": []}])
+def test_bold_draws_every_form_of_a_venn_on_the_page(session: Session, doc: Json) -> None:
+    timeline.load(session, _resolve(_board([_diagram(spec=doc, weight="bold")])).board)
+    session.seek(3)
+    strokes = session.page.evaluate(
+        "() => [...document.querySelectorAll('[data-el=d] [data-id] :is(ellipse, path, polygon)')]"
+        ".map((c) => getComputedStyle(c).stroke).filter((s) => s !== 'none')"
+    )
+    assert len(set(strokes)) == len(doc["sets"])
+
+
+def test_an_emphasised_region_does_not_change_the_order_of_the_sets() -> None:
+    loud = VENN | {"regions": [{"in": ["p"], "text": "5", "role": "emphasis"}]}
+    board = _resolve(_board([_diagram(spec=loud, reveal="nodes")])).board
+    assert board["scenes"][0]["canvas"]["elements"][0]["_steps"] == [["e"], ["t"], ["p"]]
+
+
+def test_label_text_that_looks_like_an_item_tag_is_kept() -> None:
+    text = 'a data-ds-item="region:7" b'
+    for doc in (
+        FLOW | {"nodes": [{"id": "api", "text": text}], "edges": []},
+        VENN | {"sets": [{"id": "e", "text": text}, *VENN["sets"][1:]]},
+    ):
+        out = _resolve(_board([_diagram(spec=doc)]))
+        svg = out.board["scenes"][0]["canvas"]["elements"][0]["_svg"]
+        assert "region:7" in re.sub(r"<[^>]+>", " ", svg)

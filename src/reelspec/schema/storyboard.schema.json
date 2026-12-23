@@ -2322,6 +2322,12 @@
                 "type": "string"
               }
             },
+            "weight": {
+              "enum": [
+                "normal",
+                "bold"
+              ]
+            },
             "dur": {
               "type": "number",
               "minimum": 0
@@ -7551,6 +7557,12 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "weight": {
+                "enum": [
+                  "normal",
+                  "bold"
+                ]
               },
               "start": {
                 "type": "number",
