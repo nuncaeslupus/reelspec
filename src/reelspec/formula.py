@@ -164,6 +164,22 @@ def _pole(fn: Fn, a: float, b: float) -> bool:
     return min(abs(fa), abs(fb)) > 100 * start
 
 
+def _peak(fn: Fn, x: float, step: float) -> bool:
+    """Whether `fn` runs off to infinity, with one sign, within a step of x, its largest value
+    there: closing in on the largest of nearby points, the values keep growing."""
+    top = abs(fn(x) or 0.0)
+    limit = 1e4 * top
+    for _ in range(40):
+        for near in (x - step / 2, x + step / 2):
+            value = fn(near)
+            if value is None or abs(value) > limit:
+                return True
+            if abs(value) > top:
+                x, top = near, abs(value)
+        step /= 2
+    return False
+
+
 def curve(fn: Fn, lo: float, hi: float, steps: int = STEPS) -> list[float | None]:
     """`fn` at `steps + 1` even points of [lo, hi], with None on a pole's side."""
     xs = [lo + (hi - lo) * i / steps for i in range(steps + 1)]
@@ -172,6 +188,12 @@ def curve(fn: Fn, lo: float, hi: float, steps: int = STEPS) -> list[float | None
         a, b = out[i], out[i + 1]
         if a is not None and b is not None and a * b < 0 and _pole(fn, xs[i], xs[i + 1]):
             out[i + 1] = None
+    step = (hi - lo) / steps
+    for i in range(1, steps):
+        a, v, b = (abs(out[k] or 0.0) for k in (i - 1, i, i + 1))
+        steep = None not in out[i - 1 : i + 2] and v >= max(a, b) and v > 2 * min(a, b)
+        if steep and _peak(fn, xs[i], step):
+            out[i] = None
     return [None if v is None else float(f"{v:.7g}") for v in out]
 
 
@@ -249,6 +271,8 @@ def _path(entry: Json, bad: Bad) -> None:
         return bad(["t"], str(exc))
     steps = max(STEPS, round(min(MOST_STEPS, 60 * dur)))
     unit, axes = path.get("unit", 1), []
+    if not abs(unit) <= LARGEST:  # an int past a float's range cannot be multiplied
+        return bad(["unit"], "unit is px, and this is too many")
     for key, sign in (("x", 1), ("y", -1)):  # y up, as in maths; the page's y runs down
         try:
             fn = formula(path.get(key, 0))
