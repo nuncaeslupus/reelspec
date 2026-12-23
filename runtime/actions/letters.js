@@ -11,7 +11,8 @@
   const R = window.reelspec;
   const { clamp, rnd } = R.util;
   const TAU = 2 * Math.PI;
-  const JOINED = /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Thai}]/u;
+  const JOINED = new RegExp('[' + ['Arabic', 'Syriac', 'Nko', 'Mongolian', 'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil',
+    'Telugu', 'Kannada', 'Malayalam', 'Sinhala', 'Thai', 'Lao', 'Tibetan', 'Myanmar', 'Khmer'].map((s) => '\\p{Script=' + s + '}').join('') + ']', 'u');
   const split = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
   // Pieces of a text node, [start, end]: its letters, or whole words where letters join.
@@ -35,7 +36,7 @@
   // [{x, y, w, h, em, text, joined, css, font, line | part}] in node px, in reading order.
   function measure(node) {
     return flat(node, (o, z) => {
-      const out = [], walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      const out = [], unread = R.reveal.hidden(), walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
       const add = (r, more) => { if (r.width > 0 && r.height > 0) out.push({ x: (r.left - o.left) / z, y: (r.top - o.top) / z, w: r.width / z, h: r.height / z, ...more }); };
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         if (n.nodeType === 1) {
@@ -46,6 +47,7 @@
         const cs = getComputedStyle(n.parentElement), range = document.createRange();
         const css = 'font:' + cs.font + ';letter-spacing:0;text-transform:' + cs.textTransform + ';color:' + cs.color + ';' + (parseFloat(cs.webkitTextStrokeWidth) ? '-webkit-text-stroke:' + cs.webkitTextStrokeWidth + ';' : '');
         for (const [a, b] of pieces(n.data)) {
+          if (unread(n, a)) continue; // not read yet (reveal.js): it stays hidden
           range.setStart(n, a); range.setEnd(n, b);
           add(range.getBoundingClientRect(), { text: n.data.slice(a, b), joined: JOINED.test(n.data), css, font: cs.font, line: parseFloat(cs.webkitTextStrokeWidth) || 0, color: cs.color, em: parseFloat(cs.fontSize) });
         }

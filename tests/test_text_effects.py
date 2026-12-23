@@ -105,6 +105,17 @@ def test_an_entered_text_is_not_revealed_again(session: Session) -> None:
     assert _shot(session, 1.02) == _shot(session, 3.5)
 
 
+def test_an_effect_leaves_unread_words_hidden(session: Session) -> None:
+    """Under `pace: reveal` a wave moves only the words shown so far."""
+    slow = {**TEXT, "text": "one two three four", "size": 40}
+    _load(session, slow, [{"at": 0.1, "target": "x", "action": "wave", "dur": 2}], "reveal")
+    seen = []
+    for t in (0.2, 0.5, 1.9):
+        session.seek(t)
+        seen.append("".join(session.page.locator(".fx > span").all_text_contents()))
+    assert seen == ["one", "onetwo", "onetwothreefour"]
+
+
 def test_flip_turns_one_word_into_another(session: Session) -> None:
     flip = {"at": 1, "target": "x", "action": "flip", "text": "PRIME", "dur": 1}
     _load(session, TEXT, [flip])

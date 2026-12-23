@@ -427,7 +427,8 @@
         if (whole) { // many small boxes that read as one text (math), its smallest size counting
           const px = (n) => parseFloat(getComputedStyle(n).fontSize);
           whole.dataset.pointer = ctx.scenePtr + it.ptr + '/text';
-          out.set(whole, z * Math.min(...[...whole.querySelectorAll('span')].filter(texty).map(px)) / px(whole));
+          const sizes = [...whole.querySelectorAll('span')].filter(texty).map(px);
+          out.set(whole, sizes.length ? z * Math.min(...sizes) / px(whole) : z);
           continue;
         }
         for (const n of [it.node, ...it.node.querySelectorAll('*')]) {

@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from reelspec import timeline
+from reelspec.canvas import canvas_checks
 from reelspec.maths import MathsError, maths
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
@@ -150,13 +151,16 @@ def test_flip_and_set_change_the_maths(session: Session) -> None:
     tl = [
         {"at": 0.5, "target": "m", "action": "flip", "text": "y^2"},
         {"at": 2, "target": "m", "action": "set", "text": r"\pi"},
+        {"at": 2.8, "target": "m", "action": "set", "props": {"text": "z"}},
     ]
-    _load(session, [{"id": "m", "type": "math", "text": "x", "at": [100, 100]}], tl)
+    x = {"id": "m", "type": "math", "text": "x", "at": [100, 100]}
+    assert canvas_checks(_board([x], tl).board) == []
+    _load(session, [x], tl)
     seen = []
-    for t in (0.2, 1.5, 2.5, 0.2):
+    for t in (0.2, 1.5, 2.5, 2.9, 0.2):
         session.seek(t)
         seen.append(session.page.evaluate("document.querySelector('[data-whole]').textContent"))
-    assert seen == ["x", "y2", "π", "x"]
+    assert seen == ["x", "y2", "π", "z", "x"]
 
 
 def test_too_wide_is_reported_once_as_one_text(session: Session) -> None:

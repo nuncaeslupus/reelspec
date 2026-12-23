@@ -192,7 +192,8 @@ def _bad_props(element: str, props: Json) -> str | None:
     schema = {k: v for k, v in ELEMENTS[element].schema.items() if k != "required"}
     own = schema.get("properties", {})
     motion = {k: v for k, v in props.items() if k not in own and k in TO["properties"]}
-    fields = {k: v for k, v in props.items() if k not in motion}
+    # `_math`: what resolve read from a maths `text` (`maths.expand_maths`)
+    fields = {k: v for k, v in props.items() if k not in motion and k != "_math"}
     errors = [*Draft202012Validator(schema).iter_errors(fields)]
     errors += Draft202012Validator(TO).iter_errors(motion)
     return errors[0].message if errors else None

@@ -4,6 +4,7 @@
 //   reelspec.reveal.plan(sc, board) -> plan | null   after layout; null under pace: hold
 //   reelspec.reveal.clear()                          before drawing a frame
 //   reelspec.reveal.apply(plan, t)                   hides the plan's units not yet shown at t
+//   reelspec.reveal.hidden() -> (node, offset) -> whether that letter is hidden this frame
 //   reelspec.reads() -> [{end, words, lines}]        per loaded scene, for reelspec.timeline
 //
 // A block starts when it first shows (probed on the scene's own update every STEP s), or
@@ -135,7 +136,15 @@
     for (const b of p.blocks) for (const u of b.units) if (t < b.start + u.at * b.per) hide.add(u.range);
   }
 
-  reelspec.reveal = { pace: paceOf, plan, clear, apply };
+  function hidden() {
+    const spans = [...hide].map((u) => {
+      const r = document.createRange(); r.setStart(u.startContainer, u.startOffset); r.setEnd(u.endContainer, u.endOffset);
+      return r;
+    });
+    return (node, offset) => spans.some((r) => r.isPointInRange(node, offset) && r.comparePoint(node, offset + 1) <= 0);
+  }
+
+  reelspec.reveal = { pace: paceOf, plan, clear, apply, hidden };
   reelspec.reads = () => reelspec.scenes().map((sc) => {
     const p = sc.plan;
     return p ? { end: p.end, words: p.words, lines: p.lines } : { end: 0, words: 0, lines: 0 };
