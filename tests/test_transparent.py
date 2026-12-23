@@ -88,3 +88,22 @@ def test_mov_frames_are_kept_apart_from_the_others(
     again = render.render(board, tmp_path / "v", ["gif", "mov"], force=True)
     assert first.reused == 0 and again.reused == len(again.frame_hashes)
     assert again.frame_hashes == first.frame_hashes
+
+
+def test_mov_keeps_its_colours_after_a_wholly_opaque_scene(tmp_path: Path) -> None:
+    full = {**SHAPE, "at": [0, 0, 640, 360]}
+    scenes = [
+        {"dur": 0.4, "transition": "cut", "canvas": {"size": [640, 360], "elements": [el]}}
+        for el in (full, {**SHAPE, "fill": "#00ff00"}, full)
+    ]
+    path = tmp_path / "b.json"
+    path.write_text(
+        json.dumps({"version": 1, "title": "o", "preset": "readme-gif", "scenes": scenes})
+    )
+    out = render.render(path, tmp_path / "v", ["mov"], force=True, fresh=True)
+    png = tmp_path / "f.png"
+    cut = ["ffmpeg", "-v", "error", "-ss", "0.6", "-i", str(out.outputs["mov"])]
+    subprocess.run([*cut, "-frames:v", "1", str(png)], check=True)
+    with Image.open(png) as im:
+        rgba: Any = im.convert("RGBA").getpixel((im.width // 2, im.height // 2))
+    assert rgba[1] > 245 and max(rgba[0], rgba[2]) < 10 and rgba[3] == 255
