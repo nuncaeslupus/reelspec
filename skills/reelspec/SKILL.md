@@ -43,7 +43,7 @@ When the user wants store listing pictures, not a video, load [references/store-
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
 | `reelspec pictures <board> [--store chrome,snap] [-o DIR] [--sheet f.png]` | store pictures: a picture per scene at each store's size; without a board, the stores (store-pictures reference) |
 | `reelspec styles <board> -o f.png` | the board in every built-in theme, a tile each |
-| `reelspec render <board> [-o base] [--format gif,mp4]` | `<base>.gif` / `<base>.mp4` |
+| `reelspec render <board> [-o base] [--format gif,mp4,mov]` | `<base>.gif` / `.mp4` / `.mov` (ProRes 4444, no background: to lay over footage; `still --transparent` for a PNG) |
 | `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}"` | one render per row (project-inputs reference) |
 | `reelspec build <glob…> [--manifest .reelspec/manifest.json]` | renders only boards whose input hash changed (project-inputs reference) |
 | `reelspec capture web steps.yaml -o shots/` | runs Playwright steps on the user's URL; each `shot` writes `<name>.png` + `<name>.boxes.json` (project-inputs reference) |
@@ -184,7 +184,7 @@ the `reelspec.plugins` entry point; nothing else runs. A load error is `E-PLUGIN
 | `shot` | a store screenshot: headline and framed screenshot, fitted to any size | `image` |
 | `promo` | a store tile or banner: logo, name, tagline, optional screenshot | `text` |
 
-`steps`, `features`, `device`, `quote`, `shot`, `promo`, `diagram` (`spec`, `title`, `tour: [node ids]`) expand to a canvas scene; findings point at their fields.
+`steps`, `features`, `device`, `quote`, `shot`, `promo`, `diagram` (`spec`, `title`, `tour: [node ids]`, `weight: bold` for thick lines and large text) expand to a canvas scene; findings point at their fields.
 
 ## Canvas (`canvas:` scene key)
 

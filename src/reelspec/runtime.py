@@ -303,3 +303,12 @@ class Session:
         if fmt == "png":
             return self.page.screenshot(type="png")
         return self.page.screenshot(type="jpeg", quality=quality)
+
+    def cutout(self) -> bytes:
+        """The frame as a PNG without any background (page, glow, `bg`): transparent there."""
+        clear = "on => document.documentElement.classList.toggle('no-bg', on)"
+        self.page.evaluate(clear, True)
+        try:
+            return self.page.screenshot(type="png", omit_background=True)
+        finally:
+            self.page.evaluate(clear, False)

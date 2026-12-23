@@ -4,7 +4,8 @@ check: resolve.load_board -> timeline.load -> run_checks (static, timeline, brow
 
 render: resolve.load_board -> timeline.load -> run_checks (stop on errors unless force) ->
 seek(i / fps) for every frame the last render of this output did not keep (reuse.py; on `jobs`
-pages at once, see frames.py), JPEG into a temp dir -> encode once -> temp dir removed.
+pages at once, see frames.py), JPEG (for `mov` a PNG without background) into a temp dir ->
+encode once -> temp dir removed.
 """
 
 import hashlib
@@ -63,7 +64,7 @@ class UsageError(Exception):
 class Outcome:
     findings: list[Finding] = field(default_factory=list)
     outputs: dict[str, Path] = field(default_factory=dict)
-    frame_hashes: list[str] = field(default_factory=list)  # sha256 of each JPEG frame
+    frame_hashes: list[str] = field(default_factory=list)  # sha256 of each frame drawn
     total: float = 0.0
     scenes: list[timeline.SceneTime] = field(default_factory=list)  # set once the page loads
     page: dict[str, Any] = field(default_factory=dict)  # the board as the page loaded it
@@ -225,10 +226,10 @@ def one_locale(path: Path, locale: str | None) -> str:
 def formats_for(preset: Preset, formats: Sequence[str] | None) -> tuple[str, ...]:
     chosen = tuple(formats) if formats else tuple(f for f in preset.outputs if f in encode.FORMATS)
     if not chosen:
-        raise UsageError(f"preset {preset.name!r} has no video outputs; pass --format gif,mp4")
+        raise UsageError(f"preset {preset.name!r} has no video outputs; pass --format gif,mp4,mov")
     bad = [f for f in chosen if f not in encode.FORMATS]
     if bad:
-        raise UsageError(f"unknown format {', '.join(bad)}; use gif and/or mp4")
+        raise UsageError(f"unknown format {', '.join(bad)}; use gif, mp4 and/or mov")
     return chosen
 
 
@@ -318,34 +319,14 @@ def render_one(
         folder = Path(tempfile.mkdtemp(prefix="reelspec-frames-"))
         out.frames_dir = folder
         try:
-            count = math.floor(out.total * preset.fps + 1e-9) + 1
-            hashes = [""] * count
-
-            def save(i: int, jpeg: bytes) -> None:
-                (folder / (encode.FRAME_PATTERN % (i + 1))).write_bytes(jpeg)
-                hashes[i] = hashlib.sha256(jpeg).hexdigest()
-
-            def draw(j: int, jpeg: bytes) -> None:
-                save(todo[j], jpeg)
-                if keep:
-                    reuse.save(home, keys[todo[j]], jpeg)
-
-            times = [min(i / preset.fps, out.total) for i in range(count)]
-            keep, home = reuse.enabled() and not fresh, reuse.folder(base)
-            keys = reuse.keys(session, out.page, times) if keep else []
-            todo = []
-            for i in range(count):
-                jpeg = reuse.load(home, keys[i]) if keep else None
-                if jpeg is None:
-                    todo.append(i)
-                else:
-                    save(i, jpeg)
-            out.reused = count - len(todo)
-            jobs = frames.job_count(jobs, len(todo))
-            asked = frames.draw(session, out.page, [times[i] for i in todo], draw, jobs)
-            if keep:
-                reuse.prune(home, set(keys))
-            out.frame_hashes = hashes
+            home = reuse.folder(base) if reuse.enabled() and not fresh else None
+            used: set[str] = set()
+            asked = 0
+            # with a background (gif, mp4) and without (mov): two sets of frames
+            for alpha in sorted({fmt in encode.ALPHA for fmt in chosen}):
+                asked += _draw_frames(session, preset, out, folder, home, used, jobs, alpha)
+            if home:
+                reuse.prune(home, used)
             targets = {fmt: base.with_name(f"{base.name}.{fmt}") for fmt in chosen}
             encode.encode(folder, preset.fps, preset.gif_width, targets)
             out.outputs = targets
@@ -358,6 +339,49 @@ def render_one(
     return out
 
 
+def _draw_frames(
+    session: Session,
+    preset: Preset,
+    out: Outcome,
+    folder: Path,
+    home: Path | None,
+    used: set[str],
+    jobs: int | None,
+    alpha: bool,
+) -> int:
+    """Every frame of the loaded board into `folder`, JPEG or (`alpha`) PNG without background,
+    from the frames kept in `home` where they are; adds their hashes and reuse to `out` and
+    their keys to `used`. Returns the requests the helper pages made."""
+    count = math.floor(out.total * preset.fps + 1e-9) + 1
+    pattern = encode.ALPHA_PATTERN if alpha else encode.FRAME_PATTERN
+    hashes = [""] * count
+
+    def save(i: int, image: bytes) -> None:
+        (folder / (pattern % (i + 1))).write_bytes(image)
+        hashes[i] = hashlib.sha256(image).hexdigest()
+
+    def draw(j: int, image: bytes) -> None:
+        save(todo[j], image)
+        if home:
+            reuse.save(home, keys[todo[j]], image)
+
+    times = [min(i / preset.fps, out.total) for i in range(count)]
+    keys = reuse.keys(session, out.page, times, alpha) if home else []
+    used |= set(keys)
+    todo = []
+    for i in range(count):
+        image = reuse.load(home, keys[i]) if home else None
+        if image is None:
+            todo.append(i)
+        else:
+            save(i, image)
+    out.reused += count - len(todo)
+    jobs = frames.job_count(jobs, len(todo))
+    asked = frames.draw(session, out.page, [times[i] for i in todo], draw, jobs, alpha)
+    out.frame_hashes += hashes
+    return asked
+
+
 def still(
     path: Path,
     t: float,
@@ -367,8 +391,10 @@ def still(
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
     locale: str | None = None,
+    transparent: bool = False,
 ) -> Outcome:
-    """Write the frame at time `t`, in one locale, as a PNG of the preset's size."""
+    """Write the frame at time `t`, in one locale, as a PNG of the preset's size;
+    `transparent`: without its background."""
     loc = one_locale(path, locale)
     resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
     if _blocked(out.findings, force):
@@ -380,7 +406,7 @@ def still(
             raise UsageError(f"--t {t:g} is outside the board's 0..{out.total:.2f} s")
         try:
             session.seek(t)
-            dest.write_bytes(session.screenshot("png"))
+            dest.write_bytes(session.cutout() if transparent else session.screenshot("png"))
         except PageError as exc:
             out.findings.append(exc.finding)
             return out

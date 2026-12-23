@@ -48,15 +48,17 @@ def _code() -> str:
     return _sha(*(x for p in files for x in (str(p.relative_to(RUNTIME_DIR)), p.read_bytes())))
 
 
-def keys(session: Session, board: dict[str, Any], times: Sequence[float]) -> list[str]:
+def keys(
+    session: Session, board: dict[str, Any], times: Sequence[float], alpha: bool = False
+) -> list[str]:
     """One key per time: two frames with the same key are the same picture. `session` holds
-    `board`, loaded with its scenes' `dur` set."""
+    `board`, loaded with its scenes' `dur` set; `alpha`: frames without a background."""
     shared = _sha(
         _code(),
         plugins.SCRIPTS,
         session.browser_version,
         BROWSER_ARGS,
-        JPEG_QUALITY,
+        "png" if alpha else JPEG_QUALITY,
         session.size,
         {k: v for k, v in board.items() if k not in NOT_SHARED},
     )

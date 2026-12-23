@@ -5,7 +5,10 @@
 // -> --font-heading, else --font-body). el._steps lists the data-id groups shown together;
 // step k starts at start + k * dur / steps and fades in over FADE s (or the step, if shorter);
 // an edge's solid paths also draw on. Every [data-id] match of an id is revealed (an edge's
-// label is a second group). parts() gives canvas.js the groups behind `<id>#<part>` targets.
+// label is a second group).
+// weight: bold (its strokes and sizes come in the SVG) sets the text semibold, outlined in
+// the ground's colour (unseen on the ground, legible over footage in a .mov); each set of a
+// venn (el._sets) takes a colour of SETS, its circle filled with a tint of it. parts() gives canvas.js the groups behind `<id>#<part>` targets.
 // Size: the box given by `at` [x, y, w, h], else el._size (the SVG's aspect, at most 960 x 560).
 'use strict';
 (() => {
@@ -13,6 +16,7 @@
   const { clamp } = R.util;
   const FADE = 0.4; // s
   const EDGE = /->/;
+  const SETS = ['var(--ac)', 'var(--ac2)', 'var(--n)', 'var(--s)'];
 
   function clean(svg) {
     for (const n of svg.querySelectorAll('script, foreignObject')) n.remove();
@@ -48,6 +52,13 @@
         if (!groups.has(g.dataset.id)) groups.set(g.dataset.id, []);
         groups.get(g.dataset.id).push(g);
       }
+      if (el.weight === 'bold') for (const t of svg.querySelectorAll('text')) t.style.cssText += ';font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:.22em;stroke-linejoin:round';
+      (el._sets || []).forEach((id, k) => {
+        for (const c of (groups.get(id) || []).flatMap((g) => [...g.querySelectorAll('ellipse, circle')])) {
+          c.style.stroke = SETS[k];
+          c.style.fill = 'color-mix(in srgb, ' + SETS[k] + ' 20%, transparent)';
+        }
+      });
       const steps = (el._steps || []).map((ids) => ids.flatMap((id) => (groups.get(id) || []).map((g) => ({ g, edge: EDGE.test(id) }))));
       const solid = (p) => !p.getAttribute('stroke-dasharray') && p.getAttribute('stroke') !== 'none';
       let lengths = null; // an edge path's length, measured on first use (needs the page)

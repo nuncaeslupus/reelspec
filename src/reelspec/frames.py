@@ -38,9 +38,11 @@ def draw(
     times: list[float],
     save: Callable[[int, bytes], None],
     jobs: int,
+    alpha: bool = False,
 ) -> int:
-    """`save(i, jpeg)` for the frame at each of `times`, drawn by `session` (which holds
-    `board`, its scenes' `dur` set) and `jobs - 1` helpers; `save` runs on their threads.
+    """`save(i, jpeg)` (with `alpha`, a PNG without background) for the frame at each of
+    `times`, drawn by `session` (which holds `board`, its scenes' `dur` set) and `jobs - 1`
+    helpers; `save` runs on their threads.
     Returns the requests the helpers' pages made. A PageError on any page stops them all and
     is raised here; a helper whose browser does not start leaves its frames to the others."""
     todo = iter(range(len(times)))
@@ -55,7 +57,7 @@ def draw(
     def work(page: Session) -> None:
         while (i := take()) is not None:
             page.seek(times[i])
-            save(i, page.screenshot("jpeg", JPEG_QUALITY))
+            save(i, page.cutout() if alpha else page.screenshot("jpeg", JPEG_QUALITY))
 
     def helper() -> None:
         nonlocal requests
