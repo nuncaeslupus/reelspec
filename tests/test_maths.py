@@ -49,6 +49,7 @@ def _flat(n: dict[str, Any]) -> str:
         (r"(1+\frac{1}{n})^n", "up((1 + frac(1,n)),n)"),
         (r"\left( x \right)", "(x)"),
         (r"\left. x \right)", "x)"),
+        (r"\pi\left.x\right|", "πx|"),
         ("[0, 1)", "[0,1)"),
         (r"\text{if } x", "if x"),
         ("7!", "7!"),
@@ -181,3 +182,11 @@ def test_maths_takes_time_to_read(session: Session) -> None:
     assert read["words"] == 21 and read["end"] > 5
     session.seek(0)
     assert session.page.evaluate("CSS.highlights.get('reelspec-hide').size") == 0
+
+
+def test_a_stacked_formula_is_one_line_to_read(session: Session) -> None:
+    text = r"\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}"
+    canvas = {"elements": [{"type": "math", "text": text, "at": [50, 50]}]}
+    board = resolve({"version": 1, "title": "m", "scenes": [{"canvas": canvas}]}, Path(".")).board
+    timeline.load(session, board)
+    assert session.reads()[0]["lines"] == 1

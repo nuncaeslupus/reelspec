@@ -98,15 +98,16 @@
     const blocks = els.map((e, i) => ({ e, i, text: e.textContent, ws: words(e), at: null, typed: false, whole: e.dataset.whole != null }))
       .filter((b) => b.ws.length);
     for (const b of blocks) b.nodes = b.ws.map((r) => r.startContainer); // live ranges would follow a swap
-    for (const b of blocks) b.lines = new Set(lineOf(b.ws)).size;
+    for (const b of blocks) b.lines = b.whole ? 1 : new Set(lineOf(b.ws)).size; // a fraction is no two lines
     let open = blocks;
     for (let k = 0; open.length && k * STEP <= until + 1e-9; k++) {
       const t = k * STEP;
       sc.upd(t);
       for (const b of open) {
+        const fx = b.e.closest('[data-fx]'); // it hides what it holds, so look from it up
         if (b.e.textContent !== b.text) b.typed = true;
-        else if (b.e.closest('[data-fx]')) b.whole = true;
-        else if (b.at == null && shown(b.e, sc.el) > SHOWN) b.at = t;
+        else if (fx && fx.dataset.fx === 'pair') b.whole = true;
+        else if (b.at == null && shown(fx || b.e, sc.el) > SHOWN) b.at = t;
       }
       open = open.filter((b) => !b.typed && b.at == null);
     }
