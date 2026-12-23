@@ -400,3 +400,13 @@ def test_a_shot_fits_every_wide_social_shape(tmp_path: Path, layout: str) -> Non
     path = _board(tmp_path, [{"shot": fields, "for": "banner"}])
     found = pictures.pictures(path, stores=["github", "x", "linkedin"], draw=False).findings
     assert not _problems(found)
+
+
+@pytest.mark.parametrize("font", ["DejaVu Sans", "Liberation Mono"])
+def test_a_wide_font_stays_inside_every_social_shape(tmp_path: Path, font: str) -> None:
+    promo = {"promo": {**PROMO["promo"], "image": "shot.png"}}
+    theme = {"fonts": {"heading": font, "body": font}}
+    found = pictures.pictures(
+        _board(tmp_path, [promo], stores=["social"], theme=theme), draw=False
+    ).findings
+    assert {f.code for f in _problems(found)} <= {"W-FONT-UNEMBEDDED"}
