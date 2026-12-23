@@ -402,3 +402,38 @@ def test_bold_draws_every_kind_that_normal_draws() -> None:
     for kind, doc in EXAMPLES.items():
         found = _resolve(_board([_diagram(spec=doc, weight="bold")])).findings
         assert not [f for f in found if f.code == "E-DIAGRAM"], kind
+
+
+FOUR: Json = {
+    "kind": "venn",
+    "sets": [{"id": i, "text": i.upper()} for i in "abcd"],
+    "regions": [{"in": ["a"], "text": "1"}, {"in": ["a", "b"], "text": "2"}],
+}
+
+
+@pytest.mark.parametrize("doc", [FOUR, VENN | {"sketch": True}, FOUR | {"regions": []}])
+def test_bold_draws_every_form_of_a_venn_on_the_page(session: Session, doc: Json) -> None:
+    timeline.load(session, _resolve(_board([_diagram(spec=doc, weight="bold")])).board)
+    session.seek(3)
+    strokes = session.page.evaluate(
+        "() => [...document.querySelectorAll('[data-el=d] [data-id] :is(ellipse, path, polygon)')]"
+        ".map((c) => getComputedStyle(c).stroke).filter((s) => s !== 'none')"
+    )
+    assert len(set(strokes)) == len(doc["sets"])
+
+
+def test_an_emphasised_region_does_not_change_the_order_of_the_sets() -> None:
+    loud = VENN | {"regions": [{"in": ["p"], "text": "5", "role": "emphasis"}]}
+    board = _resolve(_board([_diagram(spec=loud, reveal="nodes")])).board
+    assert board["scenes"][0]["canvas"]["elements"][0]["_steps"] == [["e"], ["t"], ["p"]]
+
+
+def test_label_text_that_looks_like_an_item_tag_is_kept() -> None:
+    text = 'a data-ds-item="region:7" b'
+    for doc in (
+        FLOW | {"nodes": [{"id": "api", "text": text}], "edges": []},
+        VENN | {"sets": [{"id": "e", "text": text}, *VENN["sets"][1:]]},
+    ):
+        out = _resolve(_board([_diagram(spec=doc)]))
+        svg = out.board["scenes"][0]["canvas"]["elements"][0]["_svg"]
+        assert "region:7" in re.sub(r"<[^>]+>", " ", svg)

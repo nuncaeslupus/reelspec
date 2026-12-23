@@ -63,6 +63,7 @@ STEP = 0.6  # s a reveal step when no `dur` is given
 SIZE = (960.0, 560.0)  # the most a diagram takes when its box is not given
 GROUP = re.compile(r'<[a-z]+ data-id="([^"]*)"')
 REGION = re.compile(r' data-ds-item="region:(\d+)"')
+TAG = re.compile(r"<[a-zA-Z][^>]*>")
 DS_ITEM = re.compile(r' data-ds-[a-z-]+="[^"]*"')
 EDGE = re.compile(r"^(.*?)->(.*?)(?:#\d+)?$")
 FileOf = Callable[[Path, str], tuple[Path | None, str]]
@@ -182,7 +183,7 @@ def _name_regions(svg: str, regions: list[list[str]]) -> str:
     def name(m: re.Match[str]) -> str:
         return f' data-id="{html.escape("+".join(regions[int(m[1])]))}"'
 
-    return DS_ITEM.sub("", REGION.sub(name, svg))
+    return TAG.sub(lambda tag: DS_ITEM.sub("", REGION.sub(name, tag[0])), svg)
 
 
 def _steps(
@@ -278,9 +279,10 @@ def resolve_diagrams(board: Json, base: Path, file_of: FileOf) -> list[Any]:
             svg = doc and _render(ds, doc, _theme_of(board, scene), bold, at, inline, err)
             if doc and svg:
                 regions = _regions(doc)
-                if bold and regions:
-                    el["_sets"] = [s["id"] for s in doc["sets"]]
-                _place(el, _name_regions(svg, regions), regions, at, err)
+                sets = [s["id"] for s in doc["sets"]] if doc.get("kind") == "venn" else []
+                if bold and sets:
+                    el["_sets"] = sets
+                _place(el, _name_regions(svg, regions) if sets else svg, regions, sets, at, err)
             _tour(el, tour, scene, at, err if svg else None)
     return out
 
@@ -325,8 +327,11 @@ def _render(
     return svg
 
 
-def _place(el: Json, svg: str, regions: list[list[str]], at: list[Any], err: Any) -> None:
-    parts = list(dict.fromkeys(html.unescape(g) for g in GROUP.findall(svg)))
+def _place(
+    el: Json, svg: str, regions: list[list[str]], sets: list[str], at: list[Any], err: Any
+) -> None:
+    drawn = [html.unescape(g) for g in GROUP.findall(svg)]
+    parts = list(dict.fromkeys([*sets, *drawn]))  # an emphasised region is drawn before its sets
     reveal, order = el.get("reveal", "all"), el.get("order", [])
     shared = {"+".join(r) for r in regions if len(r) > 1}  # shown with their sets, not in order
     kind = [p for p in parts if bool(EDGE.match(p)) == (reveal == "edges") and p not in shared]

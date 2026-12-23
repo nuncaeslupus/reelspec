@@ -61,12 +61,15 @@
         for (const c of svg.querySelectorAll('[data-id] :is(rect, ellipse, circle, polygon)[fill=none]')) c.style.fill = 'color-mix(in srgb, var(--bg) 60%, transparent)';
       }
       // a set's tint stays where its circle was; the lines go above every tint, none dimmed by another
-      const sets = (el._sets || []).map((id) => (groups.get(id) || []).find((g) => g.querySelector('ellipse, circle')));
-      let last = sets[sets.length - 1];
+      const OUTLINE = 'ellipse, circle, path, polygon'; // three sets; four, or a sketch's strokes
+      const sets = (el._sets || []).map((id) => (groups.get(id) || []).find((g) => g.querySelector(OUTLINE)));
+      let last = sets.filter(Boolean).pop();
       sets.forEach((g, k) => {
-        const c = g.querySelector('ellipse, circle'), line = g.cloneNode(false);
-        line.appendChild(c.cloneNode(false)).style.cssText = 'fill:none;stroke:' + SETS[k];
-        c.style.cssText = 'stroke:none;fill:color-mix(in srgb, color-mix(in srgb, ' + SETS[k] + ' 55%, var(--bg)) 50%, transparent)';
+        if (!g) return;
+        const line = g.cloneNode(false), shapes = [...g.querySelectorAll(OUTLINE)];
+        for (const c of shapes) line.appendChild(c.cloneNode(false)).style.cssText = 'fill:none;stroke:' + SETS[k];
+        for (const c of shapes) c.style.cssText = 'stroke:none;fill:none';
+        shapes[0].style.cssText = 'stroke:none;fill:color-mix(in srgb, color-mix(in srgb, ' + SETS[k] + ' 55%, var(--bg)) 50%, transparent)';
         last.after(line); last = line;
         groups.get(g.dataset.id).push(line);
       });
