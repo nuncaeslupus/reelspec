@@ -220,7 +220,7 @@
     layer.setAttribute('aria-hidden', 'true');
     if (whole) (whole.name === 'dust' ? dust : glitch)(layer, all, whole);
     else for (const l of all) if (l.opacity > 0) put(layer, l);
-    node.dataset.fx = '';
+    node.dataset.fx = fx.some((f) => f.out != null) ? 'pair' : 'emphasis'; // reveal.js reads it
     node.appendChild(layer);
   }
   R.letters = { draw, clear };

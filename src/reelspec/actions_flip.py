@@ -28,7 +28,7 @@ FLIP_ACTIONS: list[Action] = [
             0.7,
             ease="in-out",
             example={"at": 1, "target": "word", "action": "flip", "text": "After"},
-            drives=("flip", "text"),
+            drives=("flip",),  # and the words, with `text` (`Action.drives_of`)
         ),
         *_pair(
             "pixelate",

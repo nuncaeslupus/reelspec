@@ -29,8 +29,12 @@ class Action:
     every: bool = False  # every element accepts it (beside each element's own actions)
 
     def drives_of(self, entry: Json) -> set[str]:
-        """What this entry drives: `animate` drives only the keys of its `to`."""
-        return animate_drives(entry) if self.name == "animate" else set(self.drives)
+        """What this entry drives: `animate` only the keys of its `to`; a `set` and a `flip`
+        that change the target's `text` share that too."""
+        if self.name == "animate":
+            return animate_drives(entry)
+        words = set_props(entry) if self.name == "set" else entry if self.name == "flip" else {}
+        return {*self.drives, *(["props.text"] if "text" in words else [])}
 
 
 ACTIONS: dict[str, Action] = {}
@@ -44,7 +48,7 @@ from reelspec.actions_cursor import CURSOR_ACTIONS  # noqa: E402
 from reelspec.actions_extra import EXTRA_ACTIONS  # noqa: E402
 from reelspec.actions_flip import FLIP_ACTIONS  # noqa: E402
 from reelspec.actions_genie import GENIE_ACTIONS  # noqa: E402
-from reelspec.actions_inplace import INPLACE_ACTIONS  # noqa: E402
+from reelspec.actions_inplace import INPLACE_ACTIONS, set_props  # noqa: E402
 from reelspec.actions_letters import LETTER_ACTIONS  # noqa: E402
 from reelspec.actions_motion import MOTION_ACTIONS, animate_drives  # noqa: E402
 from reelspec.plugins import BUILTIN, Api  # noqa: E402

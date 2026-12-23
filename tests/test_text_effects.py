@@ -175,3 +175,31 @@ def test_flip_changes_the_text_or_says_it_cannot(session: Session, el: Any, take
         timeline.load(session, got.board)
         session.seek(2.5)
         assert "PRIME" in session.page.locator("#root").inner_text()
+
+
+@pytest.mark.parametrize("name", ["wave", "glitch"])
+def test_an_emphasis_from_the_start_leaves_the_reveal(session: Session, name: str) -> None:
+    """A wave beside a text's entrance: its words still show one by one, at the same times."""
+    words = {**TEXT, "text": "one two three four five six seven eight", "size": 24}
+    fade = {"at": 0, "target": "x", "action": "fade-in", "dur": 0.5}
+    ends = []
+    for tl in ([fade], [fade, {"at": 0, "target": "x", "action": name, "dur": 2}]):
+        _load(session, words, tl, "reveal")
+        ends.append(session.reads()[0]["end"])
+        session.seek(1)
+        assert session.page.evaluate("CSS.highlights.get('reelspec-hide').size") > 0
+    assert ends[0] == ends[1]
+
+
+@pytest.mark.parametrize("change", [{"text": "B"}, {"props": {"text": "B"}}])
+def test_a_flip_and_a_set_of_the_text_at_once(change: dict[str, Any]) -> None:
+    flip = {"at": 1, "target": "x", "action": "flip", "dur": 1}
+    sets = {"at": 1.5, "target": "x", "action": "set", **change}
+
+    def codes(*tl: Any) -> list[str]:
+        return [f.code for f in canvas_checks(_board(TEXT, list(tl)).board)]
+
+    assert codes({**flip, "text": "C"}, sets) == ["E-TIMELINE"]
+    assert codes(flip, sets) == []  # a plain turn changes no words
+    color = {"at": 1.5, "target": "x", "action": "set", "props": {"color": "accent"}}
+    assert codes({**flip, "text": "C"}, color) == []
