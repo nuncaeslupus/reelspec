@@ -28,8 +28,6 @@
   };
   const tag = (css, html) => '<div style="' + css + '">' + html + '</div>';
   const ON_AC = 'var(--on-ac, #fff)'; // a mark on a control filled with the accent (themeVars)
-  // the same on any fill: white, or by contrast on a brand ground (which sets --mark-l)
-  const markOn = (fill) => 'oklch(from ' + fill + ' clamp(0, (var(--mark-l, 9) - l) * 1000, 1) 0 0)';
   const check = (t, color) => '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path d="' + CHECK + '" pathLength="1" fill="none" '
     + 'stroke="' + color + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="' + (1 - t) + '"/></svg>';
   const rowOf = (x) => (typeof x === 'string' ? { text: x } : x);
@@ -215,7 +213,7 @@
   whole('checklist', null, (p) => rows(p, (r) => {
     const t = r._t != null ? r._t : r.done ? 1 : 0, c = marker(p, r, 'var(--ac)');
     const box = tag('width:20px;height:20px;flex:none;box-sizing:border-box;border-radius:6px;padding:2px;border:2px solid '
-      + (t > 0 ? c : LINE) + ';background:color-mix(in srgb, ' + c + ' ' + Math.round(t * 100) + '%, transparent)', check(t, markOn(c)));
+      + (t > 0 ? c : LINE) + ';background:color-mix(in srgb, ' + c + ' ' + Math.round(t * 100) + '%, transparent);--mark:var(--brand-ground) ' + R.onPaint(c), check(t, 'var(--mark, #fff)'));
     return box + text(r, r.done && p.style !== 'select' ? 'color:var(--dim);text-decoration:line-through' : '') + meta(r);
   }));
 
