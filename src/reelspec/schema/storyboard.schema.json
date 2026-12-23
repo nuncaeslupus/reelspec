@@ -3234,6 +3234,9 @@
                 "type": "number",
                 "minimum": 0
               },
+              "hand": {
+                "type": "boolean"
+              },
               "stroke": {
                 "type": "string"
               },
@@ -3607,6 +3610,9 @@
               },
               "color": {
                 "type": "string"
+              },
+              "hand": {
+                "type": "boolean"
               },
               "pad": {
                 "type": "number",

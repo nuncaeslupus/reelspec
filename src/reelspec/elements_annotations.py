@@ -9,7 +9,7 @@ scene overlays move with the camera, except `footnote`, which stays in the safe 
 
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
-from reelspec.templates import POS, STR, TARGET, Json, obj
+from reelspec.templates import BOOL, POS, STR, TARGET, Json, obj
 
 SIDE: Json = {"enum": ["top", "bottom", "left", "right"]}
 TEXTUAL = (*COMMON, "typewriter")
@@ -48,12 +48,13 @@ ANNOTATIONS: list[Element] = [
     Element(
         "highlight",
         "Marks its target: `kind` box, circle, marker (translucent fill) or spotlight (dims"
-        " the rest); `pad` px around it.",
+        " the rest); `pad` px around it. `hand: true`: a box or circle as one pen line by hand.",
         obj(
             [],
             target=TARGET,
             kind={"enum": ["box", "circle", "marker", "spotlight"]},
             color=STR,
+            hand=BOOL,
             pad={"type": "number", "minimum": 0},
             width=POS,
         ),
