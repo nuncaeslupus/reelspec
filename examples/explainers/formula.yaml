@@ -1,0 +1,54 @@
+# Curves and motion from formulas: no point is worked out by hand.
+version: 1
+title: Growth from formulas
+preset: youtube
+theme: {name: clean, tone: dark}
+scenes:
+  - pace: hold
+    dur: 8
+    canvas:
+      elements:
+        - {id: h, type: text, text: Same start. Very different endings., at: [140, 60, 1640, 86], size: 64, weight: 700}
+        - id: c
+          type: chart
+          at: [140, 190, 1330, 800]
+          data:
+            series:
+              - {name: Logarithmic, fn: log2(1 + x), color: "#4CC9F0"}
+              - {name: Linear, fn: x, color: "#FFD166"}
+              - {name: Exponential, fn: 2^x - 1, color: "#FF5D8F"}
+          domain: [0, 4]
+          axes: {y: [0, 16]}
+          tip: true
+          weight: bold
+          reveal: sweep
+          start: 0.6
+          dur: 5
+          ease: linear
+        - {id: exp, type: text, text: "Exponential\n2^x − 1", at: [1500, 205, 300, 100], size: 34, weight: 700, color: "#FF5D8F"}
+        - {id: lin, type: text, text: "Linear\nx", at: [1500, 750, 300, 100], size: 34, weight: 700, color: "#FFD166"}
+        - {id: log, type: text, text: "Logarithmic\nlog₂(1 + x)", at: [1500, 850, 300, 100], size: 34, weight: 700, color: "#4CC9F0"}
+      timeline:
+        - {at: 0, target: h, action: fade-in}
+        - {at: 5.7, target: exp, action: fade-in}
+        - {at: 5.7, target: lin, action: fade-in}
+        - {at: 5.7, target: log, action: fade-in}
+  - pace: hold
+    dur: 9
+    canvas:
+      elements:
+        - {id: h, type: text, text: "The same three, as a race", at: [140, 60, 1640, 86], size: 64, weight: 700}
+        - {type: shape, kind: rect, at: [140, 385, 1640, 6], fill: "#4CC9F0"}
+        - {type: shape, kind: rect, at: [140, 600, 1640, 6], fill: "#FFD166"}
+        - {type: shape, kind: rect, at: [140, 815, 1640, 6], fill: "#FF5D8F"}
+        - {type: text, text: Logarithmic, at: [140, 397, 400, 40], size: 28, weight: 700, color: "#4CC9F0"}
+        - {type: text, text: Linear, at: [140, 612, 400, 40], size: 28, weight: 700, color: "#FFD166"}
+        - {type: text, text: Exponential, at: [140, 827, 400, 40], size: 28, weight: 700, color: "#FF5D8F"}
+        - {id: log, type: shape, kind: ellipse, at: [140, 285, 100, 100], fill: "#4CC9F0"}
+        - {id: lin, type: shape, kind: ellipse, at: [140, 500, 100, 100], fill: "#FFD166"}
+        - {id: exp, type: shape, kind: ellipse, at: [140, 715, 100, 100], fill: "#FF5D8F"}
+      timeline:
+        - {at: 0, target: h, action: fade-in}
+        - {at: 1.2, target: log, action: along, dur: 6.5, path: {x: log2(1 + t), t: [0, log2(9)], unit: 190}}
+        - {at: 1.2, target: lin, action: along, dur: 6.5, path: {x: t, t: [0, log2(9)], unit: 190}}
+        - {at: 1.2, target: exp, action: along, dur: 6.5, path: {x: 2^t - 1, t: [0, log2(9)], unit: 190}}

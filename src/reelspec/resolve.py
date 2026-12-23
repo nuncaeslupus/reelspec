@@ -28,6 +28,7 @@ from reelspec.elements_flow import expand_flows
 from reelspec.elements_frames import resolve_skins, trim_sources
 from reelspec.elements_story import prepare as story_prepare
 from reelspec.fonts import FontMode, embed
+from reelspec.formula import expand_formulas
 from reelspec.look import resolve_theme
 from reelspec.model import Finding, _validator, parse, validate
 from reelspec.parts import load_project
@@ -307,6 +308,7 @@ def resolve(
     checked (`layout`), then
     `flow`s laid out (see `elements_flow`),
     then chart `ref`s made targets (see `elements_chart`), then `styles:` (see `styles`),
+    then formulas worked out (see `formula`),
     then frame skins, then video clips (see `media`), then drawspec diagrams
     (see `elements_diagram`),
     then `box:` targets (see `boxes`), then assets and fonts, then plugin checks.
@@ -342,6 +344,7 @@ def resolve(
     apply_style(data)
     flow_findings += apply_styles(data, base)
     apply_motion(data)
+    flow_findings += expand_formulas(data)
     emphasis.stamp(data)
     stream_durs(data)
     qr_findings = qr_matrices(data)

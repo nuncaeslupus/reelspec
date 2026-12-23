@@ -186,7 +186,8 @@ function of t.
   Lucide icons; `waveform`, `ripple`, a call screen, `morph`; `table`, `stepper`, `search`.
 
 Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
-`examples/explainers/call.yaml`.
+`examples/explainers/call.yaml`, and `examples/explainers/formula.yaml` (curves and motion
+written as formulas such as `2^x - 1`).
 
 ## v0.6
 
