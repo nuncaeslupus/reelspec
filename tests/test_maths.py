@@ -48,6 +48,7 @@ def _flat(n: dict[str, Any]) -> str:
         ("3 >= 2", "3 ≥ 2"),
         (r"(1+\frac{1}{n})^n", "up((1 + frac(1,n)),n)"),
         (r"\left( x \right)", "(x)"),
+        (r"\left. x \right)", "x)"),
         ("[0, 1)", "[0,1)"),
         (r"\text{if } x", "if x"),
         ("7!", "7!"),
@@ -169,3 +170,14 @@ def test_too_wide_is_reported_once_as_one_text(session: Session) -> None:
     rows = [m for m in session.measure() if "frozen" not in m]
     assert [m["pointer"] for m in rows] == ["/scenes/0/canvas/elements/0/text"]
     assert rows[0]["needed"]["w"] > rows[0]["box"]["w"], json.dumps(rows[0])
+
+
+def test_maths_takes_time_to_read(session: Session) -> None:
+    """Under `pace: reveal` maths shows whole, and its scene lasts until it is read."""
+    canvas = {"elements": [{"type": "math", "text": "a+b+c+d+e+f+g+h = i+j+k", "at": [50, 50]}]}
+    board = resolve({"version": 1, "title": "m", "scenes": [{"canvas": canvas}]}, Path(".")).board
+    timeline.load(session, board)
+    (read,) = session.reads()
+    assert read["words"] == 21 and read["end"] > 5
+    session.seek(0)
+    assert session.page.evaluate("CSS.highlights.get('reelspec-hide').size") == 0

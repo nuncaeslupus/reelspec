@@ -70,7 +70,8 @@ def _pairs(toks: list[str]) -> set[int]:
 class _Reader:
     def __init__(self, text: str) -> None:
         # brackets grow by themselves, so \left and \right say nothing
-        self.toks = [m[0] for m in TOKEN.finditer(text) if m[0] not in (r"\left", r"\right")]
+        text = re.sub(r"\\(left|right)(\s*\.|(?![A-Za-z]))", "", text)
+        self.toks = [m[0] for m in TOKEN.finditer(text)]
         self.i = 0
         self.pairs = _pairs(self.toks)
 

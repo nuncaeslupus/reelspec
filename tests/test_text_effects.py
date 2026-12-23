@@ -105,6 +105,18 @@ def test_an_entered_text_is_not_revealed_again(session: Session) -> None:
     assert _shot(session, 1.02) == _shot(session, 3.5)
 
 
+@pytest.mark.parametrize("name", ["drop-in", "scatter-in", "dust-in"])
+def test_a_scene_waits_for_an_entered_text_to_be_read(session: Session, name: str) -> None:
+    words = {**TEXT, "text": "one two three four five six " * 3, "size": 20}
+    ends = []
+    for action in ("fade-in", name):
+        _load(session, words, [{"at": 0, "target": "x", "action": action, "dur": 1}], "reveal")
+        (read,) = session.reads()
+        assert read["words"] == 18
+        ends.append(read["end"])
+    assert ends[0] < ends[1] <= ends[0] + 1.1  # read from when the letters have landed
+
+
 def test_an_effect_leaves_unread_words_hidden(session: Session) -> None:
     """Under `pace: reveal` a wave moves only the words shown so far."""
     slow = {**TEXT, "text": "one two three four", "size": 40}

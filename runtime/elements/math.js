@@ -82,6 +82,7 @@
       x.style.cssText = 'font-family:var(--font-' + (el.font || 'body') + ');font-size:' + px + 'px;font-weight:' + weight
         + ';line-height:1.25;white-space:nowrap;text-align:' + (el.align || 'left');
       x.style.color = R.paint(el.color, 'var(--ink)');
+      x.dataset.read = '';
       x.dataset.whole = ''; // one text to the checks (canvas.js textScales)
       node.appendChild(x);
       const bold = Math.max(1.5, px * (el.stroke != null ? el.stroke : weight >= 600 ? 0.095 : 0.075)).toFixed(2) + 'px';

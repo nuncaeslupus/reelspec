@@ -12,7 +12,8 @@
 // units (words, lines or characters for `type`; a `.pill` command is one unit) spread evenly over that time. The mode is
 // `defaults.reveal`, else the theme's motion profile's (`reelspec.profile.reveal`), else words. `end` is when
 // the scene's last unit shows. A block whose text an animation changes (typed) is left out:
-// it is read as it animates, as is one that comes in letter by letter (actions/letters.js); so is one whose text node an update replaces. Hidden text is
+// it is read as it animates; so is one whose text node an update replaces. One that comes in letter by letter
+// (actions/letters.js), and maths ([data-whole]), shows whole and is read from then on. Hidden text is
 // painted transparent through the CSS Highlight API, so the DOM and layout never change.
 // Frame = f(t): no state between frames.
 'use strict';
@@ -94,7 +95,7 @@
     const until = Math.max(sc.dur, sc.anim), vis = sc.el.style.visibility;
     sc.el.style.visibility = 'visible'; // .scene hides it, and visibility is inherited
     sc.upd(until);
-    const blocks = els.map((e, i) => ({ e, i, text: e.textContent, ws: words(e), at: null, typed: false }))
+    const blocks = els.map((e, i) => ({ e, i, text: e.textContent, ws: words(e), at: null, typed: false, whole: e.dataset.whole != null }))
       .filter((b) => b.ws.length);
     for (const b of blocks) b.nodes = b.ws.map((r) => r.startContainer); // live ranges would follow a swap
     for (const b of blocks) b.lines = new Set(lineOf(b.ws)).size;
@@ -103,7 +104,8 @@
       const t = k * STEP;
       sc.upd(t);
       for (const b of open) {
-        if (b.e.textContent !== b.text || b.e.closest('[data-fx]')) b.typed = true;
+        if (b.e.textContent !== b.text) b.typed = true;
+        else if (b.e.closest('[data-fx]')) b.whole = true;
         else if (b.at == null && shown(b.e, sc.el) > SHOWN) b.at = t;
       }
       open = open.filter((b) => !b.typed && b.at == null);
@@ -124,7 +126,7 @@
       free = start + b.ws.length * per;
       end = Math.max(end, start + us[us.length - 1].at * per);
       nwords += b.ws.length; lines = Math.max(lines, b.lines);
-      return { start, per, units: us };
+      return { start, per, units: b.whole ? [] : us };
     });
     return { blocks: out, end, words: nwords, lines };
   }
