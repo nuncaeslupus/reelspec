@@ -202,7 +202,7 @@ Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
   ```
 - **Your colours**: `reelspec palette from "#0b5fff,#ff8a00" -o palettes/acme.yaml` derives
   every role (light and dark, contrast-checked) and a ramp from your brand colours; use it
-  with `palette: palettes/acme.yaml`. White or grey grounds stay available whatever the palette.
+  with `palette: acme`; `--bg primary` puts the video on the brand colour itself. White or grey grounds stay available whatever the palette.
 - **Find and compare**: `reelspec options [PART]` lists every part and knob, `reelspec tune
   board.yaml` suggests alternatives for what a board uses, `reelspec looks board.yaml -o
   looks.png --dial energy=0,1` draws the board across themes and dials. Ask your agent

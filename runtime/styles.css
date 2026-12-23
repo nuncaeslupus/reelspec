@@ -11,9 +11,9 @@ html[data-surface] :is(.bub, .pill) { border-radius: calc(var(--radius, 16px) + 
 
 /* hard: thick ink outlines and offset block shadows, uppercase headings */
 [data-surface=hard] :is(.panel, .result, .compare, .bub, .pill) { border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--ink) }
-[data-surface=hard] .bar { background: var(--ac); color: var(--ink); border-bottom: 3px solid var(--ink) }
+[data-surface=hard] .bar { background: var(--ac); color: var(--on-ac, var(--ink)); border-bottom: 3px solid var(--ink) }
 [data-surface=hard] :is(h1, h2) { text-transform: uppercase; letter-spacing: 0 }
-[data-surface=hard] .dot { border: 2px solid var(--ink) }
+[data-surface=hard] .dot { border: 2px solid var(--on-ac, var(--ink)) }
 
 /* glass: frosted translucent panels over the background */
 [data-surface=glass] :is(.panel, .ai, .pill) {

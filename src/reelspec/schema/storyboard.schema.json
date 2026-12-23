@@ -151,8 +151,15 @@
           "description": "Seconds a network resolver's cached result stays fresh."
         },
         "skin": {
-          "type": "string",
-          "description": "Skin of frames that name none."
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object"
+            }
+          ],
+          "description": "Skin of frames that name none: a name, or {name: NAME, ...knobs} to tune one."
         },
         "loop": {
           "type": "boolean",
@@ -606,24 +613,76 @@
           "description": "A density dial value, or knobs: gap, padding, text_scale."
         },
         "energy": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "description": "A number 0-1, or low (0.2), medium (0.5), high (0.8)."
         },
         "roundness": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "description": "A number 0-1, or low (0.2), medium (0.5), high (0.8)."
         },
         "depth": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "description": "A number 0-1, or low (0.2), medium (0.5), high (0.8)."
         },
         "texture": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          ],
+          "description": "A number 0-1, or low (0.2), medium (0.5), high (0.8)."
         },
         "type": {
           "type": "object",

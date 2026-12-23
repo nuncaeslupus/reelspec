@@ -206,7 +206,7 @@ def list_scenes(kind: str = "template") -> str:
     then `describe_scene` one name for its fields. For looks (themes, palettes, backgrounds) prefer
     `list_options`, which also gives their knobs. Local and quick; plain text of 1 to 6 KB.
     Includes parts and plugins of the project in the server's working directory."""
-    return _cli(["scenes", "--kind", kind])
+    return _cli(["scenes", f"--kind={kind}"])
 
 
 def describe_scene(name: str) -> str:

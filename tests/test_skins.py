@@ -152,3 +152,37 @@ def test_python_and_js_registries_list_same_names(session: Session) -> None:
     assert set(FRAME_KINDS) <= set(ELEMENTS)
     assert sorted(names["elements"]) == sorted(ELEMENTS)
     assert sorted(names["actions"]) == sorted(ACTIONS)
+
+
+def _frame_skins(skin: Any, *frames: dict[str, Any]) -> Any:
+    board = {"version": 1, "title": "d", "defaults": {"skin": skin}}
+    return resolve({**board, "scenes": [_scene(list(frames))]}, Path("."))
+
+
+@pytest.mark.parametrize("key", ["name", "extends"])
+def test_defaults_skin_takes_a_mapping_with_knobs(key: str) -> None:
+    out = _frame_skins(
+        {key: "windows-dark", "radius": 3},
+        {"type": "frame-window"},
+        {"type": "frame-window", "skin": {"shadow": 0.1}},
+        {"type": "frame-window", "skin": {key: "macos-dark"}},
+        {"type": "frame-browser"},
+        {"type": "frame-device"},
+    )
+    assert out.ok, out.findings
+    skins = [el["_skin"] for el in out.board["scenes"][0]["canvas"]["elements"]]
+    assert [s["name"] for s in skins[:3]] == ["windows-dark", "windows-dark", "macos-dark"]
+    assert skins[0]["radius"] == skins[1]["radius"] == 3 != skins[2]["radius"]
+    assert skins[1]["shadow"] == 0.1
+    assert skins[3]["window"]["name"] == "windows-dark"  # the browser's OS window
+    assert skins[4]["name"] == "iphone"  # not a window: its own default
+
+
+def test_defaults_skin_mapping_errors_point_at_the_knob() -> None:
+    for skin, code, pointer in (
+        ({"name": "amiga"}, "E-SKIN", "/defaults/skin/name"),
+        ({"radius": 3}, "E-SKIN", "/defaults/skin"),
+        ({"name": "windows-dark", "radius": "big"}, "E-STYLE", "/defaults/skin/radius"),
+    ):
+        found = _frame_skins(skin, {"type": "frame-window"}).findings
+        assert [(f.code, f.pointer) for f in found] == [(code, pointer)], skin

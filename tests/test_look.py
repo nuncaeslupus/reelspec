@@ -209,3 +209,102 @@ DIAL_FORMS: list[dict[str, Any]] = [
 
 def data_names() -> list[str]:
     return registry_names()["theme"]
+
+
+def test_look_info_is_one_line_per_distinct_scene_look(tmp_path: Path) -> None:
+    ocean, berry = ({"theme": {"palette": p, "tone": "dark"}} for p in ("ocean", "berry"))
+    board = _board({"name": "neon"})
+    one, two = board["scenes"]
+    board["scenes"] = [one, *({**two, **look} for look in (ocean, berry, ocean, ocean))]
+    out = resolve(board, tmp_path)
+    assert _errors(out) == []
+    info = {f.pointer: f.message for f in out.findings if f.code == "I-LOOK"}
+    lines = {k: v for k, v in info.items() if k.startswith("/scenes")}
+    assert list(lines) == ["/scenes/1/theme", "/scenes/2/theme"]
+    assert "palette ocean (built-in), tone dark" in lines["/scenes/1/theme"]
+    assert lines["/scenes/1/theme"].endswith("(also /scenes/3, /scenes/4)")
+    assert "also" not in lines["/scenes/2/theme"]
+
+
+def test_look_brand_ground_replaces_the_themes_background(tmp_path: Path) -> None:
+    palette = {"primary": "#e4001b", "bg": "primary"}
+    (tmp_path / "wavy.yaml").write_text("extends: calm\nbackground: {type: waves, grain: 0.1}\n")
+    look = {"extends": "wavy.yaml", "palette": palette}
+    theme = resolve(_board(look), tmp_path).board["theme"]
+    assert theme["bg"] == "#e4001b"
+    assert theme["background"] == {"type": "solid", "colors": ["bg"], "grain": 0.1}
+    dots = {"type": "dots"}
+    own = resolve(_board({**look, "background": dots}), tmp_path).board["theme"]
+    assert own["background"]["type"] == "dots"
+    # the same from a theme file whose palette sits over what it extends
+    (tmp_path / "kit.yaml").write_text(
+        "extends: wavy.yaml\npalette: {primary: '#e4001b', bg: primary}\n"
+    )
+    kit = resolve(_board({"extends": "kit.yaml"}), tmp_path).board["theme"]
+    assert (kit["background"]["type"], kit["background"]["colors"]) == ("solid", ["bg"])
+    (tmp_path / "kit2.yaml").write_text("extends: kit.yaml\nbackground: {type: dots}\n")
+    kit = resolve(_board({"extends": "kit2.yaml"}), tmp_path).board["theme"]
+    assert kit["background"]["type"] == "dots" and kit["bg"] == "#e4001b"
+
+
+def test_look_marks_read_on_every_brand_ground(tmp_path: Path) -> None:
+    """Ticks, knobs, title bars and compare labels sit on an accent that may be any colour,
+    the text colour included; a board without a brand ground keeps its own marks."""
+    elements = [
+        {"type": "checklist", "at": [40, 40, 300, 60], "items": [{"text": "a", "done": True}]},
+        {
+            "type": "checklist",
+            "at": [40, 240, 300, 60],
+            "color": "ink",
+            "items": [{"text": "b", "done": True}],
+        },
+        {"type": "connector-row", "at": [40, 140, 400, 80], "name": "a", "on": True},
+    ]
+    red = {"primary": "#e4001b", "bg": "primary"}
+    navy = {"primary": "#0b1f4b", "secondary": "#ffda1a", "bg": "primary"}
+    yellow = {"primary": "#0058a3", "secondary": "#ffda1a", "bg": "secondary"}
+    script = """() => {
+      const hex = (c) => { const x = document.createElement('canvas').getContext('2d');
+        x.fillStyle = c; x.fillRect(0, 0, 1, 1);
+        return '#' + [...x.getImageData(0, 0, 1, 1).data].slice(0, 3)
+          .map((v) => v.toString(16).padStart(2, '0')).join(''); };
+      const css = (el) => getComputedStyle(el);
+      return [...document.querySelectorAll('.scene')].map((s) => {
+        const sw = s.querySelector('[data-switch]'), bar = s.querySelector('.bar');
+        const ticks = [...s.querySelectorAll('svg path[pathLength]')];
+        const chip = s.querySelector('.chip.r');
+        const on = (el) => [hex(css(el).color), hex(css(el).backgroundColor)];
+        if (bar) return [on(bar)];
+        if (chip) return [on(chip)];
+        return [[hex(css(sw.firstElementChild).backgroundColor), hex(css(sw).backgroundColor)],
+                ...ticks.map((t) => [hex(css(t).stroke),
+                                     hex(css(t.closest('div')).backgroundColor)])];
+      });
+    }"""
+    scenes: list[dict[str, Any]] = [
+        {"canvas": {"elements": elements}},
+        {"terminal": {"lines": [{"cmd": "a"}]}},
+        {"compare": {"from": {"html": "a"}, "to": {"html": "b"},
+                     "fromLabel": "Before", "toLabel": "After"}},
+    ]  # fmt: skip
+    with Session((1280, 720)) as session:
+
+        def pairs(board_palette: Any, scene_palette: Any = None) -> list[list[list[str]]]:
+            board = _board({"name": "default", "surface": "hard", "palette": board_palette})
+            own = {"theme": {"palette": scene_palette}} if scene_palette else {}
+            board["scenes"] = [{**s, **own} for s in scenes]
+            out = resolve(board, tmp_path)
+            assert _errors(out) == []
+            session.load(out.board)
+            got: list[list[list[str]]] = session.page.evaluate(script)
+            return got
+
+        plain = pairs("ocean")
+        for board, scene in ((red, None), (navy, None), (yellow, None), (red, yellow),
+                             ("ocean", navy), (red, "ocean")):  # fmt: skip
+            for marks in pairs(board, scene):
+                for mark, fill in marks:
+                    assert palettes.contrast(mark, fill) >= 3, (board, scene, mark, fill)
+        assert pairs("ocean") == plain  # nothing stays from the boards before
+        assert [m for m, _ in plain[0]] == ["#ffffff", "#ffffff", "#ffffff"]
+        assert plain[2][0][0] == "#16110c"

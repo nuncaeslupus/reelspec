@@ -129,6 +129,13 @@
   // A theme's colours, radius and fonts as CSS variables on `style` (the page's, or a scene's).
   function themeVars(style, theme) {
     for (const [k, v] of Object.entries(THEME_VARS)) if (theme[k]) style.setProperty(v, theme[k]);
+    // On a palette's brand-coloured ground (look.py) an accent may be any lightness, the text
+    // colour included, so what sits on it is black or white by contrast; else each rule's own.
+    // a switch: empty on a brand ground, else unset, which voids a value that starts with it
+    style.setProperty('--brand-ground', theme.brandGround ? ' ' : 'initial');
+    for (const [name, fill] of [['--on-ac', theme.accent], ['--on-ac2', theme.accent2]]) {
+      style.setProperty(name, theme.brandGround && fill ? 'oklch(from ' + fill + ' clamp(0, (0.57 - l) * 1000, 1) 0 0)' : 'initial');
+    }
     if (theme.radius != null) style.setProperty('--radius', theme.radius + 'px');
     style.removeProperty('--dim-text');
     const quiet = quietInk(theme);

@@ -9,6 +9,8 @@ last value (an unset value, the built-in look, is skipped).
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from reelspec.look import DIAL_MAP, RADIUS_BOUNDS
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
@@ -185,3 +187,17 @@ def test_dials_non_numeric_blur_gives_e_part(tmp_path: Path) -> None:
         ({"shape": {"stroke": "2"}}, "/theme/shape/stroke"),
     ):
         assert _errors({"name": "calm", **knobs}, tmp_path) == [("E-PART", pointer)], knobs
+
+
+@pytest.mark.parametrize(("word", "number"), [("low", 0.2), ("medium", 0.5), ("high", 0.8)])
+def test_dial_words_draw_like_their_numbers(tmp_path: Path, word: str, number: float) -> None:
+    dials = ("energy", "roundness", "depth", "texture")
+    by_word = _resolved({"name": "neon", **dict.fromkeys(dials, word)}, tmp_path)
+    assert by_word == _resolved({"name": "neon", **dict.fromkeys(dials, number)}, tmp_path)
+
+
+def test_dial_wrong_word_or_number_says_what_it_takes(tmp_path: Path) -> None:
+    for value, says in (("loud", "'low', 'medium', 'high'"), (2, "maximum of 1")):
+        out = resolve(_board({"name": "calm", "energy": value}), tmp_path)
+        assert [(f.code, f.pointer) for f in out.findings] == [("E-SCHEMA", "/theme/energy")]
+        assert says in out.findings[0].message

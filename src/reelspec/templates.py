@@ -71,6 +71,7 @@ DIALS: dict[str, list[str] | None] = {
     "density": ["compact", "normal", "airy"],
     **dict.fromkeys(("energy", "roundness", "depth", "texture")),
 }
+DIAL_WORDS = {"low": 0.2, "medium": 0.5, "high": 0.8}  # a number dial also takes these
 
 
 def _range(low: float, high: float | None = None) -> Json:
@@ -99,7 +100,12 @@ DENSITY_KNOBS: Json = {
 }
 LOOK_SCHEMA: Json = {
     **{
-        d: {"enum": v} if v else {"type": "number", "minimum": 0, "maximum": 1}
+        d: {"enum": v}
+        if v
+        else {
+            "anyOf": [_range(0, 1), {**STR, "enum": list(DIAL_WORDS)}],
+            "description": "A number 0-1, or low (0.2), medium (0.5), high (0.8).",
+        }
         for d, v in DIALS.items()
     },  # fmt: skip
     "density": {
@@ -724,7 +730,11 @@ def build_schema() -> Json:
                     "default": 3600,
                     "description": "Seconds a network resolver's cached result stays fresh.",
                 },
-                skin={**STR, "description": "Skin of frames that name none."},
+                skin={
+                    "anyOf": [STR, {"type": "object"}],
+                    "description": "Skin of frames that name none: a name, or"
+                    " {name: NAME, ...knobs} to tune one.",
+                },
                 loop={**BOOL, "default": False},
                 **pacing.DEFAULTS_SCHEMA,
                 fit={**FIT_SCHEMA, "default": "none"},

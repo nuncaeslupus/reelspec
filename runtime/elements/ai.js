@@ -14,7 +14,7 @@
     + 'font-size:16px;font-weight:700;color:' + R.onPaint('var(--ac)') + ';background:var(--ac)', esc(letter));
   const dots = '<span style="letter-spacing:3px;color:var(--ac)">•••</span>';
 
-  const SEND = '<svg viewBox="0 0 24 24" style="width:20px;height:20px" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  const SEND = '<svg viewBox="0 0 24 24" style="width:20px;height:20px" fill="none" stroke="var(--on-ac, #fff)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   whole('prompt-box', [560, 64], (p) => composer(p, tag('margin-left:auto;width:40px;height:40px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;'
     + 'background:' + (p.text ? 'var(--ac)' : 'rgba(127,127,127,.45)'), SEND)));
 

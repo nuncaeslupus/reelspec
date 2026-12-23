@@ -31,7 +31,7 @@ from reelspec.fonts import FontMode, embed
 from reelspec.look import resolve_theme
 from reelspec.model import Finding, _validator, parse, validate
 from reelspec.parts import load_project
-from reelspec.presets import OWN, own_entry
+from reelspec.presets import OWN, PresetSizeError, own_entry
 from reelspec.styles import apply_style, apply_styles
 from reelspec.templates import scene_kind
 from reelspec.theme import apply_motion
@@ -262,7 +262,8 @@ def inline_assets(
 
 def project_names(board: Json, base: Path) -> list[Finding]:
     """The project preset a board names, as `_preset` (see `presets`), and each `bg` name as
-    its object (see `backgrounds.named`); `E-PART` for a project part that does not load.
+    its object (see `backgrounds.named`); `E-PART` for a project part that does not load,
+    `E-PRESET` for a preset size out of bounds.
     Changes `board` in place."""
     project = load_project(base)
     found: list[Finding] = []
@@ -270,6 +271,9 @@ def project_names(board: Json, base: Path) -> list[Finding]:
     if part is not None:
         try:
             board[OWN] = own_entry(part.name, part.entry, part.source)
+        except PresetSizeError as exc:
+            msg = f"{part.source}: preset {part.name}: {exc}"
+            found.append(Finding("/preset", "E-PRESET", "error", msg))
         except (KeyError, TypeError, ValueError) as exc:
             msg = f"{part.source}: preset {part.name} does not load: {exc!r}"
             found.append(Finding("/preset", "E-PART", "error", msg))
