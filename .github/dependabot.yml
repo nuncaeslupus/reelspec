@@ -1,6 +1,6 @@
 version: 2
 
-# Workflow actions are pinned to commit SHAs; Dependabot moves the pins.
+# Workflow actions and Docker images are pinned to hashes; Dependabot moves the pins.
 # Python dependencies (pyproject.toml, uv.lock) come in one grouped PR a month.
 updates:
   - package-ecosystem: github-actions
@@ -14,6 +14,14 @@ updates:
           - "github/codeql-action*"
     commit-message:
       prefix: "ci"
+    labels:
+      - dependencies
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "deps"
     labels:
       - dependencies
   - package-ecosystem: uv

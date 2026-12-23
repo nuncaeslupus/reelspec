@@ -36,13 +36,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
       - name: Is this version new?
         id: decide
         env:
           GH_TOKEN: ${{ github.token }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
+          # Every job here uses the tip of main when the run started. If main moved on after the
+          # commit CI passed on, stop: the newer commit's own CI run releases the version.
+          if [ "${TESTED_SHA}" != "${GITHUB_SHA}" ]; then
+            echo "::notice::main moved from ${TESTED_SHA} to ${GITHUB_SHA}; its own CI run decides."
+            exit 0
+          fi
           version="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
           tag="v${version}"
           # On its own line, so an API error fails the step instead of reading as "exists".
@@ -99,21 +105,33 @@ jobs:
   release:
     needs: [build, pypi]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write # create the tag and the release
+      id-token: write # sign as this workflow, with no stored key
+      attestations: write # record where the files were built
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: distribution
           path: dist/
+      - name: Record the build provenance
+        id: provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Sign
+        uses: sigstore/gh-action-sigstore-python@790bc6befb9d733738f18d8f895854b453640ec9 # v3.5.0
+        with:
+          inputs: ./dist/*
       - name: Tag and release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
         run: |
-          gh release create "${TAG}" dist/* --repo "${GITHUB_REPOSITORY}" --target "${SHA}" \
+          cp "${BUNDLE}" "dist/reelspec-${TAG#v}.intoto.jsonl"
+          gh release create "${TAG}" dist/* --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
             --title "reelspec ${TAG#v}" --generate-notes
 
   mcp-registry:
@@ -126,7 +144,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
       - name: Install mcp-publisher (pinned, checksum-verified)
         env:

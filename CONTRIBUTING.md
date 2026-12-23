@@ -31,7 +31,7 @@ uv run pytest -q -n auto
 
 Bump `version` in `pyproject.toml`, `server.json` (twice) and `uv.lock` (`uv lock`) in one
 PR. When it merges and CI passes on main, `.github/workflows/release.yml` uploads to PyPI,
-tags `v<version>` with a GitHub release, and publishes to the MCP registry. If the upload
+tags `v<version>` with a signed GitHub release (Sigstore, with build provenance), and publishes to the MCP registry. If the upload
 fails, nothing is tagged: fix the cause and run the workflow by hand on main.
 If a step after the upload fails, use "Re-run failed jobs" on that same run.
 
