@@ -184,10 +184,13 @@ function of t.
 - **Masks and groups**: `wipe-in`/`wipe-out`, containers that clip, `group` and `marquee`.
 - **People, voice, UI**: `person` with poses and `talking`, an illustrated `hand`, about 40
   Lucide icons; `waveform`, `ripple`, a call screen, `morph`; `table`, `stepper`, `search`.
+- **Text effects**: a word spins into another (`flip` with `text`); letters scatter, explode,
+  scramble, drop, blow away as dust, ride a `wave` or `glitch`; anything can `pixelate`.
+- **Maths**: `math` writes `\frac{1}{x+1}`, `x^2`, `\sqrt{x}` and sums in the text's own font.
 
 Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
-`examples/explainers/call.yaml`, and `examples/explainers/formula.yaml` (curves and motion
-written as formulas such as `2^x - 1`).
+`examples/explainers/call.yaml`, `examples/explainers/formula.yaml` (curves and motion
+written as formulas such as `2^x - 1`), and `examples/explainers/text-effects.yaml`.
 
 ## v0.6
 

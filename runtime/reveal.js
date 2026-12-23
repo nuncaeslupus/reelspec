@@ -11,7 +11,7 @@
 // units (words, lines or characters for `type`; a `.pill` command is one unit) spread evenly over that time. The mode is
 // `defaults.reveal`, else the theme's motion profile's (`reelspec.profile.reveal`), else words. `end` is when
 // the scene's last unit shows. A block whose text an animation changes (typed) is left out:
-// it is read as it animates; so is one whose text node an update replaces. Hidden text is
+// it is read as it animates, as is one that comes in letter by letter (actions/letters.js); so is one whose text node an update replaces. Hidden text is
 // painted transparent through the CSS Highlight API, so the DOM and layout never change.
 // Frame = f(t): no state between frames.
 'use strict';
@@ -102,7 +102,7 @@
       const t = k * STEP;
       sc.upd(t);
       for (const b of open) {
-        if (b.e.textContent !== b.text) b.typed = true;
+        if (b.e.textContent !== b.text || b.e.closest('[data-fx]')) b.typed = true;
         else if (b.at == null && shown(b.e, sc.el) > SHOWN) b.at = t;
       }
       open = open.filter((b) => !b.typed && b.at == null);

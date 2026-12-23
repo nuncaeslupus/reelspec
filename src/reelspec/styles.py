@@ -114,7 +114,7 @@ MEDIA_KEYS = ("radius", "stroke", "shadow", "opacity")
 MARK_KEYS = ("opacity",)
 BOX_KEYS = tuple(STYLE_KEYS)
 _KEYS_BY_NAME = {
-    **dict.fromkeys(("text", "footnote", "counter", "model-badge"), TEXT_KEYS),
+    **dict.fromkeys(("text", "math", "footnote", "counter", "model-badge"), TEXT_KEYS),
     **dict.fromkeys(("image", "svg", "html", "logo", "brand-logo", "qr", "chart"), MEDIA_KEYS),
     **dict.fromkeys(
         (

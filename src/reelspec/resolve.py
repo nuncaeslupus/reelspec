@@ -30,6 +30,7 @@ from reelspec.elements_story import prepare as story_prepare
 from reelspec.fonts import FontMode, embed
 from reelspec.formula import expand_formulas
 from reelspec.look import resolve_theme
+from reelspec.maths import expand_maths
 from reelspec.model import Finding, _validator, parse, validate
 from reelspec.parts import load_project
 from reelspec.presets import OWN, PresetSizeError, own_entry
@@ -308,7 +309,7 @@ def resolve(
     checked (`layout`), then
     `flow`s laid out (see `elements_flow`),
     then chart `ref`s made targets (see `elements_chart`), then `styles:` (see `styles`),
-    then formulas worked out (see `formula`),
+    then formulas worked out and maths read (see `formula`, `maths`),
     then frame skins, then video clips (see `media`), then drawspec diagrams
     (see `elements_diagram`),
     then `box:` targets (see `boxes`), then assets and fonts, then plugin checks.
@@ -344,7 +345,7 @@ def resolve(
     apply_style(data)
     flow_findings += apply_styles(data, base)
     apply_motion(data)
-    flow_findings += expand_formulas(data)
+    flow_findings += expand_formulas(data) + expand_maths(data)
     emphasis.stamp(data)
     stream_durs(data)
     qr_findings = qr_matrices(data)

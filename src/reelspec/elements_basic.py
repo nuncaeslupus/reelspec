@@ -21,6 +21,16 @@ ENTER_EXIT = tuple(
     f"{n}-{d}" for n in ("fade", "slide", "pop", "scale", "blur") for d in ("in", "out")
 )
 EMPHASIS = ("pulse", "wiggle", "glow", "spotlight")
+# letter by letter (`actions_letters`), on text and maths
+TEXT_EFFECTS = (
+    *(
+        f"{n}-{d}"
+        for n in ("scatter", "explode", "scramble", "drop", "dust")
+        for d in ("in", "out")
+    ),
+    "wave",
+    "glitch",
+)
 COMMON: tuple[str, ...] = (*ENTER_EXIT, *EMPHASIS)
 FONT_ROLES = {"enum": ["heading", "body", "ui", "code"]}
 ALIGN = {"enum": ["left", "center", "right"]}
@@ -43,8 +53,26 @@ BASIC_ELEMENTS: list[Element] = [
             font=FONT_ROLES,
             align=ALIGN,
         ),
-        (*COMMON, "typewriter", "set"),
+        (*COMMON, "typewriter", "set", *TEXT_EFFECTS),
         example={"type": "text", "text": "Ship it", "size": 40, "weight": 700},
+    ),
+    Element(
+        "math",
+        "Maths in the text's own font, in simple LaTeX (see `maths`): \\frac{1}{x+1}, x^2, a_n,"
+        " \\sqrt{x}, \\sum_{n=1}^{\\infty}, \\le, \\pi, \\text{words}; brackets grow. `stroke`:"
+        " its lines' width, of its `size` (default 48).",
+        obj(
+            ["text"],
+            text=STR,
+            size=POS,
+            weight=WEIGHT,
+            color=STR,
+            font=FONT_ROLES,
+            align=ALIGN,
+            stroke={"type": "number", "minimum": 0.01, "maximum": 0.2},
+        ),
+        (*COMMON, "set", *TEXT_EFFECTS),
+        example={"type": "math", "text": "\\frac{1}{2} + x^2", "size": 64},
     ),
     Element(
         "image",

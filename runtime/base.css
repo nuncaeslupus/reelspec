@@ -50,3 +50,5 @@ kbd { font-size: .82em; padding: 2px 10px; border-radius: 8px; background: var(-
 .compare .chip { inset: auto; top: 14px; padding: 6px 16px; border-radius: 999px; font-size: 21px; font-weight: 700; background: rgba(0,0,0,.72); color: #fff }
 .compare .chip.r { right: 14px; background: var(--ac2); color: var(--on-ac2, #16110c) }
 .compare .chip.l { left: 14px }
+[data-fx] > :not(.fx) { visibility: hidden !important }
+.fx { position: absolute; left: 0; top: 0; pointer-events: none }

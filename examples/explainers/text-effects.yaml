@@ -1,0 +1,32 @@
+# Words that spin, burst, scatter and turn to dust, and maths in the text's own font.
+version: 1
+title: Text effects and maths
+preset: youtube
+theme: {name: clean, tone: dark}
+scenes:
+  - pace: hold
+    dur: 5
+    canvas:
+      elements:
+        - {id: word, type: text, text: ANTIPRIMES, at: [160, 170, 1600, 260], size: 190, weight: 800, align: center}
+        - {id: what, type: text, text: more divisors than any smaller number, at: [160, 560, 1600, 110], size: 72, weight: 700, align: center}
+      timeline:
+        - {at: 0.1, target: word, action: explode-in}
+        - {at: 1.2, target: what, action: drop-in}
+        - {at: 2.4, target: word, action: flip, text: PRIMES}
+        - {at: 2.6, target: what, action: scatter-out}
+        - {at: 3.6, target: word, action: dust-out}
+  - pace: hold
+    dur: 5.5
+    canvas:
+      elements:
+        - {id: sum, type: math, text: '\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}', at: [160, 180], size: 130, weight: 700}
+        - {id: root, type: math, text: 'x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}', at: [160, 600], size: 130, weight: 700}
+        - {id: count, type: text, text: "5040", at: [1240, 220, 520, 230], size: 170, weight: 800, align: center}
+      timeline:
+        - {at: 0.1, target: sum, action: scatter-in}
+        - {at: 0.8, target: root, action: wipe-in, dur: 0.8}
+        - {at: 1.2, target: count, action: scramble-in}
+        - {at: 2.4, target: count, action: glitch}
+        - {at: 3.4, target: sum, action: wave}
+        - {at: 4.4, target: count, action: pixelate-out}

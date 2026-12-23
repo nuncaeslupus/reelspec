@@ -35,7 +35,8 @@
 //
 // Each seek resets every element's state ({tx, ty, scale, rotate, opacity, blur, clip,
 // glow: null | {px, color}, spot: 0..1 dims the rest of the canvas, warp: null | {name, ...}, scroll: px its content
-// box (the elements `in` it) is scrolled, home: [x, y] its rest point in design space,
+// box (the elements `in` it) is scrolled, letters: [effects] (actions/letters.js), flip: {axis, deg} and
+// pixels: block px (actions/flip.js), home: [x, y] its rest point in design space,
 // props}; props is a deep copy of the element, so in-place edits never outlive the seek)
 // and the camera's ({x, y, scale}: the design point at the frame centre), then
 // applies every entry that has started, at eased progress p, in start order. An element
@@ -375,15 +376,18 @@
         const s1 = st[j], ns = it.node.style;
         // a scrolled parent's content moves up (clamped to its overflow, like scrollTop)
         const lift = it.up ? Math.max(0, Math.min(it.up.maxScroll, st[it.up.j].scroll)) : 0;
-        ns.transform = 'translate(' + s1.tx + 'px,' + (s1.ty - lift) + 'px) scale(' + s1.scale + ') rotate(' + s1.rotate + 'deg)';
+        ns.transform = 'translate(' + s1.tx + 'px,' + (s1.ty - lift) + 'px) scale(' + s1.scale + ') rotate(' + s1.rotate + 'deg)'
+          + (s1.flip && s1.flip.deg ? ' perspective(1400px) rotate' + (s1.flip.axis === 'x' ? 'X' : 'Y') + '(' + s1.flip.deg + 'deg)' : '');
         ns.opacity = s1.opacity;
-        ns.filter = (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '');
+        ns.filter = (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '') + (s1.pixels ? ' ' + R.pixels(s1.pixels) : '');
         ns.clipPath = s1.clip;
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';
+        R.letters.clear(it.node);
         R.tween.unpaint(it.node);
         if (it.update) it.update(s1, t, actx, it.shown);
         R.tween.paint(it.node, s1, owners);
+        if (s1.letters) R.letters.draw(it.node, s1);
       });
       // A warp (genie) draws its element as copies in a layer on top of its root layer
       // (world or fixed: not clipped by a parent), which it hides; once every element is
@@ -419,6 +423,13 @@
         if (it.implicit) continue;
         const z = it.def.fixed ? k : k * zoom;
         out.set(it.node, z); // the element's own: for text it redraws (a chart's labels)
+        const whole = it.node.querySelector(':scope > [data-whole]');
+        if (whole) { // many small boxes that read as one text (math), its smallest size counting
+          const px = (n) => parseFloat(getComputedStyle(n).fontSize);
+          whole.dataset.pointer = ctx.scenePtr + it.ptr + '/text';
+          out.set(whole, z * Math.min(...[...whole.querySelectorAll('span')].filter(texty).map(px)) / px(whole));
+          continue;
+        }
         for (const n of [it.node, ...it.node.querySelectorAll('*')]) {
           if (n.dataset.pointer || !texty(n) || ownerOf(n) !== it.node || n.closest('svg, [aria-hidden="true"]')) continue;
           // the element's `text` field when the node shows exactly it, else the element

@@ -198,6 +198,11 @@ def _bad_props(element: str, props: Json) -> str | None:
     return errors[0].message if errors else None
 
 
+def _has_text(kind: str | None) -> bool:
+    element = ELEMENTS.get((kind or "").removeprefix("element:"))
+    return element is not None and "text" in element.schema.get("properties", {})
+
+
 TYPED = (
     "composer",
     "prompt-box",
@@ -300,6 +305,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                         "E-ACTION",
                         f"set fields do not fit {target!r}: {bad}",
                     )
+            elif action == "flip" and "text" in entry and not _has_text(kind):
+                err([*at, "text"], "E-ACTION", f"{target!r} has no `text` for a flip to change")
             elif (
                 kind == "element:cursor"
                 and action == "type"
