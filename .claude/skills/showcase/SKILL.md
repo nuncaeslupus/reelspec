@@ -118,9 +118,11 @@ not install it: use it when the host can run uv, Chromium and ffmpeg; otherwise
 and `demo/storyboard.json`. `audit` accepts either. The demo is a short promo
 video, not a terminal recording: large type, the result shown as what it is.
 
-- **Plan it, then write the storyboard** (≤30 s). When starting one, read
-  `references/storyboard.md`: it links the guide on what to show and has the
-  README rules, the scenes and `--var`.
+- **Plan it, then write the storyboard** (≤30 s). When starting or redoing one,
+  run `uvx --from git+https://github.com/nuncaeslupus/reelspec reelspec guide`
+  and follow what it prints: how to choose what to show and agree an outline
+  before any scene. When writing the scenes, read `references/storyboard.md` for
+  the README rules, the templates and `--var`.
 - **Real outputs only.** The `make demo` target runs the tool on committed inputs
   (fixtures, public-domain or invented data) into `demo/build/`, then renders.
   Scripted chat lines are fine; a made-up result is not. No real personal data,

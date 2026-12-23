@@ -7,12 +7,20 @@ of time, so a render is reproducible.
 
 ## Decide what to show first
 
-Read reelspec's
-[promo guide](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/skills/reelspec/references/promo-guide.md)
-before writing any scene, whichever engine renders it: how to read the repo, choose
-3 to 5 features, agree a plain-words outline with the user, and keep the video clear.
-It is the one copy of that advice. If it cannot be fetched, keep its core: say what
-the tool is for first, follow one real story, one idea per scene.
+Run `reelspec guide` before writing any scene, whichever engine renders it:
+
+```bash
+uvx --from git+https://github.com/nuncaeslupus/reelspec reelspec guide
+```
+
+It prints the promo guide: how to read the repo, choose 3 to 5 features, agree a
+plain-words outline with the user, and keep the video clear. It is the one copy of
+that advice (`reelspec guide skill` prints how to write and check a board). Version
+0.8.0 and older lack the command, so leave `@<tag>` off here even when the repo pins
+one. If uv cannot run, read
+[the same guide](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/skills/reelspec/references/promo-guide.md)
+online. If neither works, keep its core: say what the tool is for first, follow one
+real story, one idea per scene.
 
 ## Rules for a README demo
 
@@ -81,9 +89,9 @@ committed inputs (fixtures, public-domain or invented data), then renders:
 ```make
 REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec   # pin: @<tag or SHA>
 demo:
-	python3 demo/prep.py        # runs the real tool; writes demo/build/*
+	yourproject build examples/sample.txt -o demo/build/result.svg   # the real tool
 	uvx --from "$(REELSPEC)" reelspec render demo/board.yaml -o demo/demo \
-	  --format gif,mp4 --var count=$$(wc -l < demo/build/count.txt)
+	  --format gif,mp4 --var version=$$(git describe --tags --abbrev=0)
 	# fallback: node demo/promo.cjs demo/storyboard.json --out demo/demo --gif-width 800
 ```
 
