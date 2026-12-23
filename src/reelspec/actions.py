@@ -30,11 +30,15 @@ class Action:
 
     def drives_of(self, entry: Json) -> set[str]:
         """What this entry drives: `animate` only the keys of its `to`; a `set` and a `flip`
-        that change the target's `text` share that too."""
+        that change the target's `text` share that too, and such a `flip` drives what
+        `typewriter` does."""
         if self.name == "animate":
             return animate_drives(entry)
-        words = set_props(entry) if self.name == "set" else entry if self.name == "flip" else {}
-        return {*self.drives, *(["props.text"] if "text" in words else [])}
+        if self.name == "set" and "text" in set_props(entry):
+            return {*self.drives, "props.text"}
+        if self.name == "flip" and "text" in entry:
+            return {*self.drives, "props.text", "text"}
+        return set(self.drives)
 
 
 ACTIONS: dict[str, Action] = {}

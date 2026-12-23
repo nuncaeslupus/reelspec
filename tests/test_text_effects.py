@@ -200,6 +200,8 @@ def test_a_flip_and_a_set_of_the_text_at_once(change: dict[str, Any]) -> None:
         return [f.code for f in canvas_checks(_board(TEXT, list(tl)).board)]
 
     assert codes({**flip, "text": "C"}, sets) == ["E-TIMELINE"]
+    types = {"at": 0, "target": "x", "action": "typewriter", "dur": 2}
+    assert codes(types, {**flip, "text": "C"}) == ["E-TIMELINE"]
     assert codes(flip, sets) == []  # a plain turn changes no words
     color = {"at": 1.5, "target": "x", "action": "set", "props": {"color": "accent"}}
     assert codes({**flip, "text": "C"}, color) == []
