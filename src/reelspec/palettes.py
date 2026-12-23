@@ -299,7 +299,9 @@ def _on_ground(entry: Json, bg: str) -> dict[str, str]:
     dim = next((c for k in (0.75, 0.8, 0.85, 0.9, 0.95) if shows(c := _mix(ink, bg, k), 4.5)), ink)
     brand = [entry.get("primary"), entry.get("secondary"), *(entry.get("accents") or [])]
     accents = [a for v in brand if (a := _opaque(v)) and shows(a, TARGET["accent"])]
-    accents += [ink, dim]
+    other = "#000000" if ink == "#ffffff" else "#ffffff"
+    # a second colour the first can be told from (chart series), where the ground allows one
+    accents += [ink, *([other] if shows(other, TARGET["accent"]) else []), dim]
     roles = {"bg": bg, "panel": panel, "ink": ink, "dim": dim}
     roles |= {"accent": accents[0], "accent2": accents[1]}
     code_l = 0.92 if ink == "#ffffff" else 0.3

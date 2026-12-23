@@ -157,7 +157,7 @@ def _is_dial(key: str, value: Any) -> bool:
 
 def dial_value(dial: str, value: Any) -> Any:
     """A number dial's word (`high`) as its number; any other value as given."""
-    return DIAL_WORDS.get(value, value) if DIALS[dial] is None else value
+    return DIAL_WORDS.get(value, value) if DIALS[dial] is None and isinstance(value, str) else value
 
 
 def _is_look(obj: Json) -> bool:

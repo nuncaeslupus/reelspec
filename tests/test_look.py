@@ -252,6 +252,12 @@ def test_look_marks_read_on_every_brand_ground(tmp_path: Path) -> None:
     the text colour included; a board without a brand ground keeps its own marks."""
     elements = [
         {"type": "checklist", "at": [40, 40, 300, 60], "items": [{"text": "a", "done": True}]},
+        {
+            "type": "checklist",
+            "at": [40, 240, 300, 60],
+            "color": "ink",
+            "items": [{"text": "b", "done": True}],
+        },
         {"type": "connector-row", "at": [40, 140, 400, 80], "name": "a", "on": True},
     ]
     red = {"primary": "#e4001b", "bg": "primary"}
@@ -265,12 +271,14 @@ def test_look_marks_read_on_every_brand_ground(tmp_path: Path) -> None:
       const css = (el) => getComputedStyle(el);
       return [...document.querySelectorAll('.scene')].map((s) => {
         const sw = s.querySelector('[data-switch]'), bar = s.querySelector('.bar');
-        const tick = s.querySelector('svg path[pathLength]'), chip = s.querySelector('.chip.r');
+        const ticks = [...s.querySelectorAll('svg path[pathLength]')];
+        const chip = s.querySelector('.chip.r');
         const on = (el) => [hex(css(el).color), hex(css(el).backgroundColor)];
         if (bar) return [on(bar)];
         if (chip) return [on(chip)];
         return [[hex(css(sw.firstElementChild).backgroundColor), hex(css(sw).backgroundColor)],
-                [hex(css(tick).stroke), hex(css(sw).backgroundColor)]];
+                ...ticks.map((t) => [hex(css(t).stroke),
+                                     hex(css(t.closest('div')).backgroundColor)])];
       });
     }"""
     scenes: list[dict[str, Any]] = [
@@ -298,5 +306,5 @@ def test_look_marks_read_on_every_brand_ground(tmp_path: Path) -> None:
                 for mark, fill in marks:
                     assert palettes.contrast(mark, fill) >= 3, (board, scene, mark, fill)
         assert pairs("ocean") == plain  # nothing stays from the boards before
-        assert [m for m, _ in plain[0]] == ["#ffffff", "#ffffff"]
+        assert [m for m, _ in plain[0]] == ["#ffffff", "#ffffff", "#ffffff"]
         assert plain[2][0][0] == "#16110c"

@@ -146,6 +146,11 @@ def test_palette_brand_ground_takes_the_second_colour_as_accent() -> None:
     assert roles["ink"] == "#0058a3"
 
 
+def test_palette_one_colour_brand_ground_has_two_accents_to_tell_apart() -> None:
+    roles, _ = palettes.derive({"primary": "#e4001b", "bg": "primary"}, "light")
+    assert (roles["accent"], roles["accent2"]) == ("#ffffff", "#000000")
+
+
 def test_palette_bad_ground_gives_e_palette() -> None:
     for bad in ("nope", "primary.333", "rgba(0, 0, 0, .3)", 3):
         found = palettes.check_palette({"primary": "#0b5fff", "bg": bad}, "/p")
