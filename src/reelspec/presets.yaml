@@ -361,3 +361,39 @@ google-play-tablet:
   source: https://support.google.com/googleplay/android-developer/answer/9866151
   verified: 2026-12-22
   note: Tablets and Chromebooks, 16:9 or 9:16, at least 1080 px a side, at least 4. The page states 8 MB for phone screenshots only; the budget reuses it.
+
+link-preview:
+  size: [1200, 630]
+  fps: 15
+  gif_width: 1200
+  max_seconds: 10
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://developers.facebook.com/docs/sharing/webmasters/images
+  verified: 2026-12-23
+  note: The og:image of a link and a wide post. Meta recommends at least 1200x630 (1.91:1) up to 8 MB; LinkedIn recommends 1200x627, the same shape. 5 MB is X's limit for a picture.
+
+x-post:
+  size: [1600, 900]
+  fps: 15
+  gif_width: 1600
+  max_seconds: 10
+  budget_bytes: 5000000
+  safe_area: [0, 0, 0, 0]
+  outputs: [png]
+  source: https://docs.x.com/x-api/media/quickstart/best-practices
+  verified: 2026-12-23
+  note: X caps a picture at 5 MB and states no shape; 16:9 at 1600x900 is the best documented size a timeline shows whole.
+
+instagram-story:
+  size: [1080, 1920]
+  fps: 15
+  gif_width: 1080
+  max_seconds: 10
+  budget_bytes: 8000000
+  safe_area: [250, 60, 340, 60]
+  outputs: [png]
+  source: https://knowledge.hubspot.com/social/image-size-requirements-for-social-posts
+  verified: 2026-12-23
+  note: 9:16 up to 8 MB from secondary documentation, as Instagram's own page lists no numbers. The app covers about 250 px at the top and 340 at the bottom with the profile and the reply bar.

@@ -104,6 +104,7 @@ drawn and checked at every size the store asks for.
 ```bash
 reelspec pictures                                   # the stores, with their sizes and limits
 reelspec pictures board.yaml --store chrome,firefox,snap --sheet all.png
+reelspec pictures board.yaml --store social         # Instagram, Facebook, X, LinkedIn, link previews, GitHub
 ```
 
 Board and phone version: [`examples/store/`](https://github.com/nuncaeslupus/reelspec/tree/main/examples/store/).

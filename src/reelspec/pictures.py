@@ -29,6 +29,7 @@ import datetime as dt
 import io
 import math
 import re
+from collections import Counter
 from collections.abc import Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass, replace
@@ -88,6 +89,11 @@ class Picture:
     kind: str
     min: int = 0
     max: int | None = None
+    limit: int | None = None  # bytes, where the preset's is a video's
+
+    @property
+    def budget(self) -> int:
+        return self.limit or preset(self.preset).budget_bytes
 
 
 @dataclass(frozen=True)
@@ -100,10 +106,23 @@ class Store:
 
 
 @cache
-def load_stores() -> dict[str, Store]:
+def _raw_stores() -> Json:
     text = files("reelspec").joinpath("stores.yaml").read_text(encoding="utf-8")
+    data: Json = yaml.safe_load(text)
+    return data
+
+
+def load_groups() -> dict[str, list[str]]:
+    """Names that stand for several stores."""
+    return {name: raw["group"] for name, raw in _raw_stores().items() if "group" in raw}
+
+
+@cache
+def load_stores() -> dict[str, Store]:
     out = {}
-    for name, raw in yaml.safe_load(text).items():
+    for name, raw in _raw_stores().items():
+        if "group" in raw:
+            continue
         pics = tuple(Picture(name, key, **entry) for key, entry in raw["pictures"].items())
         out[name] = Store(name, raw["doc"], raw["source"], raw["verified"], pics)
     return out
@@ -119,6 +138,8 @@ def listing() -> str:
             count = "" if p.max == 1 else f", up to {p.max}" if p.max else ""
             pics.append(f"{p.name} {w}x{h} ({p.kind}{count})")
         out.append(f"{s.name:<19} {s.doc}: {', '.join(pics)}\n")
+    for name, group in load_groups().items():
+        out.append(f"{name:<19} {_raw_stores()[name]['doc']}: {', '.join(group)}\n")
     return "".join(out)
 
 
@@ -140,10 +161,10 @@ def plan(
 ) -> tuple[list[tuple[Picture, list[int]]], list[Finding]]:
     """Which scenes fill each picture of the stores `names`, and what is wrong with that."""
     found: list[Finding] = []
-    stores = load_stores()
+    stores, groups = load_stores(), load_groups()
     for i, name in enumerate(names):
-        if name not in stores:
-            msg = f"unknown store {name!r}; stores: {', '.join(stores)}"
+        if name not in stores and name not in groups:
+            msg = f"unknown store {name!r}; stores: {', '.join([*stores, *groups])}"
             found.append(_err(f"{at}/{i}" if at else "", "E-PICTURE-STORE", msg))
     known = {*KINDS, *load_presets()}
     wants = [takes(s) for s in board["scenes"]]
@@ -156,7 +177,7 @@ def plan(
         return [], found
     out: list[tuple[Picture, list[int]]] = []
     used: set[int] = set()
-    for name in dict.fromkeys(names):
+    for name in dict.fromkeys(s for n in names for s in groups.get(n, [n])):
         for pic in stores[name].pictures:
             chosen = [i for i, w in enumerate(wants) if pic.kind in w or pic.preset in w]
             used |= set(chosen)
@@ -301,7 +322,8 @@ def pictures(
         return out
     names = list(stores) if stores else raw.get("stores")
     if not names:
-        raise UsageError(f"no store: pass --store or set `stores:`; {', '.join(load_stores())}")
+        known = ", ".join([*load_stores(), *load_groups()])
+        raise UsageError(f"no store: pass --store or set `stores:`; {known}")
     shape = [f for f in validate(raw) if f.pointer.startswith("/stores") or "/for" in f.pointer]
     if shape or not all(isinstance(s, dict) for s in raw["scenes"]):
         out.findings = shape or validate(raw)
@@ -332,19 +354,17 @@ def pictures(
                     found += more
                 sub = f"{loc}/" if len(chosen) > 1 else ""
                 for n, png in enumerate(drawn[key], 1):
-                    data, suffix = encode_picture(png, target.budget_bytes)
+                    data, suffix = encode_picture(png, pic.budget)
                     if suffix == ".jpg":
                         msg = f"{pic.store} {pic.name}: the PNG is over"
-                        msg += f" {target.budget_bytes / 1e6:g} MB, so it is a JPEG"
+                        msg += f" {pic.budget / 1e6:g} MB, so it is a JPEG"
                         i = scenes[n - 1]
                         found.append(
                             Finding(f"/scenes/{i}", "I-PICTURE-JPEG", "info", msg, scene=i)
                         )
-                    if len(data) > target.budget_bytes:
+                    if len(data) > pic.budget:
                         msg = f"{pic.store} {pic.name}: {len(data) / 1e6:.1f} MB as a JPEG, over"
-                        msg += (
-                            f" the {target.budget_bytes / 1e6:g} MB limit; use a plainer background"
-                        )
+                        msg += f" the {pic.budget / 1e6:g} MB limit; use a plainer background"
                         i = scenes[n - 1]
                         found.append(_err(f"/scenes/{i}", "E-SIZE-BUDGET", msg, i))
                     made.append((sub, pic, n, scenes[n - 1], data, suffix))
@@ -394,14 +414,16 @@ def contact(shown: Sequence[tuple[str, Path]]) -> Image.Image:
     gap, label = 12, 26
     tiles: list[tuple[int, int, Image.Image, str]] = []
     x, y, store = gap, gap, ""
+    many = Counter(name.rsplit("/", 1)[0] for name, _ in shown)
     for name, path in shown:
         with Image.open(path) as im:
             text = f"{name}  {im.width}x{im.height}"
             tile = im.convert("RGB")
             tile.thumbnail((SHEET_W - 2 * gap, SHEET_H), Image.Resampling.LANCZOS)
         wide = max(tile.width, math.ceil(font.getlength(text)))
-        last, store = store, name.rsplit("/", 1)[0]  # each store starts a row
-        if x > gap and (x + wide + gap > SHEET_W or store != last):
+        last, store = store, name.rsplit("/", 1)[0]
+        starts = store != last and max(many[store], many[last]) > 1  # a store of several
+        if x > gap and (x + wide + gap > SHEET_W or starts):
             x, y = gap, y + SHEET_H + label + gap
         tiles.append((x, y, tile, text))
         x += wide + gap

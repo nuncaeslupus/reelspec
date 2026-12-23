@@ -25,7 +25,8 @@ class Space:
     w: float = SIZE[0]
     h: float = SIZE[1]
     scale: float = 1.0  # picture px per design px
-    margin: float = 0.0  # the preset's largest safe-area margin
+    margin: float = 0.0  # the preset's safe area at the sides, the larger of the two
+    ends: float = 0.0  # the same at the top and bottom
     base: Path | None = None  # the board's folder, to read a picture's size
     phone: str = "iphone"  # the shell of a portrait screenshot that names no skin
 
@@ -36,7 +37,9 @@ class Space:
         w, h = preset.size
         k = min(w, h) / SHORT
         phone = "android-phone" if preset.name.startswith("google-play") else "iphone"
-        return cls(w / k, h / k, k, max(preset.safe_area) / k, base, phone)
+        top, right, bottom, left = preset.safe_area
+        sides, ends = max(left, right) / k, max(top, bottom) / k
+        return cls(w / k, h / k, k, sides, ends, base, phone)
 
     def picture(self, ref: Any, trim: bool = False) -> tuple[float, float] | None:
         """[w, h] px of the picture `ref` (without its native window chrome under `trim`);

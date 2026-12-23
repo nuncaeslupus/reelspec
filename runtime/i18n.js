@@ -34,11 +34,13 @@
     });
   }
 
-  // The same rule as E-OVERFLOW (checks/browser.py): needs more than its box by half a line,
+  // The same rule as E-OVERFLOW (checks/browser.py): needs more than its box by half a line
+  // (a store picture's wrapped text: by 1 px across),
   // or its box runs past the frame.
   function overflows(e, px, k = 1) { // k: the page px of a design px (reelspec.js pageScale)
     const slack = 0.5 * px, r = e.getBoundingClientRect(), z = e.currentCSSZoom || 1; // r: page px
-    if (e.scrollHeight > e.clientHeight + slack || e.scrollWidth > e.clientWidth + slack) return true;
+    const side = 'wrap' in e.dataset ? 1 : slack; // wrapped text: the line is its room, exactly
+    if (e.scrollHeight > e.clientHeight + slack || e.scrollWidth > e.clientWidth + side) return true;
     return r.left < -1 || r.top < -1 || r.left + e.clientWidth * z * k > innerWidth + 1 || r.top + e.clientHeight * z * k > innerHeight + 1;
   }
 

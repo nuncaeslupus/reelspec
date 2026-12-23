@@ -389,7 +389,7 @@ box near an edge or a `W-CROWDED` container shows before any render. Examples:
 
 Limits (size, fps, `max_seconds`, `budget_bytes`, `safe_area`, outputs, source) are in `src/reelspec/presets.yaml`. Default `readme-gif` (an 800 px GIF, 30 s, 5 MB).
 `readme-gif`, `readme-mp4`, `github-social`, `youtube`, `youtube-shorts`, `instagram-reels`, `tiktok`, `x`, `linkedin`, `instagram-square`, `instagram-portrait`, `product-hunt`, `app-store-preview`, `google-play-video`, `blog-wide`, `blog-1360`, `blog-square`, `blog-walkthrough` (1080x608).
-Stills only (`pictures` or `still`, not `render`): `chrome-screenshot`, `chrome-promo-small`, `chrome-promo-marquee`, `firefox-amo`, `google-play-feature`, `google-play-phone`, `google-play-tablet`, `snap-screenshot`, `snap-banner`, `microsoft-store`, `mac-app-store`, `app-store-iphone`, `app-store-ipad`.
+Stills only (`pictures` or `still`, not `render`): `chrome-screenshot`, `chrome-promo-small`, `chrome-promo-marquee`, `firefox-amo`, `google-play-feature`, `google-play-phone`, `google-play-tablet`, `snap-screenshot`, `snap-banner`, `microsoft-store`, `mac-app-store`, `app-store-iphone`, `app-store-ipad`, `link-preview`, `x-post`, `instagram-story`.
 
 ## Tips
 

@@ -108,6 +108,7 @@
         + 'white-space:' + (boxed ? 'pre-wrap;height:100%' : el._wrap ? 'pre-wrap;text-wrap:balance' : 'pre');
       x.style.color = paint(el.color, 'var(--ink)');
       x.textContent = el.text; // real layout box before the first seek; update() overrides
+      if (el._wrap) x.dataset.wrap = ''; // a word too wide for its line shrinks (i18n.js)
       x.dataset.read = ''; // revealed as read (reveal.js), unless an action types it
       node.appendChild(x);
       // set only on change: the text node stays, so reveal.js's ranges on it stay valid

@@ -37,6 +37,11 @@ SHOT = {"shot": {"image": "shot.png", "text": "Every tab in its place"}}
 PROMO = {"promo": {"text": "Tabkeeper", "sub": "Your tabs, tidy"}}
 
 
+def _problems(found: list[Finding]) -> list[Finding]:
+    """All but the notes: a font's width, and so I-SHRUNK, differs between machines."""
+    return [f for f in found if f.severity != "info"]
+
+
 def _codes(found: list[Finding]) -> list[str]:
     return [f.code for f in found]
 
@@ -86,7 +91,7 @@ def test_encode_picture_falls_back_to_jpeg_over_the_limit() -> None:
 def test_shot_keeps_the_screenshot_whole(tmp_path: Path, shape: str, size: tuple[int, int]) -> None:
     Image.new("RGB", size).save(tmp_path / "shot.png")
     w, h = SHAPES[shape]
-    space = Space(w, h, 2.0, 0, tmp_path)
+    space = Space(w, h, 2.0, base=tmp_path)
     fields = {"image": "shot.png", "text": "Every tab in its place", "sub": "By topic"}
     fields["skin"] = "none"
     for layout in SHOT_LAYOUTS:
@@ -337,3 +342,71 @@ def test_a_run_with_nothing_to_draw_is_an_error(tmp_path: Path) -> None:
     out = pictures.pictures(path, tmp_path / "out")
     codes = _codes(out.findings)
     assert "E-PICTURE-COUNT" in codes and "E-SCHEMA" in codes and not out.outputs
+
+
+def test_social_is_one_promo_in_every_shape(tmp_path: Path) -> None:
+    promo = {"promo": {**PROMO["promo"], "image": "shot.png", "logo": "shot.png"}}
+    out = pictures.pictures(_board(tmp_path, [promo], stores=["social"]), tmp_path / "out")
+    assert not _problems(out.findings)
+    shapes = {name: Image.open(path).size for name, path in out.outputs.items()}
+    assert shapes == {
+        "instagram/square-1.png": (1080, 1080),
+        "instagram/portrait-1.png": (1080, 1350),
+        "instagram/story-1.png": (1080, 1920),
+        "facebook/post-1.png": (1200, 630),
+        "x/post-1.png": (1600, 900),
+        "linkedin/post-1.png": (1200, 630),
+        "link-preview/image.png": (1200, 630),
+        "github/social.png": (1280, 640),
+    }
+
+
+def test_a_group_names_real_stores_and_repeats_none() -> None:
+    board = {"scenes": [PROMO]}
+    for group, names in pictures.load_groups().items():
+        assert set(names) <= pictures.load_stores().keys() and group not in pictures.load_stores()
+        jobs, _ = pictures.plan(board, [group, names[0]])
+        got = [(pic.store, pic.name) for pic, _ in jobs]
+        assert len(got) == len(set(got)) and {store for store, _ in got} == set(names)
+
+
+def test_a_story_keeps_its_text_off_the_apps_bars(tmp_path: Path) -> None:
+    space = Space.of(load_presets()["instagram-story"], tmp_path)
+    canvas, _ = promo({"text": "Tabkeeper", "image": "none.png"}, space)
+    words = next(el for el in canvas["elements"] if el["type"] == "stack")
+    assert words["at"][1] * space.scale >= 250
+
+
+def test_a_still_uses_its_own_file_limit_not_the_videos() -> None:
+    square = next(p for p in pictures.load_stores()["instagram"].pictures if p.name == "square")
+    assert square.budget == 8_000_000
+    assert all(p.budget <= 100_000_000 for s in pictures.load_stores().values() for p in s.pictures)
+
+
+@pytest.mark.parametrize("text", ["Tabkeeper keeps your tabs", "Every tab you open, in its place"])
+def test_a_sentence_with_logo_and_screenshot_fits_every_social_shape(
+    tmp_path: Path, text: str
+) -> None:
+    (tmp_path / "logo.svg").write_text((STORE / "logo.svg").read_text())
+    fields = {"text": text, "sub": "Tidy", "image": "shot.png", "logo": "logo.svg"}
+    for scene in ({"promo": fields}, {"promo": {k: v for k, v in fields.items() if k != "sub"}}):
+        path = _board(tmp_path, [scene], stores=["social"])
+        assert not _problems(pictures.pictures(path, draw=False).findings)
+
+
+@pytest.mark.parametrize("layout", SHOT_LAYOUTS)
+def test_a_shot_fits_every_wide_social_shape(tmp_path: Path, layout: str) -> None:
+    fields = {**SHOT["shot"], "sub": "What you have open, grouped by topic", "layout": layout}
+    path = _board(tmp_path, [{"shot": fields, "for": "banner"}])
+    found = pictures.pictures(path, stores=["github", "x", "linkedin"], draw=False).findings
+    assert not _problems(found)
+
+
+@pytest.mark.parametrize("font", ["DejaVu Sans", "Liberation Mono"])
+def test_a_wide_font_stays_inside_every_social_shape(tmp_path: Path, font: str) -> None:
+    promo = {"promo": {**PROMO["promo"], "image": "shot.png"}}
+    theme = {"fonts": {"heading": font, "body": font}}
+    found = pictures.pictures(
+        _board(tmp_path, [promo], stores=["social"], theme=theme), draw=False
+    ).findings
+    assert {f.code for f in _problems(found)} <= {"W-FONT-UNEMBEDDED"}

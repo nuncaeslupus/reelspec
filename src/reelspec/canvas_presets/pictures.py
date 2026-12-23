@@ -54,28 +54,35 @@ def _lines(text: str, size: float, width: float, glyph: float) -> int:
 
 class _Words:
     """A headline and its second line, sized to `width`: the largest headline from `top` down
-    to half of it that wraps to at most `most` lines. Text that would still be taller than
-    `room` is marked `_cramped`, an E-OVERFLOW (`canvas`): the picture needs the rest."""
+    to `least` of it that wraps to at most `most` lines and fits `room`. Text that would still be
+    taller is marked `_cramped`, an E-OVERFLOW (`canvas`): the picture needs the rest."""
 
     def __init__(
-        self, fields: Json, width: float, top: float, most: int, sub: float, room: float
-    ) -> None:
+        self, fields: Json, width: float, top: float, most: int, sub: float, room: float,
+        least: float = 0.5,
+    ) -> None:  # fmt: skip
         self.fields, self.width = fields, width
         self.size, text = top, fields.get("text", "")
         longest = max((len(w) for w in _pieces(text)), default=0)
-        while self.size > top / 2 and (
-            _lines(text, self.size, width, GLYPH) > most or longest * GLYPH * self.size > width
+        while self.size > top * least and (
+            _lines(text, self.size, width, GLYPH) > most
+            or longest * GLYPH * self.size > width
+            or self._tall(sub) > room
         ):
             self.size -= 2
         self.sub = max(26.0, self.size * sub)
-        self.height = 0.0
-        if text:
-            self.height += _lines(text, self.size, width, GLYPH) * self.size * LINE
-        if "sub" in fields:
-            self.height += _lines(fields["sub"], self.sub, width, SUB_GLYPH) * self.sub * LINE
-            self.height += SUB_GAP if text else 0
+        self.height = self._tall(sub)
         self.cramped = self.height > room
         self.height = min(self.height, room)
+
+    def _tall(self, sub: float) -> float:
+        """Both texts' height with the headline at `size`."""
+        text, second = self.fields.get("text", ""), max(26.0, self.size * sub)
+        tall = _lines(text, self.size, self.width, GLYPH) * self.size * LINE if text else 0.0
+        if "sub" in self.fields:
+            tall += _lines(self.fields["sub"], second, self.width, SUB_GLYPH) * second * LINE
+            tall += SUB_GAP if text else 0
+        return tall
 
     def draw(self, c: Canvas, x: float, y: float, align: str) -> None:
         if not self.height:
@@ -192,23 +199,23 @@ class _Shot:
 def shot(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
     c, pic = Canvas(), _Shot(fields, space)
     w, h = space.w, space.h
-    pad, portrait = max(PAD, space.margin), h > w
+    pad, end, portrait = max(PAD, space.margin), max(PAD, space.ends + 4), h >= w
     layout = fields.get("layout", "top")
     if portrait and layout in ("left", "right"):
         layout = "top"  # no room beside it
     if layout == "full":
         words = _Words(fields, w - 2 * pad, 48, 2, 0.55, h * TEXT_SHARE)
-        y = words.height + 2 * GAP if words.height else 0.0
-        words.draw(c, pad, GAP, "center")
+        y = words.height + GAP + max(GAP, space.ends) if words.height else 0.0
+        words.draw(c, pad, max(GAP, space.ends), "center")
         el: Json = {"type": "image", "src": fields["image"], "fit": "cover", "focal": [0.5, 0]}
         el["at"] = [0, round(y, 2), w, round(h - y, 2)]
         pic.note(el, max(w, (h - y) * pic.size[0] / pic.size[1]))
         c.add("/image", el, src="/image")
         return c.done((w, h))
     if layout in ("left", "right"):
-        words = _Words(fields, w * 0.29, 54, 4, 0.48, h - 2 * pad)
+        words = _Words(fields, w * 0.29, 54, 4, 0.48, h - 2 * end)
         beside = words.width + GAP * 1.4 if words.height else 0.0
-        fw, fh = pic.fit(w - 2 * pad - beside, h - 2 * pad)
+        fw, fh = pic.fit(w - 2 * pad - beside, h - 2 * end)
         x = (w - beside - fw) / 2  # both, centred together
         words.draw(c, x if layout == "left" else x + fw + beside - words.width,
                    (h - words.height) / 2, "left")  # fmt: skip
@@ -225,11 +232,11 @@ def shot(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
     over = words.height + GAP if words.height else 0.0
     left = (w - words.width) / 2
     wide = w - 2 * pad
-    if layout == "bleed" and pad + over + pic.height(wide) > h + 24:
-        words.draw(c, left, pad, "center")
-        pic.draw(c, (pad, pad + over, wide, pic.height(wide)), bleed=True)
+    if layout == "bleed" and end + over + pic.height(wide) > h + 24:
+        words.draw(c, left, end, "center")
+        pic.draw(c, (pad, end + over, wide, pic.height(wide)), bleed=True)
         return c.done((w, h))
-    fw, fh = pic.fit(wide, h - 2 * pad - over)
+    fw, fh = pic.fit(wide, h - 2 * end - over)
     y = (h - over - fh) / 2  # text and frame, centred together
     if layout == "bottom":
         pic.draw(c, ((w - fw) / 2, y, fw, fh))
@@ -243,7 +250,8 @@ def shot(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
 def promo(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
     c = Canvas()
     w, h = space.w, space.h
-    pad, portrait = max(PAD * 1.7, space.margin), h > w
+    pad, end = max(PAD * 1.7, space.margin), max(PAD * 1.7, space.ends)
+    portrait = h >= w
     has_picture = "image" in fields
     beside = has_picture and not portrait
     layout = fields.get("layout", "left" if beside else "center")
@@ -254,13 +262,15 @@ def promo(fields: Json, space: Space) -> tuple[Json, list[dict[str, str]]]:
     if logo is not None:
         known = space.picture(logo)
         size = known or (1.0, 1.0)
-        k = min(150 / size[1], width * 0.8 / size[0])
+        top = min(150, h * 0.12) if has_picture and portrait else 150
+        k = min(top / size[1], width * 0.8 / size[0])
         lw, lh = size[0] * k, size[1] * k
     gap = GAP * 0.8 if logo is not None else 0.0
-    room = h * (TEXT_SHARE if has_picture and portrait else 1) - 2 * pad - lh - gap
-    words = _Words(fields, width, 128, 3 if beside or portrait else 2, 0.36, room)
+    room = (h / 2 if has_picture and portrait else h - end) - end - lh - gap
+    least = 0.35 if has_picture and portrait else 0.5  # a logo, words and a picture stacked
+    words = _Words(fields, width, 128, 3 if beside or portrait else 2, 0.36, room, least)
     block = lh + gap + words.height
-    y = pad if has_picture and portrait else max(pad, (h - block) / 2)
+    y = end if has_picture and portrait else max(end, (h - block) / 2)
     if has_picture:
         pic = _Shot(fields, space)
         if portrait:
