@@ -27,6 +27,8 @@
     return d;
   };
   const tag = (css, html) => '<div style="' + css + '">' + html + '</div>';
+  // a mark on a filled control: white, or black on a fill too light for it
+  const onMark = (fill) => 'oklch(from ' + fill + ' clamp(0, (0.9 - l) * 1000, 1) 0 0)';
   const check = (t, color) => '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path d="' + CHECK + '" pathLength="1" fill="none" '
     + 'stroke="' + color + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="' + (1 - t) + '"/></svg>';
   const rowOf = (x) => (typeof x === 'string' ? { text: x } : x);
@@ -212,7 +214,7 @@
   whole('checklist', null, (p) => rows(p, (r) => {
     const t = r._t != null ? r._t : r.done ? 1 : 0, c = marker(p, r, 'var(--ac)');
     const box = tag('width:20px;height:20px;flex:none;box-sizing:border-box;border-radius:6px;padding:2px;border:2px solid '
-      + (t > 0 ? c : LINE) + ';background:color-mix(in srgb, ' + c + ' ' + Math.round(t * 100) + '%, transparent)', check(t, '#fff'));
+      + (t > 0 ? c : LINE) + ';background:color-mix(in srgb, ' + c + ' ' + Math.round(t * 100) + '%, transparent)', check(t, onMark(c)));
     return box + text(r, r.done && p.style !== 'select' ? 'color:var(--dim);text-decoration:line-through' : '') + meta(r);
   }));
 
@@ -245,7 +247,7 @@
       + 'font-size:20px;font-weight:700;color:' + R.onPaint('var(--ac)') + ';background:var(--ac)', esc(p.mark || (p.name || '?').charAt(0).toUpperCase()));
     const words = tag('flex:1;min-width:0', tag('font-size:17px;font-weight:600;white-space:pre', esc(p.name))
       + (p.text ? tag('font-size:14px;color:var(--dim);white-space:pre;overflow:hidden;text-overflow:ellipsis', esc(p.text)) : ''));
-    const knob = '<span style="position:absolute;top:3px;left:' + (3 + 18 * t) + 'px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)"></span>';
+    const knob = '<span style="position:absolute;top:3px;left:' + (3 + 18 * t) + 'px;width:20px;height:20px;border-radius:50%;background:' + (t > 0.5 ? onMark('var(--ac)') : '#fff') + ';box-shadow:0 1px 3px rgba(0,0,0,.3)"></span>';
     if (p.button) {
       const b = tag('display:inline-flex;align-items:center;padding:7px 16px;border-radius:10px;font-size:15px;font-weight:600;white-space:pre;flex:none;'
         + 'border:1.5px solid var(--ac);background:color-mix(in srgb, var(--ac) ' + Math.round(t * 100) + '%, transparent);'

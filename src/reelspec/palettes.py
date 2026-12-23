@@ -375,8 +375,10 @@ def _use(path: Path) -> str:
     from reelspec.parts import SUFFIXES, load_project
 
     folder = path.resolve().parent
-    names = [n for n, p in load_project(folder).parts.get("palette", {}).items()
-             if p.source.endswith(f"/{path.name}")]  # fmt: skip
+    project = load_project(folder)
+    root = project.config.parent if project.config else folder
+    names = [n for n, p in project.parts.get("palette", {}).items()
+             if (root / p.source.removeprefix("project ")).resolve() == path.resolve()]  # fmt: skip
     if names:
         return f"`palette: {names[0]}` in any board of the project"
     if folder.name == "palettes" and path.suffix in SUFFIXES:

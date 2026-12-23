@@ -37,6 +37,7 @@ FileOf = Callable[[Path, str], tuple[Path | None, str]]
 
 FILE_SUFFIXES = (".yaml", ".yml", ".json")
 MERGED = ("fonts", "motion", "brand", "dials", "dial_map")
+UNDER_PALETTE = "_under_palette"
 PALETTE_SOURCES = {"primary", "secondary", "neutral", "accents", "roles"}
 
 
@@ -99,10 +100,20 @@ def expand(theme: Json, base: Path, file_of: FileOf, seen: tuple[str, ...] = ())
     if ref in seen:
         raise ThemeError(f"theme {ref!r} extends itself: {' -> '.join((*seen, ref))}")
     parent = expand(_load(ref, base, file_of), base, file_of, (*seen, ref))
+    return merge(parent, theme)
+
+
+def merge(parent: Json, theme: Json) -> Json:
+    """`theme` over `parent`. `UNDER_PALETTE` marks a `background` that comes from below the
+    theme that gives the palette (see `look`: a brand-coloured ground replaces it)."""
     out = parent | theme
     for key in MERGED:
         if key in parent and key in theme:
             out[key] = parent[key] | theme[key]
+    if "background" in theme:
+        out.pop(UNDER_PALETTE, None)
+    elif "palette" in theme and "background" in parent:
+        out[UNDER_PALETTE] = True
     return out
 
 

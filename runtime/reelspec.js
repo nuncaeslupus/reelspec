@@ -129,6 +129,8 @@
   // A theme's colours, radius and fonts as CSS variables on `style` (the page's, or a scene's).
   function themeVars(style, theme) {
     for (const [k, v] of Object.entries(THEME_VARS)) if (theme[k]) style.setProperty(v, theme[k]);
+    // an accent that is the text colour (a palette's brand-coloured ground): styles.css's text on it
+    if (theme.accent && theme.accent === theme.ink && theme.bg) style.setProperty('--on-bar', theme.bg);
     if (theme.radius != null) style.setProperty('--radius', theme.radius + 'px');
     style.removeProperty('--dim-text');
     const quiet = quietInk(theme);

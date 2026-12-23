@@ -34,8 +34,8 @@ theme:
   text_scale}`) stay objects under their names (a plain `surface: glass` is the style;
   knobs: `styles`). A theme's own parts sit under the dials. A v0.4 `palette: {bg, ink,
   ...}` stays a kit's own colours (see `theme`).
-- A palette with `bg` (a brand-coloured ground) given over a theme replaces the theme's
-  `background` with that solid colour; a `background` given beside it stays.
+- A palette with `bg` (a brand-coloured ground) replaces the `background` of the theme
+  it is given over with that solid colour; a `background` given beside it stays.
 - `motion.transition` becomes the theme's `transition`.
 - Project parts (see `parts`): a theme, palette, type set (`type: {set: NAME}`) or
   background name from the board's project folder wins over a built-in of that name; a
@@ -81,7 +81,16 @@ from reelspec.templates import (
     THEME_COLORS,
     TRANSITIONS,
 )
-from reelspec.theme import FILE_SUFFIXES, MERGED, FileOf, ThemeError, aliases, expand
+from reelspec.theme import (
+    FILE_SUFFIXES,
+    MERGED,
+    UNDER_PALETTE,
+    FileOf,
+    ThemeError,
+    aliases,
+    expand,
+    merge,
+)
 
 Json = dict[str, Any]
 PART_KNOBS = {
@@ -385,14 +394,6 @@ def _tone(flat: Json, dials: Json) -> str:
     return "dark" if bg and palettes.to_oklch(bg)[0] < 0.5 else "light"
 
 
-def _merge(parent: Json, theme: Json) -> Json:
-    out = parent | theme
-    for key in MERGED:
-        if key in parent and key in theme:
-            out[key] = parent[key] | theme[key]
-    return out
-
-
 def _expand(
     ref: str, base: Path, file_of: FileOf, project: Project, seen: tuple[str, ...] = ()
 ) -> Json:
@@ -405,7 +406,7 @@ def _expand(
         raise ThemeError(f"theme {ref!r} extends itself: {' -> '.join((*seen, ref))}")
     own = aliases({k: v for k, v in part.entry.items() if k not in ("doc", "tags")})
     parent = own.pop("extends", None)
-    return _merge(_expand(parent, base, file_of, project, (*seen, ref)), own) if parent else own
+    return merge(_expand(parent, base, file_of, project, (*seen, ref)), own) if parent else own
 
 
 def _beside(name: str, base: Path, file_of: FileOf) -> str | None:
@@ -423,6 +424,7 @@ def _palette(
     is_file = isinstance(value, str) and (value.endswith(FILE_SUFFIXES) or "/" in value)
     named_file = isinstance(value, str) and part is None and not is_file
     beside = _beside(value, base, file_of) if named_file else None
+    shadow: list[Finding] = []
     if isinstance(value, dict):
         entry, source = value, "inline"
     elif part is not None:
@@ -439,6 +441,9 @@ def _palette(
             msg = f"palette file {value} does not load: {why or 'one named palette expected'}"
             return None, "", [Finding(at, "E-PART", "error", msg)]
         entry, source = one, f"file {value}"
+        if beside and Path(value).stem in palettes.builtin_names():
+            msg = f"{value} shadows the built-in palette {Path(value).stem}"
+            shadow = [Finding(at, "I-SHADOW", "info", msg)]
     elif value in palettes.builtin_names():
         entry, source = palettes.builtin(value), "built-in"
     else:
@@ -448,7 +453,7 @@ def _palette(
         )
         return None, "", [Finding(at, "E-PART", "error", msg)]
     found = palettes.check_palette(entry, at)
-    return (None if found else entry), source, found
+    return (None if found else entry), source, found or shadow
 
 
 def _layer(
@@ -465,6 +470,7 @@ def _layer(
     force, the errors and the I-LOOK lines of the parts."""
     flat = copy.deepcopy(under)
     palette = flat.pop("palette", None)
+    over_bg = flat.pop(UNDER_PALETTE, False) or _palette_part(own.get("palette"))
     theme_parts = {p: flat.pop(p) for p in PART_KNOBS if isinstance(flat.get(p), dict)}
     errors, info = _apply_parts(
         flat, theme_parts, at, project
@@ -489,7 +495,7 @@ def _layer(
             roles, found = palettes.derive(entry, tone)
             errors += [Finding(f"{at}/palette", f.code, f.severity, f.message) for f in found]
             flat |= roles
-            if "bg" in entry and _palette_part(own.get("palette")):  # the ground itself shows
+            if "bg" in entry and over_bg:  # the ground itself shows
                 under_bg = flat.get("background")
                 grain = under_bg.get("grain") if isinstance(under_bg, dict) else None
                 flat["background"] = {"type": "solid", "colors": ["bg"]}

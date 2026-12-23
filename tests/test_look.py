@@ -236,3 +236,45 @@ def test_look_brand_ground_replaces_the_themes_background(tmp_path: Path) -> Non
     dots = {"type": "dots"}
     own = resolve(_board({**look, "background": dots}), tmp_path).board["theme"]
     assert own["background"]["type"] == "dots"
+    # the same from a theme file whose palette sits over what it extends
+    (tmp_path / "kit.yaml").write_text(
+        "extends: wavy.yaml\npalette: {primary: '#e4001b', bg: primary}\n"
+    )
+    kit = resolve(_board({"extends": "kit.yaml"}), tmp_path).board["theme"]
+    assert (kit["background"]["type"], kit["background"]["colors"]) == ("solid", ["bg"])
+    (tmp_path / "kit2.yaml").write_text("extends: kit.yaml\nbackground: {type: dots}\n")
+    kit = resolve(_board({"extends": "kit2.yaml"}), tmp_path).board["theme"]
+    assert kit["background"]["type"] == "dots" and kit["bg"] == "#e4001b"
+
+
+def test_look_marks_show_when_the_accent_is_the_text_colour(tmp_path: Path) -> None:
+    """White on red has no other colour for an accent: ticks, knobs and title bars on it."""
+    look = {
+        "name": "default",
+        "palette": {"primary": "#e4001b", "bg": "primary"},
+        "surface": "hard",
+    }
+    elements = [
+        {"type": "checklist", "at": [40, 40, 300, 60], "items": [{"text": "a", "done": True}]},
+        {"type": "connector-row", "at": [40, 140, 400, 80], "name": "a", "on": True},
+    ]
+    board = _board(look)
+    board["scenes"] = [
+        {"canvas": {"elements": elements}},
+        {"terminal": {"lines": [{"cmd": "a"}]}},
+    ]
+    out = resolve(board, tmp_path)
+    assert _errors(out) == []
+    script = """() => {
+      const css = (q, p) => getComputedStyle(document.querySelector(q))[p];
+      const sw = document.querySelector('[data-switch]');
+      return [css('.bar', 'color'), css('.bar', 'backgroundColor'),
+              getComputedStyle(sw.firstElementChild).backgroundColor,
+              getComputedStyle(document.querySelector('svg path[pathLength]')).stroke];
+    }"""
+    with Session((1280, 720)) as session:
+        session.load(out.board)
+        bar, on, knob, tick = session.page.evaluate(script)
+    assert (bar, on) == ("rgb(228, 0, 27)", "rgb(255, 255, 255)")
+    assert knob.startswith("oklch(0 ")  # black on the white track
+    assert tick.startswith("oklch(0 ")
