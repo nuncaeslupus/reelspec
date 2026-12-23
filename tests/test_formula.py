@@ -65,7 +65,14 @@ def test_curve_breaks_at_a_pole_only() -> None:
     assert tan.count(None) == 1
     assert None not in curve(formula("sin(5*x)"), -3, 3)
     assert None not in curve(formula("floor(x)"), -2.5, 2)
-    assert None in curve(formula("1/x^2"), -1, 1.001)  # one sign, and between two points
+    for text, lo, hi in (
+        ("1/x^2", -1, 1.001),  # one sign, and between two points
+        ("1/x^2", -0.001, 2),  # in the first step
+        ("1/sqrt(abs(x - 0.0025))", -1, 1),
+    ):
+        assert None in curve(formula(text), lo, hi), text
+    for text, lo, hi in (("exp(-x^2)", -1995, 2005), ("sin(pi*x)", 0, 400), ("exp(-x)", 0, 9)):
+        assert None not in curve(formula(text), lo, hi), text  # finite, if thinly sampled
     assert None not in curve(formula("exp(-(200*x)^2)"), -1, 1.001)  # a spike, but finite
     assert None not in curve(formula("abs(sin(9*x))"), -3, 3)
 
@@ -207,6 +214,14 @@ def test_axis_numbers_of_a_small_range_differ(page: Session) -> None:
         "[...document.querySelectorAll('svg text')].map((n) => n.textContent)"
     )
     assert texts == ["0", "0.0025", "0.005", "0.0075", "0.01"] * 2
+    left = page.page.evaluate("document.querySelector('svg text').getBBox().x")
+    assert left >= 0
+    _load(page, [_chart([{"fn": "x"}], domain=[0, 1], axes={"y": [1, 0]})])  # y runs down
+    page.seek(1)
+    texts = page.page.evaluate(
+        "[...document.querySelectorAll('svg text')].map((n) => n.textContent)"
+    )
+    assert texts[:5] == ["1", "0.75", "0.5", "0.25", "0"]
 
 
 def test_axis_fits_the_curve() -> None:

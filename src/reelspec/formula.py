@@ -41,6 +41,7 @@ STEPS = 400  # a curve's points, less one
 LARGEST = 1e15  # a value past this counts as none, one below 1 / LARGEST^10 as 0
 FARTHEST = 1e6  # px a motion may take its element away
 STEEP = 20  # times a curve's median: a value this large beside a gap is on its way to infinity
+CLOSER = 40  # times a search closes in on a pole
 MOST_STEPS = 3000  # a long motion's points, less one
 
 
@@ -148,11 +149,13 @@ def _span(ends: list[Any]) -> tuple[float, float]:
 
 def _pole(fn: Fn, a: float, b: float) -> bool:
     """Whether `fn` runs off to infinity between a and b, where it has opposite signs: halving
-    towards the change of sign, its values grow instead of shrinking or staying."""
+    towards the change of sign, its values keep growing instead of shrinking or staying."""
     fa, fb = fn(a), fn(b)
     assert fa is not None and fb is not None
-    start = min(abs(fa), abs(fb))
-    for _ in range(30):
+    halfway = 0.0
+    for k in range(30):
+        if k == 15:
+            halfway = min(abs(fa), abs(fb))
         mid = (a + b) / 2
         fm = fn(mid)
         if fm is None:
@@ -161,23 +164,23 @@ def _pole(fn: Fn, a: float, b: float) -> bool:
             a, fa = mid, fm
         else:
             b, fb = mid, fm
-    return min(abs(fa), abs(fb)) > 100 * start
+    return min(abs(fa), abs(fb)) > 2 * halfway
 
 
-def _peak(fn: Fn, x: float, step: float) -> bool:
+def _peak(fn: Fn, x: float, step: float, lo: float, hi: float) -> bool:
     """Whether `fn` runs off to infinity, with one sign, within a step of x, its largest value
-    there: closing in on the largest of nearby points, the values keep growing."""
-    top = abs(fn(x) or 0.0)
-    limit = 1e4 * top
-    for _ in range(40):
-        for near in (x - step / 2, x + step / 2):
+    there: closing in on the largest of nearby points in [lo, hi], the values never settle."""
+    tops = [abs(fn(x) or 0.0)]
+    for _ in range(CLOSER):
+        for near in (max(lo, x - 0.55 * step), min(hi, x + 0.55 * step)):
             value = fn(near)
-            if value is None or abs(value) > limit:
+            if value is None:
                 return True
-            if abs(value) > top:
-                x, top = near, abs(value)
-        step /= 2
-    return False
+            if abs(value) > tops[-1]:
+                x, tops[-1] = near, abs(value)
+        step *= 0.6  # not a half: a pole halfway would be met at once, by rounding, as a peak
+        tops.append(tops[-1])
+    return tops[-1] > 2 * tops[CLOSER // 2]  # a finite peak was found long before
 
 
 def curve(fn: Fn, lo: float, hi: float, steps: int = STEPS) -> list[float | None]:
@@ -189,10 +192,12 @@ def curve(fn: Fn, lo: float, hi: float, steps: int = STEPS) -> list[float | None
         if a is not None and b is not None and a * b < 0 and _pole(fn, xs[i], xs[i + 1]):
             out[i + 1] = None
     step = (hi - lo) / steps
-    for i in range(1, steps):
-        a, v, b = (abs(out[k] or 0.0) for k in (i - 1, i, i + 1))
-        steep = None not in out[i - 1 : i + 2] and v >= max(a, b) and v > 2 * min(a, b)
-        if steep and _peak(fn, xs[i], step):
+    for i, v in enumerate(out):
+        beside = out[max(0, i - 1) : i] + out[i + 1 : i + 2]
+        sizes = [abs(w) for w in beside if w is not None]
+        if v is None or len(sizes) < len(beside) or abs(v) < max(sizes):
+            continue
+        if abs(v) > 1.2 * min(sizes) and _peak(fn, xs[i], step, lo, hi):
             out[i] = None
     return [None if v is None else float(f"{v:.7g}") for v in out]
 
