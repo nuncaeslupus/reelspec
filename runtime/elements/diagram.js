@@ -52,6 +52,7 @@
         if (!groups.has(g.dataset.id)) groups.set(g.dataset.id, []);
         groups.get(g.dataset.id).push(g);
       }
+      if (el.weight === 'bold') svg.style.filter = 'drop-shadow(0 0 3px var(--bg))'; // the lines' own outline
       if (el.weight === 'bold') for (const t of svg.querySelectorAll('text')) t.style.cssText += ';font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:.22em;stroke-linejoin:round';
       (el._sets || []).forEach((id, k) => {
         for (const c of (groups.get(id) || []).flatMap((g) => [...g.querySelectorAll('ellipse, circle')])) {

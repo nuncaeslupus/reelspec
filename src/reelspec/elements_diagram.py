@@ -165,6 +165,7 @@ def _bold(ds: Any, theme: Json) -> Json:
             name: {**theme.get(key, {}).get(name, {}), "stroke_width": r.stroke_width * BOLD_LINE}
             for name, r in roles.items()
         }
+    out["edge"] = {"head_length": loaded.edge.head_length * BOLD_TEXT}
     sizes = ("title", "heading", "body", "label")
     out["scale"] = {k: getattr(loaded.scale, k) * BOLD_TEXT for k in sizes}
     return out
