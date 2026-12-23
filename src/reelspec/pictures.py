@@ -52,6 +52,7 @@ from reelspec.render import FATAL, Outcome, Session, UsageError, _blocked, _star
 from reelspec.resolve import resolve
 from reelspec.runtime import PageError
 from reelspec.sheet import BG, FG, tile_times
+from reelspec.timeline import SceneTime
 from reelspec.vars import resolve_vars
 
 Json = dict[str, Any]
@@ -59,6 +60,7 @@ KINDS = ("screenshot", "tile", "banner")
 BLUR = 1.3
 JPEG_QUALITY = (95, 90, 85, 80, 70, 60)
 SMALL = 0.6  # a text shrunk below this share of its size no longer reads as laid out
+STILL = 1.0  # seconds a scene that ends with its motion is held, to be drawn before the next
 # Findings about a video's timing: a picture has none.
 VIDEO = frozenset({"W-READING-TIME", "W-STATIC-HOLD", "W-MOTION-FAST", "W-MOTION-CUTS",
                    "W-MEDIA-SIZE", "E-LENGTH", "E-SIZE-BUDGET"})  # fmt: skip
@@ -265,6 +267,15 @@ def _screenshots(board: Json) -> list[Finding]:
     return out
 
 
+def _hold(board: Json, scenes: Sequence[SceneTime]) -> bool:
+    """Keep each scene up after its motion, and whether any needed it: a canvas has no reading
+    time, so without this it is over, and the next scene drawn, when it is photographed."""
+    short = [i for i, s in enumerate(scenes) if s.dur <= s.motion]
+    for i in short:
+        board["scenes"][i]["dur"] = scenes[i].dur + STILL
+    return bool(short)
+
+
 def _draw(
     session: Session, raw: Json, path: Path, target: Preset, scenes: Sequence[int], force: bool,
     variables: Json | None, font_mode: FontMode, locale: str | None, draw: bool,
@@ -276,6 +287,8 @@ def _draw(
     if not any(f.code in FATAL for f in out.findings):
         session.reset(target.size)
         ready = _start(session, resolved, target, out)
+        if ready and draw and _hold(resolved.board, out.scenes):
+            ready = _start(session, resolved, target, out := Outcome(list(resolved.findings)))
         out.findings += _screenshots(resolved.board)
         out.findings = [f for f in out.findings if f.code not in VIDEO]
         if ready and draw and not _blocked(out.findings, force):

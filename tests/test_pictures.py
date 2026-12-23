@@ -410,3 +410,19 @@ def test_a_wide_font_stays_inside_every_social_shape(tmp_path: Path, font: str) 
         _board(tmp_path, [promo], stores=["social"], theme=theme), draw=False
     ).findings
     assert {f.code for f in _problems(found)} <= {"W-FONT-UNEMBEDDED"}
+
+
+def test_a_canvas_without_words_or_motion_is_its_own_picture(tmp_path: Path) -> None:
+    """Such a scene lasted 0 s (or just its motion), so the next one was drawn in its place."""
+    fade = {"at": 0, "target": "r", "action": "fade-in", "dur": 0.2}
+    scenes = []
+    for color, timeline in (("#ff0000", []), ("#00ff00", [fade]), ("#0000ff", [])):
+        rect = {"id": "r", "type": "shape", "kind": "rect", "fill": color, "at": [0, 0, 1280, 720]}
+        scenes.append({"canvas": {"elements": [rect], "timeline": timeline}})
+    out = pictures.pictures(_board(tmp_path, scenes, stores=["chrome"]), tmp_path / "out")
+    assert _problems(out.findings) == []
+    seen = []
+    for n in (1, 2, 3):
+        with Image.open(tmp_path / "out" / "chrome" / f"screenshot-{n}.png") as im:
+            seen.append(im.convert("RGB").getpixel((640, 400)))
+    assert seen == [(255, 0, 0), (0, 255, 0), (0, 0, 255)]
