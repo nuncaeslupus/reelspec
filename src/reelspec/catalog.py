@@ -40,7 +40,7 @@ from reelspec.elements import ELEMENTS
 from reelspec.elements_frames import SKIN_KNOBS
 from reelspec.elements_story import STORY_ELEMENTS
 from reelspec.layout import CONTAINERS, RELATIONS, ROOTS, SLOTS
-from reelspec.look import DIAL_MAP, KNOB_BOUNDS, KNOB_ENUMS, PART_KNOBS, selector
+from reelspec.look import DIAL_MAP, KNOB_BOUNDS, KNOB_ENUMS, PART_KNOBS, dial_value, selector
 from reelspec.parts import CONFIG, Project, _inside, find_config, load_project
 from reelspec.presets import load_presets
 from reelspec.resolvers import RESOLVERS
@@ -118,6 +118,7 @@ DOCS = {
     ("palette", "secondary"): "accent2 and secondary.N (default: primary's hue + 150°).",
     ("palette", "neutral"): "Greys for bg, panel, ink, dim and neutral.N.",
     ("palette", "accents"): "More accent colours.",
+    ("palette", "bg"): "Brand-coloured ground: primary, secondary, a ramp step or a CSS colour.",
     ("palette", "roles"): "Set roles directly: bg, panel, ink, dim, accent, ...",
     ("type", "set"): "A type set listed above.",
     ("type", "scale"): "Heading size multiplier.",
@@ -207,6 +208,8 @@ def _dial_knobs() -> dict[str, Json]:
     for dial, values in DIALS.items():
         frag: Json = {"enum": values} if values else {"type": "number", "minimum": 0, "maximum": 1}
         doc = DIAL_DOCS.get(dial) or f"Moves {', '.join(DIAL_MAP[dial])}."
+        if not values:
+            doc += " Also low, medium, high."
         out[dial] = _knob(frag, doc)
     return out
 
@@ -531,7 +534,7 @@ def current(board: Json, base: Path) -> tuple[dict[str, tuple[str, str]], Json, 
         else:
             out[part] = ("theme's own" if part != "surface" else "soft", f"theme {name}")
     dials = {**theme.get("dials", {}), **{d: obj[d] for d in DIALS if d in obj}}
-    return out, theme, dials
+    return out, theme, {d: dial_value(d, v) for d, v in dials.items()}
 
 
 def nearest(part: Part, now: str, tags: set[str], n: int = 3) -> list[str]:
@@ -823,7 +826,9 @@ def look_tiles(
         dial, _, values = text.partition("=")
         if dial not in DIALS or not values:
             raise ValueError(f"--dial {text!r}: DIAL=v1,v2 with a dial of {', '.join(DIALS)}")
-        settings.append([(dial, v if DIALS[dial] else float(v)) for v in values.split(",")])
+        settings.append(
+            [(dial, v if DIALS[dial] else float(dial_value(dial, v))) for v in values.split(",")]
+        )
     tiles = []
     for name in themes:
         for combo in itertools.product(*settings):

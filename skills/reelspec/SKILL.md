@@ -51,7 +51,7 @@ When the user wants store listing pictures, not a video, load [references/store-
 | `reelspec frame in.png -o out.png [--skin macos-dark]` | trims a screenshot's native title bar and borders; `--skin` draws a window skin around the content. Frame elements take `src: shot.png` with `trim: auto` |
 | `reelspec brand import tokens.css -o themes/acme.yaml [--json]` | a brand kit theme from CSS custom properties and `font-family`/`@font-face`, design-token JSON (W3C DTCG, Tokens Studio), a Tailwind theme as JSON, or a `name,value` CSV. Colours map to bg, ink, accent, panel, muted (`dim`) by name, then by contrast; each mapping and each role left unset is an `I-BRAND-MAP` info finding |
 | `reelspec brand template [-o themes/NAME.yaml]` | a commented brand kit skeleton: for PDF or DOCX guidelines, read them yourself, fill it in, then `check` a board that uses it |
-| `reelspec palette from "#0b5fff,#ff8a00" [-o palettes/NAME.yaml]` | a palette file from the given colours (primary first, then secondary, then accents; a grey is the neutral); prints the roles derived for light and dark, contrast-checked |
+| `reelspec palette from "#0b5fff,#ff8a00" [--bg primary] [-o palettes/NAME.yaml]` | a palette file from the given colours (primary first, then secondary, then accents; a grey is the neutral); prints the roles derived for light and dark, contrast-checked |
 | `reelspec options [PART] [--json]`, `reelspec tune BOARD`, `reelspec new KIND NAME`, `reelspec looks BOARD -o f.png` | the look catalogue (parts, entries, knobs); a board's choices with 3 alternatives each and dial moves; a commented part or plugin in the project folder; the board across themes and dials |
 | `reelspec mcp` | the same verbs as MCP tools over stdio (extra `reelspec[mcp]`) |
 
@@ -118,8 +118,8 @@ theme: { name: optimistic, tone: dark, energy: 0.3, palette: ocean, surface: gla
 | Part | Values |
 |------|--------|
 | `theme:` | a mood: `clean`, `calm`, `bold`, `warm`, `optimistic`, `technical`, `elegant`, `gentle`, `playful`, `editorial`, `night`, `retro`, `minimal`, `natural`, `cinematic`, `futuristic`; a named look with fixed parts (frames as in v0.5): `default`, `neon`, `paper`, `brutalist`, `retro-terminal`, `glass`, `corporate`, `mono`, `sunset`, `blueprint`; a theme file, or an inline object; any may `extends` one |
-| dials | `tone` (light, dark), `contrast` (low, normal, high), `density` (compact, normal, airy), `energy`, `roundness`, `depth`, `texture` (0–1); a dial means the same in every theme |
-| `palette` | a built-in (`options palette`), a file, or `{primary, secondary?, neutral?, accents?, roles?}`; roles and ramps (`primary.50`–`900`) are derived and contrast-checked; colours anywhere take a role, a ramp step, `neutral.N` or CSS |
+| dials | `tone` (light, dark), `contrast` (low, normal, high), `density` (compact, normal, airy), `energy`, `roundness`, `depth`, `texture` (0–1, or `low`, `medium`, `high`); a dial means the same in every theme |
+| `palette` | a built-in (`options palette`), a file, or `{primary, secondary?, neutral?, accents?, bg?, roles?}`; `bg: primary` puts the video on the brand colour itself; roles and ramps (`primary.50`–`900`) are derived and contrast-checked; colours anywhere take a role, a ramp step, `neutral.N` or CSS |
 | `type` | `{set, scale: 0.8–1.4, weight: light\|regular\|bold, heading: google:…}`; 10 sets (`options type`) |
 | `surface`, `shape`, `density` | `soft`, `flat`, `hard`, `glass`, `glow`, `outline`, `pop` (knobs `blur`, `opacity`, `border`, `elevation`); `{radius, stroke, corner}`; `compact`, `normal`, `airy` (or `{gap, padding, text_scale}`) |
 | `motion` | `profile` `soft`, `snappy`, `bouncy`, `typewriter`, `minimal`; knobs `speed`, `stagger`, `ease`, `enter`, `exit`, `scale_in`, `cursor_speed` (also canvas action defaults) |
@@ -139,8 +139,8 @@ family (`W-FONT-UNEMBEDDED`).
 
 - **Brand colours first.** Before choosing a palette, ask for brand colours (a logo, a site,
   a style guide). With them: `reelspec palette from "#0b5fff,#ff8a00" -o palettes/acme.yaml`,
-  then `palette: palettes/acme.yaml` (`palette: acme` if it is in `reelspec/palettes/` beside
-  a `reelspec.toml`).
+  then `palette: acme` (`palettes/` beside the board, or in the project folder). A brand that
+  lives on its colour (white on red, blue on yellow): add `--bg primary` or `--bg secondary`.
   Without: a built-in by its tags. A white or grey ground (`bg: neutral.50`, `tone: light`) is fine.
 - **Tuning menu.** After the first preview (`sheet` or `still`), always show a short menu from
   `reelspec tune BOARD`: each part's value and alternatives, the top dial moves, and what is
@@ -237,7 +237,7 @@ whole canvas in the GIF: UI kit text then fails `E-FONT-MIN`.
   overlay can point at a template's fields; a `footnote` may also be one of `elements`).
 - Elements `in` a frame take the frame's surface colours (light or dark skin).
 - `defaults: { loop: true }` ends on the first frame (or holds a final `title`/`outro`);
-  `defaults: { skin: <name> }` sets frames' skin.
+  `defaults: { skin: <name> }` (or `{name: <name>, ...knobs}`) sets frames' skin.
 
 Elements (`reelspec describe <name>` for props and accepted actions):
 
@@ -369,8 +369,8 @@ box near an edge or a `W-CROWDED` container shows before any render. Examples:
 | `E-QR-OVERFLOW` | A `qr` element's `text` is too long for any QR code: shorten it or lower `error`. |
 | `E-THEME` | Unknown theme name or `extends`, or a theme file that does not load. |
 | `E-BRAND-LOCK` | The board overrides what its brand kit locks: a palette colour, a font, the logo, or a `bg` colour outside the palette. |
-| `E-PALETTE` | A palette source colour that does not parse, or a role that cannot reach its contrast on `bg`. |
-| `E-PART` | An unknown palette, a knob a look part does not take (the message lists those it takes), `surface`/`motion` in a scene's `theme:`, or a project folder problem: a bad `reelspec.toml`, a part file that is not safe YAML, or a name given twice. |
+| `E-PALETTE` | A palette source colour that does not parse, or a role that cannot reach its contrast on `bg` (for a brand-coloured ground set the palette's `bg`, not `roles.bg`). |
+| `E-PART`, `E-PRESET` | A project preset's `size` over 4096 px a side (`E-PRESET`). An unknown palette, a knob a look part does not take (the message lists those it takes), `surface`/`motion` in a scene's `theme:`, or a project folder problem: a bad `reelspec.toml`, a part file that is not safe YAML, or a name given twice. |
 | `E-PLUGIN` | A code plugin (installed, or listed in `reelspec.toml`) did not load: an error in it, a `reelspec_api` other than 1, a missing JS file, or a name a built-in or another plugin already has; the message gives its path. |
 | `E-STYLE` | A `styles:` rule, `style:` mapping or `variant:` is wrong: an unknown selector, variant or style part, a bad value, or a key the element does not take (the message lists those it takes). |
 | `I-SHADOW` | Info: a part in the project folder (`reelspec.toml`'s `[parts] dir`) has the name of a built-in and replaces it. |

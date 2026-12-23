@@ -1,7 +1,8 @@
 """Output presets (size, fps, limits) loaded from the bundled presets.yaml.
 
 A project preset (`presets/*.yaml` in the project folder, see `parts`) takes the same keys
-but `source` and `verified`; `resolve` copies the one a board names into `_preset`, so every
+but `source` and `verified`, and a size of at most `MAX_SIDE` px per side (`E-PRESET`);
+`resolve` copies the one a board names into `_preset`, so every
 later step finds it through `of_board` without the project.
 """
 
@@ -16,7 +17,12 @@ from typing import Any
 import yaml
 
 DEFAULT_PRESET = "readme-gif"
+MAX_SIDE = 4096  # px: a project preset's size, per side (a frame is held in memory)
 OWN = "_preset"  # a board's project preset, set by `resolve`
+
+
+class PresetSizeError(ValueError):
+    """A project preset's size is out of bounds: `E-PRESET`."""
 
 
 @dataclass(frozen=True)
@@ -76,10 +82,12 @@ def of_board(board: Any) -> Preset | None:
 
 def own_entry(name: str, entry: dict[str, Any], source: str) -> dict[str, Any]:
     """A project preset's `_preset` value (JSON-safe); raises KeyError, TypeError or
-    ValueError for a preset that does not build."""
+    ValueError for a preset that does not build (PresetSizeError for its size)."""
     raw = {k: v for k, v in entry.items() if k not in ("doc", "tags", "verified")}
     raw |= {"name": name, "source": source}
-    _build(name, raw)
+    built = _build(name, raw)
+    if not all(0 < side <= MAX_SIDE for side in built.size):
+        raise PresetSizeError(f"size {list(built.size)} is not 1 to {MAX_SIDE} px per side")
     return raw
 
 

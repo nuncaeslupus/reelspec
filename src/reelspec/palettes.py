@@ -2,9 +2,12 @@
 role, per tone, and ramps, in OKLCH, with ink, dim and accent checked for contrast.
 
 A palette entry: `primary` (required), optional `secondary`, `neutral` (greys derive from it;
-default: `primary`'s hue at low chroma), `accents: []`, and `roles: {}` (v0.5 role names,
+default: `primary`'s hue at low chroma), `accents: []`, `bg` (a brand-coloured ground: a
+colour reference; the other roles are then derived to be read on it, see `_on_ground`, and
+the ground decides light or dark text instead of `tone`), and `roles: {}` (v0.5 role names,
 each a colour reference) that override the derived roles. A colour reference is a role
-(`accent`), a ramp step (`primary.300`, `secondary.N`, `neutral.N`) or a CSS colour.
+(`accent`), a source (`primary`), a ramp step (`primary.300`, `secondary.N`, `neutral.N`)
+or a CSS colour.
 `E-PALETTE`: a source colour that does not parse, or a role that cannot reach its contrast.
 """
 
@@ -28,7 +31,7 @@ TONES = ("light", "dark")
 ROLES: tuple[str, ...] = ("bg", "panel", "ink", "dim", "accent", "accent2", "userBubble")
 ROLES += ("line", "shadow", "k", "s", "n")
 SOURCES: tuple[str, ...] = ("primary", "secondary", "neutral")
-KEYS = {"doc", "tags", "accents", "roles", *SOURCES}
+KEYS = {"doc", "tags", "accents", "roles", "bg", *SOURCES}
 STEPS = (50, 100, 200, 300, 400, 500, 600, 700, 800, 900)
 STEP_L = dict(zip(STEPS, (0.97, 0.93, 0.87, 0.79, 0.71, 0.62, 0.53, 0.45, 0.37, 0.29), strict=True))
 # (bg, panel, ink, dim, line) lightness per tone, before the contrast fixes
@@ -160,6 +163,13 @@ def check_palette(entry: Json, pointer: str) -> list[Finding]:
     for key in SOURCES:
         if key in entry and _opaque(entry[key]) is None:
             found.append(bad(key, f"{entry[key]!r} is not an opaque CSS colour"))
+    if (
+        "bg" in entry
+        and not found
+        and not (_ref(entry["bg"], entry, TONES[0]) or "").startswith("#")
+    ):
+        known = "primary, secondary, neutral, a ramp step (primary.300) or an opaque CSS colour"
+        found.append(bad("bg", f"{entry['bg']!r} is not {known}"))
     for i, value in enumerate(entry.get("accents") or []):
         if _opaque(value) is None:
             found.append(bad(f"accents/{i}", f"{value!r} is not an opaque CSS colour"))
@@ -205,8 +215,10 @@ def resolve_color(ref: Any, entry: Json, tone: str) -> str | None:
     if not isinstance(ref, str):
         return None
     name, _, step = ref.partition(".")
-    if name in SOURCES and step:
-        return _ramps(entry)[name].get(int(step)) if step.isdigit() else None
+    if name in SOURCES and step:  # exact text: "²" or "٣" is no step
+        return {str(s): c for s, c in _ramps(entry)[name].items()}.get(step)
+    if name in SOURCES:
+        return from_oklch(*_sources(entry)[name])
     if ref in ROLES:
         return derive(entry, tone)[0][ref]
     return parse_css(ref)
@@ -217,6 +229,10 @@ def derive(entry: Json, tone: str) -> tuple[dict[str, str], list[Finding]]:
     `roles` overrides come first, so derived roles are fixed against the final `bg`."""
     given = {k: v for k, v in (entry.get("roles") or {}).items() if k in ROLES}
     over = {k: c for k, v in given.items() if (c := _ref(v, entry, tone)) is not None}
+    if "bg" in entry and (ground := _ref(entry["bg"], entry, tone)) and ground.startswith("#"):
+        if not over.get("bg", ground).startswith("#"):
+            del over["bg"]  # a translucent role cannot be read on; the ground stays
+        return {**_on_ground(entry, over.get("bg", ground)), **over}, []
     lch = _sources(entry)
     nl, nc, nh = lch["neutral"]
     tint = min(nc, 0.02)
@@ -259,8 +275,54 @@ def derive(entry: Json, tone: str) -> tuple[dict[str, str], list[Finding]]:
     return {k: roles[k] for k in ROLES}, found
 
 
+def _mix(a: str, b: str, k: float) -> str:
+    """`a` and `b` mixed in sRGB, `k` of `a`."""
+    pairs = zip(_rgb(a), _rgb(b), strict=True)
+    return "#" + "".join(f"{round((x * k + y * (1 - k)) * 255):02x}" for x, y in pairs)
+
+
+def _on_ground(entry: Json, bg: str) -> dict[str, str]:
+    """Every role on the brand-coloured ground `bg`, which stays exactly as given. Text is
+    white or black, whichever reaches 4.5 there (one always does: on a mid-tone ground the 7
+    of a neutral one is out of reach); `panel` is the ground moved away from the text; an
+    accent is the brand's next colour that shows on both, else the text colour."""
+    lch = _sources(entry)
+    ink = "#ffffff" if contrast("#ffffff", bg) >= TARGET["dim"] else "#000000"
+    lum, chroma, hue = to_oklch(bg)
+    # a dark ground has room for a lighter panel, as in the dark tone
+    panel = from_oklch(lum + (-0.06 if ink == "#ffffff" and lum > 0.35 else 0.06), chroma, hue)
+
+    def shows(colour: str, target: float) -> bool:
+        return min(contrast(colour, bg), contrast(colour, panel)) >= target
+
+    # the text colour with as much of the ground mixed in as stays readable
+    dim = next((c for k in (0.75, 0.8, 0.85, 0.9, 0.95) if shows(c := _mix(ink, bg, k), 4.5)), ink)
+    brand = [entry.get("primary"), entry.get("secondary"), *(entry.get("accents") or [])]
+    accents = [a for v in brand if (a := _opaque(v)) and shows(a, TARGET["accent"])]
+    accents += [ink, dim]
+    roles = {"bg": bg, "panel": panel, "ink": ink, "dim": dim}
+    roles |= {"accent": accents[0], "accent2": accents[1]}
+    code_l = 0.92 if ink == "#ffffff" else 0.3
+    for role, code_hue in (("k", lch["primary"][2]), ("s", 145.0), ("n", 60.0)):
+        tinted = from_oklch(code_l, 0.12, code_hue)
+        roles[role] = tinted if shows(tinted, TARGET[role]) else ink
+    # white text sits on a bubble, which must also show on the ground
+    pl, pc, ph = lch["primary"]
+    bubbles = [from_oklch(at, pc, ph) for at in (min(pl, 0.5), 0.4, 0.3, 0.2)]
+    readable = [c for c in bubbles if contrast("#ffffff", c) >= 4.5] or ["#000000"]
+    roles["userBubble"] = next(
+        (c for c in readable if contrast(c, bg) >= 1.5),
+        max(readable, key=lambda c: contrast(c, bg)),
+    )
+    roles["line"] = _mix(ink, bg, 0.25)
+    r, g, b = _rgb(from_oklch(0.2, min(chroma, 0.04), hue))
+    roles["shadow"] = f"rgba({round(r * 255)}, {round(g * 255)}, {round(b * 255)}, .25)"
+    return {k: roles[k] for k in ROLES}
+
+
 def _ref(value: Any, entry: Json, tone: str) -> str | None:
-    """A `roles` override: a ramp step or a CSS colour (roles may not name roles here)."""
+    """A `roles` override or `bg`: a source, a ramp step or a CSS colour (roles may not name
+    roles here)."""
     if isinstance(value, str) and value.partition(".")[0] in SOURCES:
         return resolve_color(value, entry, tone)
     return parse_css(value)
@@ -281,9 +343,11 @@ def contrast_failures() -> list[str]:
 # --- `reelspec palette from` -----------------------------------------------------------------
 
 
-def palette_from(colours: list[str], doc: str = "") -> tuple[Json, list[Finding]]:
+def palette_from(
+    colours: list[str], doc: str = "", bg: str | None = None
+) -> tuple[Json, list[Finding]]:
     """In order: the first is `primary`, then `secondary`, then `accents`; a grey (chroma
-    under 0.03) is the `neutral` instead."""
+    under 0.03) is the `neutral` instead. `bg` is the palette's brand-coloured ground."""
     entry: Json = {"doc": doc or "Made by `reelspec palette from`.", "tags": ["custom"]}
     found: list[Finding] = []
     for i, text in enumerate(colours):
@@ -300,7 +364,24 @@ def palette_from(colours: list[str], doc: str = "") -> tuple[Json, list[Finding]
             entry["secondary"] = hex_
         else:
             entry.setdefault("accents", []).append(hex_)
+    if bg is not None and "primary" in entry and not found:
+        entry["bg"] = bg
+        found = check_palette(entry, "")
     return entry, found
+
+
+def _use(path: Path) -> str:
+    """How a board names the palette file just written."""
+    from reelspec.parts import SUFFIXES, load_project
+
+    folder = path.resolve().parent
+    names = [n for n, p in load_project(folder).parts.get("palette", {}).items()
+             if p.source.endswith(f"/{path.name}")]  # fmt: skip
+    if names:
+        return f"`palette: {names[0]}` in any board of the project"
+    if folder.name == "palettes" and path.suffix in SUFFIXES:
+        return f"`palette: {path.stem}` in a board in {folder.parent}"
+    return f"`palette: {path.name}` in a board in {folder}"
 
 
 def add_parser(sub: Any) -> None:
@@ -311,13 +392,16 @@ def add_parser(sub: Any) -> None:
         "from", help="source colours -> palette file; prints the derived roles per tone"
     )
     frm.add_argument("colours", help='comma list, e.g. "#0b5fff,#ff8a00" (primary first)')
+    frm.add_argument(
+        "--bg", metavar="COLOUR", help="brand-coloured ground: primary, secondary or a colour"
+    )
     frm.add_argument("-o", type=Path, metavar="palettes/NAME.yaml", help="default: stdout")
     frm.add_argument("--name", help="palette name (default: the -o file stem, else custom)")
 
 
 def run(args: argparse.Namespace) -> int:
     """Exit 0 when written; 2 for a colour that does not parse."""
-    entry, found = palette_from([c for c in args.colours.split(",") if c.strip()])
+    entry, found = palette_from([c for c in args.colours.split(",") if c.strip()], bg=args.bg)
     if found or "primary" not in entry:
         for f in found or [Finding("/0", "E-PALETTE", "error", "no colour given")]:
             print(f"{f.code} {f.pointer}: {f.message}", file=sys.stderr)
@@ -336,4 +420,5 @@ def run(args: argparse.Namespace) -> int:
     args.o.write_text(f"# Made by `reelspec palette from`.\n{text}", encoding="utf-8")
     print("\n".join(table))
     print(f"wrote {args.o}", file=sys.stderr)
+    print(f"use it: {_use(args.o)}", file=sys.stderr)
     return 0

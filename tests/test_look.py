@@ -209,3 +209,29 @@ DIAL_FORMS: list[dict[str, Any]] = [
 
 def data_names() -> list[str]:
     return registry_names()["theme"]
+
+
+def test_look_info_is_one_line_per_distinct_scene_look(tmp_path: Path) -> None:
+    ocean, berry = ({"theme": {"palette": p, "tone": "dark"}} for p in ("ocean", "berry"))
+    board = _board({"name": "neon"})
+    one, two = board["scenes"]
+    board["scenes"] = [one, *({**two, **look} for look in (ocean, berry, ocean, ocean))]
+    out = resolve(board, tmp_path)
+    assert _errors(out) == []
+    info = {f.pointer: f.message for f in out.findings if f.code == "I-LOOK"}
+    lines = {k: v for k, v in info.items() if k.startswith("/scenes")}
+    assert list(lines) == ["/scenes/1/theme", "/scenes/2/theme"]
+    assert "palette ocean (built-in), tone dark" in lines["/scenes/1/theme"]
+    assert lines["/scenes/1/theme"].endswith("(also /scenes/3, /scenes/4)")
+    assert "also" not in lines["/scenes/2/theme"]
+
+
+def test_look_brand_ground_replaces_the_themes_background(tmp_path: Path) -> None:
+    palette = {"primary": "#e4001b", "bg": "primary"}
+    look = {"name": "optimistic", "texture": 1, "palette": palette}
+    theme = resolve(_board(look), tmp_path).board["theme"]
+    assert theme["bg"] == "#e4001b"
+    assert theme["background"] == {"type": "solid", "colors": ["bg"], "grain": 0.3}
+    waves = {"type": "waves"}
+    own = resolve(_board({**look, "background": waves}), tmp_path).board["theme"]
+    assert own["background"]["type"] == "waves"

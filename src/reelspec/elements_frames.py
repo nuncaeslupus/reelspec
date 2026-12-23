@@ -7,7 +7,8 @@ skin, `frame-browser` a browser skin over an OS window skin, `frame-device` a de
 a phone-call screen (R32) under them: the `caller`, a `timer` (seconds at t = 0) that
 counts with t as mm:ss, and mute, keypad, speaker and end buttons.
 
-A frame's `skin` defaults to the board's `defaults.skin` when that is of the frame's kind,
+A frame's `skin` defaults to the board's `defaults.skin` (a name, or a mapping like a frame's
+own, `{name: macos-dark, radius: 0}`) when that is of the frame's kind,
 else to the kind's default (`macos-light`, `chrome`, `iphone`, `terminal-dark`). A browser
 draws over `defaults.skin` when that is a window skin, else over its own `os`.
 `resolve_skins` puts the resolved entry on each frame as `_skin` (with its `name`) for the
@@ -21,9 +22,10 @@ glyph | round | square`, `side`, `colors`), `colors` by part and `font`; browser
 `bezel`, `screen_radius`, `color`, `screen`, `camera`, `base`. Colours take a theme role, a
 ramp step (`primary.300`) or a CSS colour, resolved here to concrete colours from the
 board's theme. Tune a skin in a project skin file (`extends: macos-light` plus knobs) or on
-the frame (`skin: {extends: macos-light, radius: 0}`). A bad knob is dropped (the base
-value stays) with `E-PART` in a project file or `E-STYLE` on a frame; `frames.js` checks
-every value again before writing CSS.
+the frame (`skin: {extends: macos-light, radius: 0}`; `name` does the
+same as `extends`). A bad knob is dropped (the base value stays) with `E-PART` in a project
+file or `E-STYLE` on a frame or `defaults.skin`; `frames.js` checks every value again before
+writing CSS.
 
 Any frame may show a screenshot, `src`, filling its content box (cover, from the top left);
 with `trim: auto`, `trim_sources` first cuts the screenshot's own window chrome
@@ -386,9 +388,18 @@ def _paint(value: Any, roles: Json) -> Any:
     return value
 
 
+def _split(skin: Any) -> tuple[str, Any, Json]:
+    """A `skin:` value as (the key that names its base, the name, its own knobs); the key is
+    `extends` or `name`, "" for a plain name."""
+    if not isinstance(skin, dict):
+        return "", skin, {}
+    key = "extends" if "extends" in skin else "name"
+    return key, skin.get(key), {k: v for k, v in skin.items() if k != key}
+
+
 def resolve_skins(board: Json, base: Path | None = None) -> "list[Finding]":
     """Put `_skin` on every frame element of `board` (in place); E-SKIN findings for unknown
-    names, E-STYLE for a bad knob in a frame's own `skin:` mapping and E-PART for one in a
+    names, E-STYLE for a bad knob in a `skin:` mapping and E-PART for one in a
     project skin file (the bad knob is dropped, so the base skin's value stays)."""
     from reelspec.model import Finding, _pointer  # model imports the element registry
     from reelspec.parts import CONFIG, load_project
@@ -444,41 +455,49 @@ def resolve_skins(board: Json, base: Path | None = None) -> "list[Finding]":
         message = f"{why}; skins: {names}"
         out.append(Finding(_pointer(parts), "E-SKIN", "error", message, scene=scene))
 
-    default = board.get("defaults", {}).get("skin")
-    if default is not None and kinds.get(default) is None:
-        bad(["defaults", "skin"], default, "")
-        default = None
+    def tuned(under: Json, own: Json, kind: str, at: list[Any], scene: int | None = None) -> Json:
+        """The skin `under` with the knobs `own` over it; E-STYLE for a bad one."""
+        skin = dict(under)
+        if own:
+            knobs, wrong = check_knobs(own, kind, kinds)
+            for where, why in wrong:
+                msg = f"skin {where.lstrip('/')}: {why}"
+                out.append(Finding(_pointer(at) + where, "E-STYLE", "error", msg, scene=scene))
+            skin = {**_settle(_merge(skin, knobs)), "name": skin["name"]}
+        if skin["name"] in sources:
+            skin["source"] = sources[skin["name"]]
+        return skin
+
+    at: list[Any] = ["defaults", "skin"]
+    key, name, own = _split(board.get("defaults", {}).get("skin"))
+    default: Json | None = None
+    default_kind = kinds.get(name) if isinstance(name, str) else None
+    if default_kind is not None:
+        default = tuned(expand(name), own, default_kind, at)
+    elif key and name is None:
+        why = f"a skin mapping needs `name`; skins: {', '.join(n for n, k in kinds.items() if k)}"
+        out.append(Finding(_pointer(at), "E-SKIN", "error", why))
+    elif name is not None:
+        bad([*at, *([key] if key else [])], name, "")
     for i, scene in enumerate(board["scenes"]):
         for parts, el in elements_of(scene):
             kind = SKINNED.get(el["type"])
             if kind is None:
                 continue
             at = ["scenes", i, *parts, "skin"]
-            given = el.get("skin")
-            own: Json = {}
-            if isinstance(given, dict):
-                own, given = given, given.get("extends")
-                if given is not None and (not isinstance(given, str) or kinds.get(given) != kind):
-                    bad([*at, "extends"], given, kind, i)
-                    given = None
-            elif given is not None and kinds.get(given) != kind:
-                bad(at, given, kind, i)
+            key, given, own = _split(el.get("skin"))
+            if given is not None and (not isinstance(given, str) or kinds.get(given) != kind):
+                bad([*at, *([key] if key else [])], given, kind, i)
                 given = None
-            if given is None:
-                mine = default is not None and kinds[default] == kind
-                given = default if mine else DEFAULT_SKIN[kind]
-            skin = dict(expand(given))
-            if own:
-                knobs, wrong = check_knobs(own, kind, kinds)
-                for where, why in wrong:
-                    msg = f"skin {where.lstrip('/')}: {why}"
-                    out.append(Finding(_pointer(at) + where, "E-STYLE", "error", msg, scene=i))
-                skin = {**_settle(_merge(skin, knobs)), "name": skin["name"]}
-            if given in sources:
-                skin["source"] = sources[given]
+            if given is not None:
+                under = expand(given)
+            elif default is not None and default_kind == kind:
+                under = default
+            else:
+                under = expand(DEFAULT_SKIN[kind])
+            skin = tuned(under, own, kind, at, i)
             if kind == "browser":
-                os = default if default and kinds[default] == "window" else skin["os"]
-                window = expand(os)
+                window = default if default and default_kind == "window" else expand(skin["os"])
                 frame = {k: skin[k] for k in ("radius", "shadow", "border") if k in skin}
                 skin = {**skin, "window": {**window, **frame}}
             el["_skin"] = _paint(skin, roles)

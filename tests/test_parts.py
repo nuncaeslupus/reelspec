@@ -109,3 +109,20 @@ def test_parts_config_errors_and_confinement(tmp_path: Path) -> None:
     (tmp_path / ".git").mkdir()
     project = parts.load_project(tmp_path)
     assert project.config is None and project.findings == []
+
+
+def test_parts_preset_size_has_an_upper_bound(tmp_path: Path) -> None:
+    (tmp_path / "reelspec.toml").write_text("")
+    folder = tmp_path / "reelspec" / "presets"
+    folder.mkdir(parents=True)
+    rest = "fps: 30, gif_width: 800, budget_bytes: 1000000, safe_area: [0, 0, 0, 0], outputs: [mp4]"
+    board = {"version": 1, "title": "t", "preset": "wall", "scenes": [{"title": {"text": "Hi"}}]}
+    for size, codes in (
+        ("[4096, 4096]", []),
+        ("[4097, 100]", [("E-PRESET", "/preset")]),
+        ("[100, 0]", [("E-PRESET", "/preset")]),
+    ):
+        (folder / "wall.yaml").write_text(f"wall: {{size: {size}, {rest}}}\n")
+        found = _errors(resolve(board, tmp_path).findings)
+        assert [(f.code, f.pointer) for f in found] == codes, size
+    assert "4096" in found[0].message
