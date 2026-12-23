@@ -2,7 +2,7 @@
 # It speaks MCP over stdio: `docker run -i --rm -v "$PWD:/work" reelspec-mcp`.
 FROM ghcr.io/astral-sh/uv:0.11.32@sha256:df4cae8f3a96d175e2e5f992e597550000edbe78fdc2594d5cd8de1a217f504c AS uv
 
-FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+FROM python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     PATH=/app/.venv/bin:$PATH
