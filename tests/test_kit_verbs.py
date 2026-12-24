@@ -155,6 +155,11 @@ def test_add_and_update_copy_a_style_and_keep_the_old_one(
     _kit("new", "local", root=tmp_path)
     assert _kit("add", "local", "--home", root=tmp_path) == 0 and (home / "local").is_dir()
     assert _kit("add", "nobody", root=tmp_path) == 2
+    with (home / "mine" / "kit.yaml").open("a", encoding="utf-8") as f:
+        f.write("lead: 0\n")
+    assert _kit("update", "mine", root=tmp_path) == 0  # a second one keeps the first copy
+    assert (ours / "mine.before" / "kit.yaml").read_text(encoding="utf-8") == old
+    assert (ours / "mine.before2").is_dir()
     with (home / "base" / "kit.yaml").open("a", encoding="utf-8") as f:
         f.write("description: New base\n")
     capsys.readouterr()
@@ -291,7 +296,8 @@ def test_save_adds_where_the_style_is_and_loses_no_block(
         assert save("flow", "z") == 2 and flow.read_text(encoding="utf-8") == old
 
 
-def test_a_saved_scene_brings_every_file_it_reads(tmp_path: Path) -> None:
+@pytest.mark.parametrize("theme", ["brand.yaml", {"name": "brand.yaml", "tone": "dark"}])
+def test_a_saved_scene_brings_every_file_it_reads(tmp_path: Path, theme: Any) -> None:
     (tmp_path / "art").mkdir()
     Image.new("RGB", (40, 40)).save(tmp_path / "art" / "a.png")
     boxes = {"size": [40, 40], "boxes": {"x": [4, 4, 9, 9]}}
@@ -305,7 +311,7 @@ def test_a_saved_scene_brings_every_file_it_reads(tmp_path: Path) -> None:
         {"type": "brand-logo", "at": [500, 80, 200, 60]},
     ]
     scene = {"canvas": {"elements": elements}, "dur": 2}
-    board = {"version": 1, "title": "t", "theme": "brand.yaml", "scenes": [scene]}
+    board = {"version": 1, "title": "t", "theme": theme, "scenes": [scene]}
     path = _write(tmp_path / "v.yaml", board)
     assert _kit("save", path, "mine", "--scene", 0, "--as", "my-shot", "--home") == 0
     block = kits.load("mine", tmp_path).blocks["my-shot"]
@@ -314,8 +320,43 @@ def test_a_saved_scene_brings_every_file_it_reads(tmp_path: Path) -> None:
     scenes = [{"my-shot": {}, "dur": 2}]
     for preset in ("readme-gif", "youtube-shorts"):
         use = {"version": 1, "title": "t", "kit": "mine", "preset": preset, "scenes": scenes}
-        found = check_file(_write(other / "b.yaml", use))
+        path = _write(other / "b.yaml", use)
+        assert load_board(path).board["theme"]["brand"]["logo"]
+        found = check_file(path)
         assert not [f for f in found if f.severity == "error"], preset
+
+
+def test_a_saved_var_keeps_what_the_scene_shows(tmp_path: Path) -> None:
+    header: Json = {
+        "vars": {
+            "n": {"type": "number", "value": 1234567, "format": "compact"},
+            "k": {"type": "number", "value": 9},
+            "d": {"type": "number", "value": 0.5, "format": "fixed:2"},
+            "c": {"type": "colour", "value": "#ff0000"},
+        }
+    }
+    text = {"type": "text", "text": "{{n}} users, {{d}}", "color": "{{c}}", "at": [80, 80]}
+    kpi = {"type": "kpi", "value": "{{k}}", "at": [80, 200, 300, 200]}
+    board = {
+        "version": 1,
+        "title": "t",
+        **header,
+        "scenes": [{"canvas": {"elements": [text, kpi]}}],
+    }
+    path = _write(tmp_path / "v.yaml", board)
+    assert _kit("save", path, "mine", "--scene", 0, "--as", "users") == 0
+    params = kits.load("mine", tmp_path).blocks["users"]["params"]
+    assert params["n"] == {"type": "text", "default": "1.2M"}
+    assert params["d"] == {"type": "text", "default": "0.50"}
+    assert params["k"] == {"type": "number", "default": 9}
+    given = {k: "{{" + k + "}}" for k in params}
+    uses: list[Json] = [
+        {**header, "scenes": [{"users": given}]},
+        {"scenes": [{"users": {}}]},
+    ]
+    for use in uses:
+        path = _write(tmp_path / "w.yaml", {"version": 1, "title": "t", "kit": "mine", **use})
+        assert not [f for f in check_file(path) if f.severity == "error"]
 
 
 def test_a_whole_scene_block_is_not_an_element(tmp_path: Path) -> None:

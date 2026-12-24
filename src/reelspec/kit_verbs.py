@@ -24,6 +24,7 @@ from reelspec.kits import FILE, KitError
 from reelspec.model import BoardError, parse
 from reelspec.parts import find_config
 from reelspec.templates import CANVAS, ID_PATTERN
+from reelspec.theme import FILE_SUFFIXES
 from reelspec.timeline import template_of
 from reelspec.vars import PLACEHOLDER, collect
 
@@ -199,9 +200,9 @@ def copy(name: str, root: Path, to_home: bool = False, update: bool = False) -> 
             lines.append(f"{todo} is already the same in {dest}")
         elif not exists or first:
             if exists:
-                before = dest / f"{todo}{BEFORE}"
-                if before.exists():
-                    shutil.rmtree(before)
+                before, n = dest / f"{todo}{BEFORE}", 2
+                while before.exists():
+                    before, n = dest / f"{todo}{BEFORE}{n}", n + 1
                 old.rename(before)
                 lines.append(f"kept the old one in {before}")
             shutil.copytree(source / todo, old, symlinks=True)
@@ -235,7 +236,9 @@ class _Files:
         if path is None:
             return ref  # shown text, or missing: the check reports it
         data = path.read_bytes()
-        if key in ("theme", "extends"):  # a theme file: the files it names come too
+        if (
+            key in ("theme", "extends", "name") and path.suffix in FILE_SUFFIXES
+        ):  # a theme file: the files it names come too
             theme = kits.own_theme(yaml.safe_load(data), ref, self.base)
             if isinstance(theme, dict) and theme.get("extends") != ref:
                 data = json.dumps(self.walk(theme, True), indent=2, ensure_ascii=False).encode()
@@ -280,9 +283,20 @@ def _params(block: Json, header: Any) -> Json:
             kind = "bool"
         elif isinstance(value, int | float):
             kind = "number"
+        if value is not None:
+            taken, why = kits.taken(value, kind)
+            if why or str(taken) != str(value):  # a number shown as "1.2M" or "0.50"
+                kind = "text"
+            else:
+                value = taken
         out[name] = {"type": kind}
         out[name] |= {"required": True} if value is None else {"default": value}
     return out
+
+
+def _given(params: Json) -> Json:
+    """A block's params filled with the video's vars of the same names."""
+    return {k: f"{{{{{k}}}}}" for k in params}
 
 
 def _yaml(data: Any, flow: bool | None = None) -> str:
@@ -375,6 +389,11 @@ def save(
         if yaml.safe_load(path.read_text(encoding="utf-8")) != want:  # the others as they were
             raise KitError(f"could not add a block to {path}: write its `blocks:` a block a line")
         kits.load(style, base, at_home)
+        if not at_home:  # as a video reads it, with its defaults
+            needed = {k: v for k, v in params.items() if v.get("required")}
+            again = {**raw, "kit": style, "scenes": [{name: _given(needed)}]}
+            if wrong := kits.expand(again, base)[2]:
+                raise KitError("; ".join(f.message for f in wrong))
     except (KitError, yaml.YAMLError, OSError) as exc:
         if old is None:
             shutil.rmtree(folder, ignore_errors=True)
@@ -386,7 +405,7 @@ def save(
             raise
         raise KitError(f"could not add a block to {path}: {exc}") from exc
     rest = {k: v for k, v in drawn.items() if k != CANVAS}
-    use = {name: {k: f"{{{{{k}}}}}" for k in params}, **rest}
+    use = {name: _given(params), **rest}
     if not params:
         notes.append(
             f"its texts are fixed: in {path}, put {{{{text}}}} where one changes, and describe"

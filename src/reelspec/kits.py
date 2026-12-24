@@ -382,6 +382,11 @@ def _wrong(value: Any, spec: Json) -> tuple[Any, str]:
     return (value if why or isinstance(value, str) else str(value)), why or ""
 
 
+def taken(value: Any, kind: str) -> tuple[Any, str]:
+    """`value` as a param of type `kind` takes it, and why it does not ('' when it does)."""
+    return _wrong(value, {"type": kind})
+
+
 def _values(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> Json:
     """Every param's value: given, else default, else `_GONE`; E-BLOCK for wrong ones."""
     specs: Json = block.get("params", {})
