@@ -3,7 +3,7 @@
 **Date**: 2026-12-24
 **Author**: Claude, for Ivan
 **Revision**: 5
-**Status**: approved (2026-12-24, revision 3), without annotations
+**Status**: approved (2026-12-24, revision 5), without annotations
 **Revision log**:
 - r1: first draft. Scope chosen by the owner on 2026-12-24: "1, 2 and 3" of the proposed list, sound left out, and drawspec for graphics and diagrams
 - r2: one tool for the user. The owner did not like two versions of the same thing, so reelspec draws and animates everything, and drawspec only works out positions

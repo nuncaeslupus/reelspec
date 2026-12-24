@@ -4,7 +4,7 @@
 **Specification**: `status/spec-primitives.md` (r5)
 **Author**: Claude, for Ivan
 **Revision**: 2
-**Status**: draft
+**Status**: approved (2026-12-24, revision 2), without annotations
 **Revision log**:
 - r1: first draft
 - r2: outlines in T1 and T10
@@ -77,7 +77,7 @@ Sound, animation inside drawspec, real 3D, street maps. The READMEs and the demo
 
 ### Merging and releases
 
-Same policy as the video styles, if the owner agrees: a pull request merges after green CI and a clear independent review, without asking each time. Anything new to look at is shown to the owner first. Each of the three releases needs the owner's OK.
+The owner chose on 2026-12-24 to merge without asking each time: a pull request merges after green CI and a clear independent review, without asking each time. Anything new to look at is shown to the owner first. Each of the three releases needs the owner's OK.
 
 ### Dependency graph
 
@@ -157,5 +157,5 @@ Same policy as the video styles, if the owner agrees: a pull request merges afte
 
 ## Sign-off
 
-- [ ] Plan approved by the owner
+- [x] Plan approved by the owner
 - [ ] Access to the drawspec repository
