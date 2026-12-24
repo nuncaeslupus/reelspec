@@ -162,6 +162,9 @@ def test_soft_wipe_dims_the_canvas_evenly(session: Session, kind: str) -> None:
     seen = {t: [_pixels(session, t).getpixel(c) for c in corners] for t in (0, 1, 2)}
     assert all(len(set(at)) == 1 for at in seen.values()), seen  # the same all around
     start, half, end = (seen[t][0][0] for t in (0, 1, 2))  # type: ignore[index]
+    under = _pixels(session, 0.5).getpixel((600, 390))  # where the panel has not come yet
+    around = _pixels(session, 0.5).getpixel((5, 5))
+    assert under == (around if kind == "modal" else BG)
     assert start == 255 and abs(half - (start + end) / 2) <= 2 and end < 150
 
 

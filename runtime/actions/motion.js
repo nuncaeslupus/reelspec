@@ -186,11 +186,11 @@
     panel.style.mask = m ? gradient(panel, m) : '';
     panel.style.boxShadow = panel._shadow;
     if (!m || !panel.dataset.veil) return;
-    const dims = panel.cloneNode(false);
+    const dims = panel.cloneNode(false), under = panel.childElementCount ? panel.dataset.veil.split('px ')[1] : 'none'; // a spotlight's hole stays clear
     delete dims.dataset.veil;
     dims.dataset.dims = '';
     const [l, t, w, h] = [panel.offsetLeft, panel.offsetTop, panel.offsetWidth, panel.offsetHeight].map((v) => v + 'px');
-    Object.assign(dims.style, { position: 'absolute', inset: '', left: l, top: t, width: w, height: h, boxSizing: 'border-box', mask: '', background: 'none', borderColor: 'transparent', boxShadow: panel.dataset.veil, opacity: m.k * (panel.style.opacity || 1) });
+    Object.assign(dims.style, { position: 'absolute', inset: '', left: l, top: t, width: w, height: h, boxSizing: 'border-box', mask: '', background: under, borderColor: 'transparent', boxShadow: panel.dataset.veil, opacity: m.k * (panel.style.opacity || 1) });
     panel.style.boxShadow = panel._shadow.split(/,(?![^(]*\))/).filter((s) => !s.includes('4000px')).join(',');
     node.insertBefore(dims, panel);
   };
