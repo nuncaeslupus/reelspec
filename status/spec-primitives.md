@@ -166,13 +166,15 @@ The task "Build reusable blocks and saved styles" still has two parts to merge, 
 
 ## 5. Contracts
 
-### drawspec: one new public function
+### drawspec: the drawing as pieces
 
 ```python
-drawspec.scene_document(document, theme=None) -> Scene
+drawspec.scene_document(document, theme=None) -> Fitted[Scene]   # .value and .theme
+drawspec.outline(piece, theme) -> (points, closed)
+Polygon.grows_from                                             # two points, one or none
 ```
 
-It returns the finished list of pieces that `render_document` draws: `Rect`, `Ellipse`, `Polygon`, `Path`, `TextRun` and `TextLine`, each with its geometry, its role and the `Item` it belongs to. Those classes are already public. Every shape also has `outline()`, its border as a closed or open line, and an optional `anchor`: the base of a bar, the centre of a share. A shape added later must have `outline()`; a test enforces it. `emit` of that scene gives the same SVG as `render_document`. Released as drawspec 0.8.0.
+`scene_document` returns the finished list of pieces that `render_document` draws, with the theme it fitted at, which holds the text sizes: `Rect`, `Ellipse`, `Polygon`, `Path`, `TextRun` and `TextLine`, each with its geometry, its role and the `Item` it belongs to. `outline` gives the border of any shape as points. A shape added later must have one; a test enforces it. `grows_from` says where an amount starts: the base of a bar, the centre of a share. `emit` of that scene gives the same SVG as `render_document`. Released as drawspec 0.8.0.
 
 ### Board format: only additions
 
