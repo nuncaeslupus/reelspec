@@ -2,11 +2,13 @@
 
 **Date**: 2026-12-24
 **Author**: Claude, for Ivan
-**Revision**: 2
+**Revision**: 3
 **Status**: draft
 **Revision log**:
 - r1: first draft. Scope chosen by the owner on 2026-12-24: "1, 2 and 3" of the proposed list, sound left out, and drawspec for graphics and diagrams
 - r2: one tool for the user. The owner did not like two versions of the same thing, so reelspec draws and animates everything, and drawspec only works out positions
+
+- r3: the owner's idea made explicit. reelspec knows how to animate five basic shapes, and every diagram is made of them. Tried with a real flowchart and bar chart
 
 ---
 
@@ -76,6 +78,23 @@ Option B, in three groups, one release each. Group 1 comes first so that every n
 | A diagram: flowchart, mind map, Venn, sankey, family tree and the rest | `diagram` | drawspec | reelspec |
 | A picture you already have, drawspec's included | `image` or `svg` | Nobody, it goes in as it is | reelspec moves it as a whole |
 
+#### Five basic shapes, animated once
+
+Every drawspec drawing, of all 50 kinds, is a list of the same five shapes. reelspec learns to animate each shape, and with that it can animate any diagram, also kinds that drawspec adds later.
+
+| Shape | What reelspec can do with it |
+|---|---|
+| Rectangle, square or rounded corners | Trace its outline from one corner back to it; fill it from any side or direction, with a hard or a soft edge; grow or shrink from any side; change line width, corners and colour |
+| Ellipse | Trace, fill, grow, open like a fan |
+| Polygon | Trace, fill, grow, turn into another polygon |
+| Line or curve | Draw from either end, change width or dashes, carry something along it |
+| Text | By letter, word or line; numbers can count |
+
+- **Growing bars** are one chart, not many. reelspec knows the base of each bar and grows it from there.
+- **A chart that changes values** is two charts, before and after. reelspec moves each bar and number from one to the other, matched by name.
+- **Stars and other free shapes** belong to reelspec (group 2). drawspec needs a new shape only if one of its diagrams uses it.
+- **Tried on 2026-12-24** with drawspec 0.7.0 and today's reelspec, through a throwaway script: a flowchart drawn piece by piece, and a bar chart that grows and then changes values. Only fades, line drawing, growing and moving were tried; the rest of the table is new work.
+
 - **Every piece of a diagram becomes a reelspec part.** It takes the same colours, line widths, hand-drawn look, `boil`, speed, acceleration and entrances as any other shape.
 - **It can change.** A diagram can turn into another: pieces with the same name slide to their new place, new ones enter and missing ones leave.
 - **drawspec does not animate.** It stays a tool for still pictures in documents. Time belongs to reelspec, so there is one place to learn and to fix.
@@ -89,6 +108,7 @@ drawspec needs Python 3.12. `reelspec setup` installs it when the Python version
 - **Speed and acceleration**: `dur` and `ease` on everything that moves.
 - **Curves**: `bounce` and `elastic` are new; they and `spring` take a strength.
 - **Repeat and one after another**: `repeat` and `stagger` on every action, and a list of targets.
+- **Fill direction**: entrances that wipe can go in any direction, with a hard or a soft edge.
 - **Line width**: on `callout`, `balloon` and `icon`, and `animate` can change it.
 - **Text**: letter spacing, line height, outline, shadow, and colour or weight for some words.
 
