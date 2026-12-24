@@ -1,1 +1,3 @@
-{}
+{
+ "examples/explainers/text-effects.yaml": "formulas: their signs are measured with the loaded font, so they sit a little differently and no longer flicker"
+}
