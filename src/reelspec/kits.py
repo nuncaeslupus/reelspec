@@ -264,7 +264,7 @@ def filed(node: Any, key: str = "") -> Any:
     if isinstance(node, list):
         return [filed(v, key) for v in node]
     if isinstance(node, _Text):
-        if node.startswith(BOX):
+        if node.startswith(BOX) and "#" in node:
             image, sep, name = node.removeprefix(BOX).partition("#")
             return BOX + _own(image, node.kit) + sep + name
         return _own(str(node), node.kit) if key in FILE_KEYS else str(node)
@@ -500,7 +500,8 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
         kept = [
             e
             for e in block.get(key, [])
-            if not gone & _ids(e.get("target")) and not _no_box(e.get("to"), values)
+            if not gone & _ids(e.get("target"))
+            and not any(_no_box(e.get(k), values) for k in ("target", "to"))
         ]
         entries = _fill(kept, values, f"/{key}", origin)
         lines.append([_paced(e, texts) for e in entries])
@@ -567,9 +568,9 @@ def _paced(entry: Json, texts: dict[str, Any]) -> Json:
 def _refs(el: Json) -> tuple[str, ...]:
     """An element's fields that name another."""
     entry = ELEMENTS.get(str(el.get("type")))
-    ends = {"connector": ("from", "to"), "before-after": ("before", "after")}.get(
-        str(el.get("type")), ()
-    )
+    ends: tuple[str, ...] = ("from", "to") if el.get("type") == "connector" else ()
+    if el.get("type") == "before-after":  # a picture, or {id} of an element
+        ends = tuple(k for k in ("before", "after") if isinstance(el.get(k), dict))
     return tuple(dict.fromkeys((*SCENE_REFS, *RELATIONS, *(entry.targets if entry else ()), *ends)))
 
 

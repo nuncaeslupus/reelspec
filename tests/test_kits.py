@@ -641,7 +641,10 @@ def test_a_box_of_a_picture_nobody_gave_goes_with_it(here: Path) -> None:
             {"id": "h", "type": "highlight", "target": box},
             {"id": "t", "type": "text", "text": "Hi", "at": [80, 600]},
         ],
-        "timeline": [{"at": 0, "target": "camera", "action": "zoom-to", "to": box}],
+        "timeline": [
+            {"at": 0, "target": "camera", "action": "zoom-to", "to": box},
+            {"at": 1, "target": box, "action": "fade-in"},
+        ],
     }
     _kit(here, blocks={"c": block})
     assert not _bad(_board(here, {"c": {}}))
@@ -665,6 +668,23 @@ def test_before_after_finds_its_elements_in_a_block(here: Path) -> None:
     path = _board(here, {"c": {}})  # nobody gave `after`: the wipe goes with it
     assert load_board(path).ok, load_board(path).findings
     assert len(kits.expand(parse(path), here)[0]["scenes"][0]["canvas"]["elements"]) == 1
+
+
+def test_a_picture_named_like_an_element_stays_a_picture(here: Path) -> None:
+    for name in ("before.svg", "after.svg"):
+        (here / name).write_text(LOGO, encoding="utf-8")
+    block = {
+        "params": {"b": {"type": "image"}, "a": {"type": "image"}},
+        "size": [900, 600],
+        "elements": [
+            {"id": "before", "type": "text", "text": "box: see notes.txt", "at": [0, 520]},
+            {"type": "before-after", "before": "{{b}}", "after": "{{a}}", "at": [0, 0, 800, 500]},
+        ],
+    }
+    _kit(here, blocks={"c": block})
+    path = _board(here, _placed(type="c", text=None, b="before.svg", a="after.svg"))
+    assert not _bad(path)
+    assert "kit:" not in str(kits.expand(parse(path), here)[0]["scenes"])
 
 
 def test_a_theme_file_in_a_style_names_the_styles_files(here: Path) -> None:
