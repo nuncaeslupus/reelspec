@@ -2,13 +2,15 @@
 
 **Date**: 2026-12-24
 **Author**: Claude, for Ivan
-**Revision**: 3
-**Status**: draft
+**Revision**: 4
+**Status**: approved (2026-12-24, revision 3), without annotations
 **Revision log**:
 - r1: first draft. Scope chosen by the owner on 2026-12-24: "1, 2 and 3" of the proposed list, sound left out, and drawspec for graphics and diagrams
 - r2: one tool for the user. The owner did not like two versions of the same thing, so reelspec draws and animates everything, and drawspec only works out positions
 
 - r3: the owner's idea made explicit. reelspec knows how to animate five basic shapes, and every diagram is made of them. Tried with a real flowchart and bar chart
+
+- r4: the owner said of r3 "This is perfect!" and explained the gradient: a shape appears from transparent to solid in a direction. Wording made clear, contracts and risks added
 
 ---
 
@@ -84,7 +86,7 @@ Every drawspec drawing, of all 50 kinds, is a list of the same five shapes. reel
 
 | Shape | What reelspec can do with it |
 |---|---|
-| Rectangle, square or rounded corners | Trace its outline from one corner back to it; fill it from any side or direction, with a hard or a soft edge; grow or shrink from any side; change line width, corners and colour |
+| Rectangle, square or rounded corners | Trace its outline from one corner back to it; appear from transparent to solid in any direction, such as top to bottom, with a hard or a soft edge; grow or shrink from any side; change line width, corners and colour |
 | Ellipse | Trace, fill, grow, open like a fan |
 | Polygon | Trace, fill, grow, turn into another polygon |
 | Line or curve | Draw from either end, change width or dashes, carry something along it |
@@ -108,7 +110,7 @@ drawspec needs Python 3.12. `reelspec setup` installs it when the Python version
 - **Speed and acceleration**: `dur` and `ease` on everything that moves.
 - **Curves**: `bounce` and `elastic` are new; they and `spring` take a strength.
 - **Repeat and one after another**: `repeat` and `stagger` on every action, and a list of targets.
-- **Fill direction**: entrances that wipe can go in any direction, with a hard or a soft edge.
+- **Appearing in a direction**: from transparent to solid, top to bottom or at any angle, with a hard or a soft edge. It works on every element. Colour gradients are a different thing, in group 3.
 - **Line width**: on `callout`, `balloon` and `icon`, and `animate` can change it.
 - **Text**: letter spacing, line height, outline, shadow, and colour or weight for some words.
 
@@ -121,7 +123,7 @@ timeline:
 ### Group 2: new building blocks
 
 - **Free shapes**: line, arc, polygon, star and your own path. `morph` turns one outline into another.
-- **Text by word or line**: `by: word` or `by: line` on any entrance or exit.
+- **Text by word or line**: `unit: word` or `unit: line` on any entrance or exit.
 - **Charts**: pie, donut, scatter and stacked bars in `chart`. Values can change during the video.
 - **Diagrams**: drawn and animated by reelspec, as described above.
 - **Overlay pack**: `name-caption` and `countdown`. `countdown` can be digits, a ring or a clock face.
@@ -158,3 +160,40 @@ The task "Build reusable blocks and saved styles" still has two parts to merge, 
 **Next action**: once this is approved, I write the plan: small tasks, each with an automatic test.
 
 **Open questions**: none that block. The exact map data and emoji source are chosen in the plan, under two rules: a licence that allows free reuse, and no more than 2 MB added to the package.
+
+## 5. Contracts
+
+### drawspec: one new public function
+
+```python
+drawspec.scene_document(document, theme=None) -> Scene
+```
+
+It returns the finished list of pieces that `render_document` draws: `Rect`, `Ellipse`, `Polygon`, `Path`, `TextRun` and `TextLine`, each with its geometry, its role and the `Item` it belongs to. Those classes are already public. `emit` of that scene gives the same SVG as `render_document`. Released as drawspec 0.8.0.
+
+### Board format: only additions
+
+| Where | New |
+|---|---|
+| Any timeline entry | `target` may be a list; `repeat: n` or `loop`; `stagger: seconds` |
+| `ease` | `bounce`, `elastic`; `{elastic: 0.6}`, `{bounce: 0.4}`, `{spring: 0.8}` for the strength |
+| Elements with `dur` | `ease` |
+| `wipe-in`, `wipe-out` | `angle: degrees`, `soft: 0 to 1` (0 is today's hard edge) |
+| Text entrances and exits | `unit: letter, word or line` (`by` is already a distance in px) |
+| `shape` | `kind: line, arc, polygon, star, path` |
+| Any element | `mask`, `depth`, `filter`, `blend` |
+| New elements | `particles`, `name-caption`, `countdown`, `map`, `emoji` |
+
+A key that exists keeps its meaning and its default. An unknown or impossible value is an error at the author's own line, as today.
+
+## 6. Risks & Validation
+
+| Risk | Likelihood | Impact | Mitigation | Validation |
+|------|-----------|--------|------------|------------|
+| An old board changes its frames | Med | High | Every new setting is off by default. A task that changes a frame does not merge; undo is a revert of one pull request | The old-frame comparison in CI, on every pull request |
+| Diagrams drawn by reelspec look different from drawspec's | Med | Med | The old drawing stays in use for boards without the new settings until the comparison is equal | Pixel comparison of the 50 kinds |
+| `check` cannot judge a part (mask, filter, particles) | Med | High | Each part brings its own check in the same pull request | A wrong board per part that must fail |
+| Filters, particles and soft edges make rendering slow | Med | Med | Limits on amounts, and time measured per part | Render time against the same board without the part |
+| The agent's instructions grow too much | Med | Med | One line per part in the skill, the rest in `describe` | Line limit in the tests |
+| CI time: about 12 minutes per run | High | Low | Related tests run locally first, one push per review round | Number of runs per pull request |
+| The blocks work touches the same files | High | Med | Only the drawspec task starts before it is merged | Order of work in the plan |
