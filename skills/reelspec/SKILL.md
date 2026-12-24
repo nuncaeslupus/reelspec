@@ -1,6 +1,6 @@
 ---
 name: reelspec
-description: Writes, checks and renders promo videos (GIF/MP4) and store listing pictures from a YAML or JSON storyboard. Use when the user wants a README demo GIF, a release video, a social clip or extension, snap or app store screenshots built from a project's real output. Not for editing existing video files.
+description: Writes, checks and renders promo videos (GIF/MP4) and store listing pictures from a YAML or JSON storyboard. Use when the user wants a README demo GIF, a release video, a YouTube or social clip, or extension, snap or app store screenshots built from a project's real output. Not for editing existing video files.
 ---
 
 # reelspec
@@ -13,7 +13,7 @@ CANARY: reelspec-loaded-2026-12-22-4c1b9b80716af447
 References: load [the index](references/_index.md) when unsure which one a task needs.
 Before a promo, a repo demo or a launch video, load [references/promo-guide.md](references/promo-guide.md):
 read the product, choose 3-5 features, agree a plain-words outline, then the loop below.
-When the user wants store listing pictures, not a video, load [references/store-pictures.md](references/store-pictures.md) instead.
+When the user wants store listing pictures, not a video, load [references/store-pictures.md](references/store-pictures.md) instead. Before a video run `reelspec kit list` and propose a saved style that fits. When there is one, when the user wants a style to reuse, or when they like a video (offer once to save its style), load [references/styles.md](references/styles.md).
 
 ## Loop
 
@@ -37,7 +37,7 @@ When the user wants store listing pictures, not a video, load [references/store-
 | `reelspec setup [--json] [--skill]` | gets ffmpeg and the browser ready; run it yourself before the first draw and when an error names it, then tell the user in its words what it could not fix; `--skill` copies this skill to where agents look for it |
 | `reelspec scenes [--kind template\|element\|action\|skin\|theme\|resolver]` | names of a kind (default `template`), one docs line each |
 | `reelspec describe <name> [--json]`, `reelspec schema` | any registered name (also `bg:<type>`): fields, types, defaults, actions; the storyboard JSON Schema |
-| `reelspec guide [promo\|skill\|inputs\|layouts]`, `reelspec example [template\|walkthrough]` | this skill's guides from the installed package (default: the promo guide); a full example board, or one for a template |
+| `reelspec guide [promo\|skill\|inputs\|layouts\|styles]`, `reelspec example [template\|walkthrough]` | this skill's guides from the installed package (default: the promo guide); a full example board, or one for a template |
 | `reelspec check <board> [--json] [--info]` | findings (every locale); exit 0 / 1 / 2; `--info` adds `info` findings |
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |

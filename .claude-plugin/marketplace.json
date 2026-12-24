@@ -1,0 +1,12 @@
+{
+  "name": "reelspec",
+  "owner": { "name": "nuncaeslupus" },
+  "description": "The reelspec skill: demo, promo and YouTube videos from a text file.",
+  "plugins": [
+    {
+      "name": "reelspec",
+      "source": "./",
+      "description": "Makes demo, promo and YouTube videos (GIF/MP4) from a short text file."
+    }
+  ]
+}

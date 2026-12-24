@@ -43,6 +43,7 @@ GUIDES = {  # `reelspec guide TOPIC`, under SKILL_DIR
     "skill": "SKILL.md",
     "inputs": "references/project-inputs.md",
     "layouts": "references/story-layouts.md",
+    "styles": "references/styles.md",
 }
 GUIDE_HINT = (
     "Before a promo or a repo demo, run `reelspec guide`: how to choose what to show and "
@@ -635,7 +636,8 @@ def build_parser() -> argparse.ArgumentParser:
         choices=GUIDES,
         default="promo",
         help="promo (default): from a product to an agreed outline; skill: the whole loop; "
-        "inputs: live numbers, screenshots, brand kits; layouts: scenes without coordinates",
+        "inputs: live numbers, screenshots, brand kits; layouts: scenes without coordinates; "
+        "styles: a saved look and blocks for every video",
     )
     scenes = sub.add_parser("scenes", help="list registered names with one docs line each")
     scenes.add_argument("--kind", choices=(*canvas.KINDS, *CATALOGUED[2:]), default="template")
