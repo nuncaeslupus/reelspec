@@ -461,3 +461,20 @@ def test_a_whole_scene_block_is_not_an_element(tmp_path: Path) -> None:
     _write(kit, {"blocks": blocks})
     with pytest.raises(kits.KitError, match="at: fill"):
         kits.load("k", tmp_path)
+
+
+def test_kit_new_takes_a_shape_and_blocks(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    new = ["kit", "new", "--root", str(tmp_path)]
+    assert (
+        main([*new, "tall", "--preset", "youtube-shorts", "--blocks", "sign-off,title-card"]) == 0
+    )
+    kit = kits.load("tall", tmp_path)
+    assert kit.data["preset"] == "youtube-shorts" and list(kit.blocks) == ["title-card", "sign-off"]
+    capsys.readouterr()
+    main(["kit", "show", "tall", "--root", str(tmp_path), "--offline"])
+    assert "E-OVERFLOW" not in capsys.readouterr().err  # they fit the other shape
+    for bad in (["--blocks", "nope"], ["--preset", "nope"], ["--extends", "tall", "--blocks", "a"]):
+        assert main([*new, "other", *bad]) == 2
+    assert not (tmp_path / "reelspec" / "kits" / "other").exists()

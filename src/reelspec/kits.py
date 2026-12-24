@@ -674,7 +674,7 @@ def _box(kit: Kit, block: Json, board: Json, base: Path) -> tuple[list[int] | No
     (kw, kh), _ = design(kit.data.get("preset", board.get("preset")), base)
     w, h = block.get("size", (kw, kh))
     x, y = block.get("at", ((kw - w) / 2, (kh - h) / 2))
-    if abs(kw / kh - dw / dh) < 0.01:
+    if abs(kw / kh - dw / dh) < 0.01 and w <= kw and h <= kh:
         size = None if (kw, kh) == (dw, dh) else [kw, kh]
         return size, round(x), round(y)
     k = max(1.0, w / (ROOM * sw), h / (ROOM * sh))  # the canvas grows until the block fits

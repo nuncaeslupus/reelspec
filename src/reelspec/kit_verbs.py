@@ -24,6 +24,7 @@ from reelspec.fonts import FontMode
 from reelspec.kits import FILE, KitError
 from reelspec.model import BoardError, parse
 from reelspec.parts import find_config
+from reelspec.presets import load_presets
 from reelspec.templates import CANVAS, ID_PATTERN
 from reelspec.theme import FILE_SUFFIXES
 from reelspec.timeline import template_of
@@ -133,13 +134,42 @@ def show_board(name: str, root: Path) -> tuple[Json, list[str]]:
 # --- new, add and update ---------------------------------------------------------------
 
 
-def new(name: str, root: Path, at_home: bool = False, extends: str | None = None) -> Path:
-    """A style of your own, from the starter one or as a variation of `extends`."""
+def _picked(text: str, blocks: list[str]) -> str:
+    """The starter style's text with only `blocks`, its comments kept."""
+    head, sep, body = text.partition("\nblocks:\n")
+    parts = re.split(r"(?m)^(?=  [a-z][\w-]*:\s*$)", body)
+    named = {p.strip().split(":", 1)[0]: p for p in parts if p.strip()}
+    if unknown := [b for b in blocks if b not in named]:
+        raise KitError(f"no starter block {', '.join(unknown)}; there are {', '.join(named)}")
+    return head + sep + "".join(p.rstrip("\n") + "\n\n" for b, p in named.items() if b in blocks)
+
+
+def _shaped(text: str, preset: str) -> str:
+    """The starter style's text for another preset."""
+    if preset not in load_presets():
+        raise KitError(f"unknown preset {preset!r}; known: {', '.join(load_presets())}")
+    return re.sub(r"(?m)^preset: \S+", f"preset: {preset}", text, count=1)
+
+
+def new(
+    name: str,
+    root: Path,
+    at_home: bool = False,
+    extends: str | None = None,
+    preset: str | None = None,
+    blocks: list[str] | None = None,
+) -> Path:
+    """A style of your own, from the starter one (all its blocks or `blocks`, in the shape of
+    `preset`) or as a variation of `extends`."""
+    if extends is not None and blocks:
+        raise KitError("`--blocks` picks starter blocks; a variation has those it extends")
     dest = _place(root, at_home) / _named(name)
     if dest.exists():
         raise KitError(f"{dest} exists")
     if extends is None:
         text = STARTER.read_text(encoding="utf-8").replace("NAME", name)
+        text = _picked(text, blocks) if blocks else text
+        text = _shaped(text, preset) if preset else text
     else:
         if extends == name:
             raise KitError(f"{name!r} cannot extend itself; to change it here: `kit add {name}`")
@@ -149,6 +179,7 @@ def new(name: str, root: Path, at_home: bool = False, extends: str | None = None
             f"# the same key there, and a block of the same name takes only what changes.\n"
             f"name: {name}\nversion: 1\nextends: {extends}\n"
         )
+        text += f"preset: {preset}\n" if preset else ""
     dest.mkdir(parents=True)
     (dest / FILE).write_text(text, encoding="utf-8")
     try:
@@ -506,6 +537,8 @@ def add_parser(sub: Any) -> None:
     new_p = verb("new", "a style of your own, from a starter one with blocks")
     new_p.add_argument("name")
     new_p.add_argument("--extends", metavar="STYLE", help="a variation of this style")
+    new_p.add_argument("--preset", help="its shape, such as youtube-shorts (default: youtube)")
+    new_p.add_argument("--blocks", metavar="A,B", help="only these starter blocks (default: all)")
     new_p.add_argument("--home", action="store_true", help=home)
     for name, what in (("add", "copy a style from home into this project"),
                        ("update", "replace a style's copy with the one at home")):  # fmt: skip
@@ -551,7 +584,8 @@ def run(args: argparse.Namespace) -> int:
         elif args.kit_verb == "show":
             return _show(args)
         elif args.kit_verb == "new":
-            path = new(args.name, root, args.home, args.extends)
+            picked = [b.strip() for b in args.blocks.split(",")] if args.blocks else None
+            path = new(args.name, root, args.home, args.extends, args.preset, picked)
             print(f"wrote {path}", file=sys.stderr)
             print(f"use: `kit: {args.name}` in a video; `reelspec kit show {args.name}` draws it")
         elif args.kit_verb == "save":

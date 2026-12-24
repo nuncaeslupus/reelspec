@@ -24,12 +24,12 @@ agent of another company was not tried.
 - Formulas flickered between a thin and a thick weight (2): `math` measured its signs before the font had loaded, on some of the pages that render in parallel.
 - The styles guide now gives the format of `leave`, how text wraps in a block, other shapes than 16:9, and advice for graphics over footage.
 
-## Left for later
+## Fixed next, at the owner's request
 
-- `check` prints a finding twice (1, 5), and names the wrong cause for a list that is too wide (5).
-- Neither `check` nor `sheet` says the total length, which transitions shorten (1, 3).
-- `check` misses text on a drawn border, on a chart line or under a phone's camera island (3, 4, 5).
-- `list` rows and `callout` text have no size setting, so they are small at 1920x1080 (3, 4).
-- No way to point at one point of a chart (3), or to save a typed `terminal` as a block (1).
-- `W-STATIC-HOLD` warns about the long holds that a graphic over footage needs (2).
-- `kit new` has no way to choose the shape or the blocks (1, 5).
+- A finding was printed twice (1, 5), and named the wrong cause for a list that is too wide (5): now once, with the side that is too small.
+- Nothing told the total length, which transitions shorten (1, 3): `check` does.
+- `check` missed text on a drawn border, on a chart line or under a phone's camera (3, 4, 5): now `W-OVERLAP`.
+- `list`, `checklist` and `callout` text was small at 1920x1080 (3, 4): they take `size`.
+- No way to point at one point of a chart (3), or to keep a typed terminal in a style (1): `<chart id>#highlight` with `highlight: min`, and `cps` on `frame-terminal`.
+- `W-STATIC-HOLD` gave wrong advice for a graphic over footage (2): it names `pace: hold`.
+- `kit new` takes `--preset` and `--blocks` (1, 5).

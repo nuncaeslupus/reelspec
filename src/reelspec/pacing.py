@@ -68,7 +68,8 @@ def hold_s(board: dict[str, Any], lines: int) -> float:
 
 def static_holds(quiet: list[tuple[float, float]]) -> list["Finding"]:
     """W-STATIC-HOLD for each scene i whose (last motion, next start) span is too long
-    (`since` is inf for a scene that is not checked)."""
+    (`since` is inf for a scene that is not checked). A scene that is meant to stand still, as
+    a graphic over footage, says `pace: hold`."""
     from reelspec.model import Finding
 
     out = []
@@ -76,7 +77,8 @@ def static_holds(quiet: list[tuple[float, float]]) -> list["Finding"]:
         if until - since > STATIC_MAX_S:
             msg = (
                 f"nothing moves or appears for {until - since:.1f} s from {since:.1f} s;"
-                f" keep still spans under {STATIC_MAX_S:g} s (shorter dur, or pace: reveal)"
+                f" keep still spans under {STATIC_MAX_S:g} s (a shorter dur), or set `pace: hold`"
+                " on a scene that is meant to stand still, such as a graphic over footage"
             )
             out.append(Finding(f"/scenes/{i}", "W-STATIC-HOLD", "warning", msg, scene=i))
     return out

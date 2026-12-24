@@ -137,11 +137,17 @@ def _overflow(m: dict[str, Any], frame: tuple[int, int]) -> str | None:
     box, need, font = m["box"], m["needed"], m["fontPx"]
     slack = OVERFLOW_SLACK * font
     if (cut := m.get("clipped")) and (cut["w"] > slack or cut["h"] > slack):
-        return (
-            f"its card or list box cuts off {cut['w']:.0f}x{cut['h']:.0f} px of the text"
-            f" at {font:g}px; a list or checklist row is 48 px tall (h >= 48 x rows),"
-            " a card must hold its children: grow the box or show less"
+        wide, tall = cut["w"] > slack, cut["h"] > slack
+        fix = ["make the box wider or the text shorter"] if wide else []
+        if tall:
+            fix.append(
+                "a list or checklist row is 48 px tall (h >= 48 x rows; more with a bigger"
+                " `size`), a card must hold its children: make the box taller or show less"
+            )
+        lost = " and ".join(
+            [f"{cut['w']:.0f} px of the width"] * wide + [f"{cut['h']:.0f} px of the height"] * tall
         )
+        return f"its card or list box cuts off {lost} of the text at {font:g}px; {'; '.join(fix)}"
     if (cut_h := m.get("cropped") or 0) > CROP_SLACK * font:
         return (
             f"{cut_h:.0f} px of the height of its text (at {font:g}px) is cut off:"
@@ -166,7 +172,7 @@ def _overflow(m: dict[str, Any], frame: tuple[int, int]) -> str | None:
     ):
         return (
             f"text box {box['w']:.0f}x{box['h']:.0f} px ({m['lines']} lines at {font:g}px)"
-            f" runs past the {w}x{h} frame"
+            f" runs past the {w}x{h} frame (design px, whatever size the output has)"
         )
     return None
 
@@ -406,6 +412,9 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
         if (cover := m.get("covered")) and COVER_SHARE[0] <= cover["share"] <= COVER_SHARE[1]:
             msg = f"{cover['by']} covers {cover['share']:.0%} of this text at the end of the scene;"
             found.append(("W-OVERLAP", msg + " move one of them, or fade one out"))
+        elif crossed := m.get("crossed"):
+            msg = f"{crossed} runs through this text at the end of the scene;"
+            found.append(("W-OVERLAP", msg + " move the text, or give it more room"))
         if not m.get("gone") and (contrast := _contrast(m)) is not None:
             found.append(("W-CONTRAST", contrast))
         found_at = [(ptr, code, msg) for code, msg in found]

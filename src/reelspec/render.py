@@ -200,6 +200,7 @@ def check(
                 session = session or stack.enter_context(Session(preset.size))
                 _start(session, resolved, preset, out)
             per_locale.append(out.findings)
+    # every locale has its own reading times: the length told is the last one's
     out.findings = i18n.merge(per_locale)
     return out
 

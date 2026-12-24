@@ -195,26 +195,28 @@
   // and no rules between rows (a stepper's).
   // emphasis (emphasis.py): `_emph` holds a colour or null per row; `accent` also tints its row.
   const emph = (p, i) => (p._emph && p._emph[i]) || null;
+  // `size`: the text's px (17); the row, its marks and their gaps grow with it.
+  const grown = (p) => (p.size || 17) / 17;
   const rows = (p, inner, bare) => '<div data-clip style="height:100%;overflow:hidden;' + (bare ? '' : PANEL) + '">' + (p.items || []).map((x, i, all) => {
-    const r = rowOf(x), k = r._k != null ? r._k : 1, e = p.emphasis === 'accent' && emph(p, i);
-    return '<div data-row style="height:' + ROW * k + 'px;opacity:' + k + ';overflow:hidden">'
-      + tag('height:' + ROW + 'px;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:17px;'
+    const z = grown(p), r = rowOf(x), k = r._k != null ? r._k : 1, e = p.emphasis === 'accent' && emph(p, i);
+    return '<div data-row style="height:' + ROW * z * k + 'px;opacity:' + k + ';overflow:hidden">'
+      + tag('height:' + ROW * z + 'px;display:flex;align-items:center;gap:' + 12 * z + 'px;padding:0 ' + 16 * z + 'px;font-size:' + 17 * z + 'px;'
         + (i && !bare ? 'border-top:1px solid ' + LINE + ';' : '')
         + (e ? 'background:color-mix(in srgb, ' + e + ' 16%, transparent);font-weight:600' : ''), inner(r, i, all.length)) + '</div>';
   }).join('') + '</div>';
-  const meta = (r) => (r.meta ? '<span style="margin-left:auto;color:var(--dim);font-size:15px">' + esc(r.meta) + '</span>' : '');
+  const meta = (r, z) => (r.meta ? '<span style="margin-left:auto;color:var(--dim);font-size:' + 15 * z + 'px">' + esc(r.meta) + '</span>' : '');
   const text = (r, css) => '<span data-text style="white-space:pre;' + (css || '') + '">' + esc(r.text) + '</span>';
   // A row's marker colour: its own, else its emphasis, else the element's.
   const marker = (p, r, fallback, i) => paint(r.color != null ? r.color : emph(p, i) || p.color, fallback);
   whole('list', null, (p) => rows(p, (r, i) => (r.color != null || p.color != null || emph(p, i)
-    ? '<span style="width:' + (emph(p, i) ? '6px;height:24px;border-radius:3px' : '10px;height:10px;border-radius:50%') + ';flex:none;background:'
-      + marker(p, r, null, i) + '"></span>' : '') + text(r) + meta(r)));
+    ? '<span style="width:' + (emph(p, i) ? 6 * grown(p) + 'px;height:' + 24 * grown(p) + 'px;border-radius:' + 3 * grown(p) + 'px' : 10 * grown(p) + 'px;height:' + 10 * grown(p) + 'px;border-radius:50%') + ';flex:none;background:'
+      + marker(p, r, null, i) + '"></span>' : '') + text(r) + meta(r, grown(p))));
 
   whole('checklist', null, (p) => rows(p, (r) => {
-    const t = r._t != null ? r._t : r.done ? 1 : 0, c = marker(p, r, 'var(--ac)');
-    const box = tag('width:20px;height:20px;flex:none;box-sizing:border-box;border-radius:6px;padding:2px;border:2px solid '
+    const t = r._t != null ? r._t : r.done ? 1 : 0, c = marker(p, r, 'var(--ac)'), z = grown(p);
+    const box = tag('width:' + 20 * z + 'px;height:' + 20 * z + 'px;flex:none;box-sizing:border-box;border-radius:' + 6 * z + 'px;padding:' + 2 * z + 'px;border:' + 2 * z + 'px solid '
       + (t > 0 ? c : LINE) + ';background:color-mix(in srgb, ' + c + ' ' + Math.round(t * 100) + '%, transparent);--mark:var(--brand-ground) ' + R.onPaint(c), check(t, 'var(--mark, #fff)'));
-    return box + text(r, r.done && p.style !== 'select' ? 'color:var(--dim);text-decoration:line-through' : '') + meta(r);
+    return box + text(r, r.done && p.style !== 'select' ? 'color:var(--dim);text-decoration:line-through' : '') + meta(r, z);
   }));
 
   // A timeline: date, a dot on a line joining the rows (filled as the step is done), text.

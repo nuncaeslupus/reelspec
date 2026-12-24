@@ -155,6 +155,19 @@
     },
   });
 
+  // With `cps`, when each line of a terminal starts and is all there, in scene seconds: a `$ `
+  // line is typed, what it prints follows (elements_frames.py `terminal_span` says the same).
+  function script(el) {
+    let t = el.start || 0;
+    return (el.lines || []).map((line, i, all) => {
+      const typed = line.startsWith('$ ');
+      if (i) t += typed ? 0.8 : all[i - 1].startsWith('$ ') ? 0.4 : 0.12;
+      const from = t;
+      if (typed) t += (line.length - 2) / el.cps;
+      return [from, t];
+    });
+  }
+
   R.element('frame-terminal', {
     size: [640, 360],
     build(node, el) {
@@ -162,13 +175,33 @@
       const win = shell(node, skin);
       titlebar(win, skin, el.title, h);
       const box = content(win, skin, h + 1);
-      const pre = div('margin:0;padding:12px 14px;font-size:14px;line-height:1.45;white-space:pre', box);
-      for (const line of el.lines || []) {
-        const row = div('', pre);
-        if (line.startsWith('$ ')) { div('display:inline;color:' + c.prompt, row, '$ '); row.append(line.slice(2)); } else row.textContent = line;
-      }
-      return { content: shot(box, el) };
+      const size = el.text_size || 14;
+      const pre = div('margin:0;padding:' + 12 * size / 14 + 'px ' + size + 'px;font-size:' + size + 'px;line-height:1.45;white-space:pre', box);
+      const rows = (el.lines || []).map((line) => {
+        const row = div('', pre), typed = line.startsWith('$ ');
+        const words = document.createElement('span'), rest = document.createElement('span'); // the rest keeps its room
+        rest.style.visibility = 'hidden';
+        if (typed) div('display:inline;color:' + c.prompt, row, '$ ');
+        words.textContent = typed ? line.slice(2) : line || '\u200b';
+        row.append(words, rest);
+        return { row, words, rest, text: words.textContent, typed };
+      });
+      if (!el.cps) return { content: shot(box, el) };
+      const times = script(el);
+      return {
+        content: shot(box, el),
+        update(st, t) {
+          rows.forEach((r, i) => {
+            const [from, to] = times[i], n = r.typed ? Math.floor(Math.max(0, Math.min(1, to > from ? (t - from) / (to - from) : 1)) * r.text.length + 1e-6) : r.text.length;
+            r.row.style.visibility = t >= from ? 'visible' : 'hidden';
+            r.words.textContent = r.text.slice(0, n);
+            r.rest.textContent = r.text.slice(n);
+            r.rest.style.visibility = 'hidden';
+          });
+        },
+      };
     },
+    span: (el) => (el.cps ? Math.max(0, ...script(el).map((x) => x[1])) : 0),
   });
 
   R.element('frame-browser', {
@@ -241,9 +274,11 @@
           + 'border-radius:2px 2px ' + base + 'px ' + base + 'px;filter:brightness(1.35)', node);
       }
       const screen = div('position:absolute;inset:' + b + 'px;overflow:hidden;border-radius:' + num(s.screen_radius, 0, 0, 96) + 'px;' + surface(col(s.screen, '#ffffff'), '#111') + ';' + font(s), lid);
+      node.dataset.device = '';
+      const eye = (css, up) => { div(css, up).dataset.camera = ''; }; // it hides what is under it (measure)
       const cam = 'position:absolute;left:50%;transform:translateX(-50%);background:#000;';
-      if (s.camera === 'island') div(cam + 'top:' + (b + 8) + 'px;width:30%;height:22px;border-radius:11px;z-index:2', lid);
-      if (s.camera === 'punch') div(cam + 'top:' + (b + 8) + 'px;width:12px;height:12px;border-radius:50%;z-index:2', lid);
+      if (s.camera === 'island') eye(cam + 'top:' + (b + 8) + 'px;width:30%;height:22px;border-radius:11px;z-index:2', lid);
+      if (s.camera === 'punch') eye(cam + 'top:' + (b + 8) + 'px;width:12px;height:12px;border-radius:50%;z-index:2', lid);
       if (s.camera === 'dot') div(cam + 'top:' + (b / 2 - 2) + 'px;width:5px;height:5px;border-radius:50%;filter:brightness(2)', lid);
       if (el.screen !== 'call') return { content: shot(screen, el) };
       const timer = call(screen, el);

@@ -41,7 +41,8 @@ A block can also be one element among others, started and ended by the timeline:
 
 To lay the blocks over the user's own footage, render with `--format mov` (or `webm`), one
 board for each graphic. Put a dark or light card behind the words, keep it off the speaker's face, and
-make the seconds between lines a blank. `kit show` draws on the theme's background: to judge it,
+make the seconds between lines a blank. Set
+`defaults: { pace: hold }`: such a graphic is meant to stand still. `kit show` draws on the theme's background: to judge it,
 lay a frame over a picture.
 
 ## Making one with the user
@@ -49,8 +50,8 @@ lay a frame over a picture.
 People rarely know what is possible, so show before asking.
 
 1. `reelspec kit new NAME` (with `--home` when the table below says so), then `reelspec kit show NAME`: send them the picture of the 8
-   starter blocks. They are 16:9; for another shape set `preset:` and redo each block's `size`. Keep,
-   change or delete them in `kit.yaml`: the style needs only the blocks these videos use.
+   starter blocks. For vertical videos add `--preset youtube-shorts`, and `--blocks A,B`
+   to start with only some of them; change them and add others in `kit.yaml`.
 2. Ask at most four questions, in one message: what the videos are about; a channel or video
    they like; their colours or logo; serious or playful.
 3. Make two or three versions of the same blocks that differ clearly (theme, fonts, line
@@ -76,7 +77,8 @@ repeats the same combination. Save only after a yes, and ask for the name and th
 on the sheet, from 0); a style that does not exist takes the board's look. Pictures the scene
 uses are copied in. The command prints the scene that draws the same. Then open `kit.yaml`,
 put `{{text}}` where a text changes from video to video, and describe it under `params`. A
-template scene (`title`, `terminal`, ...) cannot be saved: draw it on a `canvas` first.
+template scene (`title`, `terminal`, ...) cannot be saved: draw it on a `canvas` first (a
+`frame-terminal` with `cps` types its commands).
 
 ## The file
 
@@ -130,7 +132,7 @@ in a `stack` stays on one line; give a `text` its own `at: [x, y, w, h]` when it
 
 After each change run `reelspec kit show NAME` and send the picture: they approve what they
 see, not the file. Try each block with its longest likely text through `reelspec check`,
-and look at that frame: `check` can miss a text that crosses a drawn border or a chart line.
+and look at that frame.
 
 ## When reelspec lacks something
 

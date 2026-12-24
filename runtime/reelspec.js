@@ -541,6 +541,54 @@
     return it ? { by: it.ptr, share: n / SAMPLES } : undefined;
   }
 
+  // What runs through e's text at rest: the drawn border of a `shape` it does not fit in, a
+  // chart's line, or a phone's camera over its screen; in words, or undefined. Not a line that
+  // an opaque box laid over it hides, nor a shape as thin as a rule (an underline).
+  function crossed(e, sc) {
+    const items = (sc.upd && sc.upd.items) || [];
+    if (!items.length || faded(e, sc.el)) return undefined;
+    const g = within(textRect(e), clipRect(e)), em = g.h / Math.max(1, lineCount(e));
+    if (g.w <= 0 || g.h <= 0) return undefined;
+    const m = em * 0.2, l = g.x + m, r = g.x + g.w - m, t = g.y + m, b = g.y + g.h - m; // the glyphs, not their line box
+    const mine = items.find((it) => it.node.contains(e) && !items.some((x) => x !== it && it.node.contains(x.node) && x.node.contains(e)));
+    const name = (it) => { const id = (it.el.id || '').split('.').pop(); return id && id[0] !== '_' ? "'" + id + "'" : 'the ' + it.el.type; };
+    const seen = (it, x, y) => { // no opaque box between the line and the text
+      for (const n of document.elementsFromPoint(x, y)) {
+        const o = items.find((i) => i !== it && i.node.contains(n) && i.j > it.j && !i.node.contains(it.node));
+        const c = o && !e.contains(n) && rgba(getComputedStyle(n).backgroundColor);
+        if (c && c[3] >= 0.8) return false;
+      }
+      return true;
+    };
+    for (const it of items) {
+      if (it === mine || faded(it.node, sc.el) || getComputedStyle(it.node).opacity === '0') continue;
+      if (it.el.type === 'shape') {
+        const s = it.node.querySelector('rect'), cs = s && getComputedStyle(s);
+        if (!cs || cs.stroke === 'none' || !parseFloat(cs.strokeWidth)) continue;
+        const q = s.getBoundingClientRect();
+        if (q.width < em || q.height < em) continue;
+        const x = Math.max(l, q.left), x1 = Math.min(r, q.right), y = Math.max(t, q.top), y1 = Math.min(b, q.bottom);
+        if (x >= x1 || y >= y1) continue; // apart
+        const h = [q.top, q.bottom].find((v) => v > t && v < b), v = [q.left, q.right].find((u) => u > l && u < r);
+        if (h != null ? seen(it, (x + x1) / 2, h) : v != null && seen(it, v, (y + y1) / 2)) return 'the border of ' + name(it);
+      } else if (it.el.type === 'chart' || it.el.type === 'growth') {
+        for (const path of it.node.querySelectorAll('path[data-series]')) {
+          const to = path.getScreenCTM(), len = path.getTotalLength(), k = to ? Math.hypot(to.a, to.b) : 0;
+          if (!k || !len) continue;
+          for (let d = 0, step = (b - t) / 3 / k; d <= len; d += step) {
+            const p = path.getPointAtLength(d).matrixTransform(to);
+            if (p.x > l && p.x < r && p.y > t && p.y < b && seen(it, p.x, p.y)) return 'the line of ' + name(it);
+          }
+        }
+      }
+    }
+    for (const cam of sc.el.querySelectorAll('[data-camera]')) {
+      const it = items.find((i) => i.node === cam.closest('[data-device]')), q = cam.getBoundingClientRect();
+      if (it && it.node.contains(e) && Math.min(r, q.right) > Math.max(l, q.left) && Math.min(b, q.bottom) > Math.max(t, q.top)) return 'the camera of ' + name(it);
+    }
+    return undefined;
+  }
+
   // How far an element `in` another reaches past the box that shows it ([right, down, left,
   // up] design px): what its parent cuts off. A scrolled parent cuts nothing vertically.
   function cutoff(it, sceneEl) {
@@ -611,7 +659,7 @@
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z, bold: parseFloat(cs.fontWeight) >= 700,
-          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), cropped: cropped(e, sc.el), covered: covered(e, sc), gone: faded(e, sc.el) || undefined,
+          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), cropped: cropped(e, sc.el), covered: covered(e, sc), crossed: crossed(e, sc), gone: faded(e, sc.el) || undefined,
           scale: scales ? scaleOf(scales, e) : undefined,
           shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
           missing: window.reelspec.i18n.missing(e, board) || undefined,

@@ -42,6 +42,7 @@ from reelspec.actions_inplace import set_props
 from reelspec.actions_motion import TO, along_span
 from reelspec.canvas_presets.build import Space
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
+from reelspec.elements_chart import targets as chart_targets
 from reelspec.elements_connect import endpoint_error, group_errors
 from reelspec.elements_diagram import targets as diagram_targets
 from reelspec.elements_run import index_errors, self_span
@@ -257,7 +258,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         elif eid is not None:
             types[eid] = el["type"]
     placed = {el["id"]: el["in"] for _, el in elements_of(scene) if "id" in el and "in" in el}
-    places = types | diagram_targets(scene)  # `<diagram id>#<part>` for target fields
+    # `<diagram id>#<part>` and `<chart id>#<value>`, for target fields
+    places = types | diagram_targets(scene) | chart_targets(scene)
     for parts, el in elements_of(scene):
         entry = ELEMENTS.get(el["type"])
         for key in entry.targets if entry else ():
@@ -328,7 +330,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                 if key in entry and _target(scene, True, entry[key], places) is None:
                     err([*at, key], "E-TARGET", f"{key} {entry[key]!r} names nothing; use {where}")
             if fixed is not None and end > fixed + EPS:
-                msg = f"entry ends at {end:g} s, after the scene's dur {fixed:g} s"
+                what = f"{action} of {target!r}" if isinstance(target, str) else str(action)
+                msg = f"entry ends at {end:g} s ({what}), after the scene's dur {fixed:g} s"
                 err(at, "E-TIMELINE", msg)
     for at, msg in _conflicts(scene):
         err(at, "E-TIMELINE", msg)
