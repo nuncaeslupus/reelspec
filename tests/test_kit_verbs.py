@@ -60,6 +60,24 @@ def test_new_gives_a_style_whose_blocks_check_clean(
     assert _kit("new", "orphan", "--extends", "nobody", root=tmp_path) == 2
 
 
+def test_the_starters_lines_take_a_speed_and_an_acceleration(tmp_path: Path) -> None:
+    assert _kit("new", "mine", root=tmp_path) == 0
+    kit = kits.load("mine", tmp_path)
+    drawn = [n for n, b in kit.blocks.items() if '"draw"' in json.dumps(b["timeline"])]
+    assert len(drawn) == 3
+    for name in drawn:
+        given = {"text": "Hi", "draw": 2, "ease": "in"}
+        given |= {"where": "a.com"} if name == "sign-off" else {}
+        path = _write(
+            tmp_path / "b.yaml",
+            {"version": 1, "title": "t", "kit": "mine", "scenes": [{name: given}]},
+        )
+        assert not [f for f in check_file(path) if f.severity == "error"], name
+        entries = kits.expand(parse(path), tmp_path)[0]["scenes"][0]["canvas"]["timeline"]
+        line = next(e for e in entries if e["action"] == "draw")
+        assert (line["dur"], line["ease"]) == (2, "in")
+
+
 def test_new_writes_where_the_projects_config_says(tmp_path: Path) -> None:
     (tmp_path / "reelspec.toml").write_text('[parts]\ndir = "brand"\n', encoding="utf-8")
     assert _kit("new", "mine", root=tmp_path) == 0

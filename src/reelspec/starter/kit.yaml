@@ -37,6 +37,8 @@ blocks:
       text: { type: text, required: true, example: "Faster" }
       color: { type: colour, default: accent2 }
       width: { type: number, default: 10, use: px of the line }
+      draw: { type: number, default: 0.9, use: seconds the line takes; less is faster }
+      ease: { type: text, default: in-out, use: "how the line gathers speed: linear, in (slow start), out (slow end), in-out, soft" }
     size: [1600, 420]
     elements:
       - { id: mid, type: stack, at: [0, 0, 1600, 420], align: center, justify: center, items: [
@@ -44,7 +46,7 @@ blocks:
       - { id: c, type: highlight, target: t, hand: true, kind: circle, pad: 30, width: "{{width}}", color: "{{color}}" }
     timeline:
       - { at: 0, target: t, action: scale-in, dur: 0.5 }
-      - { at: "+0.1", target: c, action: draw, dur: 0.9 }
+      - { at: "+0.1", target: c, action: draw, dur: "{{draw}}", ease: "{{ease}}" }
 
   boxed-note:
     use: One idea or result to remember, written slowly, then boxed by hand. Up to about 24 letters.
@@ -52,6 +54,8 @@ blocks:
       text: { type: text, required: true, example: "Less is more" }
       color: { type: colour, default: accent2 }
       width: { type: number, default: 9, use: px of the line }
+      draw: { type: number, default: 1.1, use: seconds the line takes; less is faster }
+      ease: { type: text, default: in-out, use: "how the line gathers speed: linear, in (slow start), out (slow end), in-out, soft" }
       cps: { type: number, default: 14, use: letters written a second }
       pad: { type: number, default: 60, use: px between the text and the box }
     size: [1600, 340]
@@ -61,7 +65,7 @@ blocks:
       - { id: box, type: highlight, target: t, hand: true, kind: box, pad: "{{pad}}", width: "{{width}}", color: "{{color}}" }
     timeline:
       - { at: 0, target: t, action: typewriter, cps: "{{cps}}" }
-      - { at: "+0.2", target: box, action: draw, dur: 1.1 }
+      - { at: "+0.2", target: box, action: draw, dur: "{{draw}}", ease: "{{ease}}" }
 
   name-tag:
     use: Who is speaking or what this is. Bottom left. Up to about 20 letters a line.
@@ -142,6 +146,8 @@ blocks:
       where: { type: text, example: "example.com" }
       color: { type: colour, default: accent }
       width: { type: number, default: 8, use: px of the line }
+      draw: { type: number, default: 0.9, use: seconds the line takes; less is faster }
+      ease: { type: text, default: in-out, use: "how the line gathers speed: linear, in (slow start), out (slow end), in-out, soft" }
     size: [1600, 460]
     elements:
       - { id: mid, type: stack, at: [0, 0, 1600, 460], align: center, justify: center, gap: 84, items: [
@@ -151,4 +157,4 @@ blocks:
     timeline:
       - { at: 0, target: t, action: scale-in, dur: 0.6 }
       - { at: "+0.1", target: w, action: fade-in, dur: 0.4 }
-      - { at: "+0.1", target: box, action: draw, dur: 0.9 }
+      - { at: "+0.1", target: box, action: draw, dur: "{{draw}}", ease: "{{ease}}" }
