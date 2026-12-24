@@ -1,13 +1,14 @@
 # Reusable video styles
 
-**Revision**: 3
+**Revision**: 4
 
-**Status**: approved by the project owner (2026-12-24): "Yes, build it", for the simpler version made for Claude Desktop
+**Status**: approved by the project owner (2026-12-24): "Yes, build it"
 
 **Revision log**:
 - r1: styles with blocks, stored at home or in a project
 - r2: any user, any agent; one style file for cloud chats
 - r3: Claude Desktop in a local folder is the recommended way. Dropped: the style as one file, the small transparent format, the npm browser. Added: the `boil` effect, WebM, the feedback offer
+- r4: for any agent, not only Claude (the owner, 2026-12-24: "ChatGPT, Gemini and Grok should also be able to use it in any way")
 
 ## 1. Problem Statement
 
@@ -31,6 +32,7 @@ Someone who makes the same kind of video often, such as a YouTube channel, wants
 - `boxed-note` fits its box to a text of 5 to 28 letters, and `check` reports a longer one.
 - The same style works in two projects without editing it.
 - Changing a colour in the style changes every video that uses it, except videos in projects that keep their own copy.
+- The same request works with Claude Code and at least one agent of another company, and no command, message or file of reelspec needs a certain agent.
 - On a clean machine, one request to an agent ends in a finished video, with no command typed by the user, in 4 of 5 trials: judged in a clean container, and `reelspec setup` passes in CI on Linux, macOS and Windows.
 - `boil` gives the same frames on every render, and a board without it renders exactly as before.
 - An agent that has only the skill makes a new style with 3 blocks, and a video from it, in 4 of 5 trials.
@@ -45,7 +47,7 @@ Someone who makes the same kind of video often, such as a YouTube channel, wants
 | `check` | Reports a wrong blank, a missing blank or an unknown block at the author's own line |
 | `build` | The style's files count as inputs, so a changed style triggers a new render |
 | Command line and MCP | New `reelspec kit` commands |
-| Installing | `reelspec setup`; ffmpeg from PyPI; a Claude plugin with the skill. ffprobe is not in that package, so clip sizes are read with ffmpeg |
+| Installing | `reelspec setup`; ffmpeg from PyPI; the skill installed for any agent. ffprobe is not in that package, so clip sizes are read with ffmpeg |
 | Skill | How to ask, show, save and change a style |
 | Renderer | Blocks need nothing: it receives normal elements. New: the `boil` action and WebM output |
 
@@ -78,12 +80,23 @@ You choose the name, usually the channel's: `my-channel`. In a video file the li
 
 ### Starting without trouble
 
-The recommended way for everyone is **Claude Desktop, working in a folder on their computer** (the Code tab, run locally). A normal chat in the same app runs in the cloud, so the guide says which one to open. Cloud use stays possible but is not the target.
+The recommended way for everyone is **an agent that works in a folder on the user's computer**: Claude Desktop (Code tab, run locally), the ChatGPT desktop app or Codex, Gemini CLI, Grok Build, or any other that can run commands. Nothing in reelspec depends on which one. Chats that run in the cloud stay possible, when they allow installs, but are not the target.
+
+An agent can use reelspec in any of these ways, and each one gives access to everything, styles included:
+
+| Way | For |
+|---|---|
+| Commands (`reelspec ...`, with `--json`) | Any agent that can run a program |
+| The skill, in the open `SKILL.md` format | Agents that load skills. `reelspec setup --skill` copies it to `~/.agents/skills/`, which Codex, Gemini CLI and Grok Build read, and to the folder of agents that use another one, such as `~/.claude/skills/` |
+| MCP (`reelspec mcp`) | Apps that connect local MCP servers |
+| `reelspec guide skill` and `llms.txt` | Any other agent: it reads the same text from the package or the web |
+
+Users and agents stay free to go further: every default can be changed, every built-in part can be replaced by one of their own, and what is missing can be added as a plugin. A web-only chat that cannot run programs would need a hosted reelspec server, which is not part of this work.
 
 | Step | Today | New |
 |---|---|---|
 | Install | From PyPI, works | Same |
-| Instructions for the agent | `reelspec --help` points to `reelspec guide skill` | Same, plus a Claude plugin with the skill |
+| Instructions for the agent | `reelspec --help` points to `reelspec guide skill` | Same, plus the skill installed by `reelspec setup --skill`. The Claude plugin is one extra door |
 | ffmpeg | Installed apart | Comes with reelspec from PyPI (`imageio-ffmpeg`); one already on the computer is used first |
 | Browser that draws the frames | Downloaded apart | `reelspec setup` finds one or downloads it |
 | Something missing | An error with a command | The error names `reelspec setup`, which the agent runs by itself. It says in plain words what it could not fix |
