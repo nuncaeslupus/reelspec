@@ -303,6 +303,22 @@ def test_list_target_keeps_what_was_not_dropped(here: Path) -> None:
     assert entry["dur"] == 0.9  # the longest text's nine letters
 
 
+def test_list_moved_to_a_place_stays_in_its_container(here: Path) -> None:
+    dot = {"type": "shape", "kind": "rect", "at": [0, 0, 20, 20]}
+    elements = [{"id": "c", "type": "card", "at": [0, 0, 400, 300]},
+                *({"id": i, "in": "c", **dot} for i in "ab"), {"id": "z", **dot}]  # fmt: skip
+    for targets, moved, errors in ((["a", "b"], False, 0), (["z"], True, 0), (["a", "z"], True, 1)):
+        go = {"at": 0, "target": targets, "action": "animate", "to": {"at": [10, 200]}}
+        _kit(here, blocks={"go": {"at": [100, 300], "size": [400, 300],
+                                  "elements": elements, "timeline": [go]}})  # fmt: skip
+        path = _board(here, {"go": {}})
+        board, _, found = kits.expand(parse(path), here)
+        assert len(found) == errors
+        if not errors:
+            to = board["scenes"][0]["canvas"]["timeline"][0]["to"]
+            assert (to["at"] != [10, 200]) is moved
+
+
 def test_text_with_braces_is_text(here: Path) -> None:
     board, _, _ = kits.expand(parse(_board(here, {"boxed-note": {"text": "{{pad}}"}})), here)
     assert board["scenes"][0]["canvas"]["elements"][0]["items"][0]["text"] == "{{pad}}"

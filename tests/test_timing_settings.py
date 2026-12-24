@@ -217,6 +217,33 @@ def test_overlapping_list_entries_give_e_timeline() -> None:
     assert [f[1] for f in _faults(_small(a, b))] == ["E-TIMELINE"]
 
 
+def test_staggered_target_is_free_once_its_own_share_ends() -> None:
+    pulses = {"at": 0, "target": ["a", "b"], "action": "pulse", "dur": 0.5, "stagger": 2}
+    again = {"action": "pulse", "dur": 0.5}
+    assert _faults(_small(pulses, {"at": 1, "target": "a", **again})) == []
+    assert [f[1] for f in _faults(_small(pulses, {"at": 2.2, "target": "b", **again}))] == [
+        "E-TIMELINE"
+    ]
+
+
+def test_what_a_loop_drives_is_taken_to_the_scene_end() -> None:
+    loop = {"at": 0, "target": "a", "action": "pulse", "repeat": "loop"}
+    assert _faults(_small(loop, {"at": 3, "target": "a", "action": "fade-out"})) == []
+    found = _faults(_small(loop, {"at": 3, "target": "a", "action": "pop-out"}))
+    assert [f[1] for f in found] == ["E-TIMELINE"] and "repeat: n" in found[0][2]
+
+
+def test_each_cursor_of_a_list_types_after_its_own_click() -> None:
+    fields = [{"id": f"f{c}", "type": "search", "at": [0, 90 * n, 400, 60]}
+              for n, c in enumerate("pq")]  # fmt: skip
+    cursors = [{"id": c, "type": "cursor", "target": f"f{c}"} for c in "pq"]
+    click = {"at": 0, "target": ["p", "q"], "action": "click", "stagger": 1}
+    for wait, faults in ((1, 0), (0, 1)):  # q types before its click when both type at 0.5
+        types = {"at": 0.5, "target": ["p", "q"], "action": "type", "text": "x", "stagger": wait}
+        found = _faults(_small(click, types, elements=[*fields, *cursors]))
+        assert ["'q' types before a click" in f[2] for f in found] == [True] * faults
+
+
 def test_plugin_action_with_its_own_repeat_is_refused() -> None:
     params = {"type": "object", "properties": {"repeat": {"type": "integer"}}}
     with pytest.raises(PluginError, match="rename its param 'repeat'"):

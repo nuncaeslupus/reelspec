@@ -13,8 +13,8 @@
   A connector's `from` and `to` take an element id, optionally with a port (`id.right`).
   A `group`'s `items` name element ids, each in one group at most and not `in` another
   element; a `modal`'s `scope` names an element id.
-  Only an `along` entry may target a list of element ids; its string `path` names a connector
-  or `<svg id>#<path id>`.
+  An entry may target a list of these (not `camera`); an `along`'s string `path` names a
+  connector or `<svg id>#<path id>`.
 - `E-ACTION`: the action is not registered, or the target does not accept it (an
   element's accepted actions; camera actions only on `camera`), or a `set` entry's fields
   (beside `action` or under `props`) do not fit the target element's own (unknown key or
@@ -29,6 +29,7 @@
 
 import copy
 import functools
+import math
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -215,13 +216,18 @@ def _clicked_field(
 
     The cursor is at its own `target`, then at each move's `to`, and at nothing after a
     swipe; an id or a pointer into an element names that element, anything else none."""
-    times = resolve_at(entries)
+    times = {
+        k: start
+        for k, (e, (begin, end)) in enumerate(zip(entries, resolve_at(entries), strict=True))
+        for target, start, _ in timing.shares(e, begin, end)
+        if target == cursor
+    }
     els = elements_of(scene)
     at: Any = next((e.get("target") for _, e in els if e.get("id") == cursor), None)
     clicked: Any = None
-    for k in sorted(range(len(entries)), key=lambda k: times[k][0]):
+    for k in sorted(times, key=lambda k: times[k]):
         e = entries[k]
-        if cursor not in timing.targets_of(e) or times[k][0] >= times[j][0]:
+        if times[k] >= times[j]:
             continue
         if e["action"] == "move":
             at = e.get("to")
@@ -344,32 +350,38 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
 
 def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
     """(entry path, message) for each entry driving a property of its target while an
-    earlier-starting entry on that target still drives it (or both start at once); a list
-    target counts for each of its ids."""
-
-    def ids(target: Any) -> set[str]:
-        if isinstance(target, list):
-            return set(target) if all(isinstance(t, str) for t in target) else {repr(target)}
-        return {target}
-
+    earlier-starting entry on that target still drives it (or both start at once); each
+    target of a list counts for its own seconds, and a `loop` goes on to the scene's end."""
     runs = sorted(
-        (start, end, [*parts, j], entry)
-        for parts, entries in timelines_of(scene)
-        for j, (entry, (start, end)) in enumerate(zip(entries, resolve_at(entries), strict=True))
-        if entry["action"] in ACTIONS
+        (
+            # an `along` loop has always given way to a later move, which draws over it
+            (begin, math.inf if loops and entry["action"] != "along" else stop, target, [*parts, j])
+            for parts, entries in timelines_of(scene)
+            for j, (entry, (start, end)) in enumerate(
+                zip(entries, resolve_at(entries), strict=True)
+            )
+            if entry["action"] in ACTIONS
+            for loops in [entry.get("repeat") == "loop"]
+            for target, begin, stop in timing.shares(entry, start, end)
+        ),
+        key=lambda run: (*run[:2], [str(p) for p in run[3]]),
     )
-    out: list[tuple[Parts, str]] = []
-    for n, (start, _, at, entry) in enumerate(runs):
+    lines = {tuple(parts): entries for parts, entries in timelines_of(scene)}
+    found: dict[tuple[str | int, ...], str] = {}
+    for n, (start, _, target, at) in enumerate(runs):
+        entry = lines[tuple(at[:-1])][int(at[-1])]
         drives = ACTIONS[entry["action"]].drives_of(entry)
-        for s0, e0, _, prev in runs[:n]:
+        for s0, e0, other, before in runs[:n]:
+            prev = lines[tuple(before[:-1])][int(before[-1])]
+            if other != target or before == at or tuple(at) in found:
+                continue
             shared = drives & ACTIONS[prev["action"]].drives_of(prev)
-            at_once = start < e0 - EPS or abs(start - s0) <= EPS
-            if ids(prev["target"]) & ids(entry["target"]) and shared and at_once:
-                what = ", ".join(sorted(shared))
-                msg = f"{entry['action']!r} drives {what} of {entry['target']!r} while"
-                out.append((at, f"{msg} {prev['action']!r} (at {s0:g} s) still does"))
-                break
-    return out
+            if shared and (start < e0 - EPS or abs(start - s0) <= EPS):
+                msg = f"{entry['action']!r} drives {', '.join(sorted(shared))} of {target!r} while"
+                msg += f" {prev['action']!r} (at {s0:g} s) still does"
+                loop = "; its loop runs to the scene's end, `repeat: n` stops" * (e0 == math.inf)
+                found[tuple(at)] = msg + loop
+    return [(list(at), msg) for at, msg in found.items()]
 
 
 def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> list[Finding]:

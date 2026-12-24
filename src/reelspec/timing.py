@@ -46,6 +46,17 @@ def span(entry: Json, dur: float) -> float:
     return float(dur * passes + (entry.get("stagger", 0) * waits if waits else 0))
 
 
+def shares(entry: Json, start: float, end: float) -> list[tuple[str, float, float]]:
+    """(target, start, end) of each target of an entry that runs from `start` to `end`."""
+    targets = targets_of(entry)
+    lag = entry.get("stagger", 0) if is_list(entry.get("target")) else 0
+    wait = lag * (len(targets) - 1)
+    return [
+        (t if isinstance(t, str) else repr(t), start + n * lag, end - wait + n * lag)
+        for n, t in enumerate(targets)
+    ]
+
+
 def error(entry: Json) -> tuple[str, str] | None:
     """(field, why) for a `repeat` or `stagger` that its action or target has no use for."""
     action = entry["action"]

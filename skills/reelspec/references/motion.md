@@ -15,7 +15,8 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
 - `target: [a, b, c]` acts on each; each starts `stagger` seconds after the one before (the
   theme's `motion.stagger`, else all at once). `camera` takes an entry of its own.
 - `repeat: 3` plays it three times, `dur` seconds each. `repeat: loop` goes on to the scene's
-  end; a `"+s"` after it counts from the end of its first pass.
+  end; a `"+s"` after it counts from the end of its first pass. Nothing later may drive what
+  the loop drives (`E-TIMELINE`): `fade-out` can follow a looped `pulse`, `pop-out` cannot.
 - Each pass starts over from where the entry began: `animate` jumps back, so repeat what
   returns to its start (`pulse`, `wiggle`, `glow`, `wave`, a closed `along`), or an entrance.
 - No `repeat` on `set`, `insert`, `remove`, `tick`, `send` (they change something once),

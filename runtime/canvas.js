@@ -238,7 +238,7 @@
       const it = byId[x.key];
       if (!it) continue;
       if (x.first) it.shown[0] = x.start;
-      else if (!it.left && actionOf(x.e.action).exit && x.start >= it.shown[0]) { it.shown[1] = x.end; it.left = true; }
+      else if (!it.left && actionOf(x.e.action).exit && x.start >= it.shown[0]) { it.shown[1] = passes(x.e) === Infinity ? ctx.dur : x.end; it.left = true; }
     }
     // what a block holds is on screen no longer than the block (parents come first)
     for (const it of items) if (it.sp) it.shown = [Math.max(it.shown[0], it.sp.shown[0]), Math.min(it.shown[1], it.sp.shown[1])];

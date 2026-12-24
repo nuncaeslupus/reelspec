@@ -711,8 +711,9 @@ def design(name: Any, base: Path) -> tuple[tuple[int, int], tuple[float, float, 
     return (w, h), (left, top, w - left - right, h - top - bottom)
 
 
-def _moved(made: _Made, by: tuple[int, int], size: tuple[float, float]) -> None:
-    """Every place the block gives in its own px (`at`, points, regions) moved by `by`."""
+def _moved(made: _Made, by: tuple[int, int], size: tuple[float, float]) -> bool:
+    """Every place the block gives in its own px (`at`, points, regions) moved by `by`; False
+    when one `to: {at: ...}` is both for elements inside a container and for others."""
 
     def move(at: Any) -> Any:
         if not isinstance(at, list) or len(at) not in (2, 4):
@@ -737,14 +738,18 @@ def _moved(made: _Made, by: tuple[int, int], size: tuple[float, float]) -> None:
         for key in ("at", *_refs(el)) if "in" not in el else _refs(el):
             if key in el:
                 el[key] = move(el[key])
-    inner = {str(e.get("id")) for e in made.elements if "in" in e}
+    inner, clear = {str(e.get("id")) for e in made.elements if "in" in e}, True
     for entry in made.timeline:
         action, to = ACTIONS.get(str(entry.get("action"))), entry.get("to")
         for key in action.targets if action else ():
             if key in entry:
                 entry[key] = move(entry[key])
-        if isinstance(to, dict) and "at" in to and _target(entry) not in inner:
-            entry["to"] = to | {"at": move(to["at"])}
+        if isinstance(to, dict) and "at" in to:
+            held_in = {str(t) in inner for t in targets_of(entry)}
+            clear = clear and len(held_in) == 1
+            if False in held_in:
+                entry["to"] = to | {"at": move(to["at"])}
+    return clear
 
 
 def _as_scene(sc: _Scene, scene: Json, name: str, board: Json, base: Path) -> Json:
@@ -759,7 +764,9 @@ def _as_scene(sc: _Scene, scene: Json, name: str, board: Json, base: Path) -> Js
     if block.get("at") != "fill":
         own = size or design(board.get("preset"), base)[0]
         size, ox, oy = _box(sc.kit, block, board, base)
-        _moved(made, (ox, oy), (own[0], own[1]))
+        if not _moved(made, (ox, oy), (own[0], own[1])):
+            why = "moves elements `in` a container and others to one `at`; write two entries"
+            sc.err([*sc.at, name], f"block {name} {why}")
     _delay(made.elements, lead)
     canvas: Json = {"elements": made.elements, "timeline": _later(made.timeline, lead)}
     if size:
