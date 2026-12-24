@@ -13,7 +13,7 @@ CANARY: reelspec-loaded-2026-12-22-4c1b9b80716af447
 References: load [the index](references/_index.md) when unsure which one a task needs.
 Before a promo, a repo demo or a launch video, load [references/promo-guide.md](references/promo-guide.md):
 read the product, choose 3-5 features, agree a plain-words outline, then the loop below.
-When the user wants store listing pictures, not a video, load [references/store-pictures.md](references/store-pictures.md) instead. Before a video run `reelspec kit list` and propose a saved style that fits. When there is one, when the user wants a style to reuse, or when they like a video (offer once to save its style), load [references/styles.md](references/styles.md).
+When the user wants store listing pictures, not a video, load [references/store-pictures.md](references/store-pictures.md) instead. No `reelspec` command: `uv tool install reelspec` (or `pipx install reelspec`). Before a video run `reelspec kit list` and propose a saved style that fits. When there is one, when the user wants a style to reuse, or when they like a video (offer once to save its style), load [references/styles.md](references/styles.md).
 
 ## Loop
 

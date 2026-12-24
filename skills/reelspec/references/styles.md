@@ -45,7 +45,7 @@ To lay the blocks over the user's own footage, render with `--format mov` (or `w
 
 People rarely know what is possible, so show before asking.
 
-1. `reelspec kit new NAME`, then `reelspec kit show NAME`: send them the picture of the 8
+1. `reelspec kit new NAME` (with `--home` when the table below says so), then `reelspec kit show NAME`: send them the picture of the 8
    starter blocks.
 2. Ask at most four questions, in one message: what the videos are about; a channel or video
    they like; their colours or logo; serious or playful.
@@ -110,7 +110,8 @@ blocks:
 | `lead` | seconds before it starts in a scene of its own (default 0.3) |
 | `leave` | how it goes on `action: leave` (default: a fade) |
 
-An element whose blank gets no value is left out, with its timeline entries. Put a text that a
+An element whose `text`, `src`, `value` or `photo` blank gets no value is left out, with its
+timeline entries; any other blank then keeps the element and takes its default. Put a text that a
 `highlight` surrounds inside a `stack`, so that the box fits the words and not the space.
 
 ## Changing it

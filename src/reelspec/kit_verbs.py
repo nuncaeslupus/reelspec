@@ -100,6 +100,7 @@ _EXAMPLES: Json = {
     "list": ["One", "Two", "Three"],
     "formula": "x^2",
 }
+_NUMBERS = (42, 1, 400, 0.1)  # one fits a level from 0 to 1, a font weight or a thin stroke
 
 
 def _sample(block: Json) -> Json | None:
@@ -227,7 +228,6 @@ class _Files:
     base: Path
     folder: Path
     made: list[Path] = field(default_factory=list)
-    themes: dict[Path, str] = field(default_factory=dict)  # each theme file's copy
 
     def own(self, ref: str, key: str = "") -> str:
         from reelspec.resolve import _media_file
@@ -237,22 +237,17 @@ class _Files:
         path, _ = _media_file(self.base, ref)
         if path is None:
             return ref  # shown text, or missing: the check reports it
-        if path in self.themes:  # two may extend each other
-            return self.themes[path]
         data = path.read_bytes()
         if (
             key in ("theme", "extends", "name") and path.suffix in FILE_SUFFIXES
         ):  # a theme file: the files it names come too
             theme = kits.own_theme(yaml.safe_load(data), ref, self.base)
             if isinstance(theme, dict):
-                self.themes[path] = f"media/{path.name}"
                 data = json.dumps(self.walk(theme, True), indent=2, ensure_ascii=False).encode()
         name, n = path.name, 2
         while (dest := self.folder / "media" / name).exists() and dest.read_bytes() != data:
             name, n = f"{path.stem}-{n}{path.suffix}", n + 1
         self.put(dest, data)
-        if path in self.themes:
-            self.themes[path] = f"media/{name}"
         if (boxes := path.with_suffix(".boxes.json")).is_file():
             self.put(dest.with_suffix(".boxes.json"), boxes.read_bytes())
         return f"media/{name}"
@@ -349,7 +344,8 @@ def _with_block(text: str, name: str, block: Json) -> str:
 
 
 def _errors(board: Json, base: Path) -> dict[str, str]:
-    """What `check` says is wrong in a board, by code, but for its fonts and its fit."""
+    """What `check` says is wrong in a board, by code, but for its fonts, its fit and the vars
+    that get their value later (`--var`, `batch`, a source that needs the network)."""
     from reelspec.checks.static import static_checks
     from reelspec.resolve import resolve
 
@@ -357,26 +353,40 @@ def _errors(board: Json, base: Path) -> dict[str, str]:
     found = list(out.findings)
     if not any(f.code in ("E-SCHEMA", "E-VERSION", "E-ELEMENT", "E-KIT", "E-BLOCK") for f in found):
         found += static_checks(out.board)
-    skip = ("E-FONT", "E-OVERFLOW", "E-VAR")  # no network here; a style's own look and shape
-    return {f.code: f.message for f in found if f.severity == "error" and f.code not in skip}
+    # no network here; a style's own look and shape
+    skip = ("E-FONT", "E-OVERFLOW", "E-VAR", "E-VAR-RESOLVE")
+    wrong = [f for f in found if f.severity == "error" and f.code not in skip]
+    return {f.code: f.message for f in wrong if not PLACEHOLDER.search(f.message)}
 
 
-def _verify(raw: Json, style: str, name: str, params: Json, base: Path, at_home: bool) -> None:
+def _verify(raw: Json, style: str, name: str, params: Json, base: Path, at_home: bool) -> Json:
     """KitError when a video that uses the new block fails: this one, and one that gives no
-    more than it must (of another project, for a style at home)."""
+    more than it must (of another project, for a style at home). What that one gave."""
     head = {k: v for k, v in raw.items() if k not in kits.LOOK}
-    needed = {k: _EXAMPLES.get(v["type"]) for k, v in params.items() if v.get("required")}
-    least = {"version": 1, "title": name, "kit": style, "scenes": [{name: needed}]}
+    needed = {k: v["type"] for k, v in params.items() if v.get("required")}
+    if style in kits.found(base) and at_home == (kits.found(base)[style].parent == kits.home()):
+        board = {**head, "kit": style, "scenes": [{name: _given(params)}]}
+        for code, message in _errors(board, base).items():
+            raise KitError(f"the saved block does not work: {code} {message}")
+    if not set(needed.values()) <= _EXAMPLES.keys():
+        return {}  # it needs a file
+    where = " in another project" if at_home else ""
+    given = _given(needed)
     with tempfile.TemporaryDirectory() as elsewhere:
-        tries = (
-            [(least, Path(elsewhere) if at_home else base)] if None not in needed.values() else []
-        )
-        if style in kits.found(base) and at_home == (kits.found(base)[style].parent == kits.home()):
-            tries.append(({**head, "kit": style, "scenes": [{name: _given(params)}]}, base))
-        for board, place in tries:
-            for code, message in _errors(board, place).items():
-                where = " in another project" if place != base else ""
-                raise KitError(f"the saved block does not work{where}: {code} {message}")
+        place = Path(elsewhere) if at_home else base
+
+        def errors(tried: Json) -> dict[str, str]:
+            board = {"version": 1, "title": name, "kit": style, "scenes": [{name: tried}]}
+            return _errors(board, place)
+
+        for key in sorted(needed, key=lambda k: needed[k] != "number"):  # the rest wait for these
+            values = _NUMBERS if needed[key] == "number" else [_EXAMPLES[needed[key]]]
+            fits = (v for v in values if not errors(given | {key: v}))
+            given[key] = next(fits, values[0])
+        for code, message in errors(given).items():
+            hint = f"; give {', '.join(needed)} a value in `vars:` first" if needed else ""
+            raise KitError(f"the saved block does not work{where}: {code} {message}{hint}")
+    return given
 
 
 def save(
@@ -445,7 +455,11 @@ def save(
         if yaml.safe_load(path.read_text(encoding="utf-8")) != want:  # the others as they were
             raise KitError(f"could not add a block to {path}: write its `blocks:` a block a line")
         kits.load(style, base, at_home)
-        _verify(raw, style, name, params, base, at_home)
+        given = _verify(raw, style, name, params, base, at_home)
+        if odd := {k: v for k, v in given.items() if v != _EXAMPLES[params[k]["type"]]}:
+            for key, value in odd.items():
+                block["params"][key]["example"] = value  # for the picture
+            path.write_text(_with_block(text, name, block), encoding="utf-8")
     except (KitError, yaml.YAMLError, OSError) as exc:
         if old is None:
             shutil.rmtree(folder, ignore_errors=True)

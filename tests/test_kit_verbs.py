@@ -378,6 +378,37 @@ def test_save_takes_a_var_without_a_value_and_themes_in_a_circle(
     assert not (tmp_path / STYLES / "loop").exists()
 
 
+def test_a_var_that_gets_its_value_later_is_a_blank_that_shows(
+    tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    elements = [
+        {"type": "counter", "id": "c", "value": "{{n}}", "decimals": "{{o}}"},
+        {"type": "text", "text": "Hi", "color": "{{c}}", "weight": "{{w}}"},
+        {"type": "counter", "value": "{{env}}"},
+        {"type": "counter", "value": "{{stars}}"},
+        {"type": "image", "src": "{{shot}}"},
+    ]
+    specs = {
+        "n": {"type": "number"},
+        "o": {"type": "number"},
+        "w": {"type": "number"},
+        "c": {"type": "text"},
+        "env": {"from": "env:REELSPEC_NOT_SET"},
+        "stars": {"from": "gh:stars:o/r"},
+        "shot": {"type": "image"},
+    }
+    for i, element in enumerate(elements):
+        canvas = {"layout": "page", "elements": [element]}
+        board = {"version": 1, "title": "t", "vars": specs, "scenes": [{"canvas": canvas}]}
+        path = _write(tmp_path / "v.yaml", board)
+        assert _kit("save", path, "mine", "--scene", 0, "--as", f"b{i}") == 0
+    blocks = kits.load("mine", tmp_path).blocks
+    assert blocks["b0"]["params"]["o"] == {"type": "number", "required": True, "example": 1}
+    assert blocks["b1"]["params"]["w"]["example"] == 400
+    assert _kit("show", "mine", "--offline", root=tmp_path) == 0
+
+
 def test_a_scene_that_needs_the_projects_parts_is_not_saved_at_home(
     tmp_path: Path, home: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
