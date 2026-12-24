@@ -508,6 +508,46 @@ def test_a_styles_paths_are_its_own_and_its_words_stay(here: Path) -> None:
         assert second["file"] == "media/a.svg"
 
 
+def test_a_params_file_is_the_styles_only_where_it_fills_a_file(here: Path) -> None:
+    folder = (here / KIT).parent
+    (folder / "media").mkdir()
+    for name in ("a.svg", "b.svg"):
+        (folder / "media" / name).write_text(LOGO, encoding="utf-8")
+    (here / "mine.svg").write_text(LOGO, encoding="utf-8")
+    own = "kit:my-channel/media/"
+    pic = {"type": "image", "src": "{{p}}"}
+    rows = {"type": "list", "items": "{{l}}"}
+    listed = {"type": "list", "default": ["media/app.json"]}
+
+    def drawn(param: Json, given: Json, src: str = "{{p}}", **header: Any) -> Any:
+        block = {"params": {"p": param, "l": listed}, "elements": [{**pic, "src": src}, rows]}
+        _kit(here, blocks={"c": block})
+        path = _board(here, {"c": given}, **header)
+        assert load_board(path).ok, load_board(path).findings
+        els = kits.expand(parse(path), here)[0]["scenes"][0]["canvas"]["elements"]
+        assert els[1]["items"] == ["media/app.json"]
+        return els[0]["src"]
+
+    either = {"default": "media/a.svg", "options": ["media/a.svg", "media/b.svg"]}
+    assert drawn({"default": "media/a.svg"}, {}) == own + "a.svg"
+    assert drawn({"default": "media/a.svg"}, {"p": "mine.svg"}) == "mine.svg"
+    assert drawn({"type": "image", **either}, {}) == own + "a.svg"
+    assert drawn(either, {"p": "media/b.svg"}) == own + "b.svg"
+    assert (
+        drawn(
+            {"type": "text", "default": "a", "options": ["a", "b"]}, {"p": "b"}, "media/{{p}}.svg"
+        )
+        == own + "b.svg"
+    )
+
+    child = here / "reelspec" / "kits" / "kid"
+    (child / "media").mkdir(parents=True)
+    (child / "media" / "c.svg").write_text(LOGO, encoding="utf-8")
+    change = {"c": {"params": {"p": {"default": "media/c.svg", "options": ["media/c.svg"]}}}}
+    _write(child / "kit.yaml", {"extends": "my-channel", "blocks": change})
+    assert drawn(either, {}, kit="kid") == "kit:kid/media/c.svg"
+
+
 ODD: list[Any] = [None, 3, [[]], {"a": 1}]
 
 

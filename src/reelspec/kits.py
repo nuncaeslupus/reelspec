@@ -197,24 +197,55 @@ def _validator(whole: bool = True) -> Draft202012Validator:
     return Draft202012Validator(KIT_SCHEMA | {"properties": props | {"blocks": blocks}})
 
 
-def _owned(node: Any, folder: Path, key: str = "", block: bool = False) -> Any:
-    """Every file the style names as `kit:NAME/...`, so it is read from the style's folder
-    and never from the video's. In a `block` only the fields that name a file: the rest is
-    shown."""
+def _own(value: Any, folder: Path) -> Any:
+    """A file path the style gives, or a list with some, as `kit:NAME/...`: read from the
+    style's folder and never from the video's."""
+    if isinstance(value, list):
+        return [_own(v, folder) for v in value]
+    if not isinstance(value, str) or value.startswith("{{") or not A_FILE.fullmatch(value):
+        return value
+    return f"{PREFIX}{folder.name}/{value.removeprefix('./')}"
+
+
+def _own_look(node: Any, folder: Path, key: str = "") -> Any:
+    """The files of a style's look: its theme's fonts, palette, logo, background."""
     if isinstance(node, dict):
-        files = block and node.get("type") in ("image", "list") and "src" not in node
-        return {
-            k: _owned(v, folder, "src" if files and k == "default" else k, block or k == "blocks")
-            for k, v in node.items()
-        }
+        return {k: _own_look(v, folder, k) for k, v in node.items()}
     if isinstance(node, list):
-        return [_owned(v, folder, key, block) for v in node]
-    if not isinstance(node, str) or "{{" in node or not A_FILE.fullmatch(node):
+        return [_own_look(v, folder, key) for v in node]
+    if not isinstance(node, str) or not A_FILE.fullmatch(node):
         return node
-    own = not block and (OWN_DIR.fullmatch(node) or (folder / node).is_file())
-    if key in FILE_KEYS or own:
-        return f"{PREFIX}{folder.name}/{node.removeprefix('./')}"
-    return node
+    ours = key in FILE_KEYS or OWN_DIR.fullmatch(node) or (folder / node).is_file()
+    return _own(node, folder) if ours else node
+
+
+def _own_block(block: Json, folder: Path, whole: Json) -> Json:
+    """The files of a block: in the fields that name one, and in the params that fill such a
+    field (`whole`: the block with what it `extends`). Every other string is shown as it is."""
+    params: set[str] = set()
+
+    def fields(node: Any, key: str = "") -> Any:
+        if isinstance(node, dict):
+            return {k: fields(v, k) for k, v in node.items()}
+        if isinstance(node, list):
+            return [fields(v, key) for v in node]
+        if key not in FILE_KEYS or not isinstance(node, str):
+            return node
+        if only := PLACEHOLDER.fullmatch(node.strip()):
+            params.add(only[1])
+        return _own(node, folder)
+
+    fields(whole.get("elements"))
+    out = {k: fields(v) if k in ("elements", "timeline", "leave") else v for k, v in block.items()}
+    if "params" in block:
+        out["params"] = {
+            name: {
+                k: _own(v, folder) if name in params and k in ("default", "options") else v
+                for k, v in spec.items()
+            }
+            for name, spec in block["params"].items()
+        }
+    return out
 
 
 def merge(under: Any, over: Any) -> Any:
@@ -275,9 +306,14 @@ def _load(name: str, base: Path, seen: tuple[str, ...]) -> Kit:
             raise KitError(f"{path} {where}: {error.message}")
 
     valid(whole=parent is None)
-    data = _owned({k: v for k, v in data.items() if k != "extends"}, folder)
+    under = _load(parent, base, (*seen, name)).data if parent is not None else {}
+    whole = _extended(under, data).get("blocks", {})
+    data = {k: _own_look(v, folder) if k in LOOK else v for k, v in data.items() if k != "extends"}
+    if "blocks" in data:
+        own = {k: _own_block(v, folder, whole[k]) for k, v in data["blocks"].items()}
+        data["blocks"] = own
     if parent is not None:
-        data = _extended(_load(parent, base, (*seen, name)).data, data)
+        data = _extended(under, data)
         valid(whole=True)
     for block, spec in data.get("blocks", {}).items():
         if block in ELEMENTS or block in TEMPLATES or block == CANVAS:
@@ -303,6 +339,9 @@ _GONE = object()  # a param without a value
 def _wrong(value: Any, spec: Json) -> tuple[Any, str]:
     """The value as its param's type takes it, and why it does not fit ('' when it does)."""
     kind = spec.get("type", "text")
+    for option in spec.get("options", ()):  # one of the style's own files, by its plain name
+        if str(option).startswith(PREFIX) and str(option).partition("/")[2] == value:
+            return option, ""
     if "options" in spec and value not in spec["options"]:
         return value, f"{value!r} is not one of {', '.join(map(str, spec['options']))}"
     if isinstance(value, str) and PLACEHOLDER.search(value):
