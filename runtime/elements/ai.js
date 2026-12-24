@@ -82,7 +82,7 @@
       + '<span style="display:block;transform:translateY(' + -1.15 * pos + 'em)">' + strip(pos) + '</span></span>').reverse().join('');
     const value = (v < 0 ? '-' : '') + (Math.round(n) / f).toFixed(d);
     return tag('height:100%;display:flex;flex-direction:column;justify-content:center',
-      '<div data-value="' + value + '" style="font-size:56px;font-weight:800;line-height:1.15;' + FIGURES + ';white-space:pre">'
+      '<div data-value="' + value + '" style="font-size:' + (p.size || 56) + 'px;font-weight:800;line-height:1.15;' + FIGURES + ';white-space:pre">'
         + esc((v < 0 ? '-' : '') + (p.prefix || '')) + digits + esc(p.suffix || '') + '</div>'
         + (p.label ? tag('font-size:17px;color:var(--dim)', esc(p.label)) : ''));
   });

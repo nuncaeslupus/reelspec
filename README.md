@@ -213,6 +213,8 @@ written as formulas such as `2^x - 1`), and `examples/explainers/text-effects.ya
   board.yaml` suggests alternatives for what a board uses, `reelspec looks board.yaml -o
   looks.png --dial energy=0,1` draws the board across themes and dials. Ask your agent
   "I don't like it": the skill has it offer three concrete changes and one of your own.
+- **Keep a style**: `reelspec kit new my-channel` starts a style with 8 blocks
+  (title card, boxed note, big number...); `kit: my-channel` uses it in any video.
 - **Add your own**: `reelspec new palette|theme|background|skin|typeset|element|action NAME`
   writes a commented part into a project folder (`reelspec.toml`); elements and actions are
   small Python plugins with their own page code. `styles:` with `class:` and `variant:`

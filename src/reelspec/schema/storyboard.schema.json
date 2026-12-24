@@ -3326,6 +3326,9 @@
               "hand": {
                 "type": "boolean"
               },
+              "seed": {
+                "type": "integer"
+              },
               "stroke": {
                 "type": "string"
               },
@@ -3702,6 +3705,9 @@
               },
               "hand": {
                 "type": "boolean"
+              },
+              "seed": {
+                "type": "integer"
               },
               "pad": {
                 "type": "number",
@@ -4822,6 +4828,10 @@
               },
               "label": {
                 "type": "string"
+              },
+              "size": {
+                "type": "number",
+                "exclusiveMinimum": 0
               }
             }
           }

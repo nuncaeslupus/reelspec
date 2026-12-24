@@ -335,6 +335,9 @@ def resolve(
     if any(f.code in ("E-KIT", "E-BLOCK") for f in kit_findings):
         return Resolved(data, stamp(var_findings))  # the rest would only repeat them
     schema_findings = validate(data)
+    if schema_findings and kit_notes is not None:  # a param in a number field, as a var there
+        data = _coerce_numbers(data, kits.filled(kit_notes))
+        schema_findings = validate(data)
     schema_findings = schema_findings or media.tint_checks(data)
     if schema_findings:
         found = [kits.source(kit_notes, f) for f in schema_findings]

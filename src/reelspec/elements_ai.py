@@ -89,9 +89,9 @@ AI_ELEMENTS: list[Element] = [
 DATA_ELEMENTS: list[Element] = [
     Element(
         "counter",
-        "A number with `prefix`, `suffix`, `decimals` and a `label` under it; `count` rolls"
-        " its digits to a new value.",
-        obj([], value=NUM, prefix=STR, suffix=STR, decimals=DECIMALS, label=STR),
+        "A number with `prefix`, `suffix`, `decimals`, `size` px and a `label` under it;"
+        " `count` rolls its digits to a new value.",
+        obj([], value=NUM, prefix=STR, suffix=STR, decimals=DECIMALS, label=STR, size=POS),
         (*COMMON, "set", "count"),
         (260, 110),
         {"type": "counter", "value": 1280, "label": "Stars"},

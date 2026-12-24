@@ -170,6 +170,14 @@ def test_count_rolls_to_target_value(session: Session) -> None:
     assert "".join(str(int(p) % 10) for p in digits) == "1234"
 
 
+def test_a_big_counters_hidden_digits_are_not_outside_its_box(session: Session) -> None:
+    counter = {"id": "c", "type": "counter", "value": 90, "size": 160, "at": [40, 40, 400, 190]}
+    findings = timeline.load(session, _board([_scene([counter], [], 2)])).findings
+    assert not [f for f in findings if f.code == "E-OVERFLOW"]
+    size = "() => getComputedStyle(document.querySelector('[data-value]')).fontSize"
+    assert session.page.evaluate(size) == "160px"
+
+
 def test_send_turns_composer_text_into_bubble(session: Session) -> None:
     box = {"id": "p", "type": "prompt-box", "text": "Add my GitHub", "at": [40, 220, 400, 64]}
     tl = [{"at": 0.5, "target": "p", "action": "send"}]

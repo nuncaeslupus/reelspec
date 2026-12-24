@@ -387,6 +387,58 @@ def create_part(kind: str, name: str, root: str = ".") -> str:
     return _cli(["new", _word(kind), _word(name), f"--root={root}"])
 
 
+def list_styles(root: str = ".", name: str | None = None) -> str:
+    """List the user's saved styles: a look and named blocks to reuse in every video.
+
+    Look here before a new video: a board that says `kit: NAME` draws its scenes with that
+    style's blocks. Without `name`, a line per style with its blocks; with `name`, when to use
+    each block and the blanks it takes. Styles in the project come before those in the user's
+    home folder. Local, writes nothing; `render_style` shows the picture."""
+    verb = ["show", _word(name), "--text"] if name else ["list"]
+    return _cli(["kit", *verb, f"--root={root}"])
+
+
+def render_style(name: str, root: str = ".", out: str | None = None, offline: bool = False) -> Any:
+    """See every block of one saved style, a labelled tile each, in the reply.
+
+    Show it to the user after `create_style` and after each change of its `kit.yaml`, so that
+    they approve a picture and not a file. The reply is JSON `{ok, files, findings}` and a PNG,
+    or a JPEG when large. Nothing is saved unless `out` names a file. Takes seconds."""
+    flags = _opts(root=root, offline=offline)
+    return _draw_picture(["kit", "show", _word(name), *flags], out)
+
+
+def create_style(name: str, root: str = ".", extends: str | None = None, home: bool = False) -> str:
+    """Create a style for the user's videos: a starter look with 8 blocks, ready to change.
+
+    Ask for the name and the place first. Writes `reelspec/kits/NAME/kit.yaml` in the project,
+    or `~/.reelspec/kits/NAME/kit.yaml` with `home`; edit that file to change the look or the
+    blocks. `extends` starts a variation that lists only what differs. A style that exists is
+    refused, never replaced. To keep a scene of a finished video use `save_block`."""
+    return _cli(["kit", "new", _word(name), *_opts(root=root, extends=extends, home=home)])
+
+
+def copy_style(name: str, root: str = ".", home: bool = False, update: bool = False) -> str:
+    """Copy a saved style from the user's home folder into the project, or back with `home`.
+
+    A project's copy keeps its videos as they are, and goes with the project to other people.
+    A copy that exists is refused unless `update`, which replaces it and keeps the old one
+    beside it as `NAME.before`. The style it extends is copied with it."""
+    verb = "update" if update else "add"
+    return _cli(["kit", verb, _word(name), *_opts(root=root, home=home)])
+
+
+def save_block(board: str, style: str, scene: int, block: str, home: bool = False) -> str:
+    """Save one scene of a storyboard as a block of a style, to use it again in other videos.
+
+    For a scene the user likes, once they agree to keep it. Only `canvas` scenes can be saved.
+    Adds the block and the files it uses to the style; a style that does not exist is made
+    with the video's look. Answers with the scene that draws the same; then mark in the style's
+    file what changes from video to video. A block that exists is refused."""
+    argv = ["kit", "save", _board(board), _word(style), f"--scene={scene}", f"--as={block}"]
+    return _cli([*argv, *_opts(home=home)])
+
+
 # The tools, each with its title and MCP annotations. Reading tools change nothing; the
 # others say what they may touch: files (`out`, a font lock) and the network (fonts, `from:`).
 _READS = {"read_only_hint": True, "idempotent_hint": True, "open_world_hint": False}
@@ -406,6 +458,11 @@ TOOLS: tuple[tuple[Callable[..., Any], str, dict[str, bool]], ...] = (
     (list_options, "List the looks", _READS),
     (tune_board, "Suggest look changes", _READS),
     (create_part, "Create your own part", _CREATES),
+    (list_styles, "List saved styles", _READS),
+    (render_style, "See a style's blocks", _WRITES),
+    (create_style, "Create a style", _CREATES),
+    (copy_style, "Copy a style", {**_CREATES, "destructive_hint": True}),
+    (save_block, "Save a scene as a block", _CREATES),
 )
 
 
@@ -491,10 +548,22 @@ def _arguments() -> dict[str, dict[str, Any]]:
             "description": "Its name: lower-case letters, digits and `-`, from a letter, "
             "e.g. `acme-night`."
         },
-        "root": {
-            "description": "The project folder to write into (default: the server's working "
-            "directory)."
+        "root": {"description": "The project folder (default: the server's working directory)."},
+        "name": {"description": "The style's name, e.g. `my-channel`: letters, digits, `-`, `_`."},
+        "home": {
+            "description": "Into the user's home folder, for all their projects, and not into the "
+            "project (default false). A cloud session loses its home folder."
         },
+        "create_style.extends": {"description": "A saved style that this one is a variation of."},
+        "copy_style.update": {"description": "Replace the copy that is there (default false)."},
+        "save_block.style": {
+            "description": "The style to add it to, e.g. `my-channel`; may be new."
+        },
+        "save_block.scene": {
+            "description": "The scene's number on the `render_sheet` picture, from 0.",
+            "minimum": 0,
+        },
+        "save_block.block": {"description": "The new block's name, e.g. `boxed-note`."},
     }
 
 

@@ -232,7 +232,7 @@
     const builds = [...scenes.map((sc, i) => [sc, i]), ...(loop ? [[loop, 0]] : [])];
     for (const [sc, i] of builds) {
       const z = sc.zoom, safe = board._safe && z !== 1 ? board._safe.map((v) => v / z) : board._safe;
-      const ctx = { W: W / z, H: H / z, zoom: z, dur: sc.dur, pace: window.reelspec.reveal.pace(board, sc.scene), wpm: (board.defaults || {}).pace_wpm || 220, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe, design: board._design, fontMin: board._fontMin || 0 };
+      const ctx = { W: W / z, H: H / z, zoom: z, dur: sc.dur, pace: window.reelspec.reveal.pace(board, sc.scene), wpm: (board.defaults || {}).pace_wpm || 220, title: board.title, ptr: sc.ptr, scene: sc.scene, scenePtr: '/scenes/' + i, settle: Math.max(sc.dur, sc.anim), safe, design: board._design, fontMin: board._fontMin || 0 };
       if (sc.name !== 'canvas') window.reelspec.scale.pad(sc.el, ctx); // centre in the safe area
       const upd = templates[sc.name].build(sc.s, sc.el, ctx);
       sc.upd = sc.scene.overlays && sc.name !== 'canvas' ? window.reelspec.overlay(upd, sc.el, ctx) : upd;
@@ -374,6 +374,9 @@
     for (const q of range.getClientRects()) {
       if (q.width <= 0 || q.height <= 0) continue;
       l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+    }
+    if (e.querySelector('[data-value] [aria-hidden="true"]')) { // a counter: the digits its box hides are not text
+      const box = e.getBoundingClientRect(); t = Math.max(t, box.top); b = Math.min(b, box.bottom);
     }
     return l === Infinity ? rect(0, 0, 0, 0) : rect(l, t, r, b);
   }

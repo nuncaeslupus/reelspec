@@ -131,7 +131,7 @@
   R.element('highlight', {
     size: [200, 80],
     targets: ['target'],
-    build(node, el) {
+    build(node, el, ctx, ptr) {
       const kind = el.kind || 'box', pad = el.pad != null ? el.pad : 6, color = paint(el.color, 'var(--ac)');
       if (kind === 'spotlight') {
         const d = document.createElement('div');
@@ -144,7 +144,7 @@
       const [fx, fy, p] = kind === 'circle' ? [8, 20, pad] : [0, 0, kind === 'marker' ? Math.min(pad, 3) : pad];
       g.style.cssText = 'position:absolute;overflow:visible;left:calc(-' + fx + '% - ' + p + 'px);top:calc(-' + fy + '% - ' + p + 'px);'
         + 'width:calc(' + (100 + 2 * fx) + '% + ' + 2 * p + 'px);height:calc(' + (100 + 2 * fy) + '% + ' + 2 * p + 'px)';
-      const [line, follow] = el.hand && kind !== 'marker' ? R.handLine(kind === 'circle' ? 'ellipse' : 'rect', el.id || 'highlight' + el.target) : [];
+      const [line, follow] = el.hand && kind !== 'marker' ? R.handLine(kind === 'circle' ? 'ellipse' : 'rect', R.handName(el, ctx, ptr)) : [];
       const s = line || (kind === 'circle'
         ? svgEl('ellipse', { cx: '50%', cy: '50%', rx: '50%', ry: '50%' })
         : svgEl('rect', { width: '100%', height: '100%', rx: kind === 'marker' ? 4 : 10 }));

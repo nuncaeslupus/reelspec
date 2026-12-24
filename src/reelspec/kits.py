@@ -39,6 +39,7 @@ from jsonschema import Draft202012Validator
 from reelspec import parts, presets
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
+from reelspec.layout import ROOTS
 from reelspec.model import BoardError, Finding, _pointer, parse
 from reelspec.templates import (
     CANVAS,
@@ -75,6 +76,7 @@ ROOM = 0.95  # share of the safe area that a block may fill in a video of anothe
 FILLS = ("text", "src", "value", "photo")  # an element without the one it was given goes
 SCENE_REFS = ("target", "in", "scope")  # fields naming an element, on every type
 RELATIONS = ("below", "above", "beside", "near")
+WHOLE = ("layout", "bg")  # a canvas's own fields, for a block that is a whole one
 PLACED = {"at", *RELATIONS}  # fields that give an element its place
 UNPLACED = ("group", "connector", "cursor", "hand", "footnote")  # place themselves
 
@@ -89,6 +91,7 @@ _PARAM: Json = {
         "default": {"description": "Its value when the author gives none."},
         "options": {"type": "array", "minItems": 1, "description": "The only values it takes."},
         "use": {**STR, "description": "What it is for."},
+        "example": {"description": "Its value in the style's picture (`reelspec kit show`)."},
     },
 }
 _BLOCK = obj(
@@ -100,7 +103,16 @@ _BLOCK = obj(
         "additionalProperties": _PARAM,
     },
     size={**_PAIR, "description": "The [w, h] in px its elements are placed in."},
-    at={"type": "array", "items": NUM, "minItems": 2, "maxItems": 2},
+    at={
+        "anyOf": [
+            {"type": "array", "items": NUM, "minItems": 2, "maxItems": 2},
+            {"const": "fill"},
+        ],
+        "description": "Its corner in a scene of its own (else centred); `fill`: it is the whole"
+        " canvas there.",
+    },
+    layout={"enum": list(ROOTS), "description": "The canvas `layout` of an `at: fill` block."},
+    bg={"type": ["object", "string"], "description": "The canvas `bg` of an `at: fill` block."},
     lead={"type": "number", "minimum": 0},
     elements={**_ENTRIES, "minItems": 1},
     timeline=_ENTRIES,
@@ -159,10 +171,11 @@ def project_dir(base: Path) -> Path | None:
     return None
 
 
-def found(base: Path) -> dict[str, Path]:
-    """Every style's folder by name, a project's before the home one of the same name."""
+def found(base: Path, at_home: bool = False) -> dict[str, Path]:
+    """Every style's folder by name, a project's before the home one of the same name;
+    `at_home`: only the ones there, as every other project sees them."""
     out: dict[str, Path] = {}
-    for root in (project_dir(base), home()):
+    for root in (None if at_home else project_dir(base), home()):
         for path in sorted(root.glob(f"*/{FILE}")) if root else ():
             if NAME.fullmatch(path.parent.name):
                 out.setdefault(path.parent.name, path.parent)
@@ -244,15 +257,15 @@ def _signed(node: Any, kit: str) -> Any:
     return _text(node, kit) if isinstance(node, str) else node
 
 
-def _filed(node: Any, key: str = "") -> Any:
+def filed(node: Any, key: str = "") -> Any:
     """A filled block with the style's files as `kit:NAME/...`: only the fields that name a
     file, as every other string is shown."""
     if isinstance(node, dict):
-        return {k: _filed(v, k) for k, v in node.items()}
+        return {k: filed(v, k) for k, v in node.items()}
     if isinstance(node, list):
-        return [_filed(v, key) for v in node]
+        return [filed(v, key) for v in node]
     if isinstance(node, _Text):
-        if node.startswith(BOX):
+        if node.startswith(BOX) and "#" in node:
             image, sep, name = node.removeprefix(BOX).partition("#")
             return BOX + _own(image, node.kit) + sep + name
         return _own(str(node), node.kit) if key in FILE_KEYS else str(node)
@@ -293,10 +306,10 @@ def reserved() -> set[str]:
             "align", *RELATIONS}  # fmt: skip
 
 
-def _load(name: str, base: Path, seen: tuple[str, ...]) -> Kit:
+def _load(name: str, base: Path, at_home: bool, seen: tuple[str, ...]) -> Kit:
     if name in seen:
         raise KitError(f"style {name!r} extends itself: {' -> '.join((*seen, name))}")
-    all_kits = found(base)
+    all_kits = found(base, at_home)
     if name not in all_kits:
         known = ", ".join(all_kits) or "none yet; `reelspec kit new NAME` makes one"
         raise KitError(f"no style {name!r}; styles: {known}")
@@ -321,7 +334,7 @@ def _load(name: str, base: Path, seen: tuple[str, ...]) -> Kit:
     if "blocks" in data:
         data["blocks"] = _signed(data["blocks"], name)
     if parent is not None:
-        data = _extended(_load(parent, base, (*seen, name)).data, data)
+        data = _extended(_load(parent, base, at_home, (*seen, name)).data, data)
         valid(whole=True)
     for block, spec in data.get("blocks", {}).items():
         if block in ELEMENTS or block in TEMPLATES or block == CANVAS:
@@ -329,14 +342,17 @@ def _load(name: str, base: Path, seen: tuple[str, ...]) -> Kit:
         if taken := reserved() & set(spec.get("params", {})):
             msg = f"param {min(taken)!r} is a field of every element; rename it"
             raise KitError(f"{path}: block {block}: {msg}")
+        if spec.get("at") != "fill" and (key := next((k for k in WHOLE if k in spec), "")):
+            raise KitError(f"{path}: block {block}: `{key}` needs `at: fill`")
     return Kit(name, folder, data)
 
 
-def load(name: Any, base: Path) -> Kit:
-    """The style `name` as a board in `base` sees it; KitError when it does not load."""
+def load(name: Any, base: Path, at_home: bool = False) -> Kit:
+    """The style `name` as a board in `base` sees it (`at_home`: see `found`); KitError when it
+    does not load."""
     if not isinstance(name, str) or not NAME.fullmatch(name):
         raise KitError(f"a style's name is letters, digits, - and _, got {name!r}")
-    return _load(name, base, ())
+    return _load(name, base, at_home, ())
 
 
 # --- filling a block -----------------------------------------------------------------
@@ -364,6 +380,11 @@ def _wrong(value: Any, spec: Json) -> tuple[Any, str]:
         return value, f"{value!r} is not a list"
     value, why = _typed(value, {"type": "text" if kind == "formula" else kind})
     return (value if why or isinstance(value, str) else str(value)), why or ""
+
+
+def taken(value: Any, kind: str) -> tuple[Any, str]:
+    """`value` as a param of type `kind` takes it, and why it does not ('' when it does)."""
+    return _wrong(value, {"type": kind})
 
 
 def _values(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> Json:
@@ -458,7 +479,7 @@ def _undefined(block: Json, values: Json) -> list[str]:
         ):
             look(v)
 
-    look([block["elements"], block.get("timeline"), block.get("leave")])
+    look([block["elements"], block.get("timeline"), block.get("leave"), block.get("bg")])
     return sorted(used - set(values))
 
 
@@ -469,7 +490,8 @@ class _Made:
     elements: list[Json]
     timeline: list[Json]
     leave: list[Json]
-    origin: dict[str, str]  # pointer in {elements, timeline, leave} -> param
+    origin: dict[str, str]  # pointer in {elements, timeline, leave, bg} -> param
+    whole: Json  # the canvas's own fields
 
 
 def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
@@ -485,11 +507,13 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
         kept = [
             e
             for e in block.get(key, [])
-            if not gone & _ids(e.get("target")) and not _no_box(e.get("to"), values)
+            if not gone & _ids(e.get("target"))
+            and not any(_no_box(e.get(k), values) for k in ("target", "to"))
         ]
         entries = _fill(kept, values, f"/{key}", origin)
         lines.append([_paced(e, texts) for e in entries])
-    return _Made(_filed(elements), _filed(lines[0]), _filed(lines[1]), origin)
+    whole = {k: _fill(block[k], values, f"/{k}", origin) for k in WHOLE if k in block}
+    return _Made(filed(elements), filed(lines[0]), filed(lines[1]), origin, filed(whole))
 
 
 def _ids(ref: Any) -> set[str]:
@@ -551,9 +575,9 @@ def _paced(entry: Json, texts: dict[str, Any]) -> Json:
 def _refs(el: Json) -> tuple[str, ...]:
     """An element's fields that name another."""
     entry = ELEMENTS.get(str(el.get("type")))
-    ends = {"connector": ("from", "to"), "before-after": ("before", "after")}.get(
-        str(el.get("type")), ()
-    )
+    ends: tuple[str, ...] = ("from", "to") if el.get("type") == "connector" else ()
+    if el.get("type") == "before-after":  # a picture, or {id} of an element
+        ends = tuple(k for k in ("before", "after") if isinstance(el.get(k), dict))
     return tuple(dict.fromkeys((*SCENE_REFS, *RELATIONS, *(entry.targets if entry else ()), *ends)))
 
 
@@ -646,8 +670,8 @@ class _Scene:
 
 def _box(kit: Kit, block: Json, board: Json, base: Path) -> tuple[list[int] | None, int, int]:
     """A block's scene: the canvas `size` (None: the preset's own) and the block's corner."""
-    (dw, dh), (left, top, sw, sh) = _design(board.get("preset"), base)
-    (kw, kh), _ = _design(kit.data.get("preset", board.get("preset")), base)
+    (dw, dh), (left, top, sw, sh) = design(board.get("preset"), base)
+    (kw, kh), _ = design(kit.data.get("preset", board.get("preset")), base)
     w, h = block.get("size", (kw, kh))
     x, y = block.get("at", ((kw - w) / 2, (kh - h) / 2))
     if abs(kw / kh - dw / dh) < 0.01:
@@ -660,7 +684,7 @@ def _box(kit: Kit, block: Json, board: Json, base: Path) -> tuple[list[int] | No
     return ([round(dw * k), round(dh * k)] if k > 1 else None), round(ox), round(oy)
 
 
-def _design(name: Any, base: Path) -> tuple[tuple[int, int], tuple[float, float, float, float]]:
+def design(name: Any, base: Path) -> tuple[tuple[int, int], tuple[float, float, float, float]]:
     """A preset's design px and, in them, its safe area as [x, y, w, h]; a project's preset
     too, and the default one for a name that is unknown."""
     name = name if isinstance(name, str) else presets.DEFAULT_PRESET
@@ -720,15 +744,20 @@ def _as_scene(sc: _Scene, scene: Json, name: str, board: Json, base: Path) -> Js
         sc.err([*sc.at, name], f"block {name} takes its params as a mapping, got {given!r}")
         given = {}
     made = _make(name, block, given, [*sc.at, name], sc.err)
-    size, ox, oy = _box(sc.kit, block, board, base)
+    size: list[int] | None = block.get("size")
     lead: float = {"lead": LEAD, **sc.kit.data, **block}["lead"]
-    _moved(made, (ox, oy), block.get("size") or _design(board.get("preset"), base)[0])
+    if block.get("at") != "fill":
+        own = size or design(board.get("preset"), base)[0]
+        size, ox, oy = _box(sc.kit, block, board, base)
+        _moved(made, (ox, oy), (own[0], own[1]))
     _delay(made.elements, lead)
     canvas: Json = {"elements": made.elements, "timeline": _later(made.timeline, lead)}
     if size:
         canvas["size"] = size
+    canvas |= made.whole
     spots = {f"/elements/{j}": f"/canvas/elements/{j}" for j in range(len(made.elements))}
     spots |= {f"/timeline/{j}": f"/canvas/timeline/{j}" for j in range(len(made.timeline))}
+    spots |= {f"/{k}": f"/canvas/{k}" for k in made.whole}
     sc.tell("/canvas", f"/{name}", f"block {name}")
     sc.fields(made, name, spots, f"/{name}")
     return {k: v for k, v in scene.items() if k != name} | {CANVAS: canvas}
@@ -791,6 +820,8 @@ def _layer(sc: _Scene, part: Any, path: str, bare: str) -> Any:
             taken.add(eid)
         given = {k: v for k, v in el.items() if k not in reserved()}
         ptr: Ptr = [*sc.at, *(int(p) if p.isdigit() else p for p in old.split("/")[1:])]
+        if any(key in block for key in WHOLE):
+            sc.err(ptr, f"block {name} is a whole scene; use it as one: `- {name}: {{...}}`")
         made = _make(name, block, given, ptr, sc.err)
         _prefix(made, f"{eid}-")
         held = _held(made.elements)
@@ -799,7 +830,7 @@ def _layer(sc: _Scene, part: Any, path: str, bare: str) -> Any:
                 child["in"] = eid
         uses[eid] = _Use(name, made, old, len(els) + len(added))
         added.extend(made.elements)
-        size = block.get("size") or _design(sc.kit.data.get("preset"), sc.kit.folder)[0]
+        size = block.get("size") or design(sc.kit.data.get("preset"), sc.kit.folder)[0]
         common = {k: v for k, v in el.items() if k in reserved()}
         return common | {"type": "block", "id": eid, "size": list(size)}
 
@@ -926,6 +957,16 @@ def _has(doc: Any, keys: list[str]) -> bool:
             return isinstance(doc, list)
         doc = doc[key]
     return True
+
+
+def filled(notes: Json) -> list[Ptr]:
+    """Where the blocks' parts are in the expanded board, the fields that show a param too."""
+    return [
+        ["scenes", i, *(int(k) if k.isdigit() else k for k in new.split("/")[1:])]
+        for i, lines in notes["scenes"].items()
+        for new, _, what in lines
+        if what
+    ]
 
 
 def source(notes: Json | None, finding: Finding) -> Finding:
