@@ -1,5 +1,6 @@
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 import shutil
@@ -296,20 +297,24 @@ def test_readme_gif_is_built_by_build_within_budget() -> None:
     assert size <= load_presets()["readme-gif"].budget_bytes
 
 
-def test_readme_shows_the_showcase_as_its_boards_are_now() -> None:
-    """README.md opens with the showcase, and its outputs were made from the boards beside them.
-    10 MB is the most GitHub shows inline."""
-    here = ROOT / "examples" / "showcase"
+def test_readme_shows_the_video_as_its_board_is_now() -> None:
+    """README.md opens with examples/everything, and its outputs were made from the board beside
+    them, whose own text is what its `code.html` shows. 10 MB is the most GitHub shows inline."""
+    here = ROOT / "examples" / "everything"
     raw = "https://raw.githubusercontent.com/nuncaeslupus/reelspec/main"  # PyPI needs full URLs
-    assert f"]({raw}/examples/showcase/showcase.gif)" in README.read_text()
-    now = "".join(
-        readme_sources_hash(here / f"{n}.yaml") + "\n" for n in ("showcase", "thirsty-looks")
-    )
+    assert f"]({raw}/examples/everything/everything.webp)" in README.read_text()
+    now = readme_sources_hash(here / "board.yaml") + "\n"
     assert (here / "sources.sha256").read_text() == now, (
-        "stale showcase: a board or a file it names changed. Follow examples/showcase/README.md, "
-        f"write these lines to its sources.sha256 and commit all of it:\n{now}"
+        "stale video: the board or a file it names changed. Follow examples/everything/README.md, "
+        f"write this line to its sources.sha256 and commit all of it:\n{now}"
     )
-    for name in ("showcase.gif", "showcase.mp4"):
+    spec = importlib.util.spec_from_file_location("everything_code", here / "code.py")
+    assert spec and spec.loader
+    code = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(code)
+    page = code.page((here / "board.yaml").read_text())
+    assert (here / "code.html").read_text() == page, "stale code.html: run code.py beside it"
+    for name in ("everything.webp", "everything.mp4"):
         assert (here / name).stat().st_size <= 10_000_000
 
 
