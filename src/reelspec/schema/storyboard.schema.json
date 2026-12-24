@@ -26,6 +26,10 @@
     "preset": {
       "type": "string"
     },
+    "kit": {
+      "type": "string",
+      "description": "A style: its look goes under the board's own, and its blocks are scene keys and element types too (`reelspec kit show NAME`)."
+    },
     "stores": {
       "type": "array",
       "items": {
@@ -2700,6 +2704,7 @@
             "model-badge",
             "sticker",
             "connector",
+            "block",
             "group",
             "flow",
             "brand-logo",
@@ -5094,6 +5099,34 @@
             "required": [
               "from",
               "to"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "block"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "size"
             ]
           }
         },

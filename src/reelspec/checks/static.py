@@ -228,7 +228,10 @@ def check_file(
 
 def _check_locale(path: Path, variables: dict[str, Any] | None, locale: str) -> list[Finding]:
     resolved = load_board(path, variables, locale=locale)
-    if any(f.code in ("E-SCHEMA", "E-VERSION", "E-ELEMENT") for f in resolved.findings):
+    if any(
+        f.code in ("E-SCHEMA", "E-VERSION", "E-ELEMENT", "E-KIT", "E-BLOCK")
+        for f in resolved.findings
+    ):
         return resolved.findings
     board = resolved.board
     return (

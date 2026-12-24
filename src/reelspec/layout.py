@@ -377,6 +377,9 @@ def relations(board: Json) -> "list[Finding]":
                     continue
                 if to not in byid:
                     problems.append((ptr, f"{k} names no element {to!r} in this scene"))
+                elif (block := _block_of(to, byid)) != _block_of(el.get("in"), byid, True):
+                    near = f"relate to {block!r}, the block it is in" if block else "it is outside"
+                    problems.append((ptr, f"{k} {to!r} is in another space; {near}"))
                 elif _on_targets(byid[to]):
                     problems.append(
                         (ptr, f"{k} {to!r} is placed on its targets; relate to a laid-out element")
@@ -405,6 +408,18 @@ def relations(board: Json) -> "list[Finding]":
                 rel["align"] = el.pop("align")
             el["_rel"] = rel
     return out
+
+
+def _block_of(ref: Any, byid: Json, itself: bool = False) -> str | None:
+    """The `block` an element is in (or is, with `itself`), up its `in` chain."""
+    seen: set[str] = set()
+    ref = ref if itself else byid.get(ref, {}).get("in")
+    while isinstance(ref, str) and ref in byid and ref not in seen:
+        if byid[ref]["type"] == "block":
+            return ref
+        seen.add(ref)
+        ref = byid[ref].get("in")
+    return None
 
 
 def _cycles(deps: dict[str, list[tuple[str, str, str]]], byid: Json, err: Any) -> set[int]:

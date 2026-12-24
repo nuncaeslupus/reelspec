@@ -33,6 +33,10 @@
 // content like `in` children (laid out in the design space, not its content box), and its
 // fit gets anchors[field]: their boxes.
 //
+// A def with `space: true` (a block) is a design space of its own: its content is `el.size`
+// px, scaled to the node's box, and everything inside it (boxes, targets, points, travel) is
+// in its px. An item's `sp` is the block it sits in, or null; `conv` maps a box between two.
+//
 // Each seek resets every element's state ({tx, ty, scale, rotate, opacity, blur, clip,
 // glow: null | {px, color}, spot: 0..1 dims the rest of the canvas, warp: null | {name, ...}, scroll: px its content
 // box (the elements `in` it) is scrolled, letters: [effects] (actions/letters.js), flip: {axis, deg} and
@@ -163,6 +167,7 @@
       const made = def.build(node, el, ctx, ctx.scenePtr + spec.ptr) || {};
       if (el._style) R.styles.element(node, el._style);
       const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, homeOf: made.home, parts: made.parts, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
+      item.sp = item.up ? (item.up.def.space ? item.up : item.up.sp) : null;
       items.push(item);
       if (item.key != null) byId[item.key] = item;
       return item;
@@ -225,11 +230,24 @@
       if (x.first) it.shown[0] = x.start;
       else if (!it.left && actionOf(x.e.action).exit && x.start >= it.shown[0]) { it.shown[1] = x.end; it.left = true; }
     }
+    // what a block holds is on screen no longer than the block (parents come first)
+    for (const it of items) if (it.sp) it.shown = [Math.max(it.shown[0], it.sp.shown[0]), Math.min(it.shown[1], it.sp.shown[1])];
 
     // The preset's safe area ([top, right, bottom, left] page px) in design space.
     const [sT, sR, sB, sL] = ctx.safe || [0, 0, 0, 0];
     const sx = Math.max(0, (sL - ox) / k), sy = Math.max(0, (sT - oy) / k);
     const safe = { x: sx, y: sy, w: Math.min(dw, (ctx.W - sR - ox) / k) - sx, h: Math.min(dh, (ctx.H - sB - oy) / k) - sy };
+
+    const spaces = items.filter((it) => it.def.space);
+    const zoomOf = (sp) => (sp ? sp.zk : 1);
+    const sizeIn = (sp) => (sp ? sp.el.size : [dw, dh]);
+    const safeIn = (sp) => (sp ? { x: 0, y: 0, w: sp.el.size[0], h: sp.el.size[1] } : safe);
+    // a box of space `from` in the px of space `to` (null: the canvas)
+    function conv(b, from, to) {
+      if (from === to) return b;
+      const w = from ? { x: from.ox + b.x * from.zk, y: from.oy + b.y * from.zk, w: b.w * from.zk, h: b.h * from.zk } : b;
+      return to ? { x: (w.x - to.ox) / to.zk, y: (w.y - to.oy) / to.zk, w: w.w / to.zk, h: w.h / to.zk } : w;
+    }
 
     const flowState = {}; // layout.js's root and slots, kept between layout passes
     // Geometry once, before any seek: at / in / % against the parent's content box, then
@@ -241,7 +259,10 @@
     function layout() {
       if (tpl) { tpl.layout?.(); tpl(ctx.settle); } // the template's own layout, then at rest, so its field boxes are final
       const o = world.getBoundingClientRect();
-      const boxOf = (r) => ({ x: (r.left - o.left) / kz, y: (r.top - o.top) / kz, w: r.width / kz, h: r.height / kz });
+      const boxOf = (r, sp) => {
+        const q = sp ? sp.content.getBoundingClientRect() : o, z = kz * zoomOf(sp);
+        return { x: (r.left - q.left) / z, y: (r.top - q.top) / z, w: r.width / z, h: r.height / z };
+      };
       for (const it of items) {
         const parent = it.el.in ? byId[it.el.in].content : null;
         const pw = parent ? parent.clientWidth : dw, ph = parent ? parent.clientHeight : dh;
@@ -253,22 +274,32 @@
         if (w != null) st.width = w + 'px';
         if (h != null) st.height = h + 'px';
       }
-      R.layout.pass({ items, world, s, safe, kz, dw, dh, fontMin: ctx.fontMin, state: flowState, settle: settled }); // containers and `layout:` (layout.js)
-      for (const it of items) it.box = boxOf(it.node.getBoundingClientRect());
+      R.layout.pass({ items: spaces.length ? items.filter((it) => !it.sp) : items, world, s, safe, kz, dw, dh, fontMin: ctx.fontMin, state: flowState, settle: settled }); // containers and `layout:` (layout.js)
+      for (const b of spaces) { // each block's content scaled to the box it got, then laid out in its own px
+        const [bw, bh] = b.el.size, cs = b.content.style, nw = b.node.offsetWidth, nh = b.node.offsetHeight;
+        b.zk = Math.min(nw / bw, nh / bh) || 1;
+        b.content.dataset.space = b.zk;
+        cs.left = (nw - bw * b.zk) / 2 + 'px'; cs.top = (nh - bh * b.zk) / 2 + 'px';
+        cs.transform = 'scale(' + b.zk + ')';
+        R.layout.pass({ items: items.filter((it) => it.sp === b), world: b.content, inner: true, s: {}, safe: safeIn(b), kz: kz * b.zk, dw: bw, dh: bh, fontMin: ctx.fontMin, state: {}, settle: settled });
+        const at = boxOf(b.content.getBoundingClientRect());
+        b.ox = at.x; b.oy = at.y;
+      }
+      for (const it of items) it.box = boxOf(it.node.getBoundingClientRect(), it.sp);
       // a diagram's parts (`<id>#<part>` targets, diagram.js): their groups' union box, at rest
       for (const it of items.filter((x) => x.parts)) {
         it.partBoxes = new Map([...it.parts()].map(([id, gs]) => {
           const rs = gs.map((g) => g.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
-          return [id, boxOf({ left: l, top: t, width: Math.max(...rs.map((r) => r.right)) - l, height: Math.max(...rs.map((r) => r.bottom)) - t })];
+          return [id, boxOf({ left: l, top: t, width: Math.max(...rs.map((r) => r.right)) - l, height: Math.max(...rs.map((r) => r.bottom)) - t }, it.sp)];
         }));
       }
       const placing = new Set(), placed = new Set();
 
       // A field pointer's box: an element's, else the union of the template's text under it
       // (walking up the pointer until some text is tagged there).
-      function pointerBox(p) {
+      function pointerBox(p, sp) {
         const it = items.find((x) => x.ptr && (p === x.ptr || p.startsWith(x.ptr + '/')));
-        if (it) return place(it);
+        if (it) return conv(place(it), it.sp, sp);
         for (let q = ctx.scenePtr + p; tpl && q.length > ctx.scenePtr.length; q = q.slice(0, q.lastIndexOf('/'))) {
           const nodes = [...sceneEl.querySelectorAll('[data-pointer]')].filter((n) => n.dataset.pointer === q || n.dataset.pointer.startsWith(q + '/'));
           if (!nodes.length) continue;
@@ -280,28 +311,28 @@
         throw new Error('overlay target names nothing: ' + JSON.stringify(p));
       }
       const rectOf = (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-      function anchor(target) {
+      function anchor(target, sp = null) { // in the px of space `sp`
         if (Array.isArray(target)) return { x: target[0], y: target[1], w: target[2] || 0, h: target[3] || 0 };
-        if (target.startsWith('/')) return pointerBox(target);
+        if (target.startsWith('/')) return pointerBox(target, sp);
         if (target.startsWith('box:')) return boxOf(R.boxRect(target, ctx.scene, sceneEl));
-        if (partBox(target)) return partBox(target);
+        if (partBox(target)) return conv(partBox(target), byId[owner(target)].sp, sp);
         if (!byId[target]) throw new Error('overlay target names no element: ' + JSON.stringify(target));
-        return place(byId[target]);
+        return conv(place(byId[target]), byId[target].sp, sp);
       }
       function place(it) {
         if (placed.has(it)) return it.box;
         if (placing.has(it)) throw new Error('overlay targets form a cycle at ' + JSON.stringify(it.key));
         placing.add(it);
         const anchors = {};
-        for (const f of it.implicit ? ['target'] : it.def.targets || []) if (it.el[f] != null) anchors[f] = anchor(it.el[f]);
+        for (const f of it.implicit ? ['target'] : it.def.targets || []) if (it.el[f] != null) anchors[f] = anchor(it.el[f], it.sp);
         if (it.def.holds) anchors[it.def.holds] = it.el[it.def.holds].map((id) => place(byId[id]));
-        const box = (it.fit && it.fit(anchors, { safe, at: it.at, W: dw, H: dh })) || (anchors.target && [anchors.target.x, anchors.target.y, anchors.target.w, anchors.target.h]);
+        const box = (it.fit && it.fit(anchors, { safe: safeIn(it.sp), at: it.at, W: sizeIn(it.sp)[0], H: sizeIn(it.sp)[1] })) || (anchors.target && [anchors.target.x, anchors.target.y, anchors.target.w, anchors.target.h]);
         if (box) {
           const st = it.node.style;
           // a placed flow's group sits in the flow's container: its box is from there
-          const o2 = it.el._on && it.up ? boxOf(it.node.parentElement.getBoundingClientRect()) : { x: 0, y: 0 };
+          const o2 = it.el._on && it.up ? boxOf(it.node.parentElement.getBoundingClientRect(), it.sp) : { x: 0, y: 0 };
           [st.left, st.top, st.width, st.height] = [box[0] - o2.x, box[1] - o2.y, box[2], box[3]].map((v) => v + 'px');
-          it.box = boxOf(it.node.getBoundingClientRect());
+          it.box = boxOf(it.node.getBoundingClientRect(), it.sp);
         }
         placed.add(it);
         return it.box;
@@ -313,26 +344,33 @@
       }
       for (const x of tl) {
         const fs = actionOf(x.e.action).targets || [];
-        if (fs.length) points.set(x.e, Object.fromEntries(fs.filter((f) => x.e[f] != null).map((f) => [f, centre(anchor(x.e[f]))])));
+        if (fs.length) points.set(x.e, Object.fromEntries(fs.filter((f) => x.e[f] != null).map((f) => [f, centre(anchor(x.e[f], (byId[x.key] || {}).sp))])));
       }
     }
     // The flowed items' content at the scene's last frame (layout.js measures final content).
     function settled(flowed) {
       const { st } = frame(ctx.settle);
-      items.forEach((it, j) => { if (flowed.has(it) && it.update) it.update(st[j], ctx.settle, actx, it.shown); });
+      items.forEach((it, j) => { if (flowed.has(it) && it.update) it.update(st[j], ctx.settle, actxOf(it.sp), it.shown); });
     }
     const points = new Map(); // timeline entry -> {param: centre of its target}
     const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, box: b });
     let cur = []; // this frame's states, by item
     const named = (ref) => (it) => (ref.startsWith('/') ? it.ptr && (ref === it.ptr || ref.startsWith(it.ptr + '/')) : it.key === ref);
-    const actx = {
-      W: dw, H: dh,
-      box: (id) => { if (partBox(id)) return partBox(id); if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return byId[id].box; },
+    // an element's state as another space sees it: its travel in that space's px
+    const travel = (s, it, sp) => {
+      if (!s || it.sp === sp) return s;
+      const r = zoomOf(it.sp) / zoomOf(sp);
+      return { ...s, tx: s.tx * r, ty: s.ty * r };
+    };
+    const makeActx = (sp) => ({
+      W: sizeIn(sp)[0], H: sizeIn(sp)[1],
+      box: (id) => { if (partBox(id)) return conv(partBox(id), byId[owner(id)].sp, sp); if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return conv(byId[id].box, byId[id].sp, sp); },
       spot: (id) => byId[id].el._spot, // a placed flow's own [w, h] (layout.js onSpot)
       point: (e, f) => points.get(e)[f],
-      state: (ref) => (typeof ref === 'string' ? cur[items.findIndex(named(owner(ref)))] : undefined),
+      state: (ref) => (typeof ref === 'string' ? travel(cur[items.findIndex(named(owner(ref)))], items.find(named(owner(ref))), sp) : undefined),
       camAt: (e) => { const x = tl.find((y) => y.e === e); return frame(x.start, x).cam; }, // the camera as e starts
-    };
+    });
+    const actxs = new Map([null, ...spaces].map((sp) => [sp, makeActx(sp)])), actxOf = (sp) => actxs.get(sp);
 
     // Every state at t: element entries in start order, then camera entries (so a camera
     // entry reads its target's final state this frame).
@@ -354,7 +392,7 @@
           // an entry after an exit starts from the state before that exit
           if (a.exit && !s.gone) s.gone = { tx: s.tx, ty: s.ty, scale: s.scale, opacity: s.opacity, blur: s.blur, clip: s.clip };
           else if (a.enter && s.gone) { Object.assign(s, s.gone); s.gone = null; }
-          a.apply(s, progress(x, t), x.e, actx, t - x.start);
+          a.apply(s, progress(x, t), x.e, actxOf(onCam ? null : byId[x.key].sp), t - x.start);
         }
       }
       // an action's `hides` param names an element kept hidden until that entry ends (morph's `to`)
@@ -385,7 +423,7 @@
         ns.zIndex = s1.spot ? '1' : '';
         R.letters.clear(it.node);
         R.tween.unpaint(it.node);
-        if (it.update) it.update(s1, t, actx, it.shown);
+        if (it.update) it.update(s1, t, actxOf(it.sp), it.shown);
         R.tween.paint(it.node, s1, owners);
         if (s1.letters) R.letters.draw(it.node, s1);
       });
@@ -397,7 +435,7 @@
       items.forEach((it, j) => {
         if (!st[j].warp) return;
         let x = it.box.x + st[j].tx, y = it.box.y + st[j].ty, root = it;
-        for (; root.up; root = root.up) {
+        for (; root.up && root.up !== it.sp; root = root.up) { // up to the canvas, or the block it is in
           const p = st[root.up.j];
           x += p.tx; y += p.ty - Math.max(0, Math.min(root.up.maxScroll, p.scroll));
         }
@@ -421,7 +459,7 @@
       const texty = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim());
       for (const it of items) {
         if (it.implicit) continue;
-        const z = it.def.fixed ? k : k * zoom;
+        const z = (it.def.fixed ? k : k * zoom) * zoomOf(it.sp);
         out.set(it.node, z); // the element's own: for text it redraws (a chart's labels)
         const whole = it.node.querySelector(':scope > [data-whole]');
         if (whole) { // many small boxes that read as one text (math), its smallest size counting
@@ -455,13 +493,13 @@
         } else {
           const j = items.indexOf(byId[x.key]), at = (f) => [f.st[j].home[0] + f.st[j].tx, f.st[j].home[1] + f.st[j].ty];
           const [p, q] = [at(a), at(b)];
-          px = Math.hypot(q[0] - p[0], q[1] - p[1]) * kz * (items[j].def.fixed ? 1 : zoom);
+          px = Math.hypot(q[0] - p[0], q[1] - p[1]) * kz * zoomOf(items[j].sp) * (items[j].def.fixed ? 1 : zoom);
         }
         out.push({ pointer: ctx.scenePtr + x.ptr, action: x.e.action, cursor: !onCam, dur: x.end - x.start, px });
       }
       return out;
     }
-    Object.assign(update, { layout, items, textScales, motion, safe, size: [dw, dh], k: kz, still: false, cam: null });
+    Object.assign(update, { layout, items, onCanvas: (it) => conv(it.box, it.sp, null), textScales, motion, safe, size: [dw, dh], k: kz, still: false, cam: null });
     return update;
   }
   const build = (s, sceneEl, ctx) => engine(s, sceneEl, ctx, null);
@@ -479,7 +517,7 @@
       for (const it of sc.upd.items) {
         if (!it.el.id) continue;
         const r = it.node.getBoundingClientRect(), tip = it.node.querySelector('[data-tip]');
-        const scale = sc.upd.k * (it.def.fixed ? 1 : sc.upd.cam.scale);
+        const scale = sc.upd.k * (it.def.fixed ? 1 : sc.upd.cam.scale) * (it.sp ? it.sp.zk : 1);
         const row = { scene: i, target: it.el.id, box: { x: r.left, y: r.top, w: r.width, h: r.height }, scale };
         if (tip) { const q = tip.getBoundingClientRect(); row.tip = { x: q.left, y: q.top }; }
         if (it.content !== it.node) { const c = it.content.getBoundingClientRect(); row.content = { x: c.left, y: c.top, w: c.width, h: c.height }; }

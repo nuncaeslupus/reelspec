@@ -85,6 +85,14 @@ CONNECT_ELEMENTS: list[Element] = [
         example={"type": "connector", "from": "inbox.right", "to": "run.left", "route": "elbow"},
     ),
     Element(
+        "block",
+        "A design space of its own: the elements `in` it are placed in `size` px and scaled"
+        " together to its box. A style's block used as an element becomes one.",
+        obj(["size"], size={"type": "array", "items": PX, "minItems": 2, "maxItems": 2}),
+        COMMON,
+        example={"type": "block", "id": "note", "size": [800, 200], "at": [40, 40, 400, 100]},
+    ),
+    Element(
         "group",
         "Holds `items` (element ids) that move, fade, wipe and turn together; its box is"
         " their union, or `at`; `clip: true` clips them to it. Items keep their own actions,"

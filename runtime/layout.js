@@ -106,6 +106,8 @@
       const mid = it.up && it.up.el.align ? '' : 'center';
       const own = fitted(it, room);
       Object.assign(st, { width: own[0] + 'px', maxWidth: '100%', maxHeight: '100%', aspectRatio: size[0] + ' / ' + size[1], flex: '0 1 auto', minWidth: '0', minHeight: '0', alignSelf: mid, justifySelf: mid });
+    } else if (it.def.space) { // a block keeps its shape and shrinks to its container
+      Object.assign(st, { width: size[0] + 'px', maxWidth: '100%', maxHeight: '100%', aspectRatio: size[0] + ' / ' + size[1], flex: '0 1 auto', minWidth: '0', minHeight: '0', alignSelf: it.up && it.up.el.align ? '' : 'center' });
     } else if (Array.isArray(size)) { st.width = size[0] + 'px'; st.height = size[1] + 'px'; }
     else if (size === 'fill') Object.assign(st, { flex: '1 1 0', minWidth: '0', minHeight: '0', alignSelf: 'stretch', justifySelf: 'stretch' });
     if (parentType === 'overlay') st.gridArea = '1 / 1';
@@ -176,7 +178,7 @@
     const target = (id) => { const t = byId.get(id); if (!t) throw new Error('layout relation names no element: ' + JSON.stringify(id)); return t; };
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
     function place(it) {
-      if (!it || done.has(it)) return;
+      if (!it || done.has(it) || !items.includes(it)) return; // not the block around it
       if (busy.has(it)) throw new Error('layout relations form a cycle at ' + JSON.stringify(it.key));
       busy.add(it);
       place(it.up); // its parent sits where it ends up first
@@ -261,7 +263,7 @@
     if (!flowed.size && !related.length) return flowed;
     env.settle(new Set([...flowed, ...related])); // final content (full text, every inserted item), so boxes never grow with t
     for (const it of items) it.node.style.transform = ''; // boxes are read at rest
-    env.world.style.transform = '';
+    if (!env.inner) env.world.style.transform = ''; // a block keeps its scale
     if (flowed.size) flow(env, flowed);
     relate(env, related);
     return flowed;

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import reelspec
-from reelspec import encode, render
+from reelspec import encode, kits, render
 from reelspec.autostyle import seed_of
 from reelspec.fonts import FontMode
 from reelspec.model import BoardError, Finding, parse
@@ -75,7 +75,8 @@ def input_hash(
         per_locale[loc] = {
             "preset": render.pick_preset(resolved.board, preset_name, path.parent).name,
             "i18n": _sha(strings.read_bytes()) if strings.is_file() else None,
-            "board": resolved.board,
+            # a style counts by what it gave the board, not by where it is
+            "board": {k: v for k, v in resolved.board.items() if k != kits.KEY},
         }
     payload: dict[str, Any] = {
         "reelspec": reelspec.__version__,

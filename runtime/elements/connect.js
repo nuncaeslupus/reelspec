@@ -175,6 +175,17 @@
     build() { throw new Error('flow: expand it with reelspec resolve before load'); },
   });
 
+  // A block of a style (kits.py): its items' own design space, scaled to its box (canvas.js `space`).
+  R.element('block', {
+    space: true,
+    build(node, el) {
+      const content = document.createElement('div');
+      content.style.cssText = 'position:absolute;transform-origin:0 0;width:' + Number(el.size[0]) + 'px;height:' + Number(el.size[1]) + 'px';
+      node.appendChild(content);
+      return { content };
+    },
+  });
+
   R.element('group', {
     holds: 'items',
     build(node, el) {

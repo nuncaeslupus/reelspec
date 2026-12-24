@@ -136,7 +136,7 @@ def _schema_finding(err: ValidationError) -> Finding | None:
             message += f"; {extra[0]} goes at scene level, beside {path[2]}: {where}"
     elif err.validator == "pattern" and isinstance(inst, str) and inst.startswith("box:"):
         message = f"id {inst!r}: the prefix 'box:' is reserved for box targets"
-    elif err.validator == "oneOf" and props.keys() >= TEMPLATES.keys():
+    elif err.validator == "oneOf" and props.keys() >= TEMPLATES.keys() and isinstance(inst, dict):
         keys = [k for k in inst if k in TEMPLATES or k == CANVAS]
         if not keys and set(inst) - set(props):
             return None  # the unknown key is reported on its own
@@ -261,7 +261,7 @@ def _settle(node: Any, path: tuple[Any, ...] = (), open_: frozenset[int] = froze
             return {k: _settle(v, (*path, k), inner) for k, v in node.items()}
         return [_settle(v, (*path, i), inner) for i, v in enumerate(node)]
     if isinstance(node, _Plus):
-        if path[-3:-2] == ("timeline",) and path[-1] == "at":
+        if path[-1] == "at" and path[-3:-2] in (("timeline",), ("leave",)):  # leave: a block's
             return str(node)
         return float(node) if "." in node else int(node)
     return node

@@ -31,7 +31,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import palettes, plugins, typesets
+from reelspec import kits, palettes, plugins, typesets
 from reelspec.actions import ACTIONS
 from reelspec.backgrounds import BACKGROUNDS, FIELDS, MEDIA_KNOBS
 from reelspec.backgrounds import knobs as bg_knobs
@@ -817,7 +817,7 @@ def look_tiles(
     obj = dict(obj) if isinstance(obj, dict) else {}
     obj.pop("extends", None)
     if not themes:
-        now, theme, _ = current(raw, base)
+        now, theme, _ = current(kits.look(raw, base), base)
         name = now["theme"][0]
         part = catalogue(base)["theme"]
         themes = [name, *nearest(part, name, set(theme.get("tags", []) or []))]
@@ -894,7 +894,7 @@ def run(args: argparse.Namespace) -> int:
                 print(f"reelspec: {args.board} is not a storyboard", file=sys.stderr)
                 return 2
             if args.verb == "tune":
-                sys.stdout.write(tune_text(raw, base, args.board.name))
+                sys.stdout.write(tune_text(kits.look(raw, base), base, args.board.name))
             else:
                 return _looks(args, raw, base)
     except (ValueError, OSError) as exc:

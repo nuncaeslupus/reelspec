@@ -1,0 +1,90 @@
+# my-channel: look, sizes and blocks for every video of the channel.
+name: my-channel
+version: 1
+description: Thick lines, chunky white titles, handwritten notes. For maths videos over footage.
+preset: youtube
+
+theme:
+  name: clean
+  tone: dark
+  palette: { primary: "#4CC9F0", secondary: "#FFD166", accents: ["#FF5D8F"] }
+  fonts:
+    heading: google:Lilita One:400
+    body: google:Patrick Hand:400
+    ui: google:Patrick Hand:400
+defaults: { bg: "#2a2f24", transition: cut, pace: hold }
+
+blocks:
+  boxed-note:
+    use: One idea or result to remember. Up to about 28 letters.
+    params:
+      text: { type: text, required: true }
+      color: { type: colour, default: accent2 }
+      cps: { type: number, default: 14 }
+      pad: { type: number, default: 60 }   # space between text and box, in px
+    size: [1600, 340]
+    elements:
+      - { id: mid, type: stack, at: [0, 0, 1600, 340], align: center, justify: center, items: [
+          { id: t, type: text, text: "{{text}}", size: 140 } ] }
+      - { id: box, type: highlight, target: t, hand: true, kind: box, pad: "{{pad}}", width: 9, color: "{{color}}" }
+    timeline:
+      - { at: 0, target: t, action: typewriter, cps: "{{cps}}" }
+      - { at: "+0.2", target: box, action: draw, dur: 1.1 }
+
+  name-tag:
+    use: Who is speaking. Bottom left, once per person.
+    params:
+      name: { type: text, required: true }
+      role: { type: text, required: true }
+      color: { type: colour, default: accent }
+    size: [900, 190]
+    at: [120, 800]   # its corner in a scene of its own; other blocks are centred
+    elements:
+      - { id: bar, type: shape, kind: rect, at: [0, 0, 18, 190], fill: "{{color}}" }
+      - { id: n, type: text, text: "{{name}}", at: [50, -4, 850, 110], size: 96, font: heading }
+      - { id: r, type: text, text: "{{role}}", at: [50, 112, 850, 76], size: 64, color: "{{color}}" }
+    timeline:
+      - { at: 0, target: bar, action: wipe-in, from: top, dur: 0.4 }
+      - { at: "+0", target: n, action: wipe-in, from: left, dur: 0.5 }
+      - { at: "+0", target: r, action: typewriter, cps: 22 }
+
+  big-word:
+    use: One or two words that hit hard. At most 14 letters.
+    params:
+      text: { type: text, required: true }
+      color: { type: colour, default: "#FF5D8F" }
+    size: [1600, 420]
+    elements:
+      - { id: mid, type: stack, at: [0, 0, 1600, 420], align: center, justify: center, items: [
+          { id: t, type: text, text: "{{text}}", size: 220, font: heading } ] }
+      - { id: c, type: highlight, target: t, hand: true, kind: circle, pad: 30, width: 11, color: "{{color}}" }
+    timeline:
+      - { at: 0, target: t, action: drop-in, dur: 1.1 }
+      - { at: "+0.1", target: c, action: draw, dur: 0.9 }
+
+  formula-chart:
+    use: How something grows. One formula, one label.
+    params:
+      title: { type: text, required: true }
+      fn: { type: formula, required: true }
+      label: { type: text, required: true }
+      domain: { type: list, default: [0, 4] }
+      color: { type: colour, default: accent }
+    size: [1500, 860]
+    elements:
+      - { id: h, type: text, text: "{{title}}", at: [0, 0, 1500, 110], size: 84, font: heading }
+      - id: c
+        type: chart
+        kind: line
+        at: [0, 140, 1160, 720]
+        weight: bold
+        tip: true
+        reveal: sweep
+        start: 0.3
+        dur: 2.4
+        domain: "{{domain}}"
+        data: { series: [{ name: "{{label}}", fn: "{{fn}}", color: "{{color}}" }] }
+      - { id: l, type: text, text: "{{label}}", at: [1190, 170, 310, 90], size: 72, color: "{{color}}" }
+    timeline:
+      - { at: 0, target: h, action: fade-in, dur: 0.4 }
+      - { at: 2.6, target: l, action: typewriter, cps: 10 }

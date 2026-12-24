@@ -693,6 +693,11 @@ def build_schema() -> Json:
             "title": STR,
             "description": {**STR, "description": "Alt text for the rendered video."},
             "preset": STR,
+            "kit": {
+                **STR,
+                "description": "A style: its look goes under the board's own, and its blocks"
+                " are scene keys and element types too (`reelspec kit show NAME`).",
+            },
             "stores": {
                 "type": "array",
                 "items": STR,

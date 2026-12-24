@@ -42,7 +42,7 @@ import yaml
 from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
 from PIL.PngImagePlugin import PngInfo
 
-from reelspec import i18n
+from reelspec import i18n, kits
 from reelspec.canvas_presets.build import Space
 from reelspec.elements import elements_of
 from reelspec.fonts import FontMode
@@ -337,15 +337,21 @@ def pictures(
     if not names:
         known = ", ".join([*load_stores(), *load_groups()])
         raise UsageError(f"no store: pass --store or set `stores:`; {known}")
-    shape = [f for f in validate(raw) if f.pointer.startswith("/stores") or "/for" in f.pointer]
+
+    def wrong(board: Any) -> list[Finding]:  # what the schema says, a style's blocks expanded
+        plain, notes, found = kits.expand(board, path.parent)
+        return found or [kits.source(notes, f) for f in validate(plain)]
+
+    invalid = wrong(raw)
+    shape = [f for f in invalid if f.pointer.startswith("/stores") or "/for" in f.pointer]
     if shape or not all(isinstance(s, dict) for s in raw["scenes"]):
-        out.findings = shape or validate(raw)
+        out.findings = shape or invalid
         return out
     jobs, out.findings = plan(raw, names, "" if stores else "/stores")
     if any(f.code == "E-PICTURE-STORE" for f in out.findings):
         return out
     drawn_scenes = {i for _, scenes in jobs for i in scenes}  # the rest are only validated
-    for f in validate(resolve_vars(raw, variables)[0]):
+    for f in wrong(resolve_vars(raw, variables)[0]):
         parts = f.pointer.split("/")
         if parts[1:2] == ["scenes"] and parts[2:] and int(parts[2]) not in drawn_scenes:
             out.findings.append(f)

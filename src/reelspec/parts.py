@@ -72,6 +72,15 @@ def find_config(base: Path) -> Path | None:
     return None
 
 
+def folder_of(config: Path) -> Path | None:
+    """The parts folder a `reelspec.toml` names; None when that does not load."""
+    try:
+        data = tomllib.loads(config.read_text(encoding="utf-8"))
+        return _inside(config.parent, data.get("parts", {}).get("dir", "reelspec"), "dir")[0]
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError, AttributeError):
+        return None
+
+
 def builtin_names(kind: str) -> list[str]:
     """The built-in names a project part of `kind` may shadow."""
     from reelspec import palettes
