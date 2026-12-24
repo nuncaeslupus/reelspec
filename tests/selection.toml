@@ -60,6 +60,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "src/reelspec/kit_verbs.py" = ["tests/test_kit_verbs.py", "tests/test_mcp.py", "tests/test_docs.py"]
 "src/reelspec/starter/*" = ["tests/test_kit_verbs.py"]
 "src/reelspec/kits.py" = ["tests/test_kits.py", "tests/test_kit_verbs.py", "tests/test_docs.py"]
+".claude-plugin/*" = ["tests/test_docs.py"]
 "tests/fixtures/kits/*" = ["tests/test_kits.py"]
 "src/reelspec/parts.py" = ["tests/test_kits.py", "tests/test_openness.py", "tests/test_parts.py", "tests/test_look.py", "tests/test_docs.py"]
 "src/reelspec/themes/*" = ["tests/test_moods.py", "tests/test_matrix.py", "tests/test_styles.py", "tests/test_look.py", "tests/test_themes.py"]

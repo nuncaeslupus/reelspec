@@ -69,11 +69,8 @@ def _number(s: str) -> int | float | None:
             return None
 
 
-def _coerce_numbers(data: Any, whole: list[Ptr]) -> Any:
-    """A whole-placeholder string where the schema wants a number becomes that number."""
-    if not whole:
-        return data
-    targets = {tuple(p) for p in whole}
+def number_fields(data: Any) -> set[tuple[str | int, ...]]:
+    """Where a board has something else and the schema wants a number."""
     wants_number: set[tuple[str | int, ...]] = set()
     pending = list(_validator().iter_errors(data))
     while pending:
@@ -81,9 +78,16 @@ def _coerce_numbers(data: Any, whole: list[Ptr]) -> Any:
         pending.extend(err.context or [])
         types = err.validator_value if err.validator == "type" else None
         types = [types] if isinstance(types, str) else types or []
-        if {"number", "integer"} & set(types) and tuple(err.absolute_path) in targets:
+        if {"number", "integer"} & set(types):
             wants_number.add(tuple(err.absolute_path))
-    for path in wants_number:
+    return wants_number
+
+
+def _coerce_numbers(data: Any, whole: list[Ptr]) -> Any:
+    """A whole-placeholder string where the schema wants a number becomes that number."""
+    if not whole:
+        return data
+    for path in number_fields(data) & {tuple(p) for p in whole}:
         parent = data
         for key in path[:-1]:
             parent = parent[key]

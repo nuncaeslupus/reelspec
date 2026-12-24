@@ -422,3 +422,21 @@ def test_v05_examples_check_clean() -> None:
         if found:
             dirty[name] = [(f.code, f.pointer) for f in found]
     assert dirty == {}
+
+
+def test_the_claude_plugin_is_the_shipped_skill() -> None:
+    plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
+    market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
+    assert [(p["name"], p["source"]) for p in market["plugins"]] == [(plugin["name"], "./")]
+    assert SKILL.is_relative_to(ROOT / "skills")  # where a plugin's skills are found
+    assert f"/plugin install {plugin['name']}@{market['name']}" in README.read_text()
+
+
+def test_the_styles_guide_shows_a_style_that_loads(tmp_path: Path) -> None:
+    from reelspec import kits
+
+    text = (SKILL.parent / "references" / "styles.md").read_text()
+    kit = tmp_path / "reelspec" / "kits" / "my-channel" / "kit.yaml"
+    kit.parent.mkdir(parents=True)
+    kit.write_text(text.split("```yaml\nname:")[1].split("```")[0].join(["name:", ""]))
+    assert list(kits.load("my-channel", tmp_path).blocks) == ["boxed-note"]

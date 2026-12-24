@@ -1,0 +1,9 @@
+{
+  "name": "reelspec",
+  "description": "Makes demo, promo and YouTube videos (GIF/MP4) from a short text file: your agent writes it, reelspec checks and renders it.",
+  "author": { "name": "nuncaeslupus", "url": "https://github.com/nuncaeslupus" },
+  "homepage": "https://github.com/nuncaeslupus/reelspec",
+  "repository": "https://github.com/nuncaeslupus/reelspec",
+  "license": "MIT",
+  "keywords": ["video", "gif", "demo", "youtube", "storyboard"]
+}

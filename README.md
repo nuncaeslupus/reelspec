@@ -65,6 +65,33 @@ walkthroughs, and short presentations such as a growth story or an investor upda
 
 ## Usage
 
+### Start with your agent
+
+Use an agent that works in a folder on your computer and can run commands. Open an empty
+folder, or your project, and paste this:
+
+> Install reelspec with `uv tool install reelspec` (or `pipx install reelspec`), run
+> `reelspec setup --skill`, and make me a 20-second video about ...
+
+| Agent | Where |
+|---|---|
+| Claude | The desktop app, Code tab, with a local folder; or Claude Code in a terminal |
+| ChatGPT and Codex | The ChatGPT desktop app, or Codex in a terminal or your editor |
+| Gemini | Antigravity (app or CLI), or Gemini CLI |
+| Grok | Grok Build: run `grok` in the folder |
+| Any other | Any agent that runs commands. Ask it to read `reelspec guide skill` first |
+
+`setup --skill` copies the instructions to `~/.agents/skills/` (and to `~/.claude/skills/` when
+Claude is on the computer), where these agents look for them; start a new chat if yours does not see them. In Claude you can add
+them as a plugin instead: `/plugin marketplace add nuncaeslupus/reelspec`, then
+`/plugin install reelspec@reelspec`. Apps that connect MCP servers can use `reelspec mcp`.
+A chat that only runs on the web needs to be allowed to install programs.
+
+Do you often make the same kind of video? Ask your agent to save your style: your colours,
+fonts and blocks, such as titles and hand-drawn notes, ready for the next one.
+
+### By hand
+
 ```bash
 uv tool install reelspec   # or: pipx install reelspec
 reelspec setup             # gets the browser and ffmpeg ready; --skill adds the skill for your agent
