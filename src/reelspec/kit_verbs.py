@@ -101,7 +101,9 @@ _EXAMPLES: Json = {
     "list": ["One", "Two", "Three"],
     "formula": "x^2",
 }
-_NUMBERS = (42, 1, 400, 0.1)  # one fits a level from 0 to 1, a font weight or a thin stroke
+# Tried in turn. One number fits a level from 0 to 1, a font weight or a thin stroke; a list
+# may be a chart's.
+_TRIED: Json = {"number": (42, 1, 400, 0.1), "list": (_EXAMPLES["list"], [12, 40, 25])}
 
 
 def _sample(block: Json) -> Json | None:
@@ -421,7 +423,7 @@ def _verify(raw: Json, style: str, name: str, params: Json, base: Path, at_home:
             return _errors(board, place)
 
         for key in sorted(able, key=lambda k: needed[k] != "number"):  # the rest wait for these
-            values = _NUMBERS if needed[key] == "number" else [_EXAMPLES[needed[key]]]
+            values = _TRIED.get(needed[key], [_EXAMPLES[needed[key]]])
             fits = (v for v in values if not errors(given | {key: v}))
             given[key] = next(fits, values[0])
         for code, message in errors(given).items():

@@ -424,7 +424,7 @@ def create_style(
     `blocks` keeps only those starter blocks. `extends` starts a variation that lists only what
     differs. A style that exists is refused, never replaced. To keep a scene of a finished
     video use `save_block`."""
-    picked = ",".join(map(_word, blocks)) if blocks else None
+    picked = ",".join(map(_word, blocks)) if blocks is not None else None
     flags = _opts(root=root, extends=extends, home=home, preset=preset, blocks=picked)
     return _cli(["kit", "new", _word(name), *flags])
 

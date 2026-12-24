@@ -108,12 +108,14 @@ def sheet(
     board: dict[str, Any] | None = None,
 ) -> Outcome:
     """Write the contact sheet of `path` to `dest`; outputs stay empty when findings stop it.
-    `board` is drawn as if it were that file."""
+    `board` is drawn as if it were that file, whatever its length: all of a style's blocks
+    one after another are no video for the preset's limits."""
     if board is None:
         loc = one_locale(path, locale)
         resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
     else:
         resolved = resolve(board, path.parent, variables, font_mode, locale)
+        resolved.board["_unlimited"] = True
         preset = pick_preset(resolved.board, preset_name, path.parent)
         out = Outcome(findings=list(resolved.findings))
     if _blocked(out.findings, force):

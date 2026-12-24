@@ -14,6 +14,7 @@ from reelspec.cli import main
 from reelspec.model import parse
 from reelspec.render import still
 from reelspec.resolve import load_board
+from reelspec.runtime import PageError
 
 Json = dict[str, Any]
 SVG = (
@@ -427,6 +428,24 @@ def test_save_finds_an_error_beside_a_number_and_an_image_without_values(
         assert (tmp_path / STYLES / "mine").exists() == (not code)
 
 
+def test_a_list_of_numbers_without_a_value_is_saved(tmp_path: Path) -> None:
+    elements = [{"type": "chart", "data": "{{d}}"}, {"type": "image", "src": "{{shot}}"}]
+    scene = {"canvas": {"layout": "page", "elements": elements}}
+    specs = {"d": {"type": "list"}, "shot": {"type": "image"}}
+    board = {"version": 1, "title": "t", "vars": specs, "scenes": [scene]}
+    path = _write(tmp_path / "v.yaml", board)
+    assert _kit("save", path, "mine", "--scene", 0, "--as", "shown") == 0
+
+
+def _without_downloads(kit: Path) -> None:
+    """The style with fonts of the machine: a test has no network."""
+    fonts = ", ".join(f"{role}: sans-serif" for role in ("heading", "body", "ui", "code"))
+    text = kit.read_text(encoding="utf-8")
+    assert "  type: { set: grotesk }\n" in text
+    text = text.replace("  type: { set: grotesk }\n", f"  fonts: {{ {fonts} }}\n")
+    kit.write_text(text, encoding="utf-8")
+
+
 def test_a_theme_file_may_carry_its_own_file_name_as_its_label(tmp_path: Path) -> None:
     label = {"name": "me.yaml", "bg": "#112233"}
     _write(tmp_path / "me.yaml", label)
@@ -472,9 +491,10 @@ def test_kit_new_takes_a_shape_and_blocks(
     )
     kit = kits.load("tall", tmp_path)
     assert kit.data["preset"] == "youtube-shorts" and list(kit.blocks) == ["title-card", "sign-off"]
+    _without_downloads(tmp_path / STYLES / "tall" / "kit.yaml")
     capsys.readouterr()
-    main(["kit", "show", "tall", "--root", str(tmp_path), "--offline"])
-    assert "E-OVERFLOW" not in capsys.readouterr().err  # they fit the other shape
+    assert main(["kit", "show", "tall", "--root", str(tmp_path), "--offline"]) == 0  # they fit
+    assert "E-" not in capsys.readouterr().err
     for bad in (
         ["--blocks", "nope"],
         ["--blocks", ""],
@@ -492,7 +512,23 @@ def test_every_starter_block_fits_every_shape(
 ) -> None:
     root = ["--root", str(tmp_path)]
     assert main(["kit", "new", "other", "--preset", preset, *root]) == 0
+    _without_downloads(tmp_path / STYLES / "other" / "kit.yaml")
     capsys.readouterr()
-    main(["kit", "show", "other", *root, "--offline"])
+    assert main(["kit", "show", "other", *root, "--offline"]) == 0  # its limit is for a video
     err = capsys.readouterr().err
     assert "E-OVERFLOW" not in err and "E-SAFE-AREA" not in err
+
+
+def test_kit_show_tells_a_page_error_over_the_formats_limit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: Any) -> None:
+        raise PageError("the page threw")
+
+    root = ["--root", str(tmp_path)]
+    assert main(["kit", "new", "short", "--preset", "link-preview", *root]) == 0
+    _without_downloads(tmp_path / STYLES / "short" / "kit.yaml")
+    capsys.readouterr()
+    monkeypatch.setattr("reelspec.render.timeline.load", broken)
+    assert main(["kit", "show", "short", *root, "--offline"]) == 1
+    assert "the page threw" in capsys.readouterr().err

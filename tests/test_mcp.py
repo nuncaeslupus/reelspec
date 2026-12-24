@@ -377,6 +377,7 @@ def test_mcp_keeps_a_style(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     assert "no styles yet" in _call("list_styles", **here)
     assert "kit: mine" in _call("create_style", name="mine", home=True, **here)
     assert "exists" in _refused("create_style", name="mine", home=True, **here)["message"]
+    assert "needs a name" in _refused("create_style", name="none", blocks=[], **here)["message"]
     assert "mine (home)" in _call("list_styles", **here)
     assert "boxed-note" in _call("list_styles", name="mine", **here)
     assert "add: mine" in _call("copy_style", name="mine", **here)
