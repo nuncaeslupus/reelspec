@@ -85,6 +85,9 @@ def test_compare_fails_on_a_change_and_on_boards_that_compare_nothing(
     monkeypatch.setattr(old_frames, "ON_PURPOSE", written("purpose", {"b": "asked for"}))
     assert compare(tmp_path / "base", old, new) == 0
     assert compare(tmp_path, old, new) == 1
+    (tmp_path / "base").mkdir()
+    (tmp_path / "base" / "purpose").write_text('{"b": "an earlier change"}')
+    assert compare(tmp_path / "base", old, new) == 0
 
 
 def test_changes_on_purpose_say_why() -> None:

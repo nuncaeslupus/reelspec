@@ -9,7 +9,7 @@ revision's, on the same runner and the same boards, and compares. The small boar
 the `example` of the base's own registry, so a new element or action is covered from the
 first pull request after the one that adds it. A frame changed on purpose is listed in
 `tests/baselines/changed_on_purpose.json` as {board: reason}; an entry that ROOT, the base,
-has already was for an earlier change and excuses nothing.
+has with the same reason was for an earlier change and excuses nothing.
 """
 
 import hashlib
@@ -95,7 +95,9 @@ def action_board(name: str, example: dict[str, Any]) -> dict[str, Any]:
     if name == "draw":
         elements = [{**stage("box"), "id": "hero", "stroke": "accent", "stroke-width": 6}]
     elif name == "scroll":  # moves what is `in` the panel
-        rows = [{"id": f"r{i}", "type": "text", "text": f"Row {i}"} for i in range(12)]
+        rows: list[dict[str, Any]] = [
+            {"id": f"r{i}", "type": "text", "text": f"Row {i}"} for i in range(12)
+        ]
         rows = [{**r, "in": "ask", "at": [10, 50 * i]} for i, r in enumerate(rows)]
         panel = {"id": "ask", "type": "card", "title": "Inbox", "at": AT}
         elements = [panel, *rows, stage("ptr")]
@@ -256,7 +258,8 @@ def compare(root: Path, old: Path, new: Path) -> int:
     expected = json.loads(ON_PURPOSE.read_text())
     past = root / ON_PURPOSE.relative_to(ROOT)
     if past.exists():
-        expected = {k: v for k, v in expected.items() if k not in json.loads(past.read_text())}
+        excused = json.loads(past.read_text())
+        expected = {k: v for k, v in expected.items() if excused.get(k) != v}
     found = differences(before, json.loads(new.read_text()))
     for name, what in found.items():
         print(f"{name}: {what}" + (f" (on purpose: {expected[name]})" if name in expected else ""))
