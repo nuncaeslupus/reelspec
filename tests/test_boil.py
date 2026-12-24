@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageChops
 
 from reelspec import timeline
 from reelspec.resolve import resolve
@@ -96,3 +96,41 @@ def test_bad_values_are_found(bad: Any) -> None:
     canvas = {"elements": [TEXT], "timeline": [_boil(**bad)]}
     board = {"version": 1, "title": "b", "scenes": [{"canvas": canvas, "dur": 1}]}
     assert not resolve(board, Path(".")).ok
+
+
+def _reach(session: Session, t: float) -> tuple[int, int, int, int]:
+    """Bounds of what differs from the background's own corner."""
+    session.seek(t)
+    img = Image.open(io.BytesIO(session.screenshot("png"))).convert("RGB")
+    back = Image.new("RGB", img.size, img.getpixel((2, 2)))
+    diff = ImageChops.difference(img, back).convert("L").point(lambda v: 255 * (v > 24))
+    box = diff.getbbox()
+    assert box is not None
+    return box
+
+
+def test_nothing_that_leaves_the_box_is_cut(session: Session) -> None:
+    """Letters that fly far, and an element that grows, show whole at any seek."""
+    small = {**TEXT, "at": [260, 160, 120, 40], "size": 20}
+    fly = {"at": 0, "target": "x", "action": "explode-in", "dur": 2, "by": 250}
+    grow = {"at": 0, "target": "x", "action": "animate", "to": {"at": [40, 40, 560, 280]}, "dur": 1}
+    rect = {**LINE, "at": [40, 40, 60, 30]}
+    for el, entry, t in ((small, fly, 0.6), (rect, grow, 0.9)):
+        _load(session, [entry], el)
+        want = _reach(session, t)
+        _load(session, [entry, _boil(by=0.01)], el)
+        for before in (0, 3):
+            session.seek(before)
+            got = _reach(session, t)
+            assert all(abs(a - b) <= 2 for a, b in zip(got, want, strict=True)), (got, want)
+
+
+def test_a_spotlight_still_darkens_the_rest(session: Session) -> None:
+    light = {"at": 0, "target": "x", "action": "spotlight", "dur": 3}
+    corner = []
+    for tl in ([light], [light, _boil()], []):
+        _load(session, tl, {**LINE, "at": [500, 300, 60, 30]})
+        session.seek(1)
+        img: Any = Image.open(io.BytesIO(session.screenshot("png"))).convert("RGB")
+        corner.append(img.getpixel((3, 3)))
+    assert corner[0] == corner[1] != corner[2]

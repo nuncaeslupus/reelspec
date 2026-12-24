@@ -379,7 +379,7 @@
         ns.transform = 'translate(' + s1.tx + 'px,' + (s1.ty - lift) + 'px) scale(' + s1.scale + ') rotate(' + s1.rotate + 'deg)'
           + (s1.flip && s1.flip.deg ? ' perspective(1400px) rotate' + (s1.flip.axis === 'x' ? 'X' : 'Y') + '(' + s1.flip.deg + 'deg)' : '');
         ns.opacity = s1.opacity;
-        ns.filter = (s1.boil ? R.boil(it.node, s1.boil) + ' ' : '') + (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '') + (s1.pixels ? ' ' + R.pixels(s1.pixels) : '');
+        ns.filter = (s1.boil ? R.boil(s1.boil, dw, dh) + ' ' : '') + (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '') + (s1.pixels ? ' ' + R.pixels(s1.pixels) : '');
         ns.clipPath = s1.clip;
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';
