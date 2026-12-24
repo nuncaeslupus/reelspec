@@ -127,13 +127,15 @@ def _libraries(frame: Path) -> Check:
                 return Check("browser", True, "The browser that draws the frames works.", True)
             except (runtime.BrowserMissing, PlaywrightError):
                 pass
-    return Check(
-        "browser",
-        False,
-        "The browser is installed, but Linux libraries it needs are missing. They need the "
-        f"administrator password: run `sudo {sys.executable} -m playwright install-deps "
-        f"{BROWSER}`, then `reelspec setup` again.",
-    )
+    missing = "The browser is installed, but Linux libraries it needs are missing. "
+    if shutil.which("apt-get") is None:  # Playwright installs them with apt only
+        how = "Install Chromium with this system's own package tool, which brings them"
+    else:
+        how = (
+            f"They need the administrator password: run `sudo {sys.executable} -m playwright "
+            f"install-deps {BROWSER}`"
+        )
+    return Check("browser", False, f"{missing}{how}, then run `reelspec setup` again.")
 
 
 def ffmpeg_check(frames: Path) -> Check:

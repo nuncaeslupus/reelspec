@@ -142,6 +142,8 @@ def probe(video: Path, timeout: int = PROBE_TIMEOUT_S) -> tuple[float | None, tu
     )
     source, _, output = proc.stderr.partition("\nOutput #0")  # the size after any rotation
     drawn = _DRAWN.search(output)
+    if "matches no streams" in proc.stderr:
+        raise FfmpegFailed("it has no video stream")
     if proc.returncode != 0 or drawn is None:
         tail = proc.stderr.strip().splitlines()[-1:] or ["no video stream ffmpeg can read"]
         raise FfmpegFailed(tail[0])

@@ -64,6 +64,11 @@ def test_probe_refuses_what_has_no_picture(tmp_path: Path) -> None:
     text.write_text("not a clip")
     with pytest.raises(encode.FfmpegFailed):
         encode.probe(text)
+    sound = tmp_path / "sound.wav"
+    args = [encode.ffmpeg(), "-v", "error", "-f", "lavfi", "-i", "sine=duration=0.1", str(sound)]
+    subprocess.run(args, check=True)
+    with pytest.raises(encode.FfmpegFailed, match="no video stream"):
+        encode.probe(sound)
 
 
 def test_setup_ready(capsys: pytest.CaptureFixture[str]) -> None:
@@ -137,6 +142,10 @@ def test_setup_system_libraries_need_the_administrator(
     check = setup.browser_check(tmp_path / "f.jpg")
     assert check.ok is root and len(ran) == installs
     assert root or "sudo" in check.message
+    if not root:
+        monkeypatch.setattr("shutil.which", lambda _: None)  # no apt: that command can't work
+        _launches(monkeypatch, [lost])
+        assert "sudo" not in setup.browser_check(tmp_path / "f.jpg").message
 
 
 def test_setup_ffmpeg_that_cannot_write(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -196,3 +205,47 @@ def test_setup_skill_leaves_a_link(
     link.symlink_to(tmp_path / "work")
     assert "link" in _skill(capsys, "--force")
     assert link.is_symlink() and not any((tmp_path / "work").iterdir())
+
+
+def test_setup_skill_survives_a_failed_swap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "SKILL.md").write_text("new")
+    skill_install.install(source, tmp_path)
+    copy = tmp_path / ".agents/skills/reelspec"
+    (copy / "SKILL.md").write_text("mine")
+    real = Path.rename
+
+    def rename(self: Path, target: Path) -> Path:
+        if self.name == "new":
+            raise PermissionError("in use")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    checks = _skill_checks(source, tmp_path, monkeypatch)
+    assert not checks[0].ok and "in use" in checks[0].message
+    assert (copy / "SKILL.md").read_text() == "mine"
+
+
+def _skill_checks(source: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> list[setup.Check]:
+    monkeypatch.setattr(Path, "home", lambda: home)
+    return setup.skill_checks(source, force=True)
+
+
+def test_setup_skill_tells_a_change_from_a_plain_copy(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "SKILL.md").write_text("one")
+    copy = tmp_path / ".agents/skills/reelspec"
+    copy.mkdir(parents=True)
+    (copy / "SKILL.md").write_text("one")  # copied by some other tool
+    assert "up to date" in skill_install.install(source, tmp_path)[0]
+    (copy / ".DS_Store").write_text("")
+    (source / "SKILL.md").write_text("two")
+    assert "installed" in skill_install.install(source, tmp_path)[0]
+    (copy / "extra").symlink_to(tmp_path)
+    (source / "SKILL.md").write_text("three")
+    assert "left as it is" in skill_install.install(source, tmp_path)[0]
+    assert (copy / "SKILL.md").read_text() == "two"

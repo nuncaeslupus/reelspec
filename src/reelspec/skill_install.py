@@ -18,11 +18,18 @@ LEFT_OUT = shutil.ignore_patterns("evals", "__pycache__", STAMP)
 
 
 def _digest(folder: Path) -> str:
-    """The hash of every file's path and bytes, but for the stamp."""
+    """The hash of every file, folder and link inside, but for the stamp and what a file
+    manager leaves."""
     digest = hashlib.sha256()
-    for path in sorted(p for p in folder.rglob("*") if p.is_file() and p.name != STAMP):
-        name, data = path.relative_to(folder).as_posix(), path.read_bytes()
-        digest.update(f"{name}\0{len(data)}\0".encode() + data)
+    for path in sorted(p for p in folder.rglob("*") if p.name not in (STAMP, ".DS_Store")):
+        if path.is_symlink():
+            kind, data = "link", str(path.readlink()).encode()
+        elif path.is_dir():
+            kind, data = "folder", b""
+        else:
+            kind, data = "file", path.read_bytes()
+        name = path.relative_to(folder).as_posix()
+        digest.update(f"{kind}\0{name}\0{len(data)}\0".encode() + data)
     return digest.hexdigest()
 
 
@@ -30,6 +37,10 @@ def _changed(folder: Path) -> bool:
     """The copy at `folder` is not the one an install left there."""
     stamp = folder / STAMP
     return not stamp.is_file() or stamp.read_text(encoding="utf-8").strip() != _digest(folder)
+
+
+def _stamp(folder: Path, digest: str) -> None:
+    (folder / STAMP).write_text(digest + "\n", encoding="utf-8")
 
 
 def _install(skill: Path, target: Path, force: bool) -> str:
@@ -41,16 +52,22 @@ def _install(skill: Path, target: Path, force: bool) -> str:
         shutil.copytree(skill, new, ignore=LEFT_OUT)
         digest = _digest(new)
         if target.is_dir() and _digest(target) == digest:
+            _stamp(target, digest)  # so the next version can replace a copy made another way
             return f"The skill is already up to date in {target}."
         if target.is_dir() and _changed(target) and not force:
             return (
                 f"The skill in {target} was changed by hand, so it was left as it is. "
                 "`reelspec setup --skill --force` replaces it."
             )
-        (new / STAMP).write_text(digest + "\n", encoding="utf-8")
+        _stamp(new, digest)
         if target.is_dir():
             target.rename(old)  # gone with the temporary folder
-        new.rename(target)
+        try:
+            new.rename(target)
+        except BaseException:
+            if old.is_dir():
+                old.rename(target)
+            raise
     return f"The skill is installed in {target}."
 
 
