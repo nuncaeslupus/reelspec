@@ -12,7 +12,7 @@ import json
 import re
 import shutil
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +46,8 @@ def _place(root: Path, at_home: bool) -> Path:
 def _named(name: str) -> str:
     if not kits.NAME.fullmatch(name):
         raise KitError(f"a style's name is letters, digits, - and _, got {name!r}")
+    if not isinstance(yaml.safe_load(name), str):
+        raise KitError(f"a style's name cannot be {name}: YAML reads it as a value, not a word")
     return name
 
 
@@ -136,7 +138,9 @@ def new(name: str, root: Path, at_home: bool = False, extends: str | None = None
     if extends is None:
         text = STARTER.read_text(encoding="utf-8").replace("NAME", name)
     else:
-        kits.load(extends, root)
+        if extends == name:
+            raise KitError(f"{name!r} cannot extend itself; to change it here: `kit add {name}`")
+        kits.load(extends, root, at_home)
         text = (
             f"# {name}: `{extends}` with changes. Write only what differs: a key here replaces\n"
             f"# the same key there, and a block of the same name takes only what changes.\n"
@@ -144,6 +148,11 @@ def new(name: str, root: Path, at_home: bool = False, extends: str | None = None
         )
     dest.mkdir(parents=True)
     (dest / FILE).write_text(text, encoding="utf-8")
+    try:
+        kits.load(name, root, at_home)
+    except KitError:  # `extends` comes back to it
+        shutil.rmtree(dest)
+        raise
     return dest / FILE
 
 
@@ -174,8 +183,11 @@ def copy(name: str, root: Path, to_home: bool = False, update: bool = False) -> 
     while todo is not None:
         first = todo == name
         if not _in(source, todo):
+            if not first and _in(dest, todo):
+                break  # a project's style that extends one at home
             raise KitError(f"no style {todo!r} in {source}")
-        kits.load(todo, root)
+        if first:
+            kits.load(todo, root, at_home=not to_home)
         old, exists = dest / todo, _in(dest, todo)
         if first and update and not exists:
             raise KitError(
@@ -194,6 +206,11 @@ def copy(name: str, root: Path, to_home: bool = False, update: bool = False) -> 
                 lines.append(f"kept the old one in {before}")
             shutil.copytree(source / todo, old, symlinks=True)
             lines.append(f"{verb}: {todo} from {source} to {dest}")
+        else:
+            lines.append(
+                f"{todo}, which {name} extends, is not the same as in {source};"
+                f" `reelspec kit update {todo}{flag}` replaces it"
+            )
         todo = _parent(source / todo)
     return lines
 
@@ -207,8 +224,9 @@ class _Files:
 
     base: Path
     folder: Path
+    made: list[Path] = field(default_factory=list)
 
-    def own(self, ref: str) -> str:
+    def own(self, ref: str, key: str = "") -> str:
         from reelspec.resolve import _media_file
 
         if ref.startswith("{{") or not re.fullmatch(rf"(kit:)?{kits.A_FILE.pattern}", ref, re.I):
@@ -216,14 +234,24 @@ class _Files:
         path, _ = _media_file(self.base, ref)
         if path is None:
             return ref  # shown text, or missing: the check reports it
+        data = path.read_bytes()
+        if key in ("theme", "extends"):  # a theme file: the files it names come too
+            theme = kits.own_theme(yaml.safe_load(data), ref, self.base)
+            if isinstance(theme, dict) and theme.get("extends") != ref:
+                data = json.dumps(self.walk(theme, True), indent=2, ensure_ascii=False).encode()
         name, n = path.name, 2
-        while (dest := self.folder / "media" / name).exists():
-            if filecmp.cmp(path, dest, shallow=False):
-                return f"media/{name}"
+        while (dest := self.folder / "media" / name).exists() and dest.read_bytes() != data:
             name, n = f"{path.stem}-{n}{path.suffix}", n + 1
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, dest)
+        self.put(dest, data)
+        if (boxes := path.with_suffix(".boxes.json")).is_file():
+            self.put(dest.with_suffix(".boxes.json"), boxes.read_bytes())
         return f"media/{name}"
+
+    def put(self, dest: Path, data: bytes) -> None:
+        if not dest.exists():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            self.made.append(dest)
+            dest.write_bytes(data)
 
     def walk(self, node: Any, everywhere: bool, key: str = "") -> Any:
         """`node` with its files copied: in the fields that name one, or `everywhere`."""
@@ -231,8 +259,12 @@ class _Files:
             return {k: self.walk(v, everywhere, k) for k, v in node.items()}
         if isinstance(node, list):
             return [self.walk(v, everywhere, key) for v in node]
-        named = isinstance(node, str) and (everywhere or key in kits.FILE_KEYS)
-        return self.own(node) if named else node
+        if not isinstance(node, str):
+            return node
+        if node.startswith(kits.BOX) and "#" in node:
+            image, sep, name = node.removeprefix(kits.BOX).partition("#")
+            return kits.BOX + self.own(image) + sep + name
+        return self.own(node, key) if everywhere or key in kits.FILE_KEYS else node
 
 
 def _params(block: Json, header: Any) -> Json:
@@ -303,42 +335,56 @@ def save(
             " Draw it with elements first"
         )
     place = _place(base, at_home)
+    if not _in(place, style):
+        if not at_home and _in(kits.home(), style):  # the one this video's `kit:` reads
+            place, at_home = kits.home(), True
+        elif at_home and _in(_place(base, False), style):
+            raise KitError(
+                f"style {style!r} is in this project; `reelspec kit add {style} --home` copies it"
+                " to home first"
+            )
     folder = place / _named(style)
     path, is_new = folder / FILE, not _in(place, style)
     if is_new and folder.exists():
         raise KitError(f"{folder} exists and has no {FILE}")
     files, notes = _Files(base, folder), []
-    old = "" if is_new else path.read_text(encoding="utf-8")
     look = {k: v for k, v in kits.look(raw, base).items() if k in kits.LOOK}
-    if is_new:
-        text = (
-            _yaml({"name": style, "version": 1, **files.walk(look, True)}, flow=False)
-            + "\nblocks:\n"
-        )
-    else:
-        kit = kits.load(style, base)
+    old = None if is_new else path.read_text(encoding="utf-8")
+    if old is not None:
+        kit = kits.load(style, base, at_home)
         if name in kit.blocks:
             raise KitError(f"style {style!r} has a block {name!r}; pick another name")
-        text = old
         if {k: v for k, v in kit.data.items() if k in kits.LOOK} != look:
             notes.append(f"the look stays the one of {style}, which differs from this video's")
     keys = ("size", "layout", "bg", "elements", "timeline")
     block = {"at": "fill", "lead": 0, **{k: canvas[k] for k in keys if k in canvas}}
+    if not canvas.keys() & {"size", "layout"}:  # its px, for a video of another shape
+        block["size"] = list(kits.design(look.get("preset"), base)[0])
     if params := _params(block, raw.get("vars")):
         block = {"params": params, **block}
-    block = {k: files.walk(v, k == "params") for k, v in block.items()}
-    folder.mkdir(parents=True, exist_ok=True)
     try:
+        text = old
+        if text is None:
+            head = {"name": style, "version": 1, **files.walk(look, True)}
+            text = _yaml(head, flow=False) + "\nblocks:\n"
+        block = {k: files.walk(v, k == "params") for k, v in block.items()}
+        want = yaml.safe_load(text)
+        want["blocks"] = (want.get("blocks") or {}) | {name: block}
+        folder.mkdir(parents=True, exist_ok=True)
         path.write_text(_with_block(text, name, block), encoding="utf-8")
-        if parse(path)["blocks"][name] != block:
+        if yaml.safe_load(path.read_text(encoding="utf-8")) != want:  # the others as they were
             raise KitError(f"could not add a block to {path}: write its `blocks:` a block a line")
-        kits.load(style, base)
-    except (KitError, BoardError, KeyError, TypeError):
-        if is_new:
-            shutil.rmtree(folder)
+        kits.load(style, base, at_home)
+    except (KitError, yaml.YAMLError, OSError) as exc:
+        if old is None:
+            shutil.rmtree(folder, ignore_errors=True)
         else:
             path.write_text(old, encoding="utf-8")
-        raise
+            for made in files.made:
+                made.unlink(missing_ok=True)
+        if isinstance(exc, KitError):
+            raise
+        raise KitError(f"could not add a block to {path}: {exc}") from exc
     rest = {k: v for k, v in drawn.items() if k != CANVAS}
     use = {name: {k: f"{{{{{k}}}}}" for k in params}, **rest}
     if not params:

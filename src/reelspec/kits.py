@@ -171,10 +171,11 @@ def project_dir(base: Path) -> Path | None:
     return None
 
 
-def found(base: Path) -> dict[str, Path]:
-    """Every style's folder by name, a project's before the home one of the same name."""
+def found(base: Path, at_home: bool = False) -> dict[str, Path]:
+    """Every style's folder by name, a project's before the home one of the same name;
+    `at_home`: only the ones there, as every other project sees them."""
     out: dict[str, Path] = {}
-    for root in (project_dir(base), home()):
+    for root in (None if at_home else project_dir(base), home()):
         for path in sorted(root.glob(f"*/{FILE}")) if root else ():
             if NAME.fullmatch(path.parent.name):
                 out.setdefault(path.parent.name, path.parent)
@@ -305,10 +306,10 @@ def reserved() -> set[str]:
             "align", *RELATIONS}  # fmt: skip
 
 
-def _load(name: str, base: Path, seen: tuple[str, ...]) -> Kit:
+def _load(name: str, base: Path, at_home: bool, seen: tuple[str, ...]) -> Kit:
     if name in seen:
         raise KitError(f"style {name!r} extends itself: {' -> '.join((*seen, name))}")
-    all_kits = found(base)
+    all_kits = found(base, at_home)
     if name not in all_kits:
         known = ", ".join(all_kits) or "none yet; `reelspec kit new NAME` makes one"
         raise KitError(f"no style {name!r}; styles: {known}")
@@ -333,7 +334,7 @@ def _load(name: str, base: Path, seen: tuple[str, ...]) -> Kit:
     if "blocks" in data:
         data["blocks"] = _signed(data["blocks"], name)
     if parent is not None:
-        data = _extended(_load(parent, base, (*seen, name)).data, data)
+        data = _extended(_load(parent, base, at_home, (*seen, name)).data, data)
         valid(whole=True)
     for block, spec in data.get("blocks", {}).items():
         if block in ELEMENTS or block in TEMPLATES or block == CANVAS:
@@ -346,11 +347,12 @@ def _load(name: str, base: Path, seen: tuple[str, ...]) -> Kit:
     return Kit(name, folder, data)
 
 
-def load(name: Any, base: Path) -> Kit:
-    """The style `name` as a board in `base` sees it; KitError when it does not load."""
+def load(name: Any, base: Path, at_home: bool = False) -> Kit:
+    """The style `name` as a board in `base` sees it (`at_home`: see `found`); KitError when it
+    does not load."""
     if not isinstance(name, str) or not NAME.fullmatch(name):
         raise KitError(f"a style's name is letters, digits, - and _, got {name!r}")
-    return _load(name, base, ())
+    return _load(name, base, at_home, ())
 
 
 # --- filling a block -----------------------------------------------------------------
@@ -663,8 +665,8 @@ class _Scene:
 
 def _box(kit: Kit, block: Json, board: Json, base: Path) -> tuple[list[int] | None, int, int]:
     """A block's scene: the canvas `size` (None: the preset's own) and the block's corner."""
-    (dw, dh), (left, top, sw, sh) = _design(board.get("preset"), base)
-    (kw, kh), _ = _design(kit.data.get("preset", board.get("preset")), base)
+    (dw, dh), (left, top, sw, sh) = design(board.get("preset"), base)
+    (kw, kh), _ = design(kit.data.get("preset", board.get("preset")), base)
     w, h = block.get("size", (kw, kh))
     x, y = block.get("at", ((kw - w) / 2, (kh - h) / 2))
     if abs(kw / kh - dw / dh) < 0.01:
@@ -677,7 +679,7 @@ def _box(kit: Kit, block: Json, board: Json, base: Path) -> tuple[list[int] | No
     return ([round(dw * k), round(dh * k)] if k > 1 else None), round(ox), round(oy)
 
 
-def _design(name: Any, base: Path) -> tuple[tuple[int, int], tuple[float, float, float, float]]:
+def design(name: Any, base: Path) -> tuple[tuple[int, int], tuple[float, float, float, float]]:
     """A preset's design px and, in them, its safe area as [x, y, w, h]; a project's preset
     too, and the default one for a name that is unknown."""
     name = name if isinstance(name, str) else presets.DEFAULT_PRESET
@@ -740,7 +742,7 @@ def _as_scene(sc: _Scene, scene: Json, name: str, board: Json, base: Path) -> Js
     size: list[int] | None = block.get("size")
     lead: float = {"lead": LEAD, **sc.kit.data, **block}["lead"]
     if block.get("at") != "fill":
-        own = size or _design(board.get("preset"), base)[0]
+        own = size or design(board.get("preset"), base)[0]
         size, ox, oy = _box(sc.kit, block, board, base)
         _moved(made, (ox, oy), (own[0], own[1]))
     _delay(made.elements, lead)
@@ -823,7 +825,7 @@ def _layer(sc: _Scene, part: Any, path: str, bare: str) -> Any:
                 child["in"] = eid
         uses[eid] = _Use(name, made, old, len(els) + len(added))
         added.extend(made.elements)
-        size = block.get("size") or _design(sc.kit.data.get("preset"), sc.kit.folder)[0]
+        size = block.get("size") or design(sc.kit.data.get("preset"), sc.kit.folder)[0]
         common = {k: v for k, v in el.items() if k in reserved()}
         return common | {"type": "block", "id": eid, "size": list(size)}
 

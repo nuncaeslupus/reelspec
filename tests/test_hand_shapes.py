@@ -74,8 +74,8 @@ def test_a_hand_highlight_goes_round_its_target(session: Session) -> None:
 def test_each_hand_line_has_a_form_of_its_own(session: Session) -> None:
     paths = "() => [...document.querySelectorAll('[data-el] path')].map((p) => p.getAttribute('d'))"
 
-    def drawn() -> list[str]:
-        mark = {"type": "shape", "id": "s", "hand": True, "at": [100, 100, 400, 200]}
+    def drawn(**more: Any) -> list[str]:
+        mark = {"type": "shape", "id": "s", "hand": True, "at": [100, 100, 400, 200], **more}
         marks = [mark, mark, {**mark, "seed": 1}]
         scenes: list[dict[str, Any]] = [{"dur": 2, "canvas": {"elements": [m]}} for m in marks]
         for scene in (scenes[0], scenes[2]):
@@ -91,3 +91,5 @@ def test_each_hand_line_has_a_form_of_its_own(session: Session) -> None:
     first = drawn()
     assert len(first) == len(set(first)) == 5  # by scene, element and seed
     assert drawn() == first  # and the same in every render
+    # another seed, another form; the one with a seed of its own stays
+    assert len(set(first) & set(drawn(seed=7))) == 1

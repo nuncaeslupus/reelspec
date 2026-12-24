@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 import yaml
+from PIL import Image
 
 from reelspec import kit_verbs, kits
 from reelspec.checks.static import check_file
@@ -57,7 +58,10 @@ def test_new_gives_a_style_whose_blocks_check_clean(
     )
     assert _kit("new", "kid", "--extends", "mine", root=tmp_path) == 0
     assert kits.load("kid", tmp_path).blocks == kit.blocks
-    assert _kit("new", "orphan", "--extends", "nobody", root=tmp_path) == 2
+    for name, parent in (("orphan", "nobody"), ("all", "all"), ("2024", "mine"), ("true", "mine")):
+        assert _kit("new", name, "--extends", parent, root=tmp_path) == 2, name
+        assert not (tmp_path / STYLES / name).exists()
+    assert _kit("new", "far", "--home", "--extends", "mine", root=tmp_path) == 2  # not at home
 
 
 def test_the_starters_lines_take_a_speed_and_an_acceleration(tmp_path: Path) -> None:
@@ -151,6 +155,18 @@ def test_add_and_update_copy_a_style_and_keep_the_old_one(
     _kit("new", "local", root=tmp_path)
     assert _kit("add", "local", "--home", root=tmp_path) == 0 and (home / "local").is_dir()
     assert _kit("add", "nobody", root=tmp_path) == 2
+    with (home / "base" / "kit.yaml").open("a", encoding="utf-8") as f:
+        f.write("description: New base\n")
+    capsys.readouterr()
+    assert _kit("update", "mine", root=tmp_path) == 0
+    assert "`reelspec kit update base` replaces it" in capsys.readouterr().out
+    (ours / "base" / "kit.yaml").write_text("blocks: 3\n", encoding="utf-8")
+    assert _kit("update", "base", root=tmp_path) == 0  # a broken copy too
+    assert kits.load("base", tmp_path).data["description"] == "New base"
+    _kit("new", "ours", "--extends", "mine", root=tmp_path)
+    (home / "mine" / "kit.yaml").write_text("blocks: 3\n", encoding="utf-8")
+    assert _kit("update", "mine", root=tmp_path) == 2  # a broken one never replaces a good one
+    assert kits.load("ours", tmp_path).blocks
 
 
 SCENES: dict[str, Json] = {
@@ -244,6 +260,62 @@ def test_save_adds_to_a_style_and_keeps_its_comments(
     assert file.read_text(encoding="utf-8") == now
     assert _kit("save", path, "fresh", "--scene", 0, "--as", "text") == 2
     assert not (tmp_path / STYLES / "fresh").exists()
+
+
+def test_save_adds_where_the_style_is_and_loses_no_block(
+    tmp_path: Path, home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = _write(tmp_path / "v.yaml", {"version": 1, "title": "t", "scenes": [SCENES["page"]]})
+
+    def save(style: str, block: str, *more: str) -> int:
+        return _kit("save", path, style, "--scene", 0, "--as", block, *more)
+
+    _kit("new", "mine", "--home", root=tmp_path)
+    assert save("mine", "fresh") == 0  # the one at home is the one a video here reads
+    assert not (tmp_path / STYLES / "mine").exists()
+    assert len(kits.load("mine", tmp_path).blocks) == 9
+    # the same name in both places: `--home` looks at, and writes, the one at home
+    _kit("new", "mine", root=tmp_path)
+    assert save("mine", "fresh", "--home") == 2 and save("mine", "other", "--home") == 0
+    assert len(kits.load("mine", tmp_path, at_home=True).blocks) == 10
+    assert len(kits.load("mine", tmp_path).blocks) == 8
+    _kit("new", "here", root=tmp_path)
+    capsys.readouterr()
+    assert save("here", "fresh", "--home") == 2 and not (home / "here").exists()
+    assert "kit add here --home" in capsys.readouterr().err
+    # blocks that are not written a block a line
+    text = "blocks: {keep: {elements: [{type: text, text: a}]}}\n"
+    flow = _write(tmp_path / STYLES / "flow" / "kit.yaml", {})
+    for old in (text, "{" + text.strip() + "}\n"):
+        flow.write_text(old, encoding="utf-8")
+        assert save("flow", "z") == 2 and flow.read_text(encoding="utf-8") == old
+
+
+def test_a_saved_scene_brings_every_file_it_reads(tmp_path: Path) -> None:
+    (tmp_path / "art").mkdir()
+    Image.new("RGB", (40, 40)).save(tmp_path / "art" / "a.png")
+    boxes = {"size": [40, 40], "boxes": {"x": [4, 4, 9, 9]}}
+    (tmp_path / "art" / "a.boxes.json").write_text(json.dumps(boxes), encoding="utf-8")
+    (tmp_path / "logo.svg").write_text(SVG, encoding="utf-8")
+    _write(tmp_path / "base.yaml", {"brand": {"logo": "logo.svg"}})
+    _write(tmp_path / "brand.yaml", {"extends": "base.yaml", "accent": "#ff0000"})
+    elements = [
+        {"id": "i", "type": "image", "src": "art/a.png", "at": [80, 80, 400, 300]},
+        {"id": "h", "type": "highlight", "target": "box:art/a.png#x"},
+        {"type": "brand-logo", "at": [500, 80, 200, 60]},
+    ]
+    scene = {"canvas": {"elements": elements}, "dur": 2}
+    board = {"version": 1, "title": "t", "theme": "brand.yaml", "scenes": [scene]}
+    path = _write(tmp_path / "v.yaml", board)
+    assert _kit("save", path, "mine", "--scene", 0, "--as", "my-shot", "--home") == 0
+    block = kits.load("mine", tmp_path).blocks["my-shot"]
+    assert block["size"] == [800, 450]  # so that a video of another shape scales it
+    other = tmp_path / "other"
+    scenes = [{"my-shot": {}, "dur": 2}]
+    for preset in ("readme-gif", "youtube-shorts"):
+        use = {"version": 1, "title": "t", "kit": "mine", "preset": preset, "scenes": scenes}
+        found = check_file(_write(other / "b.yaml", use))
+        assert not [f for f in found if f.severity == "error"], preset
 
 
 def test_a_whole_scene_block_is_not_an_element(tmp_path: Path) -> None:
