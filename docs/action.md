@@ -24,7 +24,7 @@ preset). `--locale` defaults to `all`.
 | `boards` | (required) | board files or globs, separated by spaces |
 | `vars-file` | — | YAML/JSON vars for every board (`--vars`) |
 | `mode` | `artifact` | `commit`: push changed outputs and the manifest with `[skip ci]`; `artifact`: upload a workflow artifact; `release`: render every board and upload all outputs to the triggering release |
-| `formats` | the preset's | comma list of `gif`, `mp4`, `mov` (no background) |
+| `formats` | the preset's | comma list of `gif`, `mp4`, `mov`, `webm` (these two without background) |
 | `manifest` | `.reelspec/manifest.json` | where the manifest lives |
 | `token` | `github.token` | for `gh:` resolvers, pushes and release uploads |
 

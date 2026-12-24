@@ -19,7 +19,9 @@ class Action:
     params: Json  # closed object schema of the params (beside at, target, action, dur, ease)
     dur: float  # default seconds when an entry gives no `dur`
     camera: bool = False  # targets `camera`, not an element
-    enter: bool = False  # an element whose first entry (set, animate aside) is this starts hidden
+    enter: bool = (
+        False  # an element whose first entry (set, animate, boil aside) is this starts hidden
+    )
     ease: str | None = None  # built-in ease (runtime's own); the theme's motion.ease skips it
     example: Json = field(default_factory=dict)
     targets: tuple[str, ...] = ()  # params naming an element id, a field pointer or a region
@@ -47,6 +49,7 @@ ACTIONS: dict[str, Action] = {}
 from reelspec.actions_ai import AI_ACTIONS  # noqa: E402  (entries need Action)
 from reelspec.actions_ai import stream_durs as stream_durs  # noqa: E402  (for resolve)
 from reelspec.actions_basic import BASIC_ACTIONS  # noqa: E402
+from reelspec.actions_boil import BOIL  # noqa: E402
 from reelspec.actions_camera import CAMERA_ACTIONS  # noqa: E402
 from reelspec.actions_cursor import CURSOR_ACTIONS  # noqa: E402
 from reelspec.actions_extra import EXTRA_ACTIONS  # noqa: E402
@@ -61,6 +64,7 @@ _api = Api(BUILTIN)
 for _a in [
     *BASIC_ACTIONS, *INPLACE_ACTIONS, *AI_ACTIONS, *CURSOR_ACTIONS, *CAMERA_ACTIONS,
     *EXTRA_ACTIONS, *GENIE_ACTIONS, *MOTION_ACTIONS, *LETTER_ACTIONS,
+    BOIL,
     *FLIP_ACTIONS,
 ]:  # fmt: skip
     _api.action(_a)

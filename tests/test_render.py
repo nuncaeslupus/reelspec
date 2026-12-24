@@ -148,7 +148,7 @@ def test_missing_ffmpeg_exits_2_with_hint(
 def test_unknown_preset_and_format_exit_2(tmp_path: Path) -> None:
     board = str(_write(tmp_path, _short()))
     assert main(["render", board, "--preset", "nope"]) == 2
-    assert main(["render", board, "--format", "webm"]) == 2
+    assert main(["render", board, "--format", "avi"]) == 2
 
 
 def _moving(seconds: float) -> dict[str, Any]:

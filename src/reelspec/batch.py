@@ -176,7 +176,7 @@ def batch(
     names = output_names(out_template, rows)
     bad = [f for f in formats or () if f not in encode.FORMATS]
     if bad:
-        raise render.UsageError(f"unknown format {', '.join(bad)}; use gif, mp4 and/or mov")
+        raise render.UsageError(f"unknown format {', '.join(bad)}; use gif, mp4, mov and/or webm")
     encode.ffmpeg()
     results: list[RowResult] = []
     opts = {

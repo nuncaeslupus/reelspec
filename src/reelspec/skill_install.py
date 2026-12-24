@@ -48,7 +48,8 @@ def _install(skill: Path, target: Path, force: bool) -> str:
         return f"{target} is a link or a file, not reelspec's own copy; left as it is."
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".reelspec-") as tmp:
-        new, old = Path(tmp) / "new", Path(tmp) / "old"
+        new = Path(tmp) / "new"
+        old = target.with_name(f"{Path(tmp).name}-old")  # not in tmp: outlives a failed swap
         shutil.copytree(skill, new, ignore=LEFT_OUT)
         digest = _digest(new)
         if target.is_dir() and _digest(target) == digest:
@@ -56,18 +57,20 @@ def _install(skill: Path, target: Path, force: bool) -> str:
             return f"The skill is already up to date in {target}."
         if target.is_dir() and _changed(target) and not force:
             return (
-                f"The skill in {target} was changed by hand, so it was left as it is. "
+                f"The skill in {target} differs from the one reelspec installs (changed by hand or "
+                "copied another way), so it was left as it is. "
                 "`reelspec setup --skill --force` replaces it."
             )
         _stamp(new, digest)
         if target.is_dir():
-            target.rename(old)  # gone with the temporary folder
+            target.rename(old)
         try:
             new.rename(target)
         except BaseException:
             if old.is_dir():
                 old.rename(target)
             raise
+        shutil.rmtree(old, ignore_errors=True)
     return f"The skill is installed in {target}."
 
 

@@ -81,7 +81,7 @@ output; `--fresh` (or `REELSPEC_REUSE=0`) draws them all.
 
 Verbs: `setup`, `guide` (how to plan a good video), `scenes`, `describe <template>`, `schema`, `example [template]`,
 `check <board> [--json]`, `still <board> --t <s> -o f.png`, `sheet <board> -o f.png`,
-`render <board> [-o base] [--format gif,mp4,mov]`, `styles`, `batch`, `build`, and in v0.4
+`render <board> [-o base] [--format gif,mp4,mov,webm]`, `styles`, `batch`, `build`, and in v0.4
 `capture`, `frame`, `brand` (below). Common flags: `--var k=v`, `--preset`.
 
 ```bash
@@ -184,6 +184,8 @@ function of t.
 - **Masks and groups**: `wipe-in`/`wipe-out`, containers that clip, `group` and `marquee`.
 - **People, voice, UI**: `person` with poses and `talking`, an illustrated `hand`, about 40
   Lucide icons; `waveform`, `ripple`, a call screen, `morph`; `table`, `stepper`, `search`.
+- **Boil**: `boil` makes any element shake between a few redrawn copies, like a hand-drawn
+  cartoon (`rate`: how fast, `by`: how far, `versions`).
 - **Text effects**: a word spins into another (`flip` with `text`); letters scatter, explode,
   scramble, drop, blow away as dust, ride a `wave` or `glitch`; anything can `pixelate`.
 - **Maths**: `math` writes `\frac{1}{x+1}`, `x^2`, `\sqrt{x}` and sums in the text's own font.
@@ -249,7 +251,8 @@ Presentations: a story told in slides, written without coordinates.
   by node (`pip install 'reelspec[drawspec]'`); `weight: bold` gives it thick lines and large
   text for video.
 - **Overlays for a video editor**: `render --format mov` leaves the background out (ProRes 4444
-  with alpha, for Premiere and the like); `still --transparent` does the same for one PNG.
+  with alpha, for Premiere and the like); `--format webm` is a small one for a web
+  page, and `still --transparent` a PNG.
 
 Examples: [`examples/stories/`](https://github.com/nuncaeslupus/reelspec/tree/main/examples/stories/) (a growth story, a product launch, a team
 intro, an investor update with a diagram).

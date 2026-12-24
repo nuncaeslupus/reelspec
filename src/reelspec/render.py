@@ -4,8 +4,8 @@ check: resolve.load_board -> timeline.load -> run_checks (static, timeline, brow
 
 render: resolve.load_board -> timeline.load -> run_checks (stop on errors unless force) ->
 seek(i / fps) for every frame the last render of this output did not keep (reuse.py; on `jobs`
-pages at once, see frames.py), JPEG (for `mov` a PNG without background) into a temp dir ->
-encode once -> temp dir removed.
+pages at once, see frames.py), JPEG (`mov`, `webm`: a PNG without background) into a temp dir
+-> encode once -> temp dir removed.
 """
 
 import hashlib
@@ -226,10 +226,10 @@ def one_locale(path: Path, locale: str | None) -> str:
 def formats_for(preset: Preset, formats: Sequence[str] | None) -> tuple[str, ...]:
     chosen = tuple(formats) if formats else tuple(f for f in preset.outputs if f in encode.FORMATS)
     if not chosen:
-        raise UsageError(f"preset {preset.name!r} has no video outputs; pass --format gif,mp4,mov")
+        raise UsageError(f"preset {preset.name!r} has no video outputs; pass --format gif,mp4")
     bad = [f for f in chosen if f not in encode.FORMATS]
     if bad:
-        raise UsageError(f"unknown format {', '.join(bad)}; use gif, mp4 and/or mov")
+        raise UsageError(f"unknown format {', '.join(bad)}; use gif, mp4, mov and/or webm")
     return chosen
 
 
@@ -322,7 +322,7 @@ def render_one(
             home = reuse.folder(base) if reuse.enabled() and not fresh else None
             used: set[str] = set()
             asked = 0
-            # with a background (gif, mp4) and without (mov): two sets of frames
+            # with a background (gif, mp4) and without (mov, webm): two sets of frames
             for alpha in sorted({fmt in encode.ALPHA for fmt in chosen}):
                 asked += _draw_frames(session, preset, out, folder, home, used, jobs, alpha)
             if home:

@@ -702,13 +702,13 @@ def build_parser() -> argparse.ArgumentParser:
     _var_args(pics)
     _font_args(pics)
     _seed_arg(pics)
-    render = sub.add_parser("render", help="render to <base>.gif / .mp4 / .mov (transparent)")
+    render = sub.add_parser("render", help="render to <base>.gif / .mp4 / .mov / .webm")
     _board_args(render)
     render.add_argument("-o", type=Path, metavar="BASE", help="output base (default: board name)")
     render.add_argument(
         "--format",
-        help="comma list of gif, mp4, mov (no background, to lay over footage in a video"
-        " editor); default: the preset's",
+        help="comma list of gif, mp4, mov (to lay over footage in a video editor),"
+        " webm (for a web page), these two without background; default: the preset's",
     )
     render.add_argument(
         "--jobs",
@@ -731,7 +731,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--format",
         "--formats",
         dest="format",
-        help="comma list of gif, mp4, mov (default: preset's)",
+        help="comma list of gif, mp4, mov, webm (default: preset's)",
     )
     build = sub.add_parser("build", help="render only boards whose input hash changed")
     build.add_argument("boards", nargs="+", metavar="GLOB", help="board files or globs (** ok)")
@@ -748,7 +748,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--format",
         "--formats",
         dest="format",
-        help="comma list of gif, mp4, mov (default: preset's)",
+        help="comma list of gif, mp4, mov, webm (default: preset's)",
     )
     _var_args(build)
     build.add_argument("--json", action="store_true", help="one JSON line per board on stdout")
@@ -767,6 +767,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.verb == "setup":
+        if args.force and not args.skill:
+            parser.error("--force goes with --skill")
         from reelspec import setup
 
         return setup.run(args, SKILL_DIR)
