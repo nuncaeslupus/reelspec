@@ -149,6 +149,35 @@ def test_brackets_grow_around_a_fraction(session: Session) -> None:
     assert left[3] == right[3] > 1.8 * 80
 
 
+MEASURED = """() => {
+  const p = CanvasRenderingContext2D.prototype, real = p.measureText;
+  window.measured = [];
+  p.measureText = function (s) {
+    if (this.font.includes('reelspec-')) window.measured.push(document.fonts.check(this.font, s));
+    return real.call(this, s);
+  };
+}"""
+
+
+def test_signs_are_measured_once_their_font_is_loaded(session: Session, tmp_path: Path) -> None:
+    """Else some pages of one render draw a sign thicker than others, and it flickers."""
+    font = Path(__file__).parent / "fixtures" / "fonts" / "source-serif-4-roman.woff2"
+    (tmp_path / "serif.woff2").write_bytes(font.read_bytes())
+    math = {"type": "math", "text": r"9.9\ldots - x", "at": [100, 100]}
+    data = {
+        "version": 1,
+        "title": "t",
+        "theme": {"fonts": {"body": "serif.woff2"}},
+        "scenes": [{"canvas": {"elements": [math]}}],
+    }
+    got = resolve(data, tmp_path)
+    assert got.ok, got.findings
+    session.page.evaluate(MEASURED)
+    timeline.load(session, got.board)
+    measured = session.page.evaluate("window.measured")
+    assert measured and all(measured)
+
+
 def test_flip_and_set_change_the_maths(session: Session) -> None:
     tl = [
         {"at": 0.5, "target": "m", "action": "flip", "text": "y^2"},

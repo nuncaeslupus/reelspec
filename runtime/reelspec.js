@@ -160,6 +160,20 @@
     style.textContent = faces;
   }
 
+  // The faces that a board's maths is drawn with. `math` measures its signs as it is built,
+  // and `fonts.ready` does not wait for a face that nothing on the page uses yet.
+  async function mathFonts(board) {
+    let signs = '';
+    const look = (x) => {
+      if (!x || typeof x !== 'object') return;
+      for (const [k, v] of Object.entries(x)) { if (k === '_math') signs += JSON.stringify(v); else look(v); }
+    };
+    look(board.scenes);
+    if (!signs) return;
+    const fonts = new Set((board._fonts || []).map((f) => (f.style || 'normal') + ' ' + String(f.weight || 400).split(' ')[0] + ' 16px "' + f.family + '"'));
+    await Promise.all([...fonts].map((f) => document.fonts.load(f, signs).catch(() => {})));
+  }
+
   async function settle(root) {
     await document.fonts.ready;
     await Promise.all([...root.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
@@ -228,6 +242,7 @@
       const tr = Math.max(0, Math.min(TRANSITION, (last.dur - LOOP_HOLD) / 2, scenes[0].dur / 2));
       loop = { ...scenes[0], el, tr, start: Math.max(last.start, end - LOOP_HOLD - tr) };
     }
+    await mathFonts(board);
     await settle(root); // fonts first, so builders that read layout see final metrics
     const builds = [...scenes.map((sc, i) => [sc, i]), ...(loop ? [[loop, 0]] : [])];
     for (const [sc, i] of builds) {

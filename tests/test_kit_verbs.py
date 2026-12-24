@@ -409,6 +409,34 @@ def test_a_var_that_gets_its_value_later_is_a_blank_that_shows(
     assert _kit("show", "mine", "--offline", root=tmp_path) == 0
 
 
+def test_save_finds_an_error_beside_a_number_and_an_image_without_values(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    elements = [
+        {"type": "counter", "id": "c", "value": "{{n}}"},
+        {"type": "image", "src": "{{shot}}"},
+    ]
+    specs = {"n": {"type": "number"}, "shot": {"type": "image"}}
+    fade = {"at": 0, "action": "fade-in", "target": "c"}
+    for target, code in (("nobody", 2), ("c", 0)):
+        canvas = {"layout": "page", "elements": elements, "timeline": [{**fade, "target": target}]}
+        board = {"version": 1, "title": "t", "vars": specs, "scenes": [{"canvas": canvas}]}
+        path = _write(tmp_path / "v.yaml", board)
+        assert _kit("save", path, "mine", "--scene", 0, "--as", "shown") == code
+        assert ("nobody" in capsys.readouterr().err) == bool(code)
+        assert (tmp_path / STYLES / "mine").exists() == (not code)
+
+
+def test_a_theme_file_may_carry_its_own_file_name_as_its_label(tmp_path: Path) -> None:
+    label = {"name": "me.yaml", "bg": "#112233"}
+    _write(tmp_path / "me.yaml", label)
+    board = {"version": 1, "title": "t", "theme": "me.yaml", "scenes": [SCENES["page"]]}
+    path = _write(tmp_path / "v.yaml", board)
+    assert _kit("save", path, "mine", "--scene", 0, "--as", "words") == 0
+    saved = tmp_path / STYLES / "mine" / "media" / "me.yaml"
+    assert yaml.safe_load(saved.read_text(encoding="utf-8")) == label
+
+
 def test_a_scene_that_needs_the_projects_parts_is_not_saved_at_home(
     tmp_path: Path, home: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

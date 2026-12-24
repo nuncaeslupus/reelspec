@@ -243,7 +243,9 @@ class _Files:
         ):  # a theme file: the files it names come too
             theme = kits.own_theme(yaml.safe_load(data), ref, self.base)
             if isinstance(theme, dict):
-                data = json.dumps(self.walk(theme, True), indent=2, ensure_ascii=False).encode()
+                # inside a theme file, `name` is a label and names no file
+                theme = {k: v if k == "name" else self.walk(v, True, k) for k, v in theme.items()}
+                data = json.dumps(theme, indent=2, ensure_ascii=False).encode()
         name, n = path.name, 2
         while (dest := self.folder / "media" / name).exists() and dest.read_bytes() != data:
             name, n = f"{path.stem}-{n}{path.suffix}", n + 1
@@ -368,8 +370,7 @@ def _verify(raw: Json, style: str, name: str, params: Json, base: Path, at_home:
         board = {**head, "kit": style, "scenes": [{name: _given(params)}]}
         for code, message in _errors(board, base).items():
             raise KitError(f"the saved block does not work: {code} {message}")
-    if not set(needed.values()) <= _EXAMPLES.keys():
-        return {}  # it needs a file
+    able = [k for k, kind in needed.items() if kind in _EXAMPLES]  # a file stays a blank
     where = " in another project" if at_home else ""
     given = _given(needed)
     with tempfile.TemporaryDirectory() as elsewhere:
@@ -379,14 +380,14 @@ def _verify(raw: Json, style: str, name: str, params: Json, base: Path, at_home:
             board = {"version": 1, "title": name, "kit": style, "scenes": [{name: tried}]}
             return _errors(board, place)
 
-        for key in sorted(needed, key=lambda k: needed[k] != "number"):  # the rest wait for these
+        for key in sorted(able, key=lambda k: needed[k] != "number"):  # the rest wait for these
             values = _NUMBERS if needed[key] == "number" else [_EXAMPLES[needed[key]]]
             fits = (v for v in values if not errors(given | {key: v}))
             given[key] = next(fits, values[0])
         for code, message in errors(given).items():
             hint = f"; give {', '.join(needed)} a value in `vars:` first" if needed else ""
             raise KitError(f"the saved block does not work{where}: {code} {message}{hint}")
-    return given
+    return {k: given[k] for k in able}
 
 
 def save(
