@@ -2,10 +2,11 @@
 
 **Date**: 2026-12-24
 **Author**: Claude, for Ivan
-**Revision**: 1
+**Revision**: 2
 **Status**: draft
 **Revision log**:
 - r1: first draft. Scope chosen by the owner on 2026-12-24: "1, 2 and 3" of the proposed list, sound left out, and drawspec for graphics and diagrams
+- r2: one tool for the user. The owner did not like two versions of the same thing, so reelspec draws and animates everything, and drawspec only works out positions
 
 ---
 
@@ -29,7 +30,8 @@ reelspec began as a tool for demo videos of apps and repositories, and its parts
 
 - [ ] `actions_without_repeat_or_stagger == 0`, except the ones where it means nothing, each listed with its reason in the test
 - [ ] `timed_elements_without_ease == 0`, checked by a test over all registered elements, so a new one cannot forget it
-- [ ] `drawspec_kinds_revealed_by_piece >= 49` of the 50 kinds (`neuralnet` needs a change in drawspec)
+- [ ] `diagram_kinds_revealed_by_piece >= 49` of drawspec's 50 kinds (`neuralnet` does not name its pieces yet)
+- [ ] `ways_to_make_a_chart == 1`: the skill and the help teach only `chart`, and it works without drawspec installed
 - [ ] `existing_boards_with_changed_frames == 0`: every example and test board renders as before
 - [ ] `renders_with_different_frames == 0` when the same board is rendered twice, particles included
 - [ ] Every new part and setting has an example that passes `check`, and works inside a style's block
@@ -44,9 +46,9 @@ reelspec began as a tool for demo videos of apps and repositories, and its parts
 | Timeline and curves | Primary | Moves everything | Yes | New settings, old boards unchanged | High |
 | Elements and their settings | Primary | What can be drawn | Yes | New parts, new settings on old ones | Med |
 | `check` | Primary | Trust without a judge | Yes | Must measure the new parts: a caption off screen, a mask that hides everything, text over a busy filter | High |
-| `diagram` element | Primary | Draws drawspec inside reelspec | Yes | Pieces for all kinds, colours per piece | Med |
+| `diagram` element | Primary | Today pastes drawspec's finished picture | Yes | Draws the pieces itself, from drawspec's positions | High |
 | Styles with blocks | Dependent | Reuses parts with blanks | Validation | New settings must be usable as blanks | Med |
-| drawspec 0.7.0 | Dependent | Lays out diagrams | No, to start | See section 4 | Low |
+| drawspec | Dependent | Works out where each piece of a diagram goes | Yes, small | One public function that returns the positions | Low |
 | Package size | Shared resource | Icons and maps | Yes | At most 2 MB more | Low |
 | README, demo video | Public | Describes the tool | Later, own task | "Demo and promo videos" becomes "any short video or overlay" | Med |
 
@@ -56,33 +58,31 @@ If nothing changes, agents fall back to writing HTML for shapes, masks and parti
 
 | Option | What it means | Effort | For | Against |
 |---|---|---|---|---|
-| A. reelspec draws everything | New pie, scatter and so on inside reelspec | Large | One package | Draws again what drawspec already does well |
-| **B. Split by job (recommended)** | drawspec draws diagrams and charts that explain. reelspec draws what moves or changes value | Medium | Nothing done twice, 50 kinds at once | Two chart syntaxes, so the skill must say which to use |
-| C. drawspec draws all charts | reelspec's `chart` goes away | Large | One chart syntax | drawspec makes still pictures: growing bars and moving lines would need a big change there, and old boards would break |
+| A. Paste drawspec's pictures | As today, with more pieces that can appear one by one | Small | Least work | Two looks and two ways to make a chart. A piece can appear, but not change shape or value |
+| **B. drawspec places, reelspec draws (recommended)** | drawspec works out positions and sizes. reelspec draws and animates every piece as its own | Medium | One tool, one look, everything can move. The layout work is not written twice | Needs one small public function in drawspec |
+| C. reelspec does it all, without drawspec | The layout of 50 kinds of diagram is written again in reelspec | Very large | No dependency | Repeats months of work, and every fix must be made twice |
 
-Option A is the most conservative for dependencies, since drawspec stays an optional extra. All three keep old boards compatible except C.
+A and B keep old boards as they are. C would too, at a much higher cost.
 
 ## 4. Recommendation
 
 Option B, in three groups, one release each. Group 1 comes first so that every new part is born with the shared settings.
 
-### drawspec: ready, with no change needed to start
+### One tool: reelspec draws and animates everything
 
-I ran all 50 of its kinds. drawspec can already mark the pieces of 49 of them: a pie's shares, a scatter's points, a funnel's stages. reelspec asks for those marks only for `venn`. The work is in reelspec:
+| You want | You write | Who works out positions | Who draws and animates |
+|---|---|---|---|
+| A chart: bars, stacked bars, lines, areas, formulas, pie, donut, scatter | `chart` | reelspec | reelspec |
+| A diagram: flowchart, mind map, Venn, sankey, family tree and the rest | `diagram` | drawspec | reelspec |
+| A picture you already have, drawspec's included | `image` or `svg` | Nobody, it goes in as it is | reelspec moves it as a whole |
 
-- **All kinds piece by piece.** `reveal: steps` works on a pie, a timeline or a waterfall as it does on a flowchart, with `ease` and `stagger`.
-- **A piece as a target.** The camera, a highlight or a colour can go to the second share of a pie.
-- **Colours.** With `weight: bold`, each piece takes a palette colour instead of drawspec's grey patterns.
-- **Donut.** drawspec has it as a theme setting; reelspec offers it on the element.
+- **Every piece of a diagram becomes a reelspec part.** It takes the same colours, line widths, hand-drawn look, `boil`, speed, acceleration and entrances as any other shape.
+- **It can change.** A diagram can turn into another: pieces with the same name slide to their new place, new ones enter and missing ones leave.
+- **drawspec does not animate.** It stays a tool for still pictures in documents. Time belongs to reelspec, so there is one place to learn and to fix.
+- **What drawspec needs.** It already works out a list of rectangles, lines, polygons and texts, each with the name of its piece and no styling, before it draws. That list is internal. The change is a public function that returns it, so reelspec does not depend on drawspec's insides.
+- **Old boards.** A board with a `diagram` keeps its frames. The new drawing is compared with the old one in the tests.
 
-| Use | Who draws it |
-|---|---|
-| Pie, donut, scatter, timeline, funnel, waterfall, number line, clock face, sankey, mind map and the rest | drawspec, through `diagram` |
-| Bars that grow or change value, lines that sweep, formulas, and the new stacked bars | reelspec, through `chart` |
-
-Two improvements in drawspec would help later, and nothing waits for them: marks for `neuralnet`, and the centre and angles of each pie share, so that a share can open like a fan instead of fading in.
-
-drawspec is an optional extra and needs Python 3.12. `reelspec setup` will install it when the Python version allows it, so users do not have to know it exists.
+drawspec needs Python 3.12. `reelspec setup` installs it when the Python version allows it, so users do not have to know it exists. Without it, everything except `diagram` works.
 
 ### Group 1: the same settings everywhere
 
@@ -102,8 +102,9 @@ timeline:
 
 - **Free shapes**: line, arc, polygon, star and your own path. `morph` turns one outline into another.
 - **Text by word or line**: `by: word` or `by: line` on any entrance or exit.
-- **Diagrams and charts**: the drawspec work above, and stacked bars in `chart`.
-- **Overlay pack**: `name-caption` and `countdown`. The clock face comes from drawspec.
+- **Charts**: pie, donut, scatter and stacked bars in `chart`. Values can change during the video.
+- **Diagrams**: drawn and animated by reelspec, as described above.
+- **Overlay pack**: `name-caption` and `countdown`. `countdown` can be digits, a ring or a clock face.
 - **Particles**: confetti, snow, smoke and sparks, with amount, speed, colours and `seed`.
 - **Cut-outs**: `mask` shows any element only inside a shape or a text.
 
@@ -126,12 +127,13 @@ elements:
 ### Not included
 
 - Sound: music, voice and captions in time with it. It stays put off, as decided on 2026-12-16.
+- Animation inside drawspec.
 - Real 3D scenes, street maps, video editing beyond what exists, and characters in other drawing styles.
 - The READMEs and the demo video: their own task, after these groups.
 
 ### Order of work
 
-The task "Build reusable blocks and saved styles" still has two parts to merge, and they touch the same files. Building starts after them. Within each group, the parts can be built one pull request at a time.
+The task "Build reusable blocks and saved styles" still has two parts to merge, and they touch the same files. Building starts after them. The drawspec function is a small pull request in that repository, made during group 1 so that group 2 finds it released. Within each group, the parts can be built one pull request at a time.
 
 **Next action**: once this is approved, I write the plan: small tasks, each with an automatic test.
 
