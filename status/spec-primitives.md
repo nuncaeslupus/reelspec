@@ -39,7 +39,7 @@ reelspec began as a tool for demo videos of apps and repositories, and its parts
 - [ ] `timed_elements_without_ease == 0`, checked by a test over all registered elements, so a new one cannot forget it
 - [ ] `diagram_kinds_revealed_by_piece >= 49` of drawspec's 50 kinds (`neuralnet` does not name its pieces yet)
 - [ ] `ways_to_make_a_chart == 1`: the skill and the help teach only `chart` (`growth` keeps working for old boards, and is no longer taught), and it works without drawspec installed
-- [ ] `existing_boards_with_changed_frames == 0`: every example and test board renders as before. Today CI compares only 8 boards and none has a diagram, so the first reelspec task widens that set
+- [ ] `existing_boards_with_changed_frames == 0`: every example and test board renders as before. Today CI compares only 8 boards and none has a diagram, so the first reelspec task widens it to every example and test board, and to every element and action
 - [ ] `renders_with_different_frames == 0` when the same board is rendered twice, particles included
 - [ ] Every new part and setting has an example that passes `check`, and works inside a style's block
 - [ ] An agent that has only the skill makes 5 videos (maths lesson, YouTube overlay, data story, advert, travel intro) without positions written by hand or HTML, in 4 of 5 trials
@@ -204,7 +204,7 @@ These names are the intention. If a task finds a better one, it changes this tab
 
 | Risk | Likelihood | Impact | Mitigation | Validation |
 |------|-----------|--------|------------|------------|
-| An old board changes its frames | Med | High | Every new setting is off by default. A task that changes a frame does not merge; undo is a revert of one pull request | The old-frame comparison in CI, on every pull request, widened first to diagrams, charts and `morph` |
+| An old board changes its frames | Med | High | Every new setting is off by default. A task that changes a frame does not merge; undo is a revert of one pull request | The old-frame comparison in CI, on every pull request, widened first to every example and test board, and to every element and action |
 | Diagrams drawn by reelspec look different from drawspec's | Med | Med | The old drawing stays in use for boards without the new settings until the comparison is equal | Pixel comparison of the 50 kinds |
 | `check` cannot judge a part (mask, filter, particles) | Med | High | Each part brings its own check in the same pull request | A wrong board per part that must fail |
 | Filters, particles and soft edges make rendering slow | Med | Med | Limits on amounts, and time measured per part | Render time against the same board without the part |
