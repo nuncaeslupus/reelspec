@@ -2,7 +2,9 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
+import old_frames
 import pytest
 from old_frames import ON_PURPOSE, STAGE, action_board, compare, differences, make, small_boards
 
@@ -49,28 +51,41 @@ def test_every_action_board_uses_its_action() -> None:
     for name, action in ACTIONS.items():
         canvas = action_board(name, action.example)["scenes"][0]["canvas"]
         assert action.example in canvas["timeline"], name
-        assert {e["id"] for e in canvas["elements"]} <= set(STAGE), name
+        assert {e["id"] for e in canvas["elements"] if "in" not in e} <= set(STAGE), name
     assert small_boards()["action-pop-in"]["title"] == "pop-in"
 
 
 def test_differences_name_the_board_and_the_first_frame() -> None:
-    old = {"same": ["a"], "new code fails": ["a"], "never drawn": [], "moved": ["a", "b", "c"]}
-    new = {"same": ["a"], "new code fails": [], "never drawn": ["x"], "moved": ["a", "x", "y"]}
+    old = {"same": ["a"], "new code fails": ["a"], "never drawn": [], "x/moved": ["a", "b", "c"]}
+    new = {"same": ["a"], "new code fails": [], "never drawn": ["x"], "x/moved": ["a", "x", "y"]}
     assert differences(old, new) == {
         "new code fails": "no longer drawn",
-        "moved": "2 frames differ, the first at 0.2 s",
+        "x/moved": "2 frames differ, the first at 0.2 s",
     }
-    assert "3 frames before, 1 now" in differences(old, {**new, "moved": ["a"]})["moved"]
+    assert "3 frames before, 1 now" in differences(old, {**new, "x/moved": ["a"]})["x/moved"]
 
 
-def test_compare_fails_on_a_change_and_on_an_empty_base(tmp_path: Path) -> None:
-    def written(name: str, data: dict[str, list[str]]) -> Path:
+def test_compare_fails_on_a_change_and_on_boards_that_compare_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def written(name: str, data: dict[str, Any]) -> Path:
         (tmp_path / name).write_text(json.dumps(data))
         return tmp_path / name
 
-    old = written("old", {"b": ["1"]})
-    assert compare(old, old) == 0
-    assert compare(old, written("new", {"b": ["2"]})) == 1
+    old, new = written("old", {"b": ["1"]}), written("new", {"b": ["2"]})
+    assert compare(tmp_path, old, old) == 0
+    assert compare(tmp_path, old, new) == 1
     empty = written("empty", {"b": []})
-    assert compare(empty, empty) == 1
-    assert all(json.loads(ON_PURPOSE.read_text()).values()), "each entry says why"
+    assert compare(tmp_path, empty, empty) == 1
+    still = written("still", {"action-click": ["1", "1"]})
+    assert compare(tmp_path, still, still) == 1
+
+    # a change on purpose is excused once: not when the base lists it already
+    monkeypatch.setattr(old_frames, "ROOT", tmp_path)
+    monkeypatch.setattr(old_frames, "ON_PURPOSE", written("purpose", {"b": "asked for"}))
+    assert compare(tmp_path / "base", old, new) == 0
+    assert compare(tmp_path, old, new) == 1
+
+
+def test_changes_on_purpose_say_why() -> None:
+    assert all(json.loads(ON_PURPOSE.read_text()).values())

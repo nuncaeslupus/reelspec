@@ -2,13 +2,14 @@
 
     old_frames.py make DIR              small boards for every element, action and template
     old_frames.py draw ROOT DIR OUT     hashes of the boards of checkout ROOT and of DIR
-    old_frames.py compare OLD NEW       exit 1 when a board's frames differ
+    old_frames.py compare ROOT OLD NEW  exit 1 when a board's frames differ
 
 CI runs `make` and `draw` with the base revision's `src` on PYTHONPATH, then `draw` with this
 revision's, on the same runner and the same boards, and compares. The small boards come from
 the `example` of the base's own registry, so a new element or action is covered from the
 first pull request after the one that adds it. A frame changed on purpose is listed in
-`tests/baselines/changed_on_purpose.json` as {board: reason}.
+`tests/baselines/changed_on_purpose.json` as {board: reason}; an entry that ROOT, the base,
+has already was for an earlier change and excuses nothing.
 """
 
 import hashlib
@@ -21,8 +22,10 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-ON_PURPOSE = Path(__file__).parent / "baselines" / "changed_on_purpose.json"
+ROOT = Path(__file__).resolve().parents[1]
+ON_PURPOSE = ROOT / "tests" / "baselines" / "changed_on_purpose.json"
 STEP = 0.2  # seconds between the frames compared
+SMALL_STEP = 0.1  # the same in the small boards: a click lasts 0.12 s
 FILES = (".png", ".svg", ".html", ".mp4", ".json")
 AT = [160, 120, 640, 300]
 FOLDERS = ("examples", "evals", "src/reelspec/examples", "tests/fixtures")
@@ -91,6 +94,11 @@ def action_board(name: str, example: dict[str, Any]) -> dict[str, Any]:
     timeline = [example]
     if name == "draw":
         elements = [{**stage("box"), "id": "hero", "stroke": "accent", "stroke-width": 6}]
+    elif name == "scroll":  # moves what is `in` the panel
+        rows = [{"id": f"r{i}", "type": "text", "text": f"Row {i}"} for i in range(12)]
+        rows = [{**r, "in": "ask", "at": [10, 50 * i]} for i, r in enumerate(rows)]
+        panel = {"id": "ask", "type": "card", "title": "Inbox", "at": AT}
+        elements = [panel, *rows, stage("ptr")]
     elif name == "type":
         timeline = [{"at": 0.2, "target": "ptr", "action": "click"}, example]
     return board(name, canvas=canvas_of(elements, timeline=timeline), dur=3.4)
@@ -177,8 +185,12 @@ def repository_boards(root: Path) -> list[Path]:
     return [p for p in found if "\nscenes:" in "\n" + p.read_text()]
 
 
-def hashes(path: Path) -> list[str]:
-    """Hashes of the board's frames every STEP seconds; [] when it cannot be drawn. Findings
+def step(name: str) -> float:
+    return STEP if "/" in name else SMALL_STEP
+
+
+def hashes(path: Path, every: float) -> list[str]:
+    """Hashes of the board's frames `every` so many seconds; [] when it cannot be drawn. Findings
     do not stop it: a board with a fault must keep its frames too."""
     import reelspec.elements  # noqa: F401
     from reelspec import render
@@ -192,8 +204,8 @@ def hashes(path: Path) -> list[str]:
             if not render._start(session, resolved, preset, out):
                 return []
             drawn = []
-            for i in range(int(out.total / STEP + 1e-9) + 1):
-                session.seek(min(i * STEP, out.total))
+            for i in range(int(out.total / every + 1e-9) + 1):
+                session.seek(min(i * every, out.total))
                 drawn.append(hashlib.sha256(session.screenshot("jpeg", 90)).hexdigest())
             return drawn
     except (PageError, render.UsageError, ValueError, KeyError, OSError):
@@ -206,8 +218,9 @@ def draw(root: Path, folder: Path, out: Path) -> None:
     boards |= {p.stem: p for p in sorted(folder.glob("*-*.json"))}
     jobs = len(os.sched_getaffinity(0))
     with multiprocessing.get_context("spawn").Pool(jobs) as pool:
-        drawn = pool.map(hashes, boards.values(), chunksize=1)
+        drawn = pool.starmap(hashes, [(p, step(n)) for n, p in boards.items()], chunksize=1)
     out.write_text(json.dumps(dict(zip(boards, drawn, strict=True)), indent=1) + "\n")
+    print("not drawn:", *(n for n, d in zip(boards, drawn, strict=True) if not d))
     print(f"{sum(map(bool, drawn))} of {len(boards)} boards drawn, {sum(map(len, drawn))} frames")
 
 
@@ -224,22 +237,35 @@ def differences(old: dict[str, list[str]], new: dict[str, list[str]]) -> dict[st
             found[name] = f"{len(before)} frames before, {len(after)} now"
         else:
             changed = [i for i, (a, b) in enumerate(zip(before, after, strict=True)) if a != b]
-            found[name] = f"{len(changed)} frames differ, the first at {changed[0] * STEP:.1f} s"
+            found[name] = (
+                f"{len(changed)} frames differ, the first at {changed[0] * step(name):.1f} s"
+            )
     return found
 
 
-def compare(old: Path, new: Path) -> int:
+def idle(old: dict[str, list[str]]) -> list[str]:
+    """The action boards where nothing ever moves: they would not notice any change."""
+    return [n for n, h in old.items() if n.startswith("action-") and len(set(h)) < 2]
+
+
+def compare(root: Path, old: Path, new: Path) -> int:
     before = json.loads(old.read_text())
-    expected = json.loads(ON_PURPOSE.read_text())
     if not any(before.values()):
         print("the base revision drew nothing: the comparison itself is broken")
         return 1
+    expected = json.loads(ON_PURPOSE.read_text())
+    past = root / ON_PURPOSE.relative_to(ROOT)
+    if past.exists():
+        expected = {k: v for k, v in expected.items() if k not in json.loads(past.read_text())}
     found = differences(before, json.loads(new.read_text()))
     for name, what in found.items():
         print(f"{name}: {what}" + (f" (on purpose: {expected[name]})" if name in expected else ""))
+    still = idle(before)
+    for name in still:
+        print(f"{name}: no frame differs from another, so it compares nothing; fix its board")
     unexpected = set(found) - set(expected)
     print(f"{len(before)} boards compared, {len(unexpected)} changed unexpectedly")
-    return 1 if unexpected else 0
+    return 1 if unexpected or still else 0
 
 
 if __name__ == "__main__":

@@ -92,7 +92,7 @@ jobs:
       - name: Draw them with this revision's and compare
         run: |
           uv run python tests/old_frames.py draw "$RUNNER_TEMP/base" "$RUNNER_TEMP/boards" "$RUNNER_TEMP/new.json"
-          uv run python tests/old_frames.py compare "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/new.json"
+          uv run python tests/old_frames.py compare "$RUNNER_TEMP/base" "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/new.json"
 
   setup:
     # What a new user gets: the built wheel alone, no ffmpeg installed, `setup`, then a render.
