@@ -356,12 +356,18 @@
     const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, box: b });
     let cur = []; // this frame's states, by item
     const named = (ref) => (it) => (ref.startsWith('/') ? it.ptr && (ref === it.ptr || ref.startsWith(it.ptr + '/')) : it.key === ref);
+    // an element's state as another space sees it: its travel in that space's px
+    const travel = (s, it, sp) => {
+      if (!s || it.sp === sp) return s;
+      const r = zoomOf(it.sp) / zoomOf(sp);
+      return { ...s, tx: s.tx * r, ty: s.ty * r };
+    };
     const makeActx = (sp) => ({
       W: sizeIn(sp)[0], H: sizeIn(sp)[1],
       box: (id) => { if (partBox(id)) return conv(partBox(id), byId[owner(id)].sp, sp); if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return conv(byId[id].box, byId[id].sp, sp); },
       spot: (id) => byId[id].el._spot, // a placed flow's own [w, h] (layout.js onSpot)
       point: (e, f) => points.get(e)[f],
-      state: (ref) => (typeof ref === 'string' ? cur[items.findIndex(named(owner(ref)))] : undefined),
+      state: (ref) => (typeof ref === 'string' ? travel(cur[items.findIndex(named(owner(ref)))], items.find(named(owner(ref))), sp) : undefined),
       camAt: (e) => { const x = tl.find((y) => y.e === e); return frame(x.start, x).cam; }, // the camera as e starts
     });
     const actxs = new Map([null, ...spaces].map((sp) => [sp, makeActx(sp)])), actxOf = (sp) => actxs.get(sp);

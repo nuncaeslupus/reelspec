@@ -53,7 +53,7 @@ __all__ = [
 ]
 
 # Findings that leave no board to draw: --force cannot get past them.
-FATAL = frozenset({"E-SCHEMA", "E-VERSION", "E-ELEMENT"})
+FATAL = frozenset({"E-SCHEMA", "E-VERSION", "E-ELEMENT", "E-KIT", "E-BLOCK"})
 
 
 class UsageError(Exception):

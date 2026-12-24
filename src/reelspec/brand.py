@@ -110,17 +110,23 @@ def _off_palette(board: Json) -> list[str]:
 
 
 def lock_checks(
-    raw: Any, board: Json, base: Path, file_of: FileOf, over_kit: Any = None
+    raw: Any,
+    board: Json,
+    base: Path,
+    file_of: FileOf,
+    over_kit: Any = None,
+    kit_theme: Any = None,
 ) -> list[Finding]:
     """`E-BRAND-LOCK` for `board` (its theme resolved) whose own theme was `raw`; `over_kit`:
-    what a board with a style (`kit:`) sets itself over the style's theme."""
+    what a board with a style (`kit:`) sets itself over `kit_theme`, the style's."""
     pointers: list[str] = []
     key = selector(raw) if isinstance(raw, dict) else None
     if key and isinstance(raw[key], str):
         kit, _ = resolve_theme({"theme": raw[key], "scenes": []}, base, file_of)
         pointers += _overrides(raw, _brand(kit).get("lock", []))
     if over_kit is not None:
-        locks = _brand(board).get("lock", [])
+        under, _ = resolve_theme({"theme": kit_theme, "scenes": []}, base, file_of)
+        locks = _brand(under).get("lock", [])
         pointers += (
             _overrides(over_kit, locks) if isinstance(over_kit, dict) else ["/theme"] * bool(locks)
         )

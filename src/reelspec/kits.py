@@ -20,8 +20,8 @@ reelspec/kits/my-channel/    in a project (its parts folder); wins over the home
   it (else it starts with the scene), `leave` ends it: the block's `leave` timeline, or a fade.
 - `extends: NAME` starts from another style: mappings merge, anything else replaces; a block
   with its own `elements` replaces the whole block.
-- Data only: safe YAML, no Python. The style's `media/...` and `fonts/...` become
-  `kit:NAME/media/...`, which `file` reads from inside the style's folder and nowhere else.
+- Data only: safe YAML, no Python. A file the style names (`media/logo.svg`) becomes
+  `kit:NAME/media/logo.svg`, which `file` reads from the style's folder and nowhere else.
 - `E-KIT`: the style is missing or wrong (at `/kit`, naming its file). `E-BLOCK`: a block is
   used wrongly (at the author's line). `source` points every later finding at the author's
   line too.
@@ -40,7 +40,17 @@ from reelspec import parts, presets
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.model import BoardError, Finding, _pointer, parse
-from reelspec.templates import CANVAS, ID_PATTERN, NUM, POS, STR, TEMPLATES, VAR_TYPES, obj
+from reelspec.templates import (
+    CANVAS,
+    ID_PATTERN,
+    NUM,
+    POS,
+    RELATIVE_AT,
+    STR,
+    TEMPLATES,
+    VAR_TYPES,
+    obj,
+)
 from reelspec.vars import PLACEHOLDER, _as_number, _typed
 
 Json = dict[str, Any]
@@ -50,7 +60,14 @@ FILE = "kit.yaml"
 KEY = "_kit"
 LOOK = ("preset", "theme", "defaults", "styles")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
-OWN_FILE = re.compile(r"(media|fonts)/.+")
+OWN_DIR = re.compile(r"(\./)?(media|fonts)/.+\.\w+")
+A_FILE = re.compile(  # a path to something reelspec reads, and no url
+    r"(?![a-z]+:)\S+\.(png|jpe?g|gif|webp|svg|avif|mp4|mov|webm|m4v|mkv|woff2?|ttf|otf|html?|txt"
+    r"|json|ya?ml)",
+    re.IGNORECASE,
+)
+FILE_KEYS = ("src", "file", "logo", "photo", "avatar", "before", "after", "extends", "palette")
+SHOWN = ("text", "use", "html")  # never a path
 PARAM_TYPES = (*VAR_TYPES, "formula", "bool")
 LEAD = 0.3  # seconds of a block's scene before it starts
 FADE = 0.4  # seconds of a `leave` without a timeline of its own
@@ -58,6 +75,8 @@ ROOM = 0.95  # share of the safe area that a block may fill in a video of anothe
 FILLS = ("text", "src", "value", "photo")  # an element without the one it was given goes
 SCENE_REFS = ("target", "in", "scope")  # fields naming an element, on every type
 RELATIONS = ("below", "above", "beside", "near")
+PLACED = {"at", *RELATIONS}  # fields that give an element its place
+UNPLACED = ("group", "connector", "cursor", "hand", "footnote")  # place themselves
 
 _PAIR: Json = {"type": "array", "items": POS, "minItems": 2, "maxItems": 2}
 _ENTRIES: Json = {"type": "array", "items": {"type": "object"}}
@@ -169,18 +188,30 @@ def file(base: Path, ref: str) -> tuple[Path | None, str] | None:
 
 
 @cache
-def _validator() -> Draft202012Validator:
-    return Draft202012Validator(KIT_SCHEMA)
+def _validator(whole: bool = True) -> Draft202012Validator:
+    """Of a style; `whole` off, of one that `extends` another, whose blocks may be partial."""
+    if whole:
+        return Draft202012Validator(KIT_SCHEMA)
+    block = {k: v for k, v in _BLOCK.items() if k != "required"}
+    props = KIT_SCHEMA["properties"]
+    blocks = props["blocks"] | {"additionalProperties": block}
+    return Draft202012Validator(KIT_SCHEMA | {"properties": props | {"blocks": blocks}})
 
 
-def _owned(node: Any, name: str, key: str = "") -> Any:
-    """The style's own `media/...` and `fonts/...` as `kit:NAME/...`; shown text stays."""
+def _owned(node: Any, folder: Path, key: str = "") -> Any:
+    """Every file the style names as `kit:NAME/...`, so it is read from the style's folder
+    and never from the video's; shown text stays."""
     if isinstance(node, dict):
-        return {k: _owned(v, name, k) for k, v in node.items()}
+        image = node.get("type") == "image" and "src" not in node  # a param's default
+        return {
+            k: _owned(v, folder, "src" if image and k == "default" else k) for k, v in node.items()
+        }
     if isinstance(node, list):
-        return [_owned(v, name, key) for v in node]
-    if isinstance(node, str) and key not in ("text", "use") and OWN_FILE.fullmatch(node):
-        return f"{PREFIX}{name}/{node}"
+        return [_owned(v, folder, key) for v in node]
+    if not isinstance(node, str) or key in SHOWN or "{{" in node or not A_FILE.fullmatch(node):
+        return node
+    if key in FILE_KEYS or OWN_DIR.fullmatch(node) or (folder / node).is_file():
+        return f"{PREFIX}{folder.name}/{node.removeprefix('./')}"
     return node
 
 
@@ -191,10 +222,23 @@ def merge(under: Any, over: Any) -> Any:
     return under | {k: merge(under[k], v) if k in under else v for k, v in over.items()}
 
 
+def _looks(kit: Json, board: Json) -> Json:
+    """The board over the style's look, key by key. A theme the board names replaces the
+    style's; one the style names is what the board's own keys change."""
+    out = {k: v for k, v in kit.items() if k in LOOK} | board
+    for key in LOOK:
+        if key in board and key in kit:
+            under = kit[key]
+            if key == "theme" and isinstance(under, str) and isinstance(board[key], dict):
+                under = {"extends": under}
+            out[key] = merge(under, board[key])
+    return out
+
+
 def _extended(parent: Json, data: Json) -> Json:
     out: Json = merge(parent, data)
     for name, block in (data.get("blocks") or {}).items():
-        if "elements" in block:
+        if isinstance(block, dict) and "elements" in block:
             out["blocks"][name] = block
     return out
 
@@ -220,14 +264,19 @@ def _load(name: str, base: Path, seen: tuple[str, ...]) -> Kit:
         raise KitError(f"{path}: {exc.findings[0].message}") from exc
     except (OSError, UnicodeDecodeError) as exc:
         raise KitError(f"{path} does not load: {exc}") from exc
-    if isinstance(data, dict) and isinstance(parent := data.get("extends"), str):
-        under = _load(parent, base, (*seen, name)).data
-        data = _extended(under, _owned({k: v for k, v in data.items() if k != "extends"}, name))
-    else:
-        data = _owned(data, name)
-    error = next(iter(_validator().iter_errors(data)), None)
-    if error is not None:
-        raise KitError(f"{path} {_pointer(list(error.absolute_path)) or '/'}: {error.message}")
+    parent = data.get("extends") if isinstance(data, dict) else None
+
+    def valid(whole: bool) -> None:
+        error = next(iter(_validator(whole).iter_errors(data)), None)
+        if error is not None:
+            where = _pointer(list(error.absolute_path)) or "/"
+            raise KitError(f"{path} {where}: {error.message}")
+
+    valid(whole=parent is None)
+    data = _owned({k: v for k, v in data.items() if k != "extends"}, folder)
+    if parent is not None:
+        data = _extended(_load(parent, base, (*seen, name)).data, data)
+        valid(whole=True)
     for block, spec in data.get("blocks", {}).items():
         if block in ELEMENTS or block in TEMPLATES or block == CANVAS:
             raise KitError(f"{path}: block {block!r} has the name of a built-in; rename it")
@@ -324,6 +373,22 @@ def _walk(els: list[Any]) -> list[Json]:
     return out
 
 
+def _is_block(el: Any, blocks: Json) -> bool:
+    kind = el.get("type") if isinstance(el, dict) else None
+    return isinstance(kind, str) and kind in blocks
+
+
+def _held(els: list[Json]) -> set[str]:
+    """The ids that groups hold."""
+    groups = (e.get("items") for e in _walk(els) if e.get("type") == "group")
+    return {i for items in groups if isinstance(items, list) for i in items if isinstance(i, str)}
+
+
+def _target(entry: Any) -> str | None:
+    target = entry.get("target") if isinstance(entry, dict) else None
+    return target if isinstance(target, str) else None
+
+
 def _holds_elements(el: Json) -> bool:
     items = el.get("items")
     return isinstance(items, list) and any(isinstance(i, dict) and "type" in i for i in items)
@@ -352,48 +417,61 @@ class _Made:
     timeline: list[Json]
     leave: list[Json]
     origin: dict[str, str]  # pointer in {elements, timeline, leave} -> param
-    gone: set[str] = field(default_factory=set)
 
 
 def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
     values = _values(name, block, given, at, err)
     for lost in _undefined(block, values):
         err(["kit"], f"block {name} uses {{{{{lost}}}}}, which is not one of its params")
+    raws, gone = _pruned(block["elements"], values)
     origin: dict[str, str] = {}
+    elements = _fill(raws, values, "/elements", origin)
+    texts = {e["id"]: e.get("text") for e in _walk(elements) if isinstance(e.get("id"), str)}
+    lines = []
+    for key in ("timeline", "leave"):  # what the dropped elements did goes too
+        kept = [e for e in block.get(key, []) if not gone & _ids(e.get("target"))]
+        entries = _fill(kept, values, f"/{key}", origin)
+        lines.append([_paced(e, texts) for e in entries])
+    return _Made(elements, lines[0], lines[1], origin)
+
+
+def _ids(ref: Any) -> set[str]:
+    """The elements a reference (`id`, `id.port`, `id#part`, or a list of them) names."""
+    refs = ref if isinstance(ref, list) else [ref]
+    return {re.split(r"[.#]", r, maxsplit=1)[0] for r in refs if isinstance(r, str)}
+
+
+def _pruned(raws: list[Json], values: Json) -> tuple[list[Json], set[str]]:
+    """The block's elements without those whose text, picture or number nobody gave, those
+    that point at them, and containers and groups left empty; and the ids that went."""
     gone: set[str] = set()
 
-    def lacks(raw: Json, el: Json) -> bool:
-        return any(k in raw and k not in el for k in FILLS)
+    def lost(el: Json) -> bool:
+        for key in FILLS:
+            whole = PLACEHOLDER.fullmatch(str(el.get(key, "")).strip())
+            if whole and values.get(whole[1]) is _GONE:
+                return True
+        return any(gone & _ids(el[k]) for k in _refs(el) if k in el)
 
-    def keep(raws: list[Any], els: list[Any]) -> list[Any]:
-        """The elements that still have what they show (each `raw` beside its filled one)."""
+    def keep(els: list[Any]) -> list[Any]:
         out = []
-        for raw, el in zip(raws, els, strict=True):
-            if isinstance(el, dict) and lacks(raw, el):
-                gone.update(e["id"] for e in _walk([el]) if "id" in e)
+        for el in els:
+            items = el.get("items") if isinstance(el, dict) else None
+            if isinstance(el, dict) and _holds_elements(el):
+                el = el | {"items": keep(el["items"])}
+            elif isinstance(items, list) and el.get("type") == "group":
+                el = el | {"items": [i for i in items if not gone & _ids(i)]}
+            if isinstance(el, dict) and (lost(el) or (items and not el["items"])):
+                gone.update(e["id"] for e in _walk([el]) if isinstance(e.get("id"), str))
                 continue
-            if isinstance(el, dict) and _holds_elements(raw):
-                el["items"] = keep(raw["items"], el["items"])
             out.append(el)
         return out
 
-    elements = _fill(block["elements"], values, "/elements", origin)
-    texts = {e["id"]: e.get("text") for e in _walk(elements) if isinstance(e.get("id"), str)}
-    size = len(elements)
-    elements = keep(block["elements"], elements)
-    if gone or len(elements) != size:  # what pointed at a dropped element goes too
-        elements = [e for e in elements if not gone & _named(e)]
-        origin = {}
-    lines: list[list[Json]] = []
-    for key in ("timeline", "leave"):
-        entries = _fill(block.get(key, []), values, f"/{key}", origin)
-        lines.append([_paced(e, texts) for e in entries if e.get("target") not in gone])
-    return _Made(elements, lines[0], lines[1], origin, gone)
-
-
-def _named(el: Json) -> set[str]:
-    """The ids an element cannot do without: its targets' and ends'."""
-    return {str(el[k]).split(".")[0].split("#")[0] for k in _refs(el) if isinstance(el.get(k), str)}
+    before = -1
+    while before != len(gone):
+        before = len(gone)
+        raws = keep(raws)
+    return raws, gone
 
 
 def _paced(entry: Json, texts: dict[str, Any]) -> Json:
@@ -545,17 +623,24 @@ def _moved(made: _Made, by: tuple[int, int], size: tuple[float, float]) -> None:
             out.append(v + by[i] if i < 2 else v)
         return out
 
+    held = _held(made.elements)
     for el in made.elements:
+        kind = ELEMENTS.get(str(el.get("type")))
+        flows = kind is not None and not (kind.targets or el["type"] in UNPLACED)
+        flows = flows and not isinstance(el.get("align"), dict)
+        if flows and "in" not in el and str(el.get("id")) not in held and not el.keys() & PLACED:
+            fills = el["type"] == "center" or el.get("size") == "fill"
+            el["at"] = [0, 0, *size] if fills else [0, 0]
         for key in ("at", *_refs(el)) if "in" not in el else _refs(el):
             if key in el:
                 el[key] = move(el[key])
-    held = {e.get("id") for e in made.elements if "in" in e}
+    inner = {str(e.get("id")) for e in made.elements if "in" in e}
     for entry in made.timeline:
         action, to = ACTIONS.get(str(entry.get("action"))), entry.get("to")
         for key in action.targets if action else ():
             if key in entry:
                 entry[key] = move(entry[key])
-        if isinstance(to, dict) and "at" in to and entry.get("target") not in held:
+        if isinstance(to, dict) and "at" in to and _target(entry) not in inner:
             entry["to"] = to | {"at": move(to["at"])}
 
 
@@ -580,14 +665,19 @@ def _as_scene(sc: _Scene, scene: Json, name: str, board: Json, base: Path) -> Js
     return {k: v for k, v in scene.items() if k != name} | {CANVAS: canvas}
 
 
-def _seconds(entries: list[Json], at: Any) -> float:
-    """When an entry at `at`, after these, starts."""
+def _seconds(entries: list[Json], at: Any) -> float | None:
+    """When an entry at `at`, after these, starts; None for an `at` that is no time."""
     from reelspec.canvas import resolve_at
 
+    if isinstance(at, str):
+        if not re.fullmatch(RELATIVE_AT, at):
+            return None
+    elif isinstance(at, bool) or not isinstance(at, int | float) or not 0 <= at < 1e6:
+        return None
     try:
         return resolve_at([*entries, {"at": at, "action": "play"}])[-1][0]
-    except (KeyError, TypeError, ValueError, ZeroDivisionError):
-        return 0.0  # a broken entry, which the schema reports
+    except (AttributeError, KeyError, TypeError, ValueError, ZeroDivisionError):
+        return 0.0  # a broken entry before it, which the schema reports
 
 
 @dataclass
@@ -606,7 +696,7 @@ def _layer(sc: _Scene, part: Any, path: str, bare: str) -> Any:
     author's list when overlays are given as a plain list of elements."""
     els = part.get("elements") if isinstance(part, dict) else part
     blocks = sc.kit.blocks
-    if not isinstance(els, list) or not any(e.get("type") in blocks for e in _walk(els)):
+    if not isinstance(els, list) or not any(_is_block(e, blocks) for e in _walk(els)):
         return part
     taken = {e["id"] for e in _walk(els) if isinstance(e.get("id"), str)}
     uses: dict[str, _Use] = {}
@@ -618,7 +708,7 @@ def _layer(sc: _Scene, part: Any, path: str, bare: str) -> Any:
             here = f"{old}/{j}"
             if isinstance(el, dict) and _holds_elements(el):
                 el = el | {"items": swap(el["items"], f"{here}/items")}
-            out.append(one(el, here) if isinstance(el, dict) and el.get("type") in blocks else el)
+            out.append(one(el, here) if _is_block(el, blocks) else el)
         return out
 
     def one(el: Json, old: str) -> Json:
@@ -634,9 +724,9 @@ def _layer(sc: _Scene, part: Any, path: str, bare: str) -> Any:
         ptr: Ptr = [*sc.at, *(int(p) if p.isdigit() else p for p in old.split("/")[1:])]
         made = _make(name, block, given, ptr, sc.err)
         _prefix(made, f"{eid}-")
-        held = {i for e in _walk(made.elements) if e.get("type") == "group" for i in e["items"]}
+        held = _held(made.elements)
         for child in made.elements:
-            if "in" not in child and child.get("id") not in held:
+            if "in" not in child and str(child.get("id")) not in held:
                 child["in"] = eid
         uses[eid] = _Use(name, made, old, len(els) + len(added))
         added.extend(made.elements)
@@ -661,9 +751,7 @@ def _timeline(sc: _Scene, entries: list[Any], path: str, uses: dict[str, _Use]) 
     """The author's timeline with each `play` and `leave` as the block's own entries; a block
     without a `play` starts with the scene."""
     out: list[Any] = []
-    playing = {
-        e.get("target") for e in entries if isinstance(e, dict) and e.get("action") == "play"
-    }
+    playing = {_target(e) for e in entries if isinstance(e, dict) and e.get("action") == "play"}
     for eid, use in uses.items():
         if eid not in playing:
             for j, _ in enumerate(use.made.timeline):
@@ -677,15 +765,18 @@ def _timeline(sc: _Scene, entries: list[Any], path: str, uses: dict[str, _Use]) 
             sc.tell(f"{path}/timeline/{len(out)}", old)
             out.append(entry)
             continue
-        if entry.get("target") not in uses:
+        eid = _target(entry) or ""
+        if eid not in uses:
             has = ", ".join(uses) or "none here"
             sc.err([*at, "target"], f"{action} takes a block of this scene ({has})")
             continue
         for key in sorted(set(entry) - {"at", "target", "action"}):
             sc.err([*at, key], f"{action} takes no {key!r}")
-        eid = entry["target"]
         use = uses[eid]
-        when = _seconds(out, entry.get("at", 0))
+        when = _seconds(out, entry.get("at"))
+        if when is None:
+            sc.err([*at, "at"], f"{action} needs its time: seconds, or '+s' after the entry above")
+            continue
         if action == "play":
             if use.played:
                 sc.err(at, f"block {eid!r} plays once; add a second one to play it again")
@@ -722,8 +813,7 @@ def expand(board: Any, base: Path) -> tuple[Any, Json | None, list[Finding]]:
         err(["kit"], str(exc))
         return board, None, findings
     own = {k: board[k] for k in LOOK if k in board}
-    out = {k: v for k, v in kit.data.items() if k in LOOK} | board
-    out |= {k: merge(kit.data[k], board[k]) for k in LOOK if k in board and k in kit.data}
+    out = _looks(kit.data, board)
     lines: dict[int, list[tuple[str, str, str]]] = {}
     scenes: list[Any] = []
     for i, scene in enumerate(board["scenes"] if isinstance(board.get("scenes"), list) else []):
@@ -744,6 +834,7 @@ def expand(board: Any, base: Path) -> tuple[Any, Json | None, list[Finding]]:
     if scenes:
         out["scenes"] = scenes
     notes: Json = {"own": own, "name": kit.name, "blocks": list(kit.blocks)}
+    notes["theme"] = kit.data.get("theme")
     durs = [i for i, s in enumerate(scenes) if isinstance(s, dict) and "dur" in s]
     return out, notes | {"scenes": lines, "durs": durs, "file": str(kit.folder / FILE)}, findings
 
@@ -757,8 +848,7 @@ def look(board: Any, base: Path) -> Any:
         kit = load(board["kit"], base)
     except KitError:
         return board
-    out = {k: v for k, v in kit.data.items() if k in LOOK} | board
-    return out | {k: merge(kit.data[k], board[k]) for k in LOOK if k in board and k in kit.data}
+    return _looks(kit.data, board)
 
 
 def _has(doc: Any, keys: list[str]) -> bool:

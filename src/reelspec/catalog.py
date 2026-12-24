@@ -817,7 +817,7 @@ def look_tiles(
     obj = dict(obj) if isinstance(obj, dict) else {}
     obj.pop("extends", None)
     if not themes:
-        now, theme, _ = current(raw, base)
+        now, theme, _ = current(kits.look(raw, base), base)
         name = now["theme"][0]
         part = catalogue(base)["theme"]
         themes = [name, *nearest(part, name, set(theme.get("tags", []) or []))]
@@ -893,9 +893,8 @@ def run(args: argparse.Namespace) -> int:
             if not isinstance(raw, dict):
                 print(f"reelspec: {args.board} is not a storyboard", file=sys.stderr)
                 return 2
-            raw = kits.look(raw, base)  # its style's look is what there is to change
             if args.verb == "tune":
-                sys.stdout.write(tune_text(raw, base, args.board.name))
+                sys.stdout.write(tune_text(kits.look(raw, base), base, args.board.name))
             else:
                 return _looks(args, raw, base)
     except (ValueError, OSError) as exc:

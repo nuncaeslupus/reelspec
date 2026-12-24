@@ -348,7 +348,9 @@ def resolve(
     data, theme_findings = resolve_theme(data, base, _file)
     if not any(f.severity == "error" for f in theme_findings):  # I-LOOK is info
         own_theme = kit_notes["own"].get("theme") if kit_notes else None
-        locked = brand.lock_checks(raw_theme, data, base, _file, own_theme)
+        kit_theme = kit_notes["theme"] if kit_notes else None
+        own_theme = own_theme if kit_theme is not None else None
+        locked = brand.lock_checks(raw_theme, data, base, _file, own_theme, kit_theme)
         # a style may set what it locks: only the board's own lines break a lock
         theme_findings += [f for f in locked if kits.source(kit_notes, f).pointer != "/kit"]
         theme_findings += brand.fill_logos(data)

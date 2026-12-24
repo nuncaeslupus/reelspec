@@ -136,7 +136,7 @@ def _schema_finding(err: ValidationError) -> Finding | None:
             message += f"; {extra[0]} goes at scene level, beside {path[2]}: {where}"
     elif err.validator == "pattern" and isinstance(inst, str) and inst.startswith("box:"):
         message = f"id {inst!r}: the prefix 'box:' is reserved for box targets"
-    elif err.validator == "oneOf" and props.keys() >= TEMPLATES.keys():
+    elif err.validator == "oneOf" and props.keys() >= TEMPLATES.keys() and isinstance(inst, dict):
         keys = [k for k in inst if k in TEMPLATES or k == CANVAS]
         if not keys and set(inst) - set(props):
             return None  # the unknown key is reported on its own
