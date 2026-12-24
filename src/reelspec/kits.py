@@ -62,10 +62,11 @@ LOOK = ("preset", "theme", "defaults", "styles")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 OWN_DIR = re.compile(r"(\./)?(media|fonts)/.+\.\w+")
 A_FILE = re.compile(  # a path to something reelspec reads, and no url
-    r"(?![a-z]+:)\S+\.(png|jpe?g|gif|webp|svg|avif|mp4|mov|webm|m4v|mkv|woff2?|ttf|otf|html?|txt"
+    r"(?![a-z]+:)[^\n]+\.(png|jpe?g|gif|webp|svg|avif|mp4|mov|webm|m4v|mkv|woff2?|ttf|otf|html?|txt"
     r"|json|ya?ml)",
     re.IGNORECASE,
 )
+BOX = "box:"  # a target in a picture: `box:media/a.png#name`
 FILE_KEYS = ("src", "logo", "logos", "photo", "avatar", "before", "after", "extends", "palette")
 PARAM_TYPES = (*VAR_TYPES, "formula", "bool")
 LEAD = 0.3  # seconds of a block's scene before it starts
@@ -200,7 +201,8 @@ def _validator(whole: bool = True) -> Draft202012Validator:
 def _own(ref: str, kit: str) -> str:
     """A file path a style gives as `kit:NAME/...`: read from the style's folder and never
     from the video's."""
-    return f"{PREFIX}{kit}/{ref.removeprefix('./')}" if A_FILE.fullmatch(ref) else ref
+    ours = A_FILE.fullmatch(ref) or OWN_DIR.fullmatch(ref)
+    return f"{PREFIX}{kit}/{ref.removeprefix('./')}" if ours else ref
 
 
 def _own_look(node: Any, folder: Path, key: str = "") -> Any:
@@ -209,10 +211,16 @@ def _own_look(node: Any, folder: Path, key: str = "") -> Any:
         return {k: _own_look(v, folder, k) for k, v in node.items()}
     if isinstance(node, list):
         return [_own_look(v, folder, key) for v in node]
-    if not isinstance(node, str) or not A_FILE.fullmatch(node):
+    if not isinstance(node, str) or _own(node, folder.name) == node:
         return node
     ours = key in FILE_KEYS or OWN_DIR.fullmatch(node) or (folder / node).is_file()
     return _own(node, folder.name) if ours else node
+
+
+def own_theme(theme: Any, ref: str, base: Path) -> Any:
+    """What the theme file `ref` holds; the files it names are the style's when it is."""
+    folder = found(base).get(ref.removeprefix(PREFIX).partition("/")[0])
+    return _own_look(theme, folder) if ref.startswith(PREFIX) and folder else theme
 
 
 class _Text(str):
@@ -244,6 +252,9 @@ def _filed(node: Any, key: str = "") -> Any:
     if isinstance(node, list):
         return [_filed(v, key) for v in node]
     if isinstance(node, _Text):
+        if node.startswith(BOX):
+            image, sep, name = node.removeprefix(BOX).partition("#")
+            return BOX + _own(image, node.kit) + sep + name
         return _own(str(node), node.kit) if key in FILE_KEYS else str(node)
     return node
 
@@ -399,7 +410,11 @@ def _fill(node: Any, values: Json, path: str, origin: dict[str, str]) -> Any:
         ),
         node,
     )
-    return _text(text, node.kit) if isinstance(node, _Text) else text
+    writer: Any = node
+    if node.startswith(BOX):  # a box of a picture that the author gave is the author's
+        image = PLACEHOLDER.fullmatch(node.removeprefix(BOX).partition("#")[0].strip())
+        writer = values.get(image[1], node) if image else node
+    return _text(text, writer.kit) if isinstance(writer, _Text) else text
 
 
 def _walk(els: list[Any]) -> list[Json]:
@@ -467,16 +482,28 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
     texts = {e["id"]: e.get("text") for e in _walk(elements) if isinstance(e.get("id"), str)}
     lines = []
     for key in ("timeline", "leave"):  # what the dropped elements did goes too
-        kept = [e for e in block.get(key, []) if not gone & _ids(e.get("target"))]
+        kept = [
+            e
+            for e in block.get(key, [])
+            if not gone & _ids(e.get("target")) and not _no_box(e.get("to"), values)
+        ]
         entries = _fill(kept, values, f"/{key}", origin)
         lines.append([_paced(e, texts) for e in entries])
     return _Made(_filed(elements), _filed(lines[0]), _filed(lines[1]), origin)
 
 
 def _ids(ref: Any) -> set[str]:
-    """The elements a reference (`id`, `id.port`, `id#part`, or a list of them) names."""
+    """The elements a reference (`id`, `id.port`, `id#part`, `{id: ...}` or a list) names."""
+    if isinstance(ref, dict):
+        return _ids(ref.get("id"))
     refs = ref if isinstance(ref, list) else [ref]
     return {re.split(r"[.#]", r, maxsplit=1)[0] for r in refs if isinstance(r, str)}
+
+
+def _no_box(ref: Any, values: Json) -> bool:
+    """Whether `ref` is a box of a picture that nobody gave."""
+    box = isinstance(ref, str) and ref.startswith(BOX)
+    return box and any(values.get(p) is _GONE for p in PLACEHOLDER.findall(ref))
 
 
 def _pruned(raws: list[Json], values: Json) -> tuple[list[Json], set[str]]:
@@ -489,7 +516,7 @@ def _pruned(raws: list[Json], values: Json) -> tuple[list[Json], set[str]]:
             whole = PLACEHOLDER.fullmatch(str(el.get(key, "")).strip())
             if whole and values.get(whole[1]) is _GONE:
                 return True
-        return any(gone & _ids(el[k]) for k in _refs(el) if k in el)
+        return any(gone & _ids(el[k]) or _no_box(el[k], values) for k in _refs(el) if k in el)
 
     def keep(els: list[Any]) -> list[Any]:
         out = []
@@ -524,12 +551,16 @@ def _paced(entry: Json, texts: dict[str, Any]) -> Json:
 def _refs(el: Json) -> tuple[str, ...]:
     """An element's fields that name another."""
     entry = ELEMENTS.get(str(el.get("type")))
-    ends = ("from", "to") if el.get("type") == "connector" else ()
+    ends = {"connector": ("from", "to"), "before-after": ("before", "after")}.get(
+        str(el.get("type")), ()
+    )
     return tuple(dict.fromkeys((*SCENE_REFS, *RELATIONS, *(entry.targets if entry else ()), *ends)))
 
 
 def _renamed(ref: Any, ids: set[str], prefix: str) -> Any:
-    """`id`, `id.port` or `id#part` under the block's own name."""
+    """`id`, `id.port`, `id#part` or `{id: ...}` under the block's own name."""
+    if isinstance(ref, dict) and "id" in ref:
+        return ref | {"id": _renamed(ref["id"], ids, prefix)}
     if isinstance(ref, list):
         return [_renamed(r, ids, prefix) for r in ref]
     if isinstance(ref, str) and re.split(r"[.#]", ref, maxsplit=1)[0] in ids:

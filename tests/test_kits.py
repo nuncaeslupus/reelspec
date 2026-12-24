@@ -2,12 +2,14 @@
 style's files kept inside its folder."""
 
 import copy
+import json
 import shutil
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
+from PIL import Image
 
 from reelspec import build, kits
 from reelspec.catalog import look_tiles
@@ -68,6 +70,7 @@ NOTE = {"boxed-note": {"text": "Small steps"}}
 
 def _placed(*timeline: Json, **el: Any) -> Json:
     note = {"id": "note", "type": "boxed-note", "text": "Hi", "at": [60, 700, 800, 170]} | el
+    note = {k: v for k, v in note.items() if v is not None}
     return {"canvas": {"elements": [note], "timeline": list(timeline)}, "dur": 9}
 
 
@@ -579,6 +582,100 @@ def test_pictures_inside_a_list_param_are_the_styles(here: Path) -> None:
     assert load_board(path).ok
     team = kits.expand(parse(path), here)[0]["scenes"][0]["canvas"]["elements"][0]
     assert team["people"][0]["photo"] == "mine.svg"
+
+
+def test_a_styles_file_may_have_spaces_in_its_name(here: Path) -> None:
+    folder = (here / KIT).parent
+    (folder / "media").mkdir()
+    for root in (folder, here):
+        (root / "media").mkdir(exist_ok=True)
+        (root / "media" / "my logo.svg").write_text(LOGO, encoding="utf-8")
+    src = "media/my logo.svg"
+    block = {
+        "params": {"p": {"type": "image", "default": src}},
+        "elements": [{"type": "image", "src": src}, {"type": "image", "src": "{{p}}"}],
+    }
+    _kit(here, blocks={"c": block}, theme={"brand": {"logo": src}})
+    path = _board(here, {"c": {}})
+    assert load_board(path).ok, load_board(path).findings
+    board = kits.expand(parse(path), here)[0]
+    own = "kit:my-channel/" + src
+    assert [e["src"] for e in board["scenes"][0]["canvas"]["elements"]] == [own, own]
+    assert board["theme"]["brand"]["logo"] == own
+
+
+@pytest.mark.parametrize("src", ["media/a.png", "{{p}}"])
+def test_a_box_of_a_picture_is_read_beside_it(here: Path, src: str) -> None:
+    folder = (here / KIT).parent
+    boxes = {"size": [40, 40], "boxes": {"x": [4, 4, 9, 9]}}
+    for root, name in ((folder, "a"), (here, "mine")):
+        (root / "media").mkdir()
+        Image.new("RGB", (40, 40)).save(root / "media" / f"{name}.png")
+        (root / "media" / f"{name}.boxes.json").write_text(json.dumps(boxes))
+    block = {
+        "params": {"p": {"type": "image", "default": "media/a.png"}},
+        "elements": [
+            {"id": "i", "type": "image", "src": src, "at": [80, 80, 400, 400]},
+            {"id": "h", "type": "highlight", "target": f"box:{src}#x"},
+        ],
+        "timeline": [{"at": 0, "target": "h", "action": "draw"}],
+    }
+    _kit(here, blocks={"c": block})
+    given = [{}] if src != "{{p}}" else [{}, {"p": "media/mine.png"}]
+    for params in given:
+        for scene in ({"c": params}, _placed(type="c", text=None, **params)):
+            path = _board(here, scene)
+            assert not _bad(path)
+
+
+def _bad(path: Path) -> list[Finding]:
+    return [f for f in check_file(path) if f.severity == "error"]
+
+
+def test_a_box_of_a_picture_nobody_gave_goes_with_it(here: Path) -> None:
+    box = "box:{{p}}#x"
+    block = {
+        "params": {"p": {"type": "image"}},
+        "elements": [
+            {"id": "i", "type": "image", "src": "{{p}}", "at": [80, 80, 400, 400]},
+            {"id": "h", "type": "highlight", "target": box},
+            {"id": "t", "type": "text", "text": "Hi", "at": [80, 600]},
+        ],
+        "timeline": [{"at": 0, "target": "camera", "action": "zoom-to", "to": box}],
+    }
+    _kit(here, blocks={"c": block})
+    assert not _bad(_board(here, {"c": {}}))
+
+
+def test_before_after_finds_its_elements_in_a_block(here: Path) -> None:
+    text = {"type": "text", "at": [0, 0, 400, 200]}
+    block: Json = {
+        "params": {"b": {}},
+        "size": [900, 600],
+        "elements": [
+            {**text, "id": "a", "text": "One"},
+            {**text, "id": "c", "text": "{{b}}"},
+            {"id": "w", "type": "before-after", "before": {"id": "a"}, "after": {"id": "c"}},
+        ],
+    }
+    block["elements"][2]["at"] = [0, 0, 800, 500]
+    _kit(here, blocks={"c": block})
+    path = _board(here, _placed(type="c", text=None, b="Two"))
+    assert load_board(path).ok, load_board(path).findings
+    path = _board(here, {"c": {}})  # nobody gave `after`: the wipe goes with it
+    assert load_board(path).ok, load_board(path).findings
+    assert len(kits.expand(parse(path), here)[0]["scenes"][0]["canvas"]["elements"]) == 1
+
+
+def test_a_theme_file_in_a_style_names_the_styles_files(here: Path) -> None:
+    folder = (here / KIT).parent
+    (folder / "media").mkdir()
+    (folder / "media" / "a.svg").write_text(LOGO, encoding="utf-8")
+    _write(folder / "base.yaml", {"brand": {"logo": "media/a.svg"}})
+    _write(folder / "brand.yaml", {"extends": "base.yaml", "accent": "#ff0000"})
+    _kit(here, theme="brand.yaml", blocks={"c": {"elements": [{"type": "brand-logo"}]}})
+    path = _board(here, {"c": {}})
+    assert load_board(path).ok, load_board(path).findings
 
 
 ODD: list[Any] = [None, 3, [[]], {"a": 1}]

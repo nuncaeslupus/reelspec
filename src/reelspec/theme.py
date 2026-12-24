@@ -30,6 +30,7 @@ from jsonschema import Draft202012Validator
 from reelspec.actions import ACTIONS
 from reelspec.canvas import data_entry, registry_names
 from reelspec.elements import timelines_of
+from reelspec.kits import own_theme
 from reelspec.templates import DRAWSPEC_COLORS, DRAWSPEC_FONTS, build_schema
 
 Json = dict[str, Any]
@@ -87,8 +88,8 @@ def _load(ref: str, base: Path, file_of: FileOf) -> Json:
     error = next(iter(_theme_validator().iter_errors(data)), None)
     if error is not None:
         raise ThemeError(f"theme file {ref} is not a theme: {error.message}")
-    assert isinstance(data, dict)
-    return data
+    owned: Json = own_theme(data, ref, base)
+    return owned
 
 
 def expand(theme: Json, base: Path, file_of: FileOf, seen: tuple[str, ...] = ()) -> Json:
