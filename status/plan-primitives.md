@@ -1,12 +1,13 @@
 # Plan: primitives for any type of video
 
 **Date**: 2026-12-24
-**Specification**: `status/spec-primitives.md` (r4)
+**Specification**: `status/spec-primitives.md` (r5)
 **Author**: Claude, for Ivan
-**Revision**: 1
+**Revision**: 2
 **Status**: draft
 **Revision log**:
 - r1: first draft
+- r2: outlines in T1 and T10
 
 ---
 
@@ -50,7 +51,7 @@ Sound, animation inside drawspec, real 3D, street maps. The READMEs and the demo
 
 | T# | Description | Service | Size | Depends | Touches | Gate | Tests |
 |----|-------------|---------|------|---------|---------|------|-------|
-| T1 | drawspec: public list of pieces, `scene_document`. Release 0.8.0 | drawspec | S | — | — | `kinds_equal_to_render == 50` | `test_scene_document_every_kind_emits_same_svg` in drawspec `tests/`: emitting the scene gives the bytes of `render_document` |
+| T1 | drawspec: public list of pieces, `scene_document`, each with its `outline()` and optional `anchor`. Release 0.8.0 | drawspec | S | — | — | `kinds_equal_to_render == 50` | `test_scene_document_every_kind_emits_same_svg` in drawspec `tests/`: emitting the scene gives the bytes of `render_document`. `test_every_shape_has_outline`: also for shapes added later |
 | T2 | `repeat`, `stagger` and lists of targets on every action; `bounce`, `elastic` and strengths | timeline | M | — | schema | `actions_without_repeat_or_stagger == 0` | `test_every_action_repeat_stagger_accepted_or_listed` in `tests/test_timing_settings.py`: a new action cannot forget them |
 | T3 | `ease` on every element with a duration; line width on `callout`, `balloon`, `icon` and in `animate` | elements | M | T2 | schema | `timed_elements_without_ease == 0` | `test_every_timed_element_has_ease` in `tests/test_timing_settings.py`: checked over the whole registry |
 | T4 | Appear in a direction with a hard or soft edge, any angle; grow and shrink from any side, on every element | actions | M | T3 | schema | `elements_without_soft_wipe == 0` | `test_soft_wipe_half_way_fades_along_angle` in `tests/test_directions.py`: opacity rises along the direction |
@@ -59,7 +60,7 @@ Sound, animation inside drawspec, real 3D, street maps. The READMEs and the demo
 | T7 | Free shapes: line, arc, polygon, star, own path; one outline turns into another | shapes | M | T6 | schema | `shape_kinds >= 7` | `test_morph_star_to_polygon_midway_is_between` in `tests/test_free_shapes.py`: no jump at either end |
 | T8 | Text entrances and exits by word or line | text | M | T7 | schema | `text_entrances_without_word_and_line == 0` | `test_unit_word_order_and_final_frame` in `tests/test_text_units.py`: the last frame equals the still text |
 | T9 | `chart`: pie, donut, scatter, stacked bars; values that change | chart | L | T8 | schema | `chart_kinds >= 8` | `test_chart_values_change_midway_between` in `tests/test_chart_kinds.py`: bars and numbers are between both states |
-| T10 | `diagram` drawn from drawspec's pieces; each piece a target, with reveal, colours and hand-drawn look | diagram | L | T9 | schema | `kinds_revealed_by_piece >= 49` | `test_every_kind_reveals_by_piece` in `tests/test_diagram_pieces.py`: and old diagram boards keep their frames |
+| T10 | `diagram` drawn from drawspec's pieces; each piece a target, with reveal, colours and hand-drawn look | diagram | L | T9 | schema | `kinds_revealed_by_piece >= 49` | `test_every_kind_reveals_by_piece` in `tests/test_diagram_pieces.py`: and old diagram boards keep their frames. `test_unknown_shape_animates_from_outline`: an invented shape is traced, appears and grows |
 | T11 | A diagram turns into another: same names slide, new ones enter, missing ones leave | diagram | M | T10 | schema | `pieces_that_jump == 0` | `test_diagram_change_moves_matching_ids` in `tests/test_diagram_pieces.py`: a kept node is between both places |
 | T12 | `mask`: any element inside a shape or a text | elements | M | T11 | schema | `masks_hiding_everything_unreported == 0` | `test_mask_outside_element_is_error` in `tests/test_masks.py`: an empty result is reported |
 | T13 | `particles` (confetti, snow, smoke, sparks), `name-caption`, `countdown` | elements | M | T12 | schema | `renders_with_different_frames == 0` | `test_particles_same_seed_any_seek_order_same_frame` in `tests/test_particles.py` |

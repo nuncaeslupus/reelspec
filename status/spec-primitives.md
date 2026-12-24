@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-24
 **Author**: Claude, for Ivan
-**Revision**: 4
+**Revision**: 5
 **Status**: approved (2026-12-24, revision 3), without annotations
 **Revision log**:
 - r1: first draft. Scope chosen by the owner on 2026-12-24: "1, 2 and 3" of the proposed list, sound left out, and drawspec for graphics and diagrams
@@ -11,6 +11,8 @@
 - r3: the owner's idea made explicit. reelspec knows how to animate five basic shapes, and every diagram is made of them. Tried with a real flowchart and bar chart
 
 - r4: the owner said of r3 "This is perfect!" and explained the gradient: a shape appears from transparent to solid in a direction. Wording made clear, contracts and risks added
+
+- r5: every drawspec shape can give its outline, so a new shape is animated in reelspec with no change there (the owner's question)
 
 ---
 
@@ -92,6 +94,7 @@ Every drawspec drawing, of all 50 kinds, is a list of the same five shapes. reel
 | Line or curve | Draw from either end, change width or dashes, carry something along it |
 | Text | By letter, word or line; numbers can count |
 
+- **A new shape in drawspec works from the first day.** drawspec says what a shape is, not how it moves: its outline and, where it matters, facts such as the base of a bar or the centre of a pie share. For a shape reelspec does not know, the outline is enough to trace it, make it appear in any direction, grow it, change its colour and line width, and turn it into another. Only special movements, such as opening like a fan, are written in reelspec for one shape.
 - **Growing bars** are one chart, not many. reelspec knows the base of each bar and grows it from there.
 - **A chart that changes values** is two charts, before and after. reelspec moves each bar and number from one to the other, matched by name.
 - **Stars and other free shapes** belong to reelspec (group 2). drawspec needs a new shape only if one of its diagrams uses it.
@@ -169,7 +172,7 @@ The task "Build reusable blocks and saved styles" still has two parts to merge, 
 drawspec.scene_document(document, theme=None) -> Scene
 ```
 
-It returns the finished list of pieces that `render_document` draws: `Rect`, `Ellipse`, `Polygon`, `Path`, `TextRun` and `TextLine`, each with its geometry, its role and the `Item` it belongs to. Those classes are already public. `emit` of that scene gives the same SVG as `render_document`. Released as drawspec 0.8.0.
+It returns the finished list of pieces that `render_document` draws: `Rect`, `Ellipse`, `Polygon`, `Path`, `TextRun` and `TextLine`, each with its geometry, its role and the `Item` it belongs to. Those classes are already public. Every shape also has `outline()`, its border as a closed or open line, and an optional `anchor`: the base of a bar, the centre of a share. A shape added later must have `outline()`; a test enforces it. `emit` of that scene gives the same SVG as `render_document`. Released as drawspec 0.8.0.
 
 ### Board format: only additions
 
