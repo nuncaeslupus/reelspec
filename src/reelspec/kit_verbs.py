@@ -12,6 +12,7 @@ import json
 import re
 import shutil
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -325,6 +326,41 @@ def _with_block(text: str, name: str, block: Json) -> str:
     return "\n".join([*lines[:end], *gap, *new, *lines[end:]]) + "\n"
 
 
+def _errors(board: Json, base: Path) -> dict[str, str]:
+    """What `check` says is wrong in a board, by code, but for its fonts and its fit."""
+    from reelspec.checks.static import static_checks
+    from reelspec.resolve import resolve
+
+    out = resolve(board, base, None, "offline")
+    found = list(out.findings)
+    if not any(f.code in ("E-SCHEMA", "E-VERSION", "E-ELEMENT", "E-KIT", "E-BLOCK") for f in found):
+        found += static_checks(out.board)
+    skip = ("E-FONT", "E-OVERFLOW", "E-VAR")  # no network here; a style's own look and shape
+    return {f.code: f.message for f in found if f.severity == "error" and f.code not in skip}
+
+
+def _verify(
+    raw: Json, scene: int, style: str, name: str, params: Json, base: Path, at_home: bool
+) -> None:
+    """KitError when a video that uses the new block fails where the scene did not: this one,
+    and one that gives no more than it must (of another project, for a style at home)."""
+    before = _errors({**raw, "scenes": [raw["scenes"][scene]]}, base)
+    head = {k: v for k, v in raw.items() if k not in kits.LOOK}
+    needed = {k: _EXAMPLES.get(v["type"]) for k, v in params.items() if v.get("required")}
+    least = {"version": 1, "title": name, "kit": style, "scenes": [{name: needed}]}
+    with tempfile.TemporaryDirectory() as elsewhere:
+        tries = (
+            [(least, Path(elsewhere) if at_home else base)] if None not in needed.values() else []
+        )
+        if style in kits.found(base) and at_home == (kits.found(base)[style].parent == kits.home()):
+            tries.append(({**head, "kit": style, "scenes": [{name: _given(params)}]}, base))
+        for board, place in tries:
+            for code, message in _errors(board, place).items():
+                if code not in before:
+                    where = " in another project" if place != base else ""
+                    raise KitError(f"the saved block does not work{where}: {code} {message}")
+
+
 def save(
     board: Path, style: str, scene: int, name: str, at_home: bool = False
 ) -> tuple[Path, Json, list[str]]:
@@ -389,11 +425,7 @@ def save(
         if yaml.safe_load(path.read_text(encoding="utf-8")) != want:  # the others as they were
             raise KitError(f"could not add a block to {path}: write its `blocks:` a block a line")
         kits.load(style, base, at_home)
-        if not at_home:  # as a video reads it, with its defaults
-            needed = {k: v for k, v in params.items() if v.get("required")}
-            again = {**raw, "kit": style, "scenes": [{name: _given(needed)}]}
-            if wrong := kits.expand(again, base)[2]:
-                raise KitError("; ".join(f.message for f in wrong))
+        _verify(raw, scene, style, name, params, base, at_home)
     except (KitError, yaml.YAMLError, OSError) as exc:
         if old is None:
             shutil.rmtree(folder, ignore_errors=True)

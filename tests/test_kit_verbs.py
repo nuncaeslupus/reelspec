@@ -337,11 +337,12 @@ def test_a_saved_var_keeps_what_the_scene_shows(tmp_path: Path) -> None:
     }
     text = {"type": "text", "text": "{{n}} users, {{d}}", "color": "{{c}}", "at": [80, 80]}
     kpi = {"type": "kpi", "value": "{{k}}", "at": [80, 200, 300, 200]}
+    half = {"type": "counter", "value": "{{d}}", "at": [400, 200, 300, 200]}
     board = {
         "version": 1,
         "title": "t",
         **header,
-        "scenes": [{"canvas": {"elements": [text, kpi]}}],
+        "scenes": [{"canvas": {"elements": [text, kpi, half]}}],
     }
     path = _write(tmp_path / "v.yaml", board)
     assert _kit("save", path, "mine", "--scene", 0, "--as", "users") == 0
@@ -357,6 +358,19 @@ def test_a_saved_var_keeps_what_the_scene_shows(tmp_path: Path) -> None:
     for use in uses:
         path = _write(tmp_path / "w.yaml", {"version": 1, "title": "t", "kit": "mine", **use})
         assert not [f for f in check_file(path) if f.severity == "error"]
+
+
+def test_a_scene_that_needs_the_projects_parts_is_not_saved_at_home(
+    tmp_path: Path, home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ocean = {"primary": "#5B8CFF", "secondary": "#FFB020", "accents": ["#2EE6A6"]}
+    _write(tmp_path / "palettes" / "brand.yaml", {"brand": ocean})
+    board = {"version": 1, "title": "t", "theme": {"palette": "brand"}, "scenes": [SCENES["page"]]}
+    path = _write(tmp_path / "v.yaml", board)
+    assert _kit("save", path, "mine", "--scene", 0, "--as", "words", "--home") == 2
+    assert "in another project: E-PART unknown palette 'brand'" in capsys.readouterr().err
+    assert not (home / "mine").exists()
+    assert _kit("save", path, "mine", "--scene", 0, "--as", "words") == 0
 
 
 def test_a_whole_scene_block_is_not_an_element(tmp_path: Path) -> None:

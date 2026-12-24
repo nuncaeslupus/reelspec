@@ -959,6 +959,16 @@ def _has(doc: Any, keys: list[str]) -> bool:
     return True
 
 
+def filled(notes: Json) -> list[Ptr]:
+    """Where the blocks' parts are in the expanded board, the fields that show a param too."""
+    return [
+        ["scenes", i, *(int(k) if k.isdigit() else k for k in new.split("/")[1:])]
+        for i, lines in notes["scenes"].items()
+        for new, _, what in lines
+        if what
+    ]
+
+
 def source(notes: Json | None, finding: Finding) -> Finding:
     """The finding at the author's own line: the block they used, or the param at fault, or
     `/kit` for a look the style sets."""
