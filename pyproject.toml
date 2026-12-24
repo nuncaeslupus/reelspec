@@ -1,6 +1,6 @@
 [project]
 name = "reelspec"
-version = "0.10.0"
+version = "0.11.0"
 description = "Storyboards an agent can check, rendered to GIF and MP4."
 readme = "README.md"
 license = "MIT"
