@@ -197,14 +197,10 @@ def _validator(whole: bool = True) -> Draft202012Validator:
     return Draft202012Validator(KIT_SCHEMA | {"properties": props | {"blocks": blocks}})
 
 
-def _own(value: Any, folder: Path) -> Any:
-    """A file path the style gives, or a list with some, as `kit:NAME/...`: read from the
-    style's folder and never from the video's."""
-    if isinstance(value, list):
-        return [_own(v, folder) for v in value]
-    if not isinstance(value, str) or value.startswith("{{") or not A_FILE.fullmatch(value):
-        return value
-    return f"{PREFIX}{folder.name}/{value.removeprefix('./')}"
+def _own(ref: str, kit: str) -> str:
+    """A file path a style gives as `kit:NAME/...`: read from the style's folder and never
+    from the video's."""
+    return f"{PREFIX}{kit}/{ref.removeprefix('./')}" if A_FILE.fullmatch(ref) else ref
 
 
 def _own_look(node: Any, folder: Path, key: str = "") -> Any:
@@ -216,36 +212,40 @@ def _own_look(node: Any, folder: Path, key: str = "") -> Any:
     if not isinstance(node, str) or not A_FILE.fullmatch(node):
         return node
     ours = key in FILE_KEYS or OWN_DIR.fullmatch(node) or (folder / node).is_file()
-    return _own(node, folder) if ours else node
+    return _own(node, folder.name) if ours else node
 
 
-def _own_block(block: Json, folder: Path, whole: Json) -> Json:
-    """The files of a block: in the fields that name one, and in the params that fill such a
-    field (`whole`: the block with what it `extends`). Every other string is shown as it is."""
-    params: set[str] = set()
+class _Text(str):
+    """A string that a style wrote; the others in a filled block are the video's."""
 
-    def fields(node: Any, key: str = "") -> Any:
-        if isinstance(node, dict):
-            return {k: fields(v, k) for k, v in node.items()}
-        if isinstance(node, list):
-            return [fields(v, key) for v in node]
-        if key not in FILE_KEYS or not isinstance(node, str):
-            return node
-        if only := PLACEHOLDER.fullmatch(node.strip()):
-            params.add(only[1])
-        return _own(node, folder)
+    kit: str
 
-    fields(whole.get("elements"))
-    out = {k: fields(v) if k in ("elements", "timeline", "leave") else v for k, v in block.items()}
-    if "params" in block:
-        out["params"] = {
-            name: {
-                k: _own(v, folder) if name in params and k in ("default", "options") else v
-                for k, v in spec.items()
-            }
-            for name, spec in block["params"].items()
-        }
+
+def _text(value: str, kit: str) -> _Text:
+    out = _Text(value)
+    out.kit = kit
     return out
+
+
+def _signed(node: Any, kit: str) -> Any:
+    """`node` with each string as the style's, so that it is known once a block is filled."""
+    if isinstance(node, dict):
+        return {k: _signed(v, kit) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_signed(v, kit) for v in node]
+    return _text(node, kit) if isinstance(node, str) else node
+
+
+def _filed(node: Any, key: str = "") -> Any:
+    """A filled block with the style's files as `kit:NAME/...`: only the fields that name a
+    file, as every other string is shown."""
+    if isinstance(node, dict):
+        return {k: _filed(v, k) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_filed(v, key) for v in node]
+    if isinstance(node, _Text):
+        return _own(str(node), node.kit) if key in FILE_KEYS else str(node)
+    return node
 
 
 def merge(under: Any, over: Any) -> Any:
@@ -306,14 +306,11 @@ def _load(name: str, base: Path, seen: tuple[str, ...]) -> Kit:
             raise KitError(f"{path} {where}: {error.message}")
 
     valid(whole=parent is None)
-    under = _load(parent, base, (*seen, name)).data if parent is not None else {}
-    whole = _extended(under, data).get("blocks", {})
     data = {k: _own_look(v, folder) if k in LOOK else v for k, v in data.items() if k != "extends"}
     if "blocks" in data:
-        own = {k: _own_block(v, folder, whole[k]) for k, v in data["blocks"].items()}
-        data["blocks"] = own
+        data["blocks"] = _signed(data["blocks"], name)
     if parent is not None:
-        data = _extended(under, data)
+        data = _extended(_load(parent, base, (*seen, name)).data, data)
         valid(whole=True)
     for block, spec in data.get("blocks", {}).items():
         if block in ELEMENTS or block in TEMPLATES or block == CANVAS:
@@ -339,11 +336,10 @@ _GONE = object()  # a param without a value
 def _wrong(value: Any, spec: Json) -> tuple[Any, str]:
     """The value as its param's type takes it, and why it does not fit ('' when it does)."""
     kind = spec.get("type", "text")
-    for option in spec.get("options", ()):  # one of the style's own files, by its plain name
-        if str(option).startswith(PREFIX) and str(option).partition("/")[2] == value:
-            return option, ""
-    if "options" in spec and value not in spec["options"]:
-        return value, f"{value!r} is not one of {', '.join(map(str, spec['options']))}"
+    if "options" in spec:
+        if value not in spec["options"]:
+            return value, f"{value!r} is not one of {', '.join(map(str, spec['options']))}"
+        value = spec["options"][spec["options"].index(value)]  # the style's, its files too
     if isinstance(value, str) and PLACEHOLDER.search(value):
         return value, ""  # a board var not filled yet
     if kind == "number":
@@ -356,7 +352,7 @@ def _wrong(value: Any, spec: Json) -> tuple[Any, str]:
             return value, ""
         return value, f"{value!r} is not a list"
     value, why = _typed(value, {"type": "text" if kind == "formula" else kind})
-    return (str(value) if not why else value), why or ""
+    return (value if why or isinstance(value, str) else str(value)), why or ""
 
 
 def _values(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> Json:
@@ -397,12 +393,13 @@ def _fill(node: Any, values: Json, path: str, origin: dict[str, str]) -> Any:
             origin.setdefault(path, name)
     if whole and whole[1] in values:
         return values[whole[1]]
-    return PLACEHOLDER.sub(
+    text = PLACEHOLDER.sub(
         lambda m: (
             m[0] if m[1] not in values else "" if values[m[1]] is _GONE else str(values[m[1]])
         ),
         node,
     )
+    return _text(text, node.kit) if isinstance(node, _Text) else text
 
 
 def _walk(els: list[Any]) -> list[Json]:
@@ -473,7 +470,7 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
         kept = [e for e in block.get(key, []) if not gone & _ids(e.get("target"))]
         entries = _fill(kept, values, f"/{key}", origin)
         lines.append([_paced(e, texts) for e in entries])
-    return _Made(elements, lines[0], lines[1], origin)
+    return _Made(_filed(elements), _filed(lines[0]), _filed(lines[1]), origin)
 
 
 def _ids(ref: Any) -> set[str]:

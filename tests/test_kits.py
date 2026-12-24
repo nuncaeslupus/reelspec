@@ -546,6 +546,39 @@ def test_a_params_file_is_the_styles_only_where_it_fills_a_file(here: Path) -> N
     change = {"c": {"params": {"p": {"default": "media/c.svg", "options": ["media/c.svg"]}}}}
     _write(child / "kit.yaml", {"extends": "my-channel", "blocks": change})
     assert drawn(either, {}, kit="kid") == "kit:kid/media/c.svg"
+    _write(child / "kit.yaml", {"extends": "my-channel", "blocks": {"c": {"use": "It."}}})
+    assert drawn(either, {}, kit="kid") == own + "a.svg"
+
+
+def test_pictures_inside_a_list_param_are_the_styles(here: Path) -> None:
+    folder = (here / KIT).parent
+    (folder / "media").mkdir()
+    (folder / "media" / "a.svg").write_text(LOGO, encoding="utf-8")
+    (here / "mine.svg").write_text(LOGO, encoding="utf-8")
+    ada = {"name": "media/a.svg", "photo": "media/a.svg"}
+    block = {
+        "params": {
+            "people": {"type": "list", "default": [ada]},
+            "logos": {"type": "list", "default": ["media/a.svg", {"src": "media/a.svg"}]},
+            "n": {"default": "a"},
+        },
+        "elements": [
+            {"type": "team", "people": "{{people}}", "at": [80, 80, 900, 300]},
+            {"type": "logo-wall", "logos": "{{logos}}", "at": [80, 500, 900, 300]},
+            {"type": "image", "src": "media/{{n}}.svg", "at": [80, 900, 90, 90]},
+        ],
+    }
+    _kit(here, blocks={"c": block})
+    own = "kit:my-channel/media/a.svg"
+    path = _board(here, {"c": {}})
+    assert load_board(path).ok, load_board(path).findings
+    team, wall, pic = kits.expand(parse(path), here)[0]["scenes"][0]["canvas"]["elements"]
+    assert team["people"] == [{"name": "media/a.svg", "photo": own}]
+    assert wall["logos"] == [own, {"src": own}] and pic["src"] == own
+    path = _board(here, {"c": {"people": [{"name": "Me", "photo": "mine.svg"}]}})
+    assert load_board(path).ok
+    team = kits.expand(parse(path), here)[0]["scenes"][0]["canvas"]["elements"][0]
+    assert team["people"][0]["photo"] == "mine.svg"
 
 
 ODD: list[Any] = [None, 3, [[]], {"a": 1}]
