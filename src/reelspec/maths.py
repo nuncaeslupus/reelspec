@@ -238,9 +238,8 @@ def expand_maths(board: Json) -> list[Finding]:
         for parts, entries in timelines_of(scene):
             for j, entry in enumerate(entries):
                 target = entry.get("target")
-                if entry["action"] not in ("set", "flip") or not isinstance(target, str):
-                    continue
-                if target not in ids:
+                named = target if isinstance(target, list) else [target]
+                if entry["action"] not in ("set", "flip") or ids.isdisjoint(map(str, named)):
                     continue
                 props = entry.get("props", {})
                 if "text" in props:

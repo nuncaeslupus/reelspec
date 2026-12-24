@@ -52,6 +52,7 @@ from reelspec.templates import (
     VAR_TYPES,
     obj,
 )
+from reelspec.timing import targets_of
 from reelspec.vars import PLACEHOLDER, _as_number, _typed
 
 Json = dict[str, Any]
@@ -506,7 +507,7 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
     for key in ("timeline", "leave"):  # what the dropped elements did goes too
         kept = [
             e
-            for e in block.get(key, [])
+            for e in (_left(e, gone) for e in block.get(key, []))
             if not gone & _ids(e.get("target"))
             and not any(_no_box(e.get(k), values) for k in ("target", "to"))
         ]
@@ -514,6 +515,14 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
         lines.append([_paced(e, texts) for e in entries])
     whole = {k: _fill(block[k], values, f"/{k}", origin) for k in WHOLE if k in block}
     return _Made(filed(elements), filed(lines[0]), filed(lines[1]), origin, filed(whole))
+
+
+def _left(entry: Json, gone: set[str]) -> Json:
+    """The entry with a list of targets cut to those that stay, if any do."""
+    target = entry.get("target")
+    if not isinstance(target, list):
+        return entry
+    return entry | {"target": [t for t in target if not gone & _ids(t)] or target}
 
 
 def _ids(ref: Any) -> set[str]:
@@ -565,8 +574,9 @@ def _pruned(raws: list[Json], values: Json) -> tuple[list[Json], set[str]]:
 
 def _paced(entry: Json, texts: dict[str, Any]) -> Json:
     """`cps` on an element's own text as the seconds it takes."""
-    text, cps = texts.get(str(entry.get("target"))), _as_number(entry.get("cps"))
-    if not cps or cps <= 0 or "dur" in entry or "text" in entry or not isinstance(text, str):
+    cps, said = _as_number(entry.get("cps")), [texts.get(str(t)) for t in targets_of(entry)]
+    text = max((t for t in said if isinstance(t, str)), key=len, default=None)
+    if not cps or cps <= 0 or "dur" in entry or "text" in entry or text is None:
         return entry
     out = {k: v for k, v in entry.items() if k != "cps"}
     return out | {"dur": round(len(text) / cps, 2)}
@@ -701,8 +711,9 @@ def design(name: Any, base: Path) -> tuple[tuple[int, int], tuple[float, float, 
     return (w, h), (left, top, w - left - right, h - top - bottom)
 
 
-def _moved(made: _Made, by: tuple[int, int], size: tuple[float, float]) -> None:
-    """Every place the block gives in its own px (`at`, points, regions) moved by `by`."""
+def _moved(made: _Made, by: tuple[int, int], size: tuple[float, float]) -> bool:
+    """Every place the block gives in its own px (`at`, points, regions) moved by `by`; False
+    when one `to: {at: ...}` is both for elements inside a container and for others."""
 
     def move(at: Any) -> Any:
         if not isinstance(at, list) or len(at) not in (2, 4):
@@ -727,14 +738,18 @@ def _moved(made: _Made, by: tuple[int, int], size: tuple[float, float]) -> None:
         for key in ("at", *_refs(el)) if "in" not in el else _refs(el):
             if key in el:
                 el[key] = move(el[key])
-    inner = {str(e.get("id")) for e in made.elements if "in" in e}
+    inner, clear = {str(e.get("id")) for e in made.elements if "in" in e}, True
     for entry in made.timeline:
         action, to = ACTIONS.get(str(entry.get("action"))), entry.get("to")
         for key in action.targets if action else ():
             if key in entry:
                 entry[key] = move(entry[key])
-        if isinstance(to, dict) and "at" in to and _target(entry) not in inner:
-            entry["to"] = to | {"at": move(to["at"])}
+        if isinstance(to, dict) and "at" in to:
+            held_in = {str(t) in inner for t in targets_of(entry)}
+            clear = clear and len(held_in) == 1
+            if False in held_in:
+                entry["to"] = to | {"at": move(to["at"])}
+    return clear
 
 
 def _as_scene(sc: _Scene, scene: Json, name: str, board: Json, base: Path) -> Json:
@@ -749,7 +764,9 @@ def _as_scene(sc: _Scene, scene: Json, name: str, board: Json, base: Path) -> Js
     if block.get("at") != "fill":
         own = size or design(board.get("preset"), base)[0]
         size, ox, oy = _box(sc.kit, block, board, base)
-        _moved(made, (ox, oy), (own[0], own[1]))
+        if not _moved(made, (ox, oy), (own[0], own[1])):
+            why = "moves elements `in` a container and others to one `at`; write two entries"
+            sc.err([*sc.at, name], f"block {name} {why}")
     _delay(made.elements, lead)
     canvas: Json = {"elements": made.elements, "timeline": _later(made.timeline, lead)}
     if size:

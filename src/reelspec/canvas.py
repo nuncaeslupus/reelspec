@@ -13,8 +13,8 @@
   A connector's `from` and `to` take an element id, optionally with a port (`id.right`).
   A `group`'s `items` name element ids, each in one group at most and not `in` another
   element; a `modal`'s `scope` names an element id.
-  Only an `along` entry may target a list of element ids; its string `path` names a connector
-  or `<svg id>#<path id>`.
+  An entry may target a list of these (not `camera`); an `along`'s string `path` names a
+  connector or `<svg id>#<path id>`.
 - `E-ACTION`: the action is not registered, or the target does not accept it (an
   element's accepted actions; camera actions only on `camera`), or a `set` entry's fields
   (beside `action` or under `props`) do not fit the target element's own (unknown key or
@@ -29,6 +29,7 @@
 
 import copy
 import functools
+import math
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -36,10 +37,10 @@ from typing import Any
 import yaml
 from jsonschema import Draft202012Validator
 
-from reelspec import layout
+from reelspec import layout, timing
 from reelspec.actions import ACTIONS
 from reelspec.actions_inplace import set_props
-from reelspec.actions_motion import TO, along_span
+from reelspec.actions_motion import TO
 from reelspec.canvas_presets.build import Space
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.elements_chart import targets as chart_targets
@@ -96,7 +97,7 @@ def kind_of(name: str) -> str | None:
 
 def entry_dur(entry: Json) -> float:
     """The entry's `dur`, else len(text) / cps for a typing rate, else its action's
-    default (0 for an unknown action)."""
+    default (0 for an unknown action), over its `repeat` and `stagger` (`timing`)."""
     if "dur" in entry:
         dur = float(entry["dur"])
     elif "cps" in entry and isinstance(entry.get("text"), str):
@@ -104,7 +105,7 @@ def entry_dur(entry: Json) -> float:
     else:
         action = ACTIONS.get(entry["action"])
         dur = action.dur if action else 0.0
-    return along_span(entry, dur) if entry["action"] == "along" else dur
+    return timing.span(entry, dur)
 
 
 def resolve_at(entries: list[Json]) -> list[tuple[float, float]]:
@@ -151,15 +152,7 @@ def _pointer_ok(scene: Json, pointer: str) -> bool:
 
 
 def _target(scene: Json, overlay: bool, target: Any, types: dict[str, str]) -> str | None:
-    """`camera`, `element:<type>`, `place` (pointer or region), or None if it names nothing.
-    A list of ids (an `along`'s targets) is the kind of its first, if all name elements."""
-    if isinstance(target, list) and target and all(isinstance(t, str) for t in target):
-        kinds = {_target(scene, overlay, t, types) for t in target}
-        return (
-            f"element:{types[target[0]]}"
-            if all(k and k.startswith("element:") for k in kinds)
-            else None
-        )
+    """`camera`, `element:<type>`, `place` (pointer or region), or None if it names nothing."""
     if isinstance(target, list):
         return "place" if overlay else None
     if target == CAMERA and not overlay:
@@ -216,18 +209,26 @@ TYPED = (
 )  # what a cursor's `type` fills (runtime/actions/cursor.js TYPED)
 
 
-def _clicked_field(scene: Json, entries: list[Json], j: int, types: dict[str, str]) -> bool:
-    """True if the last click or tap of entry j's cursor before it lands on a TYPED element.
+def _clicked_field(
+    scene: Json, entries: list[Json], j: int, cursor: str, types: dict[str, str]
+) -> bool:
+    """True if the last click or tap of `cursor`, a target of entry j, before it lands on a
+    TYPED element.
 
     The cursor is at its own `target`, then at each move's `to`, and at nothing after a
     swipe; an id or a pointer into an element names that element, anything else none."""
-    times, cursor = resolve_at(entries), entries[j]["target"]
+    times = {
+        k: start
+        for k, (e, (begin, end)) in enumerate(zip(entries, resolve_at(entries), strict=True))
+        for target, start, _ in timing.shares(e, begin, end)
+        if target == cursor
+    }
     els = elements_of(scene)
     at: Any = next((e.get("target") for _, e in els if e.get("id") == cursor), None)
     clicked: Any = None
-    for k in sorted(range(len(entries)), key=lambda k: times[k][0]):
+    for k in sorted(times, key=lambda k: times[k]):
         e = entries[k]
-        if e["target"] != cursor or times[k][0] >= times[j][0]:
+        if times[k] >= times[j]:
             continue
         if e["action"] == "move":
             at = e.get("to")
@@ -242,6 +243,32 @@ def _clicked_field(scene: Json, entries: list[Json], j: int, types: dict[str, st
     hits = (e for p, e in els if clicked == _pointer(p) or clicked.startswith(_pointer(p) + "/"))
     el: Json = next(hits, {})
     return el.get("type") in TYPED
+
+
+def _misfit(
+    scene: Json, entries: list[Json], j: int, target: Any, kind: str, types: dict[str, str]
+) -> tuple[Parts, str]:
+    """(field, why) entry j cannot act on this target of its, or an empty why."""
+    entry = entries[j]
+    action = entry["action"]
+    if not _accepts(kind, action):
+        return ["action"], f"{target!r} does not accept {action!r}"
+    if action == "set" and kind.startswith("element:"):
+        props = set_props(entry)
+        bad = _bad_props(kind.removeprefix("element:"), props) if props else "none given"
+        if bad:
+            beside = set(props) - set(entry.get("props", {})) or not props
+            return [] if beside else ["props"], f"set fields do not fit {target!r}: {bad}"
+    elif action == "flip" and "text" in entry and not _redraws_text(kind):
+        return ["text"], f"{target!r} has no `text` that a flip can change"
+    elif (
+        kind == "element:cursor"
+        and action == "type"
+        and not _clicked_field(scene, entries, j, target, types)
+    ):
+        where = "a field (" + ", ".join(TYPED) + ")"
+        return ["action"], f"{target!r} types before a click on {where}"
+    return [], ""
 
 
 def _scene_checks(i: int, scene: Json) -> list[Finding]:
@@ -284,43 +311,29 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         overlay = parts[0] == "overlays"
         for j, (entry, (_, end)) in enumerate(zip(entries, resolve_at(entries), strict=True)):
             at: Parts = [*parts, j]
-            target, action = entry["target"], entry["action"]
-            kind = _target(scene, overlay, target, types)
-            ids = isinstance(target, list) and all(isinstance(t, str) for t in target)
-            if ids and action != "along":
-                kind = None
-                err([*at, "target"], "E-TARGET", f"{action!r} takes one target; only along a list")
-            elif kind is None:
-                where = (
-                    "an element id, a field pointer or a region"
-                    if overlay
-                    else "an element id or camera"
-                )
-                err([*at, "target"], "E-TARGET", f"target {target!r} names nothing; use {where}")
+            action, several = entry["action"], timing.targets_of(entry)
             if action not in ACTIONS:
                 known = ", ".join(ACTIONS) or "none registered"
                 err([*at, "action"], "E-ACTION", f"unknown action {action!r}; actions: {known}")
-            elif kind is not None and not _accepts(kind, action):
-                err([*at, "action"], "E-ACTION", f"{target!r} does not accept {action!r}")
-            elif kind is not None and action == "set" and kind.startswith("element:"):
-                props = set_props(entry)
-                bad = _bad_props(kind.removeprefix("element:"), props) if props else "none given"
-                if bad:
-                    beside = set(props) - set(entry.get("props", {})) or not props
-                    err(
-                        at if beside else [*at, "props"],
-                        "E-ACTION",
-                        f"set fields do not fit {target!r}: {bad}",
+            elif (misused := timing.error(entry)) is not None:
+                err([*at, misused[0]], "E-ACTION", misused[1])
+            for target in several:
+                if isinstance(entry["target"], list) and target == CAMERA:
+                    err([*at, "target"], "E-TARGET", "camera takes an entry of its own")
+                    continue
+                kind = _target(scene, overlay, target, types)
+                if kind is None:
+                    where = (
+                        "an element id, a field pointer or a region"
+                        if overlay
+                        else "an element id or camera"
                     )
-            elif action == "flip" and "text" in entry and not _redraws_text(kind):
-                err([*at, "text"], "E-ACTION", f"{target!r} has no `text` that a flip can change")
-            elif (
-                kind == "element:cursor"
-                and action == "type"
-                and not _clicked_field(scene, entries, j, types)
-            ):
-                where = "a field (" + ", ".join(TYPED) + ")"
-                err([*at, "action"], "E-ACTION", f"{target!r} types before a click on {where}")
+                    message = f"target {target!r} names nothing; use {where}"
+                    err([*at, "target"], "E-TARGET", message)
+                elif action in ACTIONS:
+                    rel, message = _misfit(scene, entries, j, target, kind, types)
+                    if message:
+                        err([*at, *rel], "E-ACTION", message)
             path = entry.get("path") if action == "along" else None
             if isinstance(path, str) and not _path_ok(path, types):
                 where = "a connector id or <svg id>#<path id>"
@@ -340,32 +353,38 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
 
 def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
     """(entry path, message) for each entry driving a property of its target while an
-    earlier-starting entry on that target still drives it (or both start at once); a list
-    target counts for each of its ids."""
-
-    def ids(target: Any) -> set[str]:
-        if isinstance(target, list):
-            return set(target) if all(isinstance(t, str) for t in target) else {repr(target)}
-        return {target}
-
+    earlier-starting entry on that target still drives it (or both start at once); each
+    target of a list counts for its own seconds, and a `loop` goes on to the scene's end."""
     runs = sorted(
-        (start, end, [*parts, j], entry)
-        for parts, entries in timelines_of(scene)
-        for j, (entry, (start, end)) in enumerate(zip(entries, resolve_at(entries), strict=True))
-        if entry["action"] in ACTIONS
+        (
+            # an `along` loop has always given way to a later move, which draws over it
+            (begin, math.inf if loops and entry["action"] != "along" else stop, target, [*parts, j])
+            for parts, entries in timelines_of(scene)
+            for j, (entry, (start, end)) in enumerate(
+                zip(entries, resolve_at(entries), strict=True)
+            )
+            if entry["action"] in ACTIONS
+            for loops in [entry.get("repeat") == "loop"]
+            for target, begin, stop in timing.shares(entry, start, end)
+        ),
+        key=lambda run: (*run[:2], run[3], run[2]),
     )
-    out: list[tuple[Parts, str]] = []
-    for n, (start, _, at, entry) in enumerate(runs):
+    lines = {tuple(parts): entries for parts, entries in timelines_of(scene)}
+    found: dict[tuple[str | int, ...], str] = {}
+    for n, (start, _, target, at) in enumerate(runs):
+        entry = lines[tuple(at[:-1])][int(at[-1])]
         drives = ACTIONS[entry["action"]].drives_of(entry)
-        for s0, e0, _, prev in runs[:n]:
+        for s0, e0, other, before in runs[:n]:
+            prev = lines[tuple(before[:-1])][int(before[-1])]
+            if other != target or before == at or tuple(at) in found:
+                continue
             shared = drives & ACTIONS[prev["action"]].drives_of(prev)
-            at_once = start < e0 - EPS or abs(start - s0) <= EPS
-            if ids(prev["target"]) & ids(entry["target"]) and shared and at_once:
-                what = ", ".join(sorted(shared))
-                msg = f"{entry['action']!r} drives {what} of {entry['target']!r} while"
-                out.append((at, f"{msg} {prev['action']!r} (at {s0:g} s) still does"))
-                break
-    return out
+            if shared and (start < e0 - EPS or abs(start - s0) <= EPS):
+                msg = f"{entry['action']!r} drives {', '.join(sorted(shared))} of {target!r} while"
+                msg += f" {prev['action']!r} (at {s0:g} s) still does"
+                loop = "; its loop runs to the scene's end, `repeat: n` stops" * (e0 == math.inf)
+                found[tuple(at)] = msg + loop
+    return [(list(at), msg) for at, msg in found.items()]
 
 
 def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> list[Finding]:
@@ -376,7 +395,8 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
     if not isinstance(canvas, dict):
         return []
     entries = [e for _, tl in timelines_of(scene) for e in tl]
-    travels = {e["target"] for e in entries if e["action"] == "animate" and "at" in e["to"]}
+    moved = [e for e in entries if e["action"] == "animate" and "at" in e["to"]]
+    travels = {t for e in moved for t in timing.targets_of(e) if isinstance(t, str)}
     dw, dh = canvas.get("size") or default
     out: list[Finding] = []
     for j, el in enumerate(canvas["elements"]):
@@ -456,11 +476,13 @@ def _generated(pointer: str, name: str, sources: list[dict[str, str]]) -> str:
 def _moved(overlays: Any, name: str, sources: list[dict[str, str]], keys: set[str]) -> Any:
     """The overlays with target fields naming the template's fields moved to its elements."""
 
+    def moved(ref: Any) -> Any:
+        if isinstance(ref, list):
+            return [moved(r) for r in ref]
+        return _generated(ref, name, sources) if isinstance(ref, str) else ref
+
     def move(node: Json) -> Json:
-        return {
-            k: _generated(v, name, sources) if k in keys and isinstance(v, str) else v
-            for k, v in node.items()
-        }
+        return {k: moved(v) if k in keys else v for k, v in node.items()}
 
     if isinstance(overlays, list):
         return [move(e) for e in overlays]

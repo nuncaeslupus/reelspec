@@ -288,6 +288,37 @@ def test_what_points_at_a_dropped_element_goes_with_it(here: Path) -> None:
     assert board and kits.source(notes, wrong).pointer == "/scenes/0/boxed-note/color"
 
 
+def test_list_target_keeps_what_was_not_dropped(here: Path) -> None:
+    say = {"type": "agent-message", "at": [0, 0, 400, 90]}
+    _kit(here, blocks={"two": {
+        "params": {"text": {}, "more": {"required": False}},
+        "elements": [{"id": "a", **say, "text": "{{text}}"}, {"id": "b", **say, "text": "{{more}}"},
+                     {"id": "c", **say, "text": "{{text}} {{text}}"}],
+        "timeline": [{"at": 0, "target": ["a", "b", "c"], "action": "stream", "cps": 10}],
+    }})  # fmt: skip
+    board, _, _ = kits.expand(parse(_board(here, {"two": {"text": "word"}})), here)
+    canvas = board["scenes"][0]["canvas"]
+    entry = canvas["timeline"][0]
+    assert entry["target"] == [e["id"] for e in canvas["elements"]] and len(entry["target"]) == 2
+    assert entry["dur"] == 0.9  # the longest text's nine letters
+
+
+def test_list_moved_to_a_place_stays_in_its_container(here: Path) -> None:
+    dot = {"type": "shape", "kind": "rect", "at": [0, 0, 20, 20]}
+    elements = [{"id": "c", "type": "card", "at": [0, 0, 400, 300]},
+                *({"id": i, "in": "c", **dot} for i in "ab"), {"id": "z", **dot}]  # fmt: skip
+    for targets, moved, errors in ((["a", "b"], False, 0), (["z"], True, 0), (["a", "z"], True, 1)):
+        go = {"at": 0, "target": targets, "action": "animate", "to": {"at": [10, 200]}}
+        _kit(here, blocks={"go": {"at": [100, 300], "size": [400, 300],
+                                  "elements": elements, "timeline": [go]}})  # fmt: skip
+        path = _board(here, {"go": {}})
+        board, _, found = kits.expand(parse(path), here)
+        assert len(found) == errors
+        if not errors:
+            to = board["scenes"][0]["canvas"]["timeline"][0]["to"]
+            assert (to["at"] != [10, 200]) is moved
+
+
 def test_text_with_braces_is_text(here: Path) -> None:
     board, _, _ = kits.expand(parse(_board(here, {"boxed-note": {"text": "{{pad}}"}})), here)
     assert board["scenes"][0]["canvas"]["elements"][0]["items"][0]["text"] == "{{pad}}"

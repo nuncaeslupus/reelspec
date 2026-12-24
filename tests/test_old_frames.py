@@ -14,9 +14,6 @@ from reelspec.checks.static import static_checks
 from reelspec.elements import ELEMENTS
 from reelspec.templates import TEMPLATES
 
-# `check` refuses `genie-*` on every element; the page draws them (to be fixed).
-REFUSED = {"action-genie-in", "action-genie-out"}
-
 
 @pytest.fixture(scope="module")
 def folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
@@ -42,7 +39,7 @@ def test_small_boards_have_no_faults(folder: Path) -> None:
         resolved, _, out = render._open(path, None, None, "offline")
         found = [*out.findings, *static_checks(resolved.board)]
         errors = [f.message for f in found if f.severity == "error" and f.code != "E-FONT"]
-        if errors and path.stem not in REFUSED:
+        if errors:
             faults[path.stem] = errors
     assert faults == {}
 
@@ -79,6 +76,12 @@ def test_compare_fails_on_a_change_and_on_boards_that_compare_nothing(
     assert compare(tmp_path, empty, empty) == 1
     still = written("still", {"action-click": ["1", "1"]})
     assert compare(tmp_path, still, still) == 1
+
+    # a small board the base cannot draw would guard nothing; a repository's own may be invalid
+    assert compare(tmp_path, *[written("undrawn", {"a": ["1", "2"], "element-x": []})] * 2) == 1
+    assert (
+        compare(tmp_path, *[written("invalid", {"a": ["1", "2"], "examples/x.yaml": []})] * 2) == 0
+    )
 
     # a change on purpose is excused once: not when the base lists it already
     monkeypatch.setattr(old_frames, "ROOT", tmp_path)

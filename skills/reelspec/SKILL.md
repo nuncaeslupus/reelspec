@@ -226,12 +226,16 @@ whole canvas in the GIF: UI kit text then fails `E-FONT-MIN`.
 
 - An element starts visible unless its first action is an enter action. Later elements
   draw on top: list a `modal` after the window it dims, the `cursor` last.
-- `ease`: `linear`, `in`, `out`, `in-out`, `soft`, `spring`, CSS's `ease`, `ease-in`, `ease-out`,
-  `ease-in-out`, `[0.2, 0, 0, 1]` or `steps(4)`; without `ease`/`dur`, the theme's `motion`.
+- `ease`: `linear`, `in`, `out`, `in-out`, `soft`, `spring`, `bounce`, `elastic` (with a strength:
+  `{ bounce: 0.4 }`), CSS's `ease`, `ease-in`, `ease-out`, `ease-in-out`, `[0.2, 0, 0, 1]` or
+  `steps(4)`; without `ease`/`dur`, the theme's `motion`.
+- Every action takes `repeat: 3` (or `loop`: to the scene's end) and a list
+  `target: [one, two]`, each `stagger` seconds after the last. Details, and which tool draws
+  which movement: [references/motion.md](references/motion.md).
 - Targets: an element id, `camera`, a field pointer (`/title/text`), `[x, y]` or `[x, y, w, h]`.
 - `set` changes the target's own fields from its start: write them beside `action`
   (`{ at: 2, target: tool, action: set, status: done, result: patched 1 file }`) or under
-  `props:` (needed only for a field named like an entry key: `at`, `dur`, `ease`).
+  `props:` (needed only for a field named like an entry key: `at`, `dur`, `ease`, `repeat`).
 - `overlays:` is a **scene key**, a sibling of `canvas:`/the template key, never inside
   `canvas:`: annotation elements plus an optional `timeline`, above the scene (a `cursor`
   overlay can point at a template's fields; a `footnote` may also be one of `elements`).
@@ -265,7 +269,7 @@ Actions:
 | Emphasis | `pulse`, `wiggle`, `glow`, `spotlight`; `boil`: any element shakes between redrawn copies, like a hand-drawn cartoon (`rate: 8` a second, `by: 5` px, `versions: 3`), to the scene's end unless `dur`; runs beside any other action |
 | In place, data | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send`; `flip` (`text: After` turns one word into another); `count`, `grow` |
 | Tween | `animate` (`to`: `at`, `size`, `fill`, `stroke`, `color`, `opacity`, `rotate`, `scale`; colours mix in OKLab; any element; overlapping tweens of one key are `E-TIMELINE`) |
-| Path motion | `along` (`path`: a `connector` id, `<svg id>#<path id>`, `[[x, y], ...]`, `{circle: [cx, cy, r], from: 0, to: 360}`, or formulas of t: `{x: 2^t - 1, y: 0, t: [0, 3], unit: 185}` = `unit` px from the element's place, y up, `t` even in time (default: seconds of `dur`); `target` may be a list of ids with `stagger`; `repeat: n\|loop`, `dur` a pass; `trail` s; `rotate: auto`) |
+| Path motion | `along` (`path`: a `connector` id, `<svg id>#<path id>`, `[[x, y], ...]`, `{circle: [cx, cy, r], from: 0, to: 360}`, or formulas of t: `{x: 2^t - 1, y: 0, t: [0, 3], unit: 185}` = `unit` px from the element's place, y up, `t` even in time (default: seconds of `dur`); `dur` a pass of `repeat`; `trail` s; `rotate: auto`) |
 | Voice and morph | `waveform` (`bars: 24`, `level: 0.6`; `level: 0` draws flat bars; `animate` `to: {level: 0}` tweens it), `ripple` (`rings: 3`, `period: 1.5` s); `frame-device` `screen: call`, `caller`, `timer` (s at t = 0, counts with t); `morph` (`{ target: pop, action: morph, to: consent, dur: 0.5 }`): box, radius and fill tween while the contents crossfade, `to` hidden until the end |
 | Extras | `burst` (sparkle), `stick` (sticker) |
 | Cursor | `move`, `hover`, `click`, `tap`, `swipe`, `type`, `scroll` |
@@ -283,23 +287,10 @@ For a diagram, chart or scene that moves (data through a pipeline, a number grow
 person on a call), use one `canvas` scene and let actions carry the motion:
 
 1. Name what moves and what it explains, in one line per beat.
-2. Pick the tool per beat; never fake motion with stepping copies, one element per frame
-   or a scene per step:
-   - boxes and arrows: `flow` (laid out automatically, `reveal: grow`), or `connector` + `draw`
-   - things travelling: `along` a connector, `pipe.e1` edge, `svg` path or orbit; a list
-     `target` with `stagger` and `repeat: loop` for a stream of dots
-   - numbers: `chart` with `reveal: sweep|rise`, `animate` on `c.ref`; `count` on `counter`
-   - shapes changing: `animate` (`to`, `ease`), `grow` (`axis`, `origin`), `set`,
-     `wipe-in`; `fill: none`, `dash`, `fill: shimmer` (a loading bar)
-   - people and voice: `person` + `pose`, `talking`; `waveform`, `ripple`;
-     `frame-device` `screen: call`; a popup turning into a dialog: `morph`
-   - many items as one: `group` (`marquee` for a looping strip, `clip: true`)
-   - an agent run: `run` (`stops` with `outcome: allow|ask|block|pass|fail`, `detour`,
-     `reroute`, ghosted `ends`); it times itself, so give it no timeline entries
-   - sessions or PRs in parallel: `sessions` (`slots`, `events` with `status`; a `label`
-     reuses a slot); it times itself too
-   - a file edited as a diff: `edit-list` (`lines`, `edits` that `strike`, `remove`,
-     `reword` or `add` a line); it times itself too
+2. Pick the tool per beat from [references/motion.md](references/motion.md); never fake
+   motion with stepping copies, one element per frame or a scene per step.
+   A shape also takes `fill: none`, `dash` and `fill: shimmer` (a loading bar); `run`,
+   `sessions` and `edit-list` time themselves, so give them no timeline entries.
 3. `reelspec describe <name>` before writing each element or action not used before.
 4. `check`, then `still --t` at the middle of each beat: frames are a function of t, so
    a still shows exactly what the video will.

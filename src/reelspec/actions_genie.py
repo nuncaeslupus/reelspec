@@ -26,6 +26,7 @@ GENIE_ACTIONS: list[Action] = [
         example={"at": 0, "target": "win", "action": "genie-in", "to": "dock"},
         targets=("to",),
         drives=("opacity", "position", "scale"),
+        every=True,
     ),
     Action(
         "genie-out",
@@ -36,5 +37,6 @@ GENIE_ACTIONS: list[Action] = [
         example={"at": 2, "target": "win", "action": "genie-out", "to": "dock"},
         targets=("to",),
         drives=("opacity", "position", "scale"),
+        every=True,
     ),
 ]

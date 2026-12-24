@@ -14,13 +14,15 @@ from reelspec.templates import BOOL, STR, Json, obj
 
 INDEX: Json = {"type": "integer", "minimum": 0}
 ROW: Json = {"anyOf": [STR, {"type": "object"}]}
-ENTRY_KEYS = ("at", "target", "action", "dur", "ease", "props")  # not a `set` field
+ENTRY_KEYS = ("at", "target", "action", "dur", "ease", "repeat", "props")  # no `set` field
 
 
 def set_props(entry: Json) -> Json:
     """What a `set` entry sets: its fields beside `action`, then `props` over them."""
     props: Json = entry.get("props", {})
-    return {k: v for k, v in entry.items() if k not in ENTRY_KEYS} | props
+    # on a list of targets, `stagger` is the wait between them
+    own = (*ENTRY_KEYS, "stagger") if isinstance(entry.get("target"), list) else ENTRY_KEYS
+    return {k: v for k, v in entry.items() if k not in own} | props
 
 
 INPLACE_ACTIONS: list[Action] = [

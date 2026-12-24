@@ -388,6 +388,8 @@
                     "in-out",
                     "soft",
                     "spring",
+                    "bounce",
+                    "elastic",
                     "ease",
                     "ease-in",
                     "ease-out",
@@ -5599,6 +5601,8 @@
                       "in-out",
                       "soft",
                       "spring",
+                      "bounce",
+                      "elastic",
                       "ease",
                       "ease-in",
                       "ease-out",
@@ -5631,6 +5635,30 @@
                   {
                     "type": "string",
                     "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
                   }
                 ]
               }
@@ -7906,7 +7934,7 @@
           ]
         },
         "target": {
-          "description": "Element id, camera, field pointer, region or box:<img>#<name>; `along` takes a list of ids.",
+          "description": "Element id, camera, field pointer, region or box:<img>#<name>; or a list of ids, which start `stagger` seconds apart.",
           "anyOf": [
             {
               "type": "string"
@@ -7945,6 +7973,8 @@
                 "in-out",
                 "soft",
                 "spring",
+                "bounce",
+                "elastic",
                 "ease",
                 "ease-in",
                 "ease-out",
@@ -7977,8 +8007,49 @@
             {
               "type": "string",
               "pattern": "^steps\\([1-9][0-9]*\\)$"
+            },
+            {
+              "type": "object",
+              "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+              "properties": {
+                "spring": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                },
+                "bounce": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                },
+                "elastic": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                }
+              },
+              "additionalProperties": false,
+              "minProperties": 1,
+              "maxProperties": 1
             }
           ]
+        },
+        "repeat": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "const": "loop"
+            }
+          ],
+          "description": "Times it plays, `dur` s each, or loop: to the scene's end."
+        },
+        "stagger": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Seconds between the starts of a list's targets."
         }
       },
       "allOf": [
@@ -9126,21 +9197,6 @@
                         ]
                       }
                     ]
-                  }
-                ]
-              },
-              "stagger": {
-                "type": "number",
-                "minimum": 0
-              },
-              "repeat": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  {
-                    "const": "loop"
                   }
                 ]
               },

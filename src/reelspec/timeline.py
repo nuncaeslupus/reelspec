@@ -15,11 +15,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from reelspec import pacing
-from reelspec.actions_boil import boils_on
 from reelspec.i18n import board_locale, reading_units
 from reelspec.model import Finding
 from reelspec.runtime import Session
 from reelspec.templates import scene_kind, text_values
+from reelspec.timing import moves_on
 
 PACE_WPM = pacing.WPM["hold"]
 TRANSITION = 0.5
@@ -111,7 +111,7 @@ def compute(
         if quiet:
             quiet[-1] = (quiet[-1][0], start)
         # W-STATIC-HOLD is for revealed scenes: under hold a still is the v0.2 timing
-        still = pace == "reveal" and not boils_on(scene)
+        still = pace == "reveal" and not moves_on(scene)
         quiet.append((start + min(motion, dur) if still else math.inf, start + dur))
         sid = scene.get("id") or f"scene{i + 1}"
         scenes.append(

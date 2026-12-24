@@ -28,7 +28,14 @@ STEP = 0.2  # seconds between the frames compared
 SMALL_STEP = 0.1  # the same in the small boards: a click lasts 0.12 s
 FILES = (".png", ".svg", ".html", ".mp4", ".json")
 AT = [160, 120, 640, 300]
-FOLDERS = ("examples", "evals", "src/reelspec/examples", "tests/fixtures")
+FOLDERS = (
+    "examples",
+    "evals",
+    "src/reelspec/examples",
+    "tests/fixtures",
+    "docs",
+    ".claude/skills/showcase/assets",
+)
 
 # What the actions' examples aim at. An example that names another id needs it here.
 STAGE: dict[str, dict[str, Any]] = {
@@ -247,7 +254,12 @@ def differences(old: dict[str, list[str]], new: dict[str, list[str]]) -> dict[st
 
 def idle(old: dict[str, list[str]]) -> list[str]:
     """The action boards where nothing ever moves: they would not notice any change."""
-    return [n for n, h in old.items() if n.startswith("action-") and len(set(h)) < 2]
+    return [n for n, h in old.items() if n.startswith("action-") and len(set(h)) == 1]
+
+
+def lost(old: dict[str, list[str]]) -> list[str]:
+    """The small boards that the base could not draw, which would compare nothing."""
+    return [n for n, h in old.items() if "/" not in n and not h]
 
 
 def compare(root: Path, old: Path, new: Path) -> int:
@@ -266,9 +278,12 @@ def compare(root: Path, old: Path, new: Path) -> int:
     still = idle(before)
     for name in still:
         print(f"{name}: no frame differs from another, so it compares nothing; fix its board")
+    undrawn = [n for n in lost(before) if n not in expected]
+    for name in undrawn:
+        print(f"{name}: the base revision could not draw it; fix STAGE, or excuse it with why")
     unexpected = set(found) - set(expected)
     print(f"{len(before)} boards compared, {len(unexpected)} changed unexpectedly")
-    return 1 if unexpected or still else 0
+    return 1 if unexpected or still or undrawn else 0
 
 
 if __name__ == "__main__":

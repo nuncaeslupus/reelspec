@@ -98,9 +98,7 @@
 
   const TRAIL = 8; // ghosts in a trail
   R.action('along', {
-    dur: 1, ease: 'linear', late: true, many: true, warp: true,
-    span: (e, dur) => dur * (Number.isInteger(e.repeat) ? e.repeat : 1)
-      + (Array.isArray(e.target) ? (e.stagger || 0) * (e.target.length - 1) : 0),
+    dur: 1, ease: 'linear', late: true, repeats: true, warp: true, // its trail runs back over its passes
     apply(st, p, e, ctx, since) {
       const dur = e.dur != null ? e.dur : 1, passes = e.repeat === 'loop' ? Infinity : e.repeat || 1;
       const ease = R.tween.ease(e.ease || 'linear'), at = pathOf(e.path, ctx, st);
