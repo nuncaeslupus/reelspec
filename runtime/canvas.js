@@ -419,7 +419,8 @@
       // at rest for measure(), an element an exit hid, and nothing showed again, stands where
       // it was last shown, not where the exit carried it (a sheet that slides out past the
       // frame is not E-OVERFLOW)
-      if (update.still) for (const s of st) if (s.gone && s.opacity <= 0.001) Object.assign(s, { tx: s.gone.tx, ty: s.gone.ty, scale: s.gone.scale, sx: s.gone.sx, sy: s.gone.sy });
+      const shrunk = (s) => Math.abs(s.scale * s.sx * s.sy) <= 0.001; // to nothing, still solid
+      if (update.still) for (const s of st) if (s.gone && (s.opacity <= 0.001 || shrunk(s))) Object.assign(s, { opacity: 0, tx: s.gone.tx, ty: s.gone.ty, scale: s.gone.scale, sx: s.gone.sx, sy: s.gone.sy });
       update.cam = cam;
       items.forEach((it, j) => {
         const s1 = st[j], ns = it.node.style;

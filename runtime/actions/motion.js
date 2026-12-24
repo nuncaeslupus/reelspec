@@ -185,7 +185,7 @@
     if (panel._shadow == null) panel._shadow = panel.style.boxShadow;
     panel.style.mask = m ? gradient(panel, m) : '';
     panel.style.boxShadow = panel._shadow;
-    if (!m || !panel.dataset.veil) return;
+    if (!m || !panel.dataset.veil || !panel._shadow.includes('4000px')) return; // a style may have set another shadow
     const dims = panel.cloneNode(false), under = panel.childElementCount ? panel.dataset.veil.split('px ')[1] : 'none'; // a spotlight's hole stays clear
     delete dims.dataset.veil;
     dims.dataset.dims = '';

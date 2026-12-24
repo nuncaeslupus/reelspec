@@ -18,14 +18,17 @@
     const [dx, dy] = SIDES[e.from || 'bottom'], by = e.by != null ? e.by : 60;
     st.tx += dx * by * (1 - k); st.ty += dy * by * (1 - k); st.opacity *= k;
   });
+  const ORIGINS = { center: [0.5, 0.5], left: [0, 0.5], right: [1, 0.5], top: [0.5, 0], bottom: [0.5, 1] };
   // Scales by q along `axis` (both by default) with the `origin` side or corner held still.
   function sizeBy(st, q, e, ctx) {
     const x = e.axis !== 'y', y = e.axis !== 'x', box = e.origin && ctx.box(e.target);
     if (box) { // null while layout settles
-      const o = e.origin;
-      const [w, h] = R.tween.size(st.size, [box.w, box.h]);
-      if (x) st.tx += (1 - q) * w / 2 * (o.includes('right') - o.includes('left'));
-      if (y) st.ty += (1 - q) * h / 2 * (o.includes('bottom') - o.includes('top'));
+      const o = e.origin, [w, h] = R.tween.size(st.size, [box.w, box.h]);
+      const side = (low, high) => (o.includes(low) ? 0 : o.includes(high) ? 1 : 0.5);
+      // the point it scales about, as a share of its box: its centre, or a cursor's tip
+      const [px, py] = st.origin ? ORIGINS[st.origin] : [(st.home[0] - box.x) / box.w, (st.home[1] - box.y) / box.h];
+      if (x) st.tx += (1 - q) * st.scale * st.sx * w * (side('left', 'right') - px);
+      if (y) st.ty += (1 - q) * st.scale * st.sy * h * (side('top', 'bottom') - py);
     }
     if (x && y) st.scale *= q; else if (x) st.sx *= q; else st.sy *= q;
   }

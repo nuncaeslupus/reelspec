@@ -93,6 +93,8 @@ WIPE: dict[str, Json] = {
     "from": {"enum": ["left", "right", "top", "bottom", "radial"]},
     "angle": {
         "type": "number",
+        "minimum": -360,
+        "maximum": 360,
         "description": "Any direction in place of `from`, in degrees: the way the edge travels,"
         " 0 to the right, 90 down, 45 to the bottom right corner.",
     },

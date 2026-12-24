@@ -2,7 +2,9 @@
 `soft`) and grow or shrink from a side (`scale-in`, `scale-out`, `pop-in` with `origin`)."""
 
 import io
+import json
 import re
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -33,10 +35,16 @@ def session() -> Iterator[Session]:
         yield s
 
 
-def _load(session: Session, scene: dict[str, Any], tl: list[Any], folder: Path = Path(".")) -> None:
+def _load(
+    session: Session,
+    scene: dict[str, Any],
+    tl: list[Any],
+    folder: Path = Path("."),
+    **more: Any,
+) -> None:
     canvas = {**scene["canvas"], "timeline": tl}
     scenes = [{**scene, "canvas": canvas, "dur": 12}]
-    board = {"version": 1, "title": "directions", "scenes": scenes}
+    board = {"version": 1, "title": "directions", "scenes": scenes, **more}
     if "brand-logo" in str(scene):
         board["theme"] = {"brand": {"logo": "logo.svg"}}
     found = validate(board) or canvas_checks(board)
@@ -271,3 +279,55 @@ def test_directions_reverse_seek_identical_frames(session: Session) -> None:
     ahead = [_pixels(session, t).tobytes() for t in times]
     back = [_pixels(session, t).tobytes() for t in reversed(times)]
     assert ahead == back[::-1]
+
+
+def test_scale_from_a_side_holds_it_while_already_scaled(session: Session) -> None:
+    half = {"action": "animate", "to": {"scale": 0.5}, "dur": 0.5}
+    out = {"at": 1, "action": "scale-out", "from": 0, "origin": "left", "fade": False}
+    _box(session, half, out)
+    assert _edges(_pixels(session, 1.0)) == (400, 200, 800, 400)
+    assert _edges(_pixels(session, 2.0)) == (400, 250, 600, 350)
+
+
+def test_origin_holds_a_side_after_a_turn_about_another(session: Session) -> None:
+    turn = {"action": "animate", "to": {"scale": 1}, "origin": "bottom", "dur": 0.5}
+    out = {"at": 1, "action": "scale-out", "from": 0, "origin": "left", "fade": False}
+    _box(session, turn, out)
+    assert _edges(_pixels(session, 2.0)) == HELD["left"]
+
+
+@pytest.mark.parametrize("origin", ["center", "top-left", "bottom-right"])
+def test_cursor_grows_from_the_named_corner_not_its_tip(session: Session, origin: str) -> None:
+    cursor = {"id": "x", "type": "cursor", "at": [600, 300]}
+    canvas = {"size": list(SIZE), "bg": "#ffffff", "elements": [cursor]}
+    grow = {"at": 0, "dur": 2, "target": "x", "ease": "linear", "action": "scale-in", "from": 0}
+    _load(session, {"canvas": canvas}, [{**grow, "origin": origin}])
+    box = "() => { const r = document.querySelector(`[data-el='x']`).getBoundingClientRect();"
+    box += " return [r.left, r.top, r.right, r.bottom]; }"
+    held = []
+    for t in (0.5, 2.0):
+        session.seek(t)
+        x0, y0, x1, y1 = session.page.evaluate(box)
+        corners = {"center": ((x0 + x1) / 2, (y0 + y1) / 2), "top-left": (x0, y0)}
+        held.append({**corners, "bottom-right": (x1, y1)}[origin])
+    assert held[0] == pytest.approx(held[1], abs=0.5)
+
+
+def test_text_that_shrank_to_nothing_passes_check(tmp_path: Path) -> None:
+    text = {"id": "x", "type": "text", "text": "Gone", "size": 80, "at": AT}
+    out = {"at": 2, "dur": 1, "target": "x", "action": "scale-out", "from": 0, "fade": False}
+    canvas = {"size": list(SIZE), "elements": [text], "timeline": [out]}
+    board = {"version": 1, "title": "d", "scenes": [{"canvas": canvas, "dur": 4}]}
+    (tmp_path / "board.json").write_text(json.dumps(board))
+    check = [sys.executable, "-m", "reelspec", "check", str(tmp_path / "board.json")]
+    done = subprocess.run(check, capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stdout
+
+
+def test_restyled_modal_never_dims_only_while_it_appears(session: Session) -> None:
+    modal = {"id": "x", "type": "modal", "title": "Hi", "at": [400, 200, 400, 200]}
+    canvas = {"size": list(SIZE), "bg": "#ffffff", "elements": [modal]}
+    wipe = {"at": 0, "dur": 2, "target": "x", "action": "wipe-in", "angle": 90, "soft": 1}
+    scene = {"canvas": canvas}
+    _load(session, scene, [wipe], styles={"modal": {"shadow": 0}})
+    assert _pixels(session, 1.0).getpixel((5, 5)) == _pixels(session, 2.0).getpixel((5, 5))
