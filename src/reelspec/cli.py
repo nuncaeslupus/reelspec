@@ -650,6 +650,16 @@ def build_parser() -> argparse.ArgumentParser:
     example.add_argument(
         "name", nargs="?", help="a template name, or walkthrough (default: the README demo)"
     )
+    ready = sub.add_parser("setup", help="get this computer ready: ffmpeg and the browser")
+    ready.add_argument("--json", action="store_true", help="machine-readable output")
+    ready.add_argument(
+        "--skill",
+        action="store_true",
+        help="also copy the skill to ~/.agents/skills/, and to ~/.claude/skills/ if you use it",
+    )
+    ready.add_argument(
+        "--force", action="store_true", help="with --skill: replace a copy changed by hand"
+    )
     check = sub.add_parser("check", help="find problems: text, timing, layout, budgets")
     check.add_argument("board", type=Path, help="storyboard file (YAML or JSON)")
     check.add_argument("--preset", help="output preset (default: the board's, else readme-gif)")
@@ -756,6 +766,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.verb == "setup":
+        from reelspec import setup
+
+        return setup.run(args, SKILL_DIR)
     if args.verb == "check":
         with seeded(args.seed):
             return _check(args)

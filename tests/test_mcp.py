@@ -237,8 +237,9 @@ def test_mcp_missing_browser_says_how_to_install(
 ) -> None:
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path / "none"))
     monkeypatch.setattr(runtime, "_installed_chromium", lambda: None)
+    monkeypatch.setattr(runtime, "CHANNELS", ())
     body = _refused("render_still", board=str(_board(tmp_path)), t=0)
-    assert body["error"] == "UsageError" and "playwright install chromium" in body["message"]
+    assert body["error"] == "UsageError" and "reelspec setup" in body["message"]
 
 
 def test_mcp_server_draws_once_the_browser_is_installed(
@@ -257,7 +258,7 @@ def test_mcp_server_draws_once_the_browser_is_installed(
             for _ in range(2):
                 result = await server.call_tool("render_still", {"board": board, "t": 0})
                 assert isinstance(result, CallToolResult)
-                assert "playwright install chromium" in _text(result)
+                assert "reelspec setup" in _text(result)
         result = await server.call_tool("render_still", {"board": board, "t": 0})
         assert isinstance(result, CallToolResult)
         return result

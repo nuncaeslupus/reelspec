@@ -11,6 +11,7 @@ import stat
 import sys
 from pathlib import Path
 
+import imageio_ffmpeg
 import pytest
 from PIL import Image
 
@@ -164,6 +165,10 @@ def test_window_only_on_windows(
     assert not fakes.exists()
 
 
+def _none() -> str:
+    raise RuntimeError("no ffmpeg in the package")
+
+
 @pytest.mark.parametrize(
     ("argv", "platform", "tool"),
     [
@@ -184,9 +189,10 @@ def test_missing_tool_exit_2(
 ) -> None:
     monkeypatch.setattr(devices, "platform", lambda: platform)
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.setattr(imageio_ffmpeg, "get_ffmpeg_exe", _none)
     assert main(["capture", *argv, "-o", str(tmp_path / "out")]) == 2
     err = capsys.readouterr().err
-    assert tool in err and "install" in err
+    assert tool in err and ("install" in err or "reelspec setup" in err)
     assert not (tmp_path / "out").exists()
 
 

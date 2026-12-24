@@ -8,7 +8,8 @@ background: { type: video, src: loop.mp4 }
 - `src` is a local path, looked up in the board's folder, then in `<project>/media/` (the
   folder that holds `reelspec.toml`, see `parts.find_config`), each confined to its folder.
   A URL (`https:`, `data:`, `//host`, any `scheme:`) is refused without a process.
-- ffprobe reads the clip first (duration, size); only a clip it reads goes to ffmpeg.
+- ffmpeg decodes one frame first (`encode.probe`: duration, size); only a clip it reads is
+  extracted.
 - ffmpeg writes JPEG frames at the preset's fps, `trim` cut and `speed` applied, scaled to at
   most 2x the drawn box (never up), audio dropped (D-3), into
   `$XDG_CACHE_HOME/reelspec/media/<key>/` with key = sha256 of the file bytes + trim + speed
@@ -19,7 +20,7 @@ background: { type: video, src: loop.mp4 }
   duration, box}}`; the frames themselves (each JPEG as a data URL, since the page loads
   nothing from disk) go once per cache key into `board["_media"][key]`, however many
   elements or scenes use the clip. Or `{video: None}` with `E-MEDIA`: file missing or
-  unreadable, outside its folder, a format ffprobe cannot read, `trim` past the clip's end or
+  unreadable, outside its folder, a format ffmpeg cannot read, `trim` past the clip's end or
   backwards, a URL, or more than `MAX_FRAMES` frames or `MAX_BYTES` of JPEG (the page would
   carry them all).
 - `tint_checks`: a `tint.color` on a picture element or background must be a theme role, a
@@ -44,10 +45,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from reelspec import palettes
+from reelspec import encode, palettes
 from reelspec.backgrounds import TINT_COLOUR, slots
 from reelspec.elements import ELEMENTS, elements_of
-from reelspec.encode import INSTALL_HINT
 from reelspec.model import Finding, _pointer
 from reelspec.parts import find_config
 from reelspec.presets import Preset, design_size, of_board
@@ -55,7 +55,6 @@ from reelspec.presets import Preset, design_size, of_board
 Json = dict[str, Any]
 FileFn = Callable[[Path, str], tuple[Path | None, str]]
 
-PROBE_TIMEOUT_S = 30
 EXTRACT_TIMEOUT_S = 300
 TRIM_SLACK_S = 0.05  # container durations round; a trim end this close to it is the end
 # GIF bytes per pixel-frame of a playing clip: every pixel changes every frame, like the
@@ -101,14 +100,14 @@ def locate(ref: str, base: Path, file: FileFn) -> tuple[Path | None, str]:
     return find(ref, base, file)
 
 
-def _tool(name: str) -> str:
-    exe = shutil.which(name)
-    if exe is None:
-        raise MediaError(f"{name} not found; {INSTALL_HINT}")
-    return exe
+def _ffmpeg() -> str:
+    try:
+        return encode.ffmpeg()
+    except encode.FfmpegMissing as exc:
+        raise MediaError(str(exc)) from exc
 
 
-def _run(args: list[str], timeout: int) -> str:
+def _run(args: list[str], timeout: int) -> None:
     try:
         proc = subprocess.run(
             args, capture_output=True, text=True, shell=False, timeout=timeout, check=False
@@ -118,21 +117,21 @@ def _run(args: list[str], timeout: int) -> str:
     if proc.returncode != 0:
         tail = proc.stderr.strip().splitlines()[-1:] or ["no output"]
         raise MediaError(f"{Path(args[0]).name} cannot read it: {tail[0]}")
-    return proc.stdout
 
 
 def probe(path: Path) -> Clip:
-    """Duration and size of the first video stream; MediaError when ffprobe cannot read one."""
-    args = [_tool("ffprobe"), "-v", "error", "-select_streams", "v:0"]
-    args += ["-show_entries", "stream=width,height:format=duration", "-of", "json", str(path)]
-    out = json.loads(_run(args, PROBE_TIMEOUT_S) or "{}")
-    streams = out.get("streams") or []
+    """Duration and size of the first video stream; MediaError when ffmpeg cannot read one."""
     try:
-        w, h = int(streams[0]["width"]), int(streams[0]["height"])
-        duration = float(out["format"]["duration"])
-    except (IndexError, KeyError, TypeError, ValueError) as exc:
-        raise MediaError("no video stream ffprobe can read") from exc
-    return Clip(duration, (w, h))
+        duration, size = encode.probe(path)
+    except encode.FfmpegMissing as exc:
+        raise MediaError(str(exc)) from exc
+    except encode.FfmpegFailed as exc:
+        raise MediaError(f"ffmpeg cannot read it: {exc}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise MediaError(f"ffmpeg took over {encode.PROBE_TIMEOUT_S} s") from exc
+    if duration is None:
+        raise MediaError("the file does not state how long it is")
+    return Clip(duration, size)
 
 
 def frame_size(clip: tuple[int, int], box: tuple[float, float]) -> tuple[int, int]:
@@ -167,7 +166,7 @@ def extract(
     tmp = Path(tempfile.mkdtemp(dir=out.parent, prefix=".part-"))
     start, end = trim
     vf = f"setpts=(PTS-STARTPTS)/{speed},fps={fps},scale={size[0]}:{size[1]}"
-    args = [_tool("ffmpeg"), "-nostdin", "-v", "error", "-ss", f"{start:g}", "-t"]
+    args = [_ffmpeg(), "-nostdin", "-v", "error", "-ss", f"{start:g}", "-t"]
     args += [f"{end - start:g}", "-i", str(path), "-an", "-vf", vf, "-q:v", "3"]
     try:
         _run([*args, str(tmp / "%05d.jpg")], EXTRACT_TIMEOUT_S)

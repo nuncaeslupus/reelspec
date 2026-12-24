@@ -34,9 +34,9 @@ When the user wants store listing pictures, not a video, load [references/store-
 
 | Verb | Does |
 |------|------|
+| `reelspec setup [--json] [--skill]` | gets ffmpeg and the browser ready; run it yourself before the first draw and when an error names it, then tell the user in its words what it could not fix; `--skill` copies this skill to where agents look for it |
 | `reelspec scenes [--kind template\|element\|action\|skin\|theme\|resolver]` | names of a kind (default `template`), one docs line each |
-| `reelspec describe <name> [--json]` | any registered name (also `bg:<type>`): fields, types, defaults, actions |
-| `reelspec schema` | the storyboard JSON Schema |
+| `reelspec describe <name> [--json]`, `reelspec schema` | any registered name (also `bg:<type>`): fields, types, defaults, actions; the storyboard JSON Schema |
 | `reelspec guide [promo\|skill\|inputs\|layouts]`, `reelspec example [template\|walkthrough]` | this skill's guides from the installed package (default: the promo guide); a full example board, or one for a template |
 | `reelspec check <board> [--json] [--info]` | findings (every locale); exit 0 / 1 / 2; `--info` adds `info` findings |
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |

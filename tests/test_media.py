@@ -1,4 +1,4 @@
-"""Media resolution and cache (v0.7 T4): local paths only, ffprobe first, frames once per key.
+"""Media resolution and cache (v0.7 T4): local paths only, probed first, frames once per key.
 
 Fixture clip: `tests/fixtures/media/clip.mp4`, 1 s of ffmpeg `testsrc` at 160x90, 10 fps.
 """
@@ -17,7 +17,7 @@ from reelspec.resolve import _file
 FIX = Path(__file__).resolve().parent / "fixtures" / "media"
 CLIP = FIX / "clip.mp4"
 
-pytestmark = pytest.mark.skipif(shutil.which("ffprobe") is None, reason="needs ffmpeg")
+pytestmark = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 
 
 @pytest.fixture(autouse=True)
@@ -105,7 +105,7 @@ def test_media_second_resolve_reuses_cache(tmp_path: Path, monkeypatch: pytest.M
     second = _board(spec)
     assert media.resolve_media(second, base, _file) == []
     assert second["scenes"][0]["canvas"]["elements"][0]["src"]["video"] == video
-    assert not any(Path(a[0]).name == "ffmpeg" for a in calls)  # no extraction the second time
+    assert not any("-vf" in a for a in calls)  # no extraction the second time
 
     changed = _board({**spec, "speed": 1})
     media.resolve_media(changed, base, _file)
@@ -125,8 +125,8 @@ def test_media_extract_uses_no_shell(tmp_path: Path, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(subprocess, "run", spy)
     board = _board({"src": "clip.mp4"})
     assert media.resolve_media(board, base, _file) == []
-    names = [Path(args[0]).name for args, _ in seen]
-    assert names == ["ffprobe", "ffmpeg"]  # probe first, then extract
+    seen = [call for call in seen if "-i" in call[0]]  # not the look at ffmpeg's encoders
+    assert ["-vf" in args for args, _ in seen] == [False, True]  # probe first, then extract
     for args, kw in seen:
         assert isinstance(args, list) and all(isinstance(a, str) for a in args)
         assert kw.get("shell") is False
