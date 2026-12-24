@@ -103,7 +103,8 @@ def browser_check(frame: Path) -> Check:
         return Check(
             "browser",
             False,
-            f"The browser that draws the frames could not be downloaded: {why}. Check the "
+            f"The browser that draws the frames could not be downloaded: "
+            f"{why or 'it is still not there after the download'}. Check the "
             "internet connection and run `reelspec setup` again, or install Google Chrome.",
         )
     except PlaywrightError as exc:

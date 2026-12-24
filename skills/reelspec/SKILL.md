@@ -43,7 +43,7 @@ When the user wants store listing pictures, not a video, load [references/store-
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
 | `reelspec pictures <board> [--store chrome,snap] [-o DIR] [--sheet f.png]` | store pictures: a picture per scene at each store's size; without a board, the stores (store-pictures reference) |
 | `reelspec styles <board> -o f.png` | the board in every built-in theme, a tile each |
-| `reelspec render <board> [-o base] [--format gif,mp4,mov]` | `<base>.gif` / `.mp4` / `.mov` (ProRes 4444, no background: to lay over footage; `still --transparent` for a PNG) |
+| `reelspec render <board> [-o base] [--format gif,mp4,mov,webm]` | `<base>.gif` / `.mp4`; without background, `.mov` (ProRes 4444: to lay over footage in an editor) and `.webm` (for a web page; `still --transparent` for a PNG) |
 | `reelspec batch <board> --rows data.csv -o "out/{{row.slug}}"` | one render per row (project-inputs reference) |
 | `reelspec build <glob…> [--manifest .reelspec/manifest.json]` | renders only boards whose input hash changed (project-inputs reference) |
 | `reelspec capture web steps.yaml -o shots/` | runs Playwright steps on the user's URL; each `shot` writes `<name>.png` + `<name>.boxes.json` (project-inputs reference) |
@@ -262,7 +262,7 @@ Actions:
 |-------|---------|
 | Enter/exit | `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out`, `blur-in`, `blur-out`, `genie-in`, `genie-out` (`to`: where it minimises), `flip-in`, `flip-out` (3D turn, `axis: x\|y`), `pixelate-in`, `pixelate-out` (`size` px), `typewriter`, `draw` |
 | Letter by letter (`text`, `math`) | `scatter-in`, `scatter-out`, `explode-in`, `explode-out`, `scramble-in`, `scramble-out`, `drop-in`, `drop-out`, `dust-in`, `dust-out`; emphasis `wave`, `glitch` (`by` px: how far). One or two a video |
-| Emphasis | `pulse`, `wiggle`, `glow`, `spotlight` |
+| Emphasis | `pulse`, `wiggle`, `glow`, `spotlight`; `boil`: any element shakes between redrawn copies, like a hand-drawn cartoon (`rate: 8` a second, `by: 5` px, `versions: 3`), to the scene's end unless `dur`; runs beside any other action |
 | In place, data | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send`; `flip` (`text: After` turns one word into another); `count`, `grow` |
 | Tween | `animate` (`to`: `at`, `size`, `fill`, `stroke`, `color`, `opacity`, `rotate`, `scale`; colours mix in OKLab; any element; overlapping tweens of one key are `E-TIMELINE`) |
 | Path motion | `along` (`path`: a `connector` id, `<svg id>#<path id>`, `[[x, y], ...]`, `{circle: [cx, cy, r], from: 0, to: 360}`, or formulas of t: `{x: 2^t - 1, y: 0, t: [0, 3], unit: 185}` = `unit` px from the element's place, y up, `t` even in time (default: seconds of `dur`); `target` may be a list of ids with `stagger`; `repeat: n\|loop`, `dur` a pass; `trail` s; `rotate: auto`) |
@@ -357,7 +357,7 @@ box near an edge or a `W-CROWDED` container shows before any render. Examples:
 | `E-I18N-KEY` | A `{{t.key}}` missing from `i18n/<locale>.yaml` (or the file is missing): add it; the finding names the `locale`. |
 | `E-BATCH-NAME`, `E-BATCH-DUP` | `batch -o` must use a row column (`{{row.col}}`) that every row has, with no `/` or `..` in its value, and give each row its own name. |
 | `E-RUNTIME` | The page threw: check field values; the message holds the stack. |
-| `E-MEDIA`, `W-MEDIA-SIZE`, `E-DIAGRAM` | A video `src` that cannot be used: missing, outside the board's folder and `<project>/media/`, a URL (local files only; web via `capture`), unreadable by ffprobe, or `trim` past the end or backwards: fix the path or trim. One clip at half the GIF budget or more: trim it, shrink its box, or render MP4. `E-DIAGRAM`: drawspec missing (install `reelspec[drawspec]`), or its own error at the pointer under `spec`. |
+| `E-MEDIA`, `W-MEDIA-SIZE`, `E-DIAGRAM` | A video `src` that cannot be used: missing, outside the board's folder and `<project>/media/`, a URL (local files only; web via `capture`), unreadable by ffmpeg, or `trim` past the end or backwards: fix the path or trim. One clip at half the GIF budget or more: trim it, shrink its box, or render MP4. `E-DIAGRAM`: drawspec missing (install `reelspec[drawspec]`), or its own error at the pointer under `spec`. |
 | `W-READING-TIME` | `dur` shorter than reading + animation time: omit `dur` or raise it. |
 | `W-STATIC-HOLD` | over 2.5 s with nothing moving or revealed (`defaults.pace: reveal`): omit `dur` or shorten it. |
 | `E-ELEMENT` | Unknown element `type`: pick one from `reelspec scenes --kind element`. |

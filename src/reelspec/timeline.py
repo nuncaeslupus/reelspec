@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from reelspec import pacing
+from reelspec.actions_boil import boils_on
 from reelspec.i18n import board_locale, reading_units
 from reelspec.model import Finding
 from reelspec.runtime import Session
@@ -109,7 +110,8 @@ def compute(
         if quiet:
             quiet[-1] = (quiet[-1][0], start)
         # W-STATIC-HOLD is for revealed scenes: under hold a still is the v0.2 timing
-        quiet.append((start + min(motion, dur) if pace == "reveal" else math.inf, start + dur))
+        still = pace == "reveal" and not boils_on(scene)
+        quiet.append((start + min(motion, dur) if still else math.inf, start + dur))
         sid = scene.get("id") or f"scene{i + 1}"
         scenes.append(
             SceneTime(sid, start, dur, anim, reading, fixed, kind, overlap, pace, min(motion, dur))

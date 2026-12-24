@@ -11,7 +11,7 @@
 
 ```bash
 uv sync --locked
-uv run playwright install --with-deps chromium-headless-shell   # and ffmpeg on PATH
+uv run reelspec setup   # the browser; some tests also need ffmpeg on PATH, and skip without it
 uv run ruff check . && uv run ruff format --check .
 uv run mypy
 uv run pytest -q -n auto

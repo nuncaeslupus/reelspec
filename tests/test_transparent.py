@@ -78,6 +78,19 @@ def test_mov_has_alpha_and_the_mp4_beside_it_a_background(tmp_path: Path) -> Non
     assert middle["mov"][0] > 245 and max(middle["mov"][1:3]) < 10
 
 
+def test_webm_has_alpha(tmp_path: Path) -> None:
+    out = render.render(_write(tmp_path, {}), tmp_path / "v", ["webm"], force=True, fresh=True)
+    png = tmp_path / "f.png"
+    vp9 = ["ffmpeg", "-v", "error", "-c:v", "libvpx-vp9", "-i", str(out.outputs["webm"])]
+    subprocess.run([*vp9, "-frames:v", "1", str(png)], check=True)
+    with Image.open(png) as im:
+        assert im.mode == "RGBA"
+        corner: Any = im.getpixel((5, 5))
+        middle: Any = im.getpixel((im.width // 2, im.height // 2))
+    assert corner[3] == 0 and middle[3] == 255
+    assert middle[0] > 240 and max(middle[1:3]) < 16
+
+
 def test_mov_frames_are_kept_apart_from_the_others(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

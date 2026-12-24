@@ -323,7 +323,7 @@ def render_video(
     vars: dict[str, str] | None = None,
     offline: bool = False,
 ) -> dict[str, Any]:
-    """Render the finished storyboard to GIF, MP4 and/or transparent MOV files on disk.
+    """Render the finished storyboard to GIF, MP4 and/or transparent MOV or WebM files on disk.
 
     The last step, once `render_sheet` looks right: it draws every frame, so it takes from
     several seconds to minutes. Writes `<out>.<format>`, replacing files of that name, and
@@ -478,8 +478,8 @@ def _arguments() -> dict[str, dict[str, Any]]:
             "Default: the board's `stores`."
         },
         "formats": {
-            "description": "Comma list of `gif`, `mp4` and `mov` (ProRes 4444 without background,"
-            " to lay over footage). Default: the preset's formats."
+            "description": "Comma list of `gif`, `mp4`, `mov` (ProRes 4444, to lay over footage)"
+            " and `webm` (for a web page), both without background. Default: the preset's formats."
         },
         "part": {
             "description": "One part, with all its knobs: "
