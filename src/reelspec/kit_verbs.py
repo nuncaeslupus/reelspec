@@ -227,6 +227,7 @@ class _Files:
     base: Path
     folder: Path
     made: list[Path] = field(default_factory=list)
+    themes: dict[Path, str] = field(default_factory=dict)  # each theme file's copy
 
     def own(self, ref: str, key: str = "") -> str:
         from reelspec.resolve import _media_file
@@ -236,17 +237,22 @@ class _Files:
         path, _ = _media_file(self.base, ref)
         if path is None:
             return ref  # shown text, or missing: the check reports it
+        if path in self.themes:  # two may extend each other
+            return self.themes[path]
         data = path.read_bytes()
         if (
             key in ("theme", "extends", "name") and path.suffix in FILE_SUFFIXES
         ):  # a theme file: the files it names come too
             theme = kits.own_theme(yaml.safe_load(data), ref, self.base)
-            if isinstance(theme, dict) and theme.get("extends") != ref:
+            if isinstance(theme, dict):
+                self.themes[path] = f"media/{path.name}"
                 data = json.dumps(self.walk(theme, True), indent=2, ensure_ascii=False).encode()
         name, n = path.name, 2
         while (dest := self.folder / "media" / name).exists() and dest.read_bytes() != data:
             name, n = f"{path.stem}-{n}{path.suffix}", n + 1
         self.put(dest, data)
+        if path in self.themes:
+            self.themes[path] = f"media/{name}"
         if (boxes := path.with_suffix(".boxes.json")).is_file():
             self.put(dest.with_suffix(".boxes.json"), boxes.read_bytes())
         return f"media/{name}"
@@ -346,7 +352,8 @@ def _verify(
     and one that gives no more than it must (of another project, for a style at home)."""
     before = _errors({**raw, "scenes": [raw["scenes"][scene]]}, base)
     head = {k: v for k, v in raw.items() if k not in kits.LOOK}
-    needed = {k: _EXAMPLES.get(v["type"]) for k, v in params.items() if v.get("required")}
+    values = _EXAMPLES | {"text": "1"}  # which a number field takes too
+    needed = {k: values.get(v["type"]) for k, v in params.items() if v.get("required")}
     least = {"version": 1, "title": name, "kit": style, "scenes": [{name: needed}]}
     with tempfile.TemporaryDirectory() as elsewhere:
         tries = (

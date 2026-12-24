@@ -360,6 +360,21 @@ def test_a_saved_var_keeps_what_the_scene_shows(tmp_path: Path) -> None:
         assert not [f for f in check_file(path) if f.severity == "error"]
 
 
+def test_save_takes_a_var_without_a_value_and_themes_in_a_circle(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    counter = {"type": "counter", "value": "{{n}}", "at": [80, 80, 300, 200]}
+    header: Json = {"version": 1, "title": "t", "vars": {"n": {"from": "count:*.md"}}}
+    path = _write(tmp_path / "v.yaml", {**header, "scenes": [{"canvas": {"elements": [counter]}}]})
+    assert _kit("save", path, "mine", "--scene", 0, "--as", "files") == 0
+    assert kits.load("mine", tmp_path).blocks["files"]["params"]["n"]["required"]
+    for one, other in (("a", "b"), ("b", "a")):
+        _write(tmp_path / f"{one}.yaml", {"extends": f"{other}.yaml"})
+    board = {"version": 1, "title": "t", "theme": "a.yaml", "scenes": [SCENES["page"]]}
+    _kit("save", _write(path, board), "loop", "--scene", 0, "--as", "words")
+    assert "Traceback" not in capsys.readouterr().err
+
+
 def test_a_scene_that_needs_the_projects_parts_is_not_saved_at_home(
     tmp_path: Path, home: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
