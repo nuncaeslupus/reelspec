@@ -42,7 +42,7 @@ def span(entry: Json, dur: float) -> float:
     """An entry's seconds from one pass's `dur`: its passes (one for `loop`), then the wait
     of its last target."""
     repeat, waits = entry.get("repeat"), len(targets_of(entry)) - 1
-    passes = repeat if isinstance(repeat, int) and not isinstance(repeat, bool) else 1
+    passes = repeat if isinstance(repeat, int | float) else 1  # a schema integer may be 3.0
     return float(dur * passes + (entry.get("stagger", 0) * waits if waits else 0))
 
 

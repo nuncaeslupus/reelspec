@@ -6,7 +6,7 @@
 //                          (update gets the action ctx below: state(id) reads another element this frame)
 //   reelspec.action(name, {dur, enter?, exit?, targets?: [params], apply(st, p, entry, ctx, s)})
 //                          (s: seconds since the entry, or its pass of a `repeat`, started;
-//                          repeats: it reads `repeat` itself, s counting every pass; late:
+//                          span?(entry, dur) -> its seconds; repeats: it reads `repeat` itself, s counting every pass; late:
 //                          applied after every other element entry, so it reads other
 //                          elements' final states; hides: a param naming an element kept
 //                          hidden until the entry ends). Every action takes `repeat`, and a
@@ -72,7 +72,7 @@
   // toward its seconds; each target of a list starts `stagger` s after the one before.
   const listed = (e) => Array.isArray(e.target) && typeof e.target[0] === 'string';
   const passes = (e) => (e.repeat === 'loop' ? Infinity : Number.isInteger(e.repeat) ? e.repeat : 1);
-  const entryDur = (e) => baseDur(e) * (passes(e) < Infinity ? passes(e) : 1) + (listed(e) ? (e.stagger || 0) * (e.target.length - 1) : 0);
+  const entryDur = (e) => ((actions[e.action] || {}).span ? actions[e.action].span(e, baseDur(e)) : baseDur(e)) * (passes(e) < Infinity ? passes(e) : 1) + (listed(e) ? (e.stagger || 0) * (e.target.length - 1) : 0);
   // An entry on a list: one entry per target, each `stagger` s later, spanning its own share.
   const spread = (x) => {
     if (!listed(x.e)) return [x];

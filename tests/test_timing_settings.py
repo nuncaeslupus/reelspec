@@ -149,6 +149,7 @@ def test_repeat_draws_each_pass_as_the_first(session: Session, name: str) -> Non
     [
         ({}, 0.5),
         ({"repeat": 3}, 1.5),
+        ({"repeat": 3.0}, 1.5),
         ({"repeat": "loop"}, 0.5),
         ({"target": ["a", "b", "c"], "stagger": 0.2}, 0.9),
         ({"target": ["a", "b", "c"], "stagger": 0.2, "repeat": 2}, 1.4),
@@ -164,6 +165,28 @@ def test_entry_seconds_count_passes_and_waits(session: Session, more: Json, seco
     loaded = session.page.evaluate("(b) => reelspec.load(b).then((r) => r.scenes[0].anim)",
                                    _small(entry, after))  # fmt: skip
     assert loaded == pytest.approx(seconds + 1.4)
+
+
+@pytest.mark.parametrize("repeat", [2, "loop"])
+def test_cursor_travel_is_measured_over_one_pass(session: Session, repeat: Any) -> None:
+    ptr = {"id": "p", "type": "cursor", "at": [100, 600]}
+    go = {"at": 0.5, "target": "p", "action": "move", "to": [700, 600, 0, 0], "dur": 0.5}
+    travels = []
+    for more in ({}, {"repeat": repeat}):
+        _load(session, _small(go | more, elements=[ptr]))
+        travels.append(session.page.evaluate("reelspec.motion()")[0])
+    once, again = travels
+    assert once["px"] > 0 and again["px"] == pytest.approx(once["px"], rel=0.01)
+    assert again["dur"] == once["dur"]
+
+
+def test_list_of_template_fields_moves_to_the_generated_elements() -> None:
+    glow = {"at": 0, "target": ["/steps/items/0", "/steps/items/1"], "action": "glow"}
+    note = {"type": "footnote", "text": "n"}
+    overlays = {"elements": [note], "timeline": [glow]}
+    scene = {"steps": {"items": ["One", "Two"]}, "overlays": overlays, "dur": 4}
+    resolved = resolve({"version": 1, "title": "t", "scenes": [scene]}, Path("."))
+    assert resolved.ok and canvas_checks(resolved.board) == []
 
 
 def test_loop_runs_to_the_scene_end_and_rests_whole(session: Session) -> None:

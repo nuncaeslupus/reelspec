@@ -364,7 +364,7 @@ def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
             for loops in [entry.get("repeat") == "loop"]
             for target, begin, stop in timing.shares(entry, start, end)
         ),
-        key=lambda run: (*run[:2], [str(p) for p in run[3]]),
+        key=lambda run: (*run[:2], run[3], run[2]),
     )
     lines = {tuple(parts): entries for parts, entries in timelines_of(scene)}
     found: dict[tuple[str | int, ...], str] = {}
@@ -473,11 +473,13 @@ def _generated(pointer: str, name: str, sources: list[dict[str, str]]) -> str:
 def _moved(overlays: Any, name: str, sources: list[dict[str, str]], keys: set[str]) -> Any:
     """The overlays with target fields naming the template's fields moved to its elements."""
 
+    def moved(ref: Any) -> Any:
+        if isinstance(ref, list):
+            return [moved(r) for r in ref]
+        return _generated(ref, name, sources) if isinstance(ref, str) else ref
+
     def move(node: Json) -> Json:
-        return {
-            k: _generated(v, name, sources) if k in keys and isinstance(v, str) else v
-            for k, v in node.items()
-        }
+        return {k: moved(v) if k in keys else v for k, v in node.items()}
 
     if isinstance(overlays, list):
         return [move(e) for e in overlays]

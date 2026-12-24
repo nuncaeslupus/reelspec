@@ -8,7 +8,7 @@
   const rows = (st) => (st.props.items = (st.props.items || []).map(row));
 
   // set: the target's fields beside `action`, then `props` over them (actions_inplace.set_props)
-  const ENTRY = ['at', 'target', 'action', 'dur', 'ease', 'props'];
+  const ENTRY = ['at', 'target', 'action', 'dur', 'ease', 'repeat', 'props'];
   const setProps = (e) => ({ ...Object.fromEntries(Object.entries(e).filter(([k]) => !ENTRY.includes(k))), ...e.props });
   // its animate keys also apply as animate at p = 1 (R25); `none` and `shimmer` fills, a
   // number `size` (a text's font size) and an `at` with non-numbers stay element fields only

@@ -77,6 +77,12 @@ def test_compare_fails_on_a_change_and_on_boards_that_compare_nothing(
     still = written("still", {"action-click": ["1", "1"]})
     assert compare(tmp_path, still, still) == 1
 
+    # a small board the base cannot draw would guard nothing; a repository's own may be invalid
+    assert compare(tmp_path, *[written("undrawn", {"a": ["1", "2"], "element-x": []})] * 2) == 1
+    assert (
+        compare(tmp_path, *[written("invalid", {"a": ["1", "2"], "examples/x.yaml": []})] * 2) == 0
+    )
+
     # a change on purpose is excused once: not when the base lists it already
     monkeypatch.setattr(old_frames, "ROOT", tmp_path)
     monkeypatch.setattr(old_frames, "ON_PURPOSE", written("purpose", {"b": "asked for"}))
