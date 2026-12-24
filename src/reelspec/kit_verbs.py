@@ -277,8 +277,22 @@ class _Files:
         return self.own(node, key) if everywhere or key in kits.FILE_KEYS else node
 
 
-def _params(block: Json, header: Any) -> Json:
-    """The board's vars that a block uses, as its params."""
+def _numbers(plain: Json) -> set[str]:
+    """The vars that a board has in number fields."""
+    from reelspec.resolve import number_fields
+
+    out = set()
+    for path in number_fields(plain):
+        value: Any = plain
+        for key in path:
+            value = value[key]
+        if isinstance(value, str) and (var := PLACEHOLDER.fullmatch(value.strip())):
+            out.add(var[1])
+    return out
+
+
+def _params(block: Json, header: Any, numbers: set[str]) -> Json:
+    """The board's vars that a block uses, as its params; `numbers` fill number fields."""
     used = dict.fromkeys(PLACEHOLDER.findall(json.dumps(block, ensure_ascii=False)))
     values, _, _ = collect(header, env={})
     specs = header if isinstance(header, dict) else {}
@@ -289,6 +303,8 @@ def _params(block: Json, header: Any) -> Json:
         if isinstance(value, bool):
             kind = "bool"
         elif isinstance(value, int | float):
+            kind = "number"
+        if value is None and kind == "text" and name in numbers:
             kind = "number"
         if value is not None:
             taken, why = kits.taken(value, kind)
@@ -345,15 +361,11 @@ def _errors(board: Json, base: Path) -> dict[str, str]:
     return {f.code: f.message for f in found if f.severity == "error" and f.code not in skip}
 
 
-def _verify(
-    raw: Json, scene: int, style: str, name: str, params: Json, base: Path, at_home: bool
-) -> None:
-    """KitError when a video that uses the new block fails where the scene did not: this one,
-    and one that gives no more than it must (of another project, for a style at home)."""
-    before = _errors({**raw, "scenes": [raw["scenes"][scene]]}, base)
+def _verify(raw: Json, style: str, name: str, params: Json, base: Path, at_home: bool) -> None:
+    """KitError when a video that uses the new block fails: this one, and one that gives no
+    more than it must (of another project, for a style at home)."""
     head = {k: v for k, v in raw.items() if k not in kits.LOOK}
-    values = _EXAMPLES | {"text": "1"}  # which a number field takes too
-    needed = {k: values.get(v["type"]) for k, v in params.items() if v.get("required")}
+    needed = {k: _EXAMPLES.get(v["type"]) for k, v in params.items() if v.get("required")}
     least = {"version": 1, "title": name, "kit": style, "scenes": [{name: needed}]}
     with tempfile.TemporaryDirectory() as elsewhere:
         tries = (
@@ -363,9 +375,8 @@ def _verify(
             tries.append(({**head, "kit": style, "scenes": [{name: _given(params)}]}, base))
         for board, place in tries:
             for code, message in _errors(board, place).items():
-                if code not in before:
-                    where = " in another project" if place != base else ""
-                    raise KitError(f"the saved block does not work{where}: {code} {message}")
+                where = " in another project" if place != base else ""
+                raise KitError(f"the saved block does not work{where}: {code} {message}")
 
 
 def save(
@@ -391,6 +402,8 @@ def save(
             f"scene {scene} is a `{template_of(drawn)}`; only a `canvas` scene can be a block."
             " Draw it with elements first"
         )
+    for code, message in _errors({**raw, "scenes": [scenes[scene]]}, base).items():
+        raise KitError(f"scene {scene} has an error; fix it first: {code} {message}")
     place = _place(base, at_home)
     if not _in(place, style):
         if not at_home and _in(kits.home(), style):  # the one this video's `kit:` reads
@@ -417,7 +430,7 @@ def save(
     block = {"at": "fill", "lead": 0, **{k: canvas[k] for k in keys if k in canvas}}
     if not canvas.keys() & {"size", "layout"}:  # its px, for a video of another shape
         block["size"] = list(kits.design(look.get("preset"), base)[0])
-    if params := _params(block, raw.get("vars")):
+    if params := _params(block, raw.get("vars"), _numbers(plain)):
         block = {"params": params, **block}
     try:
         text = old
@@ -432,7 +445,7 @@ def save(
         if yaml.safe_load(path.read_text(encoding="utf-8")) != want:  # the others as they were
             raise KitError(f"could not add a block to {path}: write its `blocks:` a block a line")
         kits.load(style, base, at_home)
-        _verify(raw, scene, style, name, params, base, at_home)
+        _verify(raw, style, name, params, base, at_home)
     except (KitError, yaml.YAMLError, OSError) as exc:
         if old is None:
             shutil.rmtree(folder, ignore_errors=True)

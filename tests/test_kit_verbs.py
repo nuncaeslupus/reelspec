@@ -367,12 +367,15 @@ def test_save_takes_a_var_without_a_value_and_themes_in_a_circle(
     header: Json = {"version": 1, "title": "t", "vars": {"n": {"from": "count:*.md"}}}
     path = _write(tmp_path / "v.yaml", {**header, "scenes": [{"canvas": {"elements": [counter]}}]})
     assert _kit("save", path, "mine", "--scene", 0, "--as", "files") == 0
-    assert kits.load("mine", tmp_path).blocks["files"]["params"]["n"]["required"]
+    params = kits.load("mine", tmp_path).blocks["files"]["params"]
+    assert params == {"n": {"type": "number", "required": True}}
+    assert _kit("show", "mine", "--offline", root=tmp_path) == 0  # and its picture is drawn
     for one, other in (("a", "b"), ("b", "a")):
         _write(tmp_path / f"{one}.yaml", {"extends": f"{other}.yaml"})
     board = {"version": 1, "title": "t", "theme": "a.yaml", "scenes": [SCENES["page"]]}
-    _kit("save", _write(path, board), "loop", "--scene", 0, "--as", "words")
-    assert "Traceback" not in capsys.readouterr().err
+    assert _kit("save", _write(path, board), "loop", "--scene", 0, "--as", "words") == 2
+    assert "fix it first: E-THEME" in capsys.readouterr().err
+    assert not (tmp_path / STYLES / "loop").exists()
 
 
 def test_a_scene_that_needs_the_projects_parts_is_not_saved_at_home(

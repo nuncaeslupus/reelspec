@@ -81,8 +81,8 @@ folder, or your project, and paste this:
 | Grok | Grok Build: run `grok` in the folder |
 | Any other | Any agent that runs commands. Ask it to read `reelspec guide skill` first |
 
-`setup --skill` copies the instructions to `~/.agents/skills/` and `~/.claude/skills/`, where
-these agents look for them; start a new chat if yours does not see them. In Claude you can add
+`setup --skill` copies the instructions to `~/.agents/skills/` (and to `~/.claude/skills/` when
+Claude is on the computer), where these agents look for them; start a new chat if yours does not see them. In Claude you can add
 them as a plugin instead: `/plugin marketplace add nuncaeslupus/reelspec`, then
 `/plugin install reelspec@reelspec`. Apps that connect MCP servers can use `reelspec mcp`.
 A chat that only runs on the web needs to be allowed to install programs.
