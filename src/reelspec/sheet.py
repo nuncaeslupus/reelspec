@@ -115,6 +115,7 @@ def sheet(
         resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
     else:
         resolved = resolve(board, path.parent, variables, font_mode, locale)
+        resolved.board["_unlimited"] = True
         preset = pick_preset(resolved.board, preset_name, path.parent)
         out = Outcome(findings=list(resolved.findings))
     if _blocked(out.findings, force):
@@ -122,10 +123,7 @@ def sheet(
     late = kits.KEY in resolved.board  # a block is made to be seen complete
     frames: list[Image.Image] = []
     with Session(preset.size) as session:
-        started = _start(session, resolved, preset, out)
-        if board is not None:
-            out.findings = [f for f in out.findings if f.code not in ("E-LENGTH", "E-SIZE-BUDGET")]
-        if not started or _blocked(out.findings, force):
+        if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
             return out
         try:
             for t in tile_times(out.scenes, resolved.board["scenes"], late):

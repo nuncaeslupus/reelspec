@@ -14,6 +14,7 @@ from reelspec.cli import main
 from reelspec.model import parse
 from reelspec.render import still
 from reelspec.resolve import load_board
+from reelspec.runtime import PageError
 
 Json = dict[str, Any]
 SVG = (
@@ -516,3 +517,18 @@ def test_every_starter_block_fits_every_shape(
     assert main(["kit", "show", "other", *root, "--offline"]) == 0  # its limit is for a video
     err = capsys.readouterr().err
     assert "E-OVERFLOW" not in err and "E-SAFE-AREA" not in err
+
+
+def test_kit_show_tells_a_page_error_over_the_formats_limit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: Any) -> None:
+        raise PageError("the page threw")
+
+    root = ["--root", str(tmp_path)]
+    assert main(["kit", "new", "short", "--preset", "link-preview", *root]) == 0
+    _without_downloads(tmp_path / STYLES / "short" / "kit.yaml")
+    capsys.readouterr()
+    monkeypatch.setattr("reelspec.render.timeline.load", broken)
+    assert main(["kit", "show", "short", *root, "--offline"]) == 1
+    assert "the page threw" in capsys.readouterr().err

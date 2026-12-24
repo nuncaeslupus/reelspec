@@ -174,6 +174,8 @@ def budget_checks(
     if p is None:
         known = ", ".join(load_presets())
         return [_err(pointer, "E-SCHEMA", f"unknown preset {name!r}; presets: {known}")]
+    if "_unlimited" in board:  # a style's blocks in a row (`kit show`), not a video
+        return []
     if anims is None:
         anims = [default_anim(s) for s in board["scenes"]]
     times = timeline.compute(board, anims)
