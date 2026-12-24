@@ -23,7 +23,7 @@ from reelspec import kits, plugins
 from reelspec.fonts import FontMode
 from reelspec.kits import FILE, KitError
 from reelspec.model import BoardError, parse
-from reelspec.parts import find_config
+from reelspec.parts import find_config, load_project
 from reelspec.presets import load_presets
 from reelspec.templates import CANVAS, ID_PATTERN
 from reelspec.theme import FILE_SUFFIXES
@@ -144,13 +144,6 @@ def _picked(text: str, blocks: list[str]) -> str:
     return head + sep + "".join(p.rstrip("\n") + "\n\n" for b, p in named.items() if b in blocks)
 
 
-def _shaped(text: str, preset: str) -> str:
-    """The starter style's text for another preset."""
-    if preset not in load_presets():
-        raise KitError(f"unknown preset {preset!r}; known: {', '.join(load_presets())}")
-    return re.sub(r"(?m)^preset: \S+", f"preset: {preset}", text, count=1)
-
-
 def new(
     name: str,
     root: Path,
@@ -166,10 +159,13 @@ def new(
     dest = _place(root, at_home) / _named(name)
     if dest.exists():
         raise KitError(f"{dest} exists")
+    ours = () if at_home else load_project(root).names("preset")
+    if preset and preset not in (known := [*load_presets(), *ours]):
+        raise KitError(f"unknown preset {preset!r}; known: {', '.join(known)}")
     if extends is None:
         text = STARTER.read_text(encoding="utf-8").replace("NAME", name)
         text = _picked(text, blocks) if blocks else text
-        text = _shaped(text, preset) if preset else text
+        text = re.sub(r"(?m)^preset: \S+", f"preset: {preset}", text, count=1) if preset else text
     else:
         if extends == name:
             raise KitError(f"{name!r} cannot extend itself; to change it here: `kit add {name}`")

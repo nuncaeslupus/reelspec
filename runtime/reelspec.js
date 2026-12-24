@@ -552,19 +552,31 @@
     const m = em * 0.2, l = g.x + m, r = g.x + g.w - m, t = g.y + m, b = g.y + g.h - m; // the glyphs, not their line box
     const mine = items.find((it) => it.node.contains(e) && !items.some((x) => x !== it && it.node.contains(x.node) && x.node.contains(e)));
     const name = (it) => { const id = (it.el.id || '').split('.').pop(); return id && id[0] !== '_' ? "'" + id + "'" : 'the ' + it.el.type; };
-    const seen = (it, x, y) => { // no opaque box between the line and the text
+    const opaque = (n) => {
+      const cs = getComputedStyle(n), svg = n instanceof SVGGeometryElement;
+      if (svg && cs.fill === 'none') return false;
+      if (svg && /^url/.test(cs.fill)) return true;
+      const c = rgba(svg ? cs.fill : cs.backgroundColor);
+      return n.matches('img, video') || cs.backgroundImage !== 'none' || (!!c && c[3] * (svg ? parseFloat(cs.fillOpacity) : 1) >= 0.8);
+    };
+    const inner = (n) => items.reduce((a, i) => (i.node.contains(n) && (!a || a.node.contains(i.node)) ? i : a), null);
+    // nothing opaque over the line there, the text's own label included
+    const seen = (it, x, y) => {
       for (const n of document.elementsFromPoint(x, y)) {
-        const o = items.find((i) => i !== it && i.node.contains(n) && i.j > it.j && !i.node.contains(it.node));
-        const c = o && !e.contains(n) && rgba(getComputedStyle(n).backgroundColor);
-        if (c && c[3] >= 0.8) return false;
+        if (it.node.contains(n)) return true;
+        const o = inner(n);
+        if (o && o.j > it.j && !o.node.contains(it.node) && opaque(n)) return false;
       }
       return true;
     };
     for (const it of items) {
-      if (it === mine || faded(it.node, sc.el) || getComputedStyle(it.node).opacity === '0') continue;
+      const own = getComputedStyle(it.node);
+      if (it === mine || faded(it.node, sc.el) || own.opacity === '0' || own.clipPath !== 'none') continue; // gone, or wiped
       if (it.el.type === 'shape') {
         const s = it.node.querySelector('rect'), cs = s && getComputedStyle(s);
-        if (!cs || cs.stroke === 'none' || !parseFloat(cs.strokeWidth)) continue;
+        if (!cs || cs.stroke === 'none' || !parseFloat(cs.strokeWidth) || parseFloat(cs.strokeDashoffset)) continue;
+        const ink = rgba(cs.stroke);
+        if (ink && ink[3] < 0.2) continue;
         const q = s.getBoundingClientRect();
         if (q.width < em || q.height < em) continue;
         const x = Math.max(l, q.left), x1 = Math.min(r, q.right), y = Math.max(t, q.top), y1 = Math.min(b, q.bottom);

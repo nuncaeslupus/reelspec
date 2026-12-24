@@ -163,7 +163,7 @@
       const typed = line.startsWith('$ ');
       if (i) t += typed ? 0.8 : all[i - 1].startsWith('$ ') ? 0.4 : 0.12;
       const from = t;
-      if (typed) t += (line.length - 2) / el.cps;
+      if (typed) t += (Array.from(line).length - 2) / el.cps;
       return [from, t];
     });
   }
@@ -182,9 +182,9 @@
         const words = document.createElement('span'), rest = document.createElement('span'); // the rest keeps its room
         rest.style.visibility = 'hidden';
         if (typed) div('display:inline;color:' + c.prompt, row, '$ ');
-        words.textContent = typed ? line.slice(2) : line || '\u200b';
+        words.textContent = typed ? line.slice(2) : line || (el.cps ? '\u200b' : ''); // an empty line is a gap where lines are timed
         row.append(words, rest);
-        return { row, words, rest, text: words.textContent, typed };
+        return { row, words, rest, text: Array.from(words.textContent), typed };
       });
       if (!el.cps) return { content: shot(box, el) };
       const times = script(el);
@@ -194,8 +194,8 @@
           rows.forEach((r, i) => {
             const [from, to] = times[i], n = r.typed ? Math.floor(Math.max(0, Math.min(1, to > from ? (t - from) / (to - from) : 1)) * r.text.length + 1e-6) : r.text.length;
             r.row.style.visibility = t >= from ? 'visible' : 'hidden';
-            r.words.textContent = r.text.slice(0, n);
-            r.rest.textContent = r.text.slice(n);
+            r.words.textContent = r.text.slice(0, n).join('');
+            r.rest.textContent = r.text.slice(n).join('');
             r.rest.style.visibility = 'hidden';
           });
         },

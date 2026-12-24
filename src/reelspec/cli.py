@@ -416,10 +416,9 @@ def print_findings(
     `info` findings are left out unless `info` is set. `boxes` (`check --boxes`) go to
     stdout one line each, or under `boxes` in the JSON. `seconds`, the video's length (which
     transitions make shorter than its scenes together), goes to stderr."""
-    shown = {(f.severity, f.code, f.pointer, f.message): f for f in reversed(findings)}
     if seconds:
         print(f"length: {seconds:.1f} s", file=sys.stderr)
-    findings = [f for f in reversed(shown.values()) if info or f.severity != "info"]  # each once
+    findings = [f for f in findings if info or f.severity != "info"]
     if as_json:
         ok = not any(f.severity == "error" for f in findings)
         doc: dict[str, Any] = {"ok": ok, "findings": [f.to_dict() for f in findings]}
@@ -429,8 +428,9 @@ def print_findings(
         return
     for line in boxes or []:
         print(line)
-    for f in findings:
-        print(f"{f.severity} {f.code} {f.pointer or '/'}: {f.message}", file=sys.stderr)
+    lines = [f"{f.severity} {f.code} {f.pointer or '/'}: {f.message}" for f in findings]
+    for line in dict.fromkeys(lines):  # each once
+        print(line, file=sys.stderr)
 
 
 def _has_stores(path: Path) -> bool:

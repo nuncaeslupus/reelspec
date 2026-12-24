@@ -475,6 +475,11 @@ def test_kit_new_takes_a_shape_and_blocks(
     capsys.readouterr()
     main(["kit", "show", "tall", "--root", str(tmp_path), "--offline"])
     assert "E-OVERFLOW" not in capsys.readouterr().err  # they fit the other shape
-    for bad in (["--blocks", "nope"], ["--preset", "nope"], ["--extends", "tall", "--blocks", "a"]):
+    for bad in (
+        ["--blocks", "nope"],
+        ["--preset", "nope"],
+        ["--extends", "tall", "--blocks", "a"],
+        ["--extends", "tall", "--preset", "nope"],
+    ):
         assert main([*new, "other", *bad]) == 2
     assert not (tmp_path / "reelspec" / "kits" / "other").exists()

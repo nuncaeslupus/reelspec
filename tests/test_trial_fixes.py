@@ -82,7 +82,8 @@ CHART = {"id": "c", "type": "chart", "kind": "line", "data": [82, 40, 4, 60], "h
 BORDER = {"id": "b", "type": "shape", "kind": "rect", "at": [100, 100, 400, 100], "fill": "none",
           "stroke": "accent"}  # fmt: skip
 PHONE = {"id": "p", "type": "frame-device", "at": [800, 60, 280, 560]}
-CARD = {"type": "shape", "kind": "rect", "fill": "panel"}
+CALL = {"type": "callout", "text": "The least of them", "target": "c#highlight", "side": "top"}
+PILL = {"type": "shape", "kind": "rect", "at": [110, 165, 320, 70], "fill": "#223355"}
 
 
 @pytest.mark.parametrize(
@@ -96,6 +97,9 @@ CARD = {"type": "shape", "kind": "rect", "fill": "panel"}
         ),  # a rule
         ([CHART, {**NOTE, "at": [300, 330, 300, 60]}], "the line of 'c' runs through"),
         ([CHART, {**NOTE, "at": [500, 180, 200, 60]}], None),  # over the plot, off its line
+        ([CHART, CALL], None),  # its own label hides the line
+        ([BORDER, PILL, {**NOTE, "at": [120, 170, 300, 60]}], None),
+        ([{**BORDER, "stroke": "transparent"}, {**NOTE, "at": [120, 170, 300, 60]}], None),
         ([PHONE, {**NOTE, "in": "p", "at": [80, 6, 180, 50]}], "the camera of 'p' runs through"),
         ([PHONE, {**NOTE, "in": "p", "at": [40, 60, 180, 50]}], None),
     ],
@@ -157,7 +161,7 @@ def test_a_chart_value_that_is_not_there_is_no_target() -> None:
 
 
 def test_a_terminal_types_its_commands(session: Session) -> None:
-    lines = ["$ tidyup", "Moved 214 files", "$ tidyup --undo"]
+    lines = ["$ tidyup", "Moved 214 files", "$ tidyup --undo", "", "$ 👋👋"]
     el = {"type": "frame-terminal", "lines": lines, "cps": 10, "start": 0.5}
     board = _board([el])
     assert session.anims(board) == [pytest.approx(self_span(el))]
@@ -168,9 +172,28 @@ def test_a_terminal_types_its_commands(session: Session) -> None:
         ".map((e) => e.textContent).filter(Boolean)"
     )
     seen = []
-    for t in (0.2, 0.85, 1.6, self_span(el), 0.85):
+    for t in (0.2, 0.85, 1.6, 4.1, 0.85):
         session.seek(t)
         seen.append(session.page.evaluate(shown))
     part = ["tid"]
     assert seen == [[], part, ["tidyup", "Moved 214 files"],
-                    ["tidyup", "Moved 214 files", "tidyup --undo"], part]  # fmt: skip
+                    ["tidyup", "Moved 214 files", "tidyup --undo", "\u200b"], part]  # fmt: skip
+
+
+def test_an_empty_line_of_a_still_terminal_takes_no_room(session: Session) -> None:
+    """As it always did: old boards keep their frames."""
+    tops = []
+    for lines in (["one", "two"], ["one", "", "two"]):
+        timeline.load(session, _board([{"type": "frame-terminal", "lines": lines}]))
+        last = "[...document.querySelectorAll('span')].filter((e) => e.textContent === 'two').pop()"
+        tops.append(session.page.evaluate(f"{last}.getBoundingClientRect().top"))
+    assert tops[0] == tops[1]
+
+
+def test_a_wiped_border_runs_through_nothing(session: Session) -> None:
+    board = _board([BORDER, {**NOTE, "at": [120, 170, 300, 60]}])
+    out = {"at": 0.5, "target": "b", "action": "wipe-out", "dur": 0.4}
+    board["scenes"][0]["canvas"]["timeline"] = [out]
+    timeline.load(session, board)
+    found = browser_checks(session.measure(), preset("youtube"))
+    assert not [f for f in found if f.code == "W-OVERLAP"]
