@@ -498,12 +498,14 @@ def test_a_styles_paths_are_its_own_and_its_words_stay(here: Path) -> None:
     (folder / "media" / "a.svg").write_text(LOGO, encoding="utf-8")
     (here / "secret.svg").write_text(LOGO, encoding="utf-8")
     card = {"type": "card", "title": "media/buyers", "text": "media/a.svg"}
+    diff = {"type": "diff", "file": "media/a.svg", "lines": ["+a"]}
     for src, ok in (("./media/a.svg", True), ("secret.svg", False)):
-        _kit(here, blocks={"c": {"elements": [card, {"type": "image", "src": src}]}})
+        _kit(here, blocks={"c": {"elements": [card, diff, {"type": "image", "src": src}]}})
         path = _board(here, {"c": {}})
         assert load_board(path).ok == ok
-        first = kits.expand(parse(path), here)[0]["scenes"][0]["canvas"]["elements"][0]
+        first, second, _ = kits.expand(parse(path), here)[0]["scenes"][0]["canvas"]["elements"]
         assert (first["title"], first["text"]) == ("media/buyers", "media/a.svg")
+        assert second["file"] == "media/a.svg"
 
 
 ODD: list[Any] = [None, 3, [[]], {"a": 1}]

@@ -140,11 +140,14 @@ def test_a_spotlight_still_darkens_the_rest(session: Session) -> None:
 
 
 def test_a_boiling_scene_is_not_still(session: Session) -> None:
-    def codes(tl: list[Any]) -> list[str]:
+    def codes(tl: list[Any], over: list[Any] | None = None) -> list[str]:
         scene = {"canvas": {"size": list(SIZE), "elements": [TEXT], "timeline": tl}, "dur": 8}
+        if over:
+            scene["overlays"] = {"elements": [{**TEXT, "id": "over"}], "timeline": over}
         got = resolve({"version": 1, "title": "b", "scenes": [scene]}, Path("."))
         assert got.ok, got.findings
         return [f.code for f in timeline.load(session, got.board).findings]
 
     assert "W-STATIC-HOLD" in codes([]) and "W-STATIC-HOLD" in codes([_boil(dur=1)])
     assert "W-STATIC-HOLD" not in codes([_boil()])
+    assert "W-STATIC-HOLD" not in codes([], [{**_boil(), "target": "over"}])

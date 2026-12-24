@@ -26,6 +26,7 @@ BOIL = Action(
 
 def boils_on(scene: dict[str, Any]) -> bool:
     """The scene has a `boil` without `dur`: something in it moves to its end."""
-    canvas = scene.get("canvas")
-    entries = canvas.get("timeline") or [] if isinstance(canvas, dict) else []
+    from reelspec.elements import timelines_of  # which imports the actions
+
+    entries = [e for _, line in timelines_of(scene) for e in line]
     return any(e.get("action") == "boil" and e.get("dur") is None for e in entries)

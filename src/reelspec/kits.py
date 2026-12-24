@@ -66,8 +66,7 @@ A_FILE = re.compile(  # a path to something reelspec reads, and no url
     r"|json|ya?ml)",
     re.IGNORECASE,
 )
-FILE_KEYS = ("src", "file", "logo", "photo", "avatar", "before", "after", "extends", "palette")
-SHOWN = ("text", "use", "html")  # never a path
+FILE_KEYS = ("src", "logo", "logos", "photo", "avatar", "before", "after", "extends", "palette")
 PARAM_TYPES = (*VAR_TYPES, "formula", "bool")
 LEAD = 0.3  # seconds of a block's scene before it starts
 FADE = 0.4  # seconds of a `leave` without a timeline of its own
@@ -198,19 +197,22 @@ def _validator(whole: bool = True) -> Draft202012Validator:
     return Draft202012Validator(KIT_SCHEMA | {"properties": props | {"blocks": blocks}})
 
 
-def _owned(node: Any, folder: Path, key: str = "") -> Any:
+def _owned(node: Any, folder: Path, key: str = "", block: bool = False) -> Any:
     """Every file the style names as `kit:NAME/...`, so it is read from the style's folder
-    and never from the video's; shown text stays."""
+    and never from the video's. In a `block` only the fields that name a file: the rest is
+    shown."""
     if isinstance(node, dict):
-        image = node.get("type") == "image" and "src" not in node  # a param's default
+        files = block and node.get("type") in ("image", "list") and "src" not in node
         return {
-            k: _owned(v, folder, "src" if image and k == "default" else k) for k, v in node.items()
+            k: _owned(v, folder, "src" if files and k == "default" else k, block or k == "blocks")
+            for k, v in node.items()
         }
     if isinstance(node, list):
-        return [_owned(v, folder, key) for v in node]
-    if not isinstance(node, str) or key in SHOWN or "{{" in node or not A_FILE.fullmatch(node):
+        return [_owned(v, folder, key, block) for v in node]
+    if not isinstance(node, str) or "{{" in node or not A_FILE.fullmatch(node):
         return node
-    if key in FILE_KEYS or OWN_DIR.fullmatch(node) or (folder / node).is_file():
+    own = not block and (OWN_DIR.fullmatch(node) or (folder / node).is_file())
+    if key in FILE_KEYS or own:
         return f"{PREFIX}{folder.name}/{node.removeprefix('./')}"
     return node
 
