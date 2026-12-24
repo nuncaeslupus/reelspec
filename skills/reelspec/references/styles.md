@@ -117,7 +117,7 @@ blocks:
 An element whose `text`, `src`, `value` or `photo` blank gets no value is left out, with its
 timeline entries; any other blank then keeps the element and takes its default. Put a text that a
 `highlight` surrounds inside a `stack`, so that the box fits the words and not the space. Text
-in a `stack` stays on one line; give a `text` its own `at` when it should wrap.
+in a `stack` stays on one line; give a `text` its own `at: [x, y, w, h]` when it should wrap.
 
 ## Changing it
 
