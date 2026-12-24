@@ -9,7 +9,7 @@ theme:
   tone: dark
   palette: { primary: "#5B8CFF", secondary: "#FFB020", accents: ["#2EE6A6"] }
   type: { set: grotesk }
-defaults: { transition: fade, pace: hold }
+defaults: { transition: fade, pace: hold, hold: 1.6 }  # seconds a finished scene stays
 
 # A block: `use` says when, `params` are its blanks ({{name}} in the elements), `size` is the
 # space in px its elements are placed in, `at` its corner in a scene of its own (else centred).
@@ -36,11 +36,12 @@ blocks:
     params:
       text: { type: text, required: true, example: "Faster" }
       color: { type: colour, default: accent2 }
+      width: { type: number, default: 10, use: px of the line }
     size: [1600, 420]
     elements:
       - { id: mid, type: stack, at: [0, 0, 1600, 420], align: center, justify: center, items: [
           { id: t, type: text, text: "{{text}}", size: 220, font: heading, weight: 800 } ] }
-      - { id: c, type: highlight, target: t, hand: true, kind: circle, pad: 30, width: 10, color: "{{color}}" }
+      - { id: c, type: highlight, target: t, hand: true, kind: circle, pad: 30, width: "{{width}}", color: "{{color}}" }
     timeline:
       - { at: 0, target: t, action: scale-in, dur: 0.5 }
       - { at: "+0.1", target: c, action: draw, dur: 0.9 }
@@ -50,13 +51,14 @@ blocks:
     params:
       text: { type: text, required: true, example: "Less is more" }
       color: { type: colour, default: accent2 }
+      width: { type: number, default: 9, use: px of the line }
       cps: { type: number, default: 14, use: letters written a second }
       pad: { type: number, default: 60, use: px between the text and the box }
     size: [1600, 340]
     elements:
       - { id: mid, type: stack, at: [0, 0, 1600, 340], align: center, justify: center, items: [
           { id: t, type: text, text: "{{text}}", size: 116 } ] }
-      - { id: box, type: highlight, target: t, hand: true, kind: box, pad: "{{pad}}", width: 9, color: "{{color}}" }
+      - { id: box, type: highlight, target: t, hand: true, kind: box, pad: "{{pad}}", width: "{{width}}", color: "{{color}}" }
     timeline:
       - { at: 0, target: t, action: typewriter, cps: "{{cps}}" }
       - { at: "+0.2", target: box, action: draw, dur: 1.1 }
@@ -139,12 +141,13 @@ blocks:
       text: { type: text, required: true, example: "Try it today" }
       where: { type: text, example: "example.com" }
       color: { type: colour, default: accent }
+      width: { type: number, default: 8, use: px of the line }
     size: [1600, 460]
     elements:
       - { id: mid, type: stack, at: [0, 0, 1600, 460], align: center, justify: center, gap: 84, items: [
           { id: t, type: text, text: "{{text}}", size: 150, font: heading, weight: 800 },
           { id: w, type: text, text: "{{where}}", size: 72, color: "{{color}}" } ] }
-      - { id: box, type: highlight, target: w, hand: true, kind: box, pad: 36, width: 8, color: "{{color}}" }
+      - { id: box, type: highlight, target: w, hand: true, kind: box, pad: 36, width: "{{width}}", color: "{{color}}" }
     timeline:
       - { at: 0, target: t, action: scale-in, dur: 0.6 }
       - { at: "+0.1", target: w, action: fade-in, dur: 0.4 }

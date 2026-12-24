@@ -258,3 +258,11 @@ def test_length_and_size_checks_use_the_revealed_total(session: Session, tmp_pat
     tl.total = 10_000.0  # what the page shows, not the hold-timed board
     codes = {f.code for f in run_checks(session, resolved, tl, preset)}
     assert {"E-LENGTH", "E-SIZE-BUDGET"} <= codes
+
+
+def test_hold_is_the_least_a_hold_scene_stays() -> None:
+    scene = {"canvas": {"elements": [{"type": "text", "text": "Hi"}]}}
+    board: dict[str, Any] = {"scenes": [scene], "defaults": {"pace": "hold"}}
+    assert timeline.compute(board, [1.0]).scenes[0].dur < 1.5
+    board["defaults"]["hold"] = 1.6
+    assert timeline.compute(board, [1.0]).scenes[0].dur == pytest.approx(2.6)

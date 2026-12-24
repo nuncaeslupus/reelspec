@@ -91,7 +91,8 @@ def compute(
             )
             reading, motion = words / wpm * 60, anim
             need, what = reading + anim, f"reading time {reading:.1f} s"
-            dur = scene["dur"] if fixed else need
+            least = anim + pacing.least_hold_s(board, scene)
+            dur = scene["dur"] if fixed else max(need, least)
         if fixed and dur < need:
             findings.append(
                 Finding(

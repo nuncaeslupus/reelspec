@@ -1,5 +1,6 @@
 """`reelspec kit`: each command, and a scene saved as a block that draws the same frames."""
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -46,9 +47,9 @@ def test_new_gives_a_style_whose_blocks_check_clean(
     assert len(kit.blocks) == 8 and all("use" in b for b in kit.blocks.values())
     board, left = kit_verbs.show_board("mine", tmp_path)
     assert not left and len(board["scenes"]) == 8
-    assert [
-        f for f in check_file(_write(tmp_path / "b.yaml", board)) if f.severity == "error"
-    ] == []
+    path = tmp_path / "b.json"
+    path.write_text(json.dumps(board), encoding="utf-8")
+    assert [f for f in check_file(path) if f.severity == "error"] == []
     assert _kit("new", "mine", root=tmp_path) == 2  # never overwrites
     assert _kit("new", "Bad name", root=tmp_path) == 2
     assert (
@@ -83,7 +84,7 @@ def test_show_tells_the_blanks_and_draws_what_it_can(
 ) -> None:
     text = {"type": "text", "text": "{{t}}", "at": [80, 80]}
     logo = {"type": "image", "src": "{{i}}", "at": [80, 80, 90, 90]}
-    blocks = {
+    blocks: Json = {
         "say": {
             "use": "A word.",
             "params": {"t": {"options": ["Hi", "Bye"], "required": True, "use": "the word"}},
@@ -96,11 +97,15 @@ def test_show_tells_the_blanks_and_draws_what_it_can(
     assert _kit("show", "k", "-o", png, "--offline", root=tmp_path) == 0
     out = capsys.readouterr()
     assert "say: A word." in out.out and "t (text, required, one of Hi, Bye) the word" in out.out
-    assert png.is_file() and "mark" in out.err
+    assert png.is_file() and "not drawn" in out.err and "mark" in out.err
+    (tmp_path / STYLES / "k" / "media").mkdir()
+    (tmp_path / STYLES / "k" / "media" / "a.svg").write_text(SVG, encoding="utf-8")
+    blocks["mark"]["params"]["i"]["example"] = "media/a.svg"  # the style's own file
+    _write(tmp_path / STYLES / "k" / "kit.yaml", {"blocks": blocks})
     preview = tmp_path / STYLES / "k" / "preview.png"
     assert _kit("show", "k", "--text", root=tmp_path) == 0 and not preview.exists()
     assert _kit("show", "k", "--offline", root=tmp_path) == 0
-    assert preview.read_bytes() == png.read_bytes()
+    assert preview.is_file() and "not drawn" not in capsys.readouterr().err
     assert _kit("show", "nobody", root=tmp_path) == 2
 
 

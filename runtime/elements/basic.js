@@ -147,18 +147,19 @@
   });
 
   // A w x h rectangle or ellipse as one pen line by hand: sides that bow, corners a little off,
-  // the end run past the start. The wobble comes from `name` alone, so every frame has the same.
+  // the end run past the start. Its form comes from `name` alone, so every frame has the same.
   R.handPath = (kind, w, h, name) => {
     if (!(w > 0 && h > 0)) return ''; // no box, no line
     let k = [...String(name)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
     const off = (r) => (R.util.rnd(k++) * 2 - 1) * r;
-    const j = Math.max(2, Math.min(9, Math.min(w, h) * 0.03));
+    const j = Math.max(2, Math.min(10, Math.min(w, h) * 0.045));
     const f = (v) => Math.round(v * 100) / 100, P = (x, y) => f(x) + ' ' + f(y);
     if (kind === 'ellipse') {
-      const N = 14, turn = Math.PI * 2 + 0.35, from = -2 + off(0.2), a = off(1), b = off(1);
+      const N = 14, turn = Math.PI * 2 + 0.4 + off(0.3), from = -1.8 + off(1.3), a = off(1), b = off(1);
+      const drift = 2.6 + off(1.4), lean = 1.4 + off(0.8), tilt = off(0.16);
       const at = (i) => {
-        const u = i / N, q = from + turn * u, r = 1 + (j / Math.min(w, h)) * (1.2 * Math.sin(q + 3 * a) + 0.8 * Math.sin(2 * q + 3 * b) + 2.4 * (u - 0.5));
-        return [w / 2 + (w / 2) * r * Math.cos(q), h / 2 + (h / 2) * r * Math.sin(q)];
+        const u = i / N, q = from + turn * u, r = 1 + (j / Math.min(w, h)) * (lean * Math.sin(q + 3 * a) + 1.2 * Math.sin(2 * q + 3 * b) + drift * (u - 0.5));
+        return [w / 2 + (w / 2) * r * Math.cos(q), h / 2 + (h / 2) * r * Math.sin(q + tilt)];
       };
       let d = 'M' + P(...at(0));
       for (let i = 0; i < N; i++) { // Catmull-Rom through the points
@@ -168,15 +169,21 @@
       return d;
     }
     const c = [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => [x + off(j), y + off(j)]);
-    c.push([c[0][0] + off(j), c[0][1] - j * 1.6]);
-    let d = 'M' + P(c[0][0] - j * 1.6, c[0][1] + off(j));
+    const first = Math.floor(R.util.rnd(k++) * 4), back = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // the corner it starts at, clockwise
+    c.push(...c.splice(0, first));
+    const run = () => j * (1.1 + off(0.8)); // how far the pen starts before the corner, and ends past it
+    const [ax, ay] = back[first], [bx, by] = back[(first + 3) % 4], [sx, sy] = c[0], [p0, p1] = [run(), run()];
+    c.push([sx + bx * p1 + ax * off(j), sy + by * p1 + ay * off(j)]);
+    let d = 'M' + P(sx - ax * p0 + bx * off(j), sy - ay * p0 + by * off(j));
     c.slice(1).forEach(([x, y], i) => {
       const [px, py] = c[i], nx = (y - py) / (Math.hypot(x - px, y - py) || 1), ny = (px - x) / (Math.hypot(x - px, y - py) || 1);
-      const [m, n] = [off(j), off(j)]; // how far the side bows, a third and two thirds along
+      const [m, n] = [off(j * 1.2), off(j * 1.2)]; // how far the side bows, a third and two thirds along
       d += (i ? '' : 'L' + P(px, py)) + 'C' + [[px + (x - px) / 3 + nx * m, py + (y - py) / 3 + ny * m], [px + ((x - px) * 2) / 3 + nx * n, py + ((y - py) * 2) / 3 + ny * n], [x, y]].map((p) => P(...p)).join(' ');
     });
     return d;
   };
+  // Which form a hand line takes: another in each video, scene and element, and with `seed`.
+  R.handName = (el, ctx, ptr) => [ctx.title, String(ptr).split('/')[2], el.id || ptr, el.seed || 0].join('|');
   // A path that follows its box: call the result with the node on each update.
   R.handLine = (kind, name) => {
     const s = svgEl('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
@@ -186,10 +193,10 @@
 
   R.element('shape', {
     size: [160, 100],
-    build(node, el) {
+    build(node, el, ctx, ptr) {
       const g = svgEl('svg', { width: '100%', height: '100%' });
       g.style.cssText = FILL + ';overflow:visible';
-      const [line0, follow] = el.hand ? R.handLine(el.kind, el.id || 'shape' + el.at) : [];
+      const [line0, follow] = el.hand ? R.handLine(el.kind, R.handName(el, ctx, ptr)) : [];
       const s = line0 || (el.kind === 'ellipse'
         ? svgEl('ellipse', { cx: '50%', cy: '50%', rx: '50%', ry: '50%' })
         : svgEl('rect', { width: '100%', height: '100%', rx: el.radius || 0 }));

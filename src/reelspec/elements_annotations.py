@@ -48,13 +48,15 @@ ANNOTATIONS: list[Element] = [
     Element(
         "highlight",
         "Marks its target: `kind` box, circle, marker (translucent fill) or spotlight (dims"
-        " the rest); `pad` px around it. `hand: true`: a box or circle as one pen line by hand.",
+        " the rest); `pad` px around it. `hand: true`: a box or circle as one pen line by hand,"
+        " in another form in each scene, or with another `seed`.",
         obj(
             [],
             target=TARGET,
             kind={"enum": ["box", "circle", "marker", "spotlight"]},
             color=STR,
             hand=BOOL,
+            seed={"type": "integer"},
             pad={"type": "number", "minimum": 0},
             width=POS,
         ),

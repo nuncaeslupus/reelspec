@@ -256,13 +256,13 @@ def _signed(node: Any, kit: str) -> Any:
     return _text(node, kit) if isinstance(node, str) else node
 
 
-def _filed(node: Any, key: str = "") -> Any:
+def filed(node: Any, key: str = "") -> Any:
     """A filled block with the style's files as `kit:NAME/...`: only the fields that name a
     file, as every other string is shown."""
     if isinstance(node, dict):
-        return {k: _filed(v, k) for k, v in node.items()}
+        return {k: filed(v, k) for k, v in node.items()}
     if isinstance(node, list):
-        return [_filed(v, key) for v in node]
+        return [filed(v, key) for v in node]
     if isinstance(node, _Text):
         if node.startswith(BOX):
             image, sep, name = node.removeprefix(BOX).partition("#")
@@ -505,7 +505,7 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
         entries = _fill(kept, values, f"/{key}", origin)
         lines.append([_paced(e, texts) for e in entries])
     whole = {k: _fill(block[k], values, f"/{k}", origin) for k in WHOLE if k in block}
-    return _Made(_filed(elements), _filed(lines[0]), _filed(lines[1]), origin, _filed(whole))
+    return _Made(filed(elements), filed(lines[0]), filed(lines[1]), origin, filed(whole))
 
 
 def _ids(ref: Any) -> set[str]:

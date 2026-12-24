@@ -100,7 +100,7 @@ In flow style (`{ ... }`) quote text that holds `,` `:` or `#`, or use block sty
 |--------|--------|
 | `defaults.pace` (or scene `pace`) | `reveal` (default: text shows as it is read, at `pace_wpm` 220), `hold` (v0.2: all text at once, 180 wpm) |
 | `defaults.reveal` | `words` (default), `lines`, `type`; else the theme's motion profile picks |
-| `defaults.hold` | seconds held after the last word (default 1.0, plus 0.15 s a line, at most 2 s) |
+| `defaults.hold` | seconds held after the last word (default 1.0, plus 0.15 s a line, at most 2 s); with `pace: hold`, the least after the animation, if set |
 
 A fixed `dur` keeps reveal; over 2.5 s with nothing moving is `W-STATIC-HOLD`.
 
@@ -247,7 +247,7 @@ Elements (`reelspec describe <name>` for props and accepted actions):
 | Frames | `frame-window`, `frame-browser`, `frame-device`, `frame-terminal` |
 | UI kit | `composer`, `bubble`, `button`, `card`, `list`, `modal`, `popup`, `consent`, `toast`, `checklist` (`style: select`), `connector-row`, `table`, `stepper`, `search`, `tooltip`; `list`/`checklist`/`stepper` rows are 48 px tall, so their `h` is 48 x rows (5 rows: 240), and a `modal` holding them is that plus its title (~60) and button rows |
 | AI | `prompt-box`, `agent-message`, `thinking`, `tool-call`, `diff`, `file-tree` |
-| Annotations | `arrow`, `callout`, `balloon`, `highlight`, `badge`, `footnote`, `cursor`; drawn by hand: `hand: true` on a `shape` or `highlight`, `kind: hand` on an `arrow`, with the `draw` action |
+| Annotations | `arrow`, `callout`, `balloon`, `highlight`, `badge`, `footnote`, `cursor`; drawn by hand: `hand: true` on a `shape` or `highlight` (`width` px; its form differs in each scene, `seed: 1` gives another), `kind: hand` on an `arrow`, with the `draw` action |
 | Connectors | `connector`: `from: inbox.right`, `to: run.left` (an id, optionally a port `top`/`right`/`bottom`/`left`/`center`; none: the nearest side), `route: straight\|elbow\|curve`, `arrow: none\|start\|end\|both`, `label`, `corner`, `dash`; its ends follow their targets at t; `draw` grows it (`reverse: true` from the end); an unknown id or port is `E-TARGET` |
 | Groups and masks | `block` (`size: [w, h]`: the elements `in` it are placed in that size and scaled together to its box); `group`: `items: [chip1, chip2]` move, fade, wipe and turn as one (their own actions compose after), box their union or `at`, `clip: true` clips them to it; `marquee` (`by: -200`, `speed: 40` px/s) scrolls them and wraps every `\|by\|` px; `wipe-in` / `wipe-out` `from: left\|right\|top\|bottom\|radial` on any element; `card`, `popup` and `frame-device` clip their `in` children; `modal` `scope: <id>` dims only that element's box; an unknown or twice-held item is `E-TARGET`; containers `stack`, `row`, `grid`, `split`, `overlay`, `center` hold `items:` without `at` (canvas `layout: page` with `slot:`) |
 | Flowcharts | `flow`: `nodes: [{id, text, lane, at}]`, `edges` as `[from, to]` or `[from, to, {label, dash: [6, 4]}]` lists (`dash` is a px pair, never `true`; a back-edge such as `[revise, draft, {label: again, dash: [6, 4]}]` routes around) or `auto` (list order), `dir: lr\|tb`, `lanes`; laid out automatically, and sized to its room in a container (node size and gaps: theme `flow: {node: [w, h], gap: [main, cross]}`); nodes are targetable as `pipe.score` (or the bare id when unique), edges as `pipe.e1` (node ids `e<n>` are reserved)...; `reveal: grow` (`start`, `step` s per edge) shows each node as the edge reaching it finishes; a node `at` overrides its place |

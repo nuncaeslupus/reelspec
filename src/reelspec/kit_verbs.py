@@ -103,7 +103,7 @@ def _sample(block: Json) -> Json | None:
     out = {}
     for key, spec in block.get("params", {}).items():
         if "example" in spec:
-            out[key] = spec["example"]
+            out[key] = kits.filed(spec["example"], "src" if spec.get("type") == "image" else "")
         elif spec.get("required"):
             kind = spec.get("type", "text")
             if "options" not in spec and kind not in _EXAMPLES:

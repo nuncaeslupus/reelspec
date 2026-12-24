@@ -1,7 +1,7 @@
 """Reading pace (spec §5, v0.3 "Pacing"): how long a scene holds its text.
 
 - `hold` (v0.2): a scene lasts its animation plus the reading time of every text field at
-  `pace_wpm` (default 180).
+  `pace_wpm` (default 180), and at least `defaults.hold` s, if set, after its animation.
 - `reveal` (default): the page shows each `data-read` block (template titles, captions,
   items, bubbles; canvas `text` elements) unit by unit at `pace_wpm` (default 220) from
   when the block first shows, one block after another (`runtime/reveal.js`). The scene lasts
@@ -52,6 +52,12 @@ def pace_of(board: dict[str, Any], scene: dict[str, Any]) -> str:
 
 def wpm(board: dict[str, Any], pace: str) -> float:
     return float(board.get("defaults", {}).get("pace_wpm", WPM[pace]))
+
+
+def least_hold_s(board: dict[str, Any], scene: dict[str, Any]) -> float:
+    """Seconds a `pace: hold` scene holds after its animation at least: `defaults.hold`, if set."""
+    hold = board.get("defaults", {}).get("hold", 0.0)
+    return float(hold) if pace_of(board, scene) == "hold" else 0.0
 
 
 def hold_s(board: dict[str, Any], lines: int) -> float:
