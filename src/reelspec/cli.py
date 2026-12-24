@@ -767,6 +767,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.verb == "setup":
+        if args.force and not args.skill:
+            parser.error("--force goes with --skill")
         from reelspec import setup
 
         return setup.run(args, SKILL_DIR)

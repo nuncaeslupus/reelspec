@@ -357,7 +357,7 @@ box near an edge or a `W-CROWDED` container shows before any render. Examples:
 | `E-I18N-KEY` | A `{{t.key}}` missing from `i18n/<locale>.yaml` (or the file is missing): add it; the finding names the `locale`. |
 | `E-BATCH-NAME`, `E-BATCH-DUP` | `batch -o` must use a row column (`{{row.col}}`) that every row has, with no `/` or `..` in its value, and give each row its own name. |
 | `E-RUNTIME` | The page threw: check field values; the message holds the stack. |
-| `E-MEDIA`, `W-MEDIA-SIZE`, `E-DIAGRAM` | A video `src` that cannot be used: missing, outside the board's folder and `<project>/media/`, a URL (local files only; web via `capture`), unreadable by ffprobe, or `trim` past the end or backwards: fix the path or trim. One clip at half the GIF budget or more: trim it, shrink its box, or render MP4. `E-DIAGRAM`: drawspec missing (install `reelspec[drawspec]`), or its own error at the pointer under `spec`. |
+| `E-MEDIA`, `W-MEDIA-SIZE`, `E-DIAGRAM` | A video `src` that cannot be used: missing, outside the board's folder and `<project>/media/`, a URL (local files only; web via `capture`), unreadable by ffmpeg, or `trim` past the end or backwards: fix the path or trim. One clip at half the GIF budget or more: trim it, shrink its box, or render MP4. `E-DIAGRAM`: drawspec missing (install `reelspec[drawspec]`), or its own error at the pointer under `spec`. |
 | `W-READING-TIME` | `dur` shorter than reading + animation time: omit `dur` or raise it. |
 | `W-STATIC-HOLD` | over 2.5 s with nothing moving or revealed (`defaults.pace: reveal`): omit `dur` or shorten it. |
 | `E-ELEMENT` | Unknown element `type`: pick one from `reelspec scenes --kind element`. |

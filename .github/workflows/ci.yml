@@ -87,7 +87,8 @@ jobs:
       - name: Setup, then render a board and use the MP4 as a clip in another
         working-directory: tests/fixtures/setup
         run: |
-          reelspec setup
+          reelspec setup | tee setup.txt
+          grep -q "comes with reelspec" setup.txt  # not one the runner has
           reelspec setup --json --skill
           test -f ~/.agents/skills/reelspec/SKILL.md
           reelspec render board.yaml -o out --format mp4,gif
