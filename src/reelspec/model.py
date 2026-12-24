@@ -261,7 +261,7 @@ def _settle(node: Any, path: tuple[Any, ...] = (), open_: frozenset[int] = froze
             return {k: _settle(v, (*path, k), inner) for k, v in node.items()}
         return [_settle(v, (*path, i), inner) for i, v in enumerate(node)]
     if isinstance(node, _Plus):
-        if path[-3:-2] == ("timeline",) and path[-1] == "at":
+        if path[-1] == "at" and path[-3:-2] in (("timeline",), ("leave",)):  # leave: a block's
             return str(node)
         return float(node) if "." in node else int(node)
     return node

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import brand, emphasis, framing, i18n, layout, media, plugins, resolvers
+from reelspec import brand, emphasis, framing, i18n, kits, layout, media, plugins, resolvers
 from reelspec.actions import stream_durs
 from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import named, slots
@@ -104,8 +104,11 @@ def _file(base: Path, ref: str) -> tuple[Path | None, str]:
     """`ref` as a file inside `base`, or None and why: absolute, escaping or missing.
 
     The check runs on the fully resolved path, so `..` and symlinks that lead out of the
-    storyboard's directory are refused, not read.
+    storyboard's directory are refused, not read. `kit:NAME/...` is a style's own file,
+    confined to the style's folder instead.
     """
+    if (own := kits.file(base, ref)) is not None:
+        return own
     try:
         root = base.resolve()
         p = (base / ref).resolve()
@@ -301,7 +304,8 @@ def resolve(
 ) -> Resolved:
     """The installed and listed plugins (see `plugins`), then the `locale`'s strings
     (default: the board's first; see `i18n`), then typed vars
-    (`variables`: the CLI's `--var`/`--vars`, see `vars`), then schema, then `style: auto`'s
+    (`variables`: the CLI's `--var`/`--vars`, see `vars`), then the board's style and its
+    blocks (see `kits`), then schema, then `style: auto`'s
     picks (see `autostyle`), then the project's preset and `bg` names (`project_names`),
     then containers' `items:` made `in:` (see `layout`), then canvas presets expanded
     (findings on their elements point at the template's fields), then the theme
@@ -326,17 +330,28 @@ def resolve(
         data, var_findings, whole = resolve_vars(raw, variables)
     var_findings = plugin_findings + i18n_findings + var_findings
     data = _coerce_numbers(data, whole)
+    data, kit_notes, kit_findings = kits.expand(data, base)
+    var_findings += kit_findings
+    if any(f.code in ("E-KIT", "E-BLOCK") for f in kit_findings):
+        return Resolved(data, stamp(var_findings))  # the rest would only repeat them
     schema_findings = validate(data)
     schema_findings = schema_findings or media.tint_checks(data)
     if schema_findings:
-        return Resolved(data, stamp(var_findings + schema_findings))
+        found = [kits.source(kit_notes, f) for f in schema_findings]
+        return Resolved(data, stamp(var_findings + found))
+    if kit_notes is not None:
+        data[kits.KEY] = kit_notes
     style_findings = apply_auto(data, brand.allowed(data, base, _file))
     style_findings += project_names(data, base)
     data = expand_board(layout.flatten(data), base)
     raw_theme = data.get("theme")
     data, theme_findings = resolve_theme(data, base, _file)
     if not any(f.severity == "error" for f in theme_findings):  # I-LOOK is info
-        theme_findings += brand.lock_checks(raw_theme, data, base, _file) + brand.fill_logos(data)
+        own_theme = kit_notes["own"].get("theme") if kit_notes else None
+        locked = brand.lock_checks(raw_theme, data, base, _file, own_theme)
+        # a style may set what it locks: only the board's own lines break a lock
+        theme_findings += [f for f in locked if kits.source(kit_notes, f).pointer != "/kit"]
+        theme_findings += brand.fill_logos(data)
     layout.resolve_gaps(data)
     layout_findings = layout.relations(data)
     data, flow_findings = expand_flows(data)

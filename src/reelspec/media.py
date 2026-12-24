@@ -78,6 +78,8 @@ class Clip:
 
 
 def is_url(ref: str) -> bool:
+    if ref.startswith("kit:"):  # a style's own file (see `kits`)
+        return False
     parts = urlsplit(ref)
     return bool(parts.netloc) or len(parts.scheme) > 1  # one letter is a Windows drive
 

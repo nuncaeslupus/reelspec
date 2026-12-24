@@ -1,0 +1,325 @@
+{
+ "version": 1,
+ "title": "Why doubling surprises us",
+ "scenes": [
+  {
+   "dur": 3,
+   "canvas": {
+    "elements": [
+     {
+      "id": "mid",
+      "type": "stack",
+      "at": [
+       160,
+       330,
+       1600,
+       420
+      ],
+      "align": "center",
+      "justify": "center",
+      "items": [
+       {
+        "id": "t",
+        "type": "text",
+        "text": "DOUBLE!",
+        "size": 220,
+        "font": "heading"
+       }
+      ]
+     },
+     {
+      "id": "c",
+      "type": "highlight",
+      "target": "t",
+      "hand": true,
+      "kind": "circle",
+      "pad": 30,
+      "width": 11,
+      "color": "#FF5D8F"
+     }
+    ],
+    "timeline": [
+     {
+      "at": 0.3,
+      "target": "t",
+      "action": "drop-in",
+      "dur": 1.1
+     },
+     {
+      "at": "+0.1",
+      "target": "c",
+      "action": "draw",
+      "dur": 0.9
+     }
+    ]
+   }
+  },
+  {
+   "dur": 3,
+   "canvas": {
+    "elements": [
+     {
+      "id": "bar",
+      "type": "shape",
+      "kind": "rect",
+      "at": [
+       120,
+       800,
+       18,
+       190
+      ],
+      "fill": "accent"
+     },
+     {
+      "id": "n",
+      "type": "text",
+      "text": "Name Surname",
+      "at": [
+       170,
+       796,
+       850,
+       110
+      ],
+      "size": 96,
+      "font": "heading"
+     },
+     {
+      "id": "r",
+      "type": "text",
+      "text": "teaches maths",
+      "at": [
+       170,
+       912,
+       850,
+       76
+      ],
+      "size": 64,
+      "color": "accent"
+     }
+    ],
+    "timeline": [
+     {
+      "at": 0.3,
+      "target": "bar",
+      "action": "wipe-in",
+      "from": "top",
+      "dur": 0.4
+     },
+     {
+      "at": "+0",
+      "target": "n",
+      "action": "wipe-in",
+      "from": "left",
+      "dur": 0.5
+     },
+     {
+      "at": "+0",
+      "target": "r",
+      "action": "typewriter",
+      "dur": 0.59
+     }
+    ]
+   }
+  },
+  {
+   "dur": 5,
+   "canvas": {
+    "elements": [
+     {
+      "id": "h",
+      "type": "text",
+      "text": "Every step doubles",
+      "at": [
+       210,
+       110,
+       1500,
+       110
+      ],
+      "size": 84,
+      "font": "heading"
+     },
+     {
+      "id": "c",
+      "type": "chart",
+      "kind": "line",
+      "at": [
+       210,
+       250,
+       1160,
+       720
+      ],
+      "weight": "bold",
+      "tip": true,
+      "reveal": "sweep",
+      "start": 0.6,
+      "dur": 2.4,
+      "domain": [
+       0,
+       4
+      ],
+      "data": {
+       "series": [
+        {
+         "name": "2 × 2 × 2…",
+         "fn": "2^x",
+         "color": "accent"
+        }
+       ]
+      }
+     },
+     {
+      "id": "l",
+      "type": "text",
+      "text": "2 × 2 × 2…",
+      "at": [
+       1400,
+       280,
+       310,
+       90
+      ],
+      "size": 72,
+      "color": "accent"
+     }
+    ],
+    "timeline": [
+     {
+      "at": 0.3,
+      "target": "h",
+      "action": "fade-in",
+      "dur": 0.4
+     },
+     {
+      "at": 2.9,
+      "target": "l",
+      "action": "typewriter",
+      "dur": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "dur": 4.5,
+   "canvas": {
+    "elements": [
+     {
+      "id": "mid",
+      "type": "stack",
+      "at": [
+       160,
+       370,
+       1600,
+       340
+      ],
+      "align": "center",
+      "justify": "center",
+      "items": [
+       {
+        "id": "t",
+        "type": "text",
+        "text": "Small steps, huge numbers",
+        "size": 140
+       }
+      ]
+     },
+     {
+      "id": "box",
+      "type": "highlight",
+      "target": "t",
+      "hand": true,
+      "kind": "box",
+      "pad": 60,
+      "width": 9,
+      "color": "accent2"
+     }
+    ],
+    "timeline": [
+     {
+      "at": 0.3,
+      "target": "t",
+      "action": "typewriter",
+      "dur": 1.79
+     },
+     {
+      "at": "+0.2",
+      "target": "box",
+      "action": "draw",
+      "dur": 1.1
+     }
+    ]
+   }
+  },
+  {
+   "dur": 3.5,
+   "canvas": {
+    "elements": [
+     {
+      "id": "mid",
+      "type": "stack",
+      "at": [
+       160,
+       370,
+       1600,
+       340
+      ],
+      "align": "center",
+      "justify": "center",
+      "items": [
+       {
+        "id": "t",
+        "type": "text",
+        "text": "2¹⁰ = 1024",
+        "size": 140
+       }
+      ]
+     },
+     {
+      "id": "box",
+      "type": "highlight",
+      "target": "t",
+      "hand": true,
+      "kind": "box",
+      "pad": 110,
+      "width": 9,
+      "color": "#FF5D8F"
+     }
+    ],
+    "timeline": [
+     {
+      "at": 0.3,
+      "target": "t",
+      "action": "typewriter",
+      "dur": 1.25
+     },
+     {
+      "at": "+0.2",
+      "target": "box",
+      "action": "draw",
+      "dur": 1.1
+     }
+    ]
+   }
+  }
+ ],
+ "preset": "youtube",
+ "theme": {
+  "name": "clean",
+  "tone": "dark",
+  "palette": {
+   "primary": "#4CC9F0",
+   "secondary": "#FFD166",
+   "accents": [
+    "#FF5D8F"
+   ]
+  },
+  "fonts": {
+   "heading": "google:Lilita One:400",
+   "body": "google:Patrick Hand:400",
+   "ui": "google:Patrick Hand:400"
+  }
+ },
+ "defaults": {
+  "bg": "#2a2f24",
+  "transition": "cut",
+  "pace": "hold"
+ }
+}

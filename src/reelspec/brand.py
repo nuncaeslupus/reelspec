@@ -109,20 +109,28 @@ def _off_palette(board: Json) -> list[str]:
     return out
 
 
-def lock_checks(raw: Any, board: Json, base: Path, file_of: FileOf) -> list[Finding]:
-    """`E-BRAND-LOCK` for `board` (its theme resolved) whose own theme was `raw`."""
+def lock_checks(
+    raw: Any, board: Json, base: Path, file_of: FileOf, over_kit: Any = None
+) -> list[Finding]:
+    """`E-BRAND-LOCK` for `board` (its theme resolved) whose own theme was `raw`; `over_kit`:
+    what a board with a style (`kit:`) sets itself over the style's theme."""
     pointers: list[str] = []
     key = selector(raw) if isinstance(raw, dict) else None
     if key and isinstance(raw[key], str):
         kit, _ = resolve_theme({"theme": raw[key], "scenes": []}, base, file_of)
         pointers += _overrides(raw, _brand(kit).get("lock", []))
+    if over_kit is not None:
+        locks = _brand(board).get("lock", [])
+        pointers += (
+            _overrides(over_kit, locks) if isinstance(over_kit, dict) else ["/theme"] * bool(locks)
+        )
     if "palette" in _brand(board).get("lock", []):
         pointers += _off_palette(board)
     if not pointers:
         return []
     name = board["theme"].get("name", "the brand kit")
     msg = f"locked by {name}'s brand block (brand.lock); a board may not override it"
-    return [Finding(p, CODE, "error", msg) for p in pointers]
+    return [Finding(p, CODE, "error", msg) for p in dict.fromkeys(pointers)]
 
 
 def fill_logos(board: Json) -> list[Finding]:

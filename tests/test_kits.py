@@ -1,0 +1,425 @@
+"""Styles (`kit:`): blocks expanded to normal elements, findings at the author's line, and a
+style's files kept inside its folder."""
+
+import copy
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from reelspec import build, kits
+from reelspec.model import Finding, parse, validate
+from reelspec.render import check, still
+from reelspec.resolve import load_board
+
+Json = dict[str, Any]
+SAMPLE = Path(__file__).parent / "fixtures" / "kits"
+KIT = "reelspec/kits/my-channel/kit.yaml"
+
+
+@pytest.fixture(autouse=True)
+def _own_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setattr(Path, "home", lambda: home)
+    return home
+
+
+@pytest.fixture
+def here(tmp_path: Path) -> Path:
+    """A project with the sample style, its fonts left out (no network)."""
+    shutil.copytree(SAMPLE, tmp_path, dirs_exist_ok=True)
+    (tmp_path / ".git").mkdir()
+    for name in (KIT, "expected.yaml"):
+        data = parse(tmp_path / name)
+        del data["theme"]["fonts"]
+        _write(tmp_path / name, data)
+    return tmp_path
+
+
+def _write(path: Path, data: Any) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return path
+
+
+def _board(here: Path, *scenes: Json, **header: Any) -> Path:
+    board = {"version": 1, "title": "t", "kit": "my-channel", **header, "scenes": list(scenes)}
+    return _write(here / "b.yaml", board)
+
+
+def _kit(here: Path, **change: Any) -> None:
+    _write(here / KIT, kits.merge(parse(here / KIT), change))
+
+
+def _errors(path: Path) -> list[Finding]:
+    return [f for f in load_board(path).findings if f.severity == "error"]
+
+
+def _said(path: Path) -> list[tuple[str, str]]:
+    return [(f.code, f.pointer) for f in _errors(path)]
+
+
+NOTE = {"boxed-note": {"text": "Small steps"}}
+
+
+def _placed(*timeline: Json, **el: Any) -> Json:
+    note = {"id": "note", "type": "boxed-note", "text": "Hi", "at": [60, 700, 800, 170]} | el
+    return {"canvas": {"elements": [note], "timeline": list(timeline)}, "dur": 9}
+
+
+def test_the_sample_is_its_hand_expanded_board() -> None:
+    board, _, found = kits.expand(parse(SAMPLE / "video.yaml"), SAMPLE)
+    expected = parse(SAMPLE / "expected.yaml")
+    assert not found and not validate(board)
+    assert {k: board[k] for k in expected} == expected
+
+
+def test_the_sample_needs_few_lines_from_its_author() -> None:
+    lines = (SAMPLE / "video.yaml").read_text(encoding="utf-8").splitlines()
+    assert len([x for x in lines if x.strip() and not x.startswith("#")]) <= 15
+
+
+def test_the_sample_draws_the_same_frames(here: Path) -> None:
+    for t in (1.0, 4.5, 9.0):
+        a, b = here / "a.png", here / "b.png"
+        still(here / "video.yaml", t, a, force=True)
+        still(here / "expected.yaml", t, b, force=True)
+        assert a.read_bytes() == b.read_bytes(), t
+
+
+@pytest.mark.parametrize(
+    ("scene", "code", "pointer", "says"),
+    [
+        ({"boxed-note": {}}, "E-BLOCK", "/scenes/0/boxed-note/text", "needs 'text'"),
+        ({"boxed-note": None}, "E-BLOCK", "/scenes/0/boxed-note/text", "needs 'text'"),
+        ({"boxed-note": "x"}, "E-BLOCK", "/scenes/0/boxed-note", "as a mapping"),
+        (
+            {"boxed-note": {"text": "a", "colr": "red"}},
+            "E-BLOCK",
+            "/scenes/0/boxed-note/colr",
+            "it takes text, color, cps, pad",
+        ),
+        (
+            {"boxed-note": {"text": "a", "pad": "wide"}},
+            "E-BLOCK",
+            "/scenes/0/boxed-note/pad",
+            "not a number",
+        ),
+        ({"boxd-note": {"text": "a"}}, "E-SCHEMA", "/scenes/0/boxd-note", "boxed-note"),
+        (
+            {"canvas": {"elements": [{"type": "boxd"}]}},
+            "E-ELEMENT",
+            "/scenes/0/canvas/elements/0/type",
+            "boxed-note",
+        ),
+        (
+            {"formula-chart": {"title": "a", "label": "b", "fn": "2^"}},
+            "E-SCHEMA",
+            "/scenes/0/formula-chart/fn",
+            "block formula-chart",
+        ),
+        ({**NOTE, "dur": 1}, "E-TIMELINE", "/scenes/0/dur", "block boxed-note"),
+        (
+            _placed({"at": 1, "target": "nope", "action": "play"}),
+            "E-BLOCK",
+            "/scenes/0/canvas/timeline/0/target",
+            "takes a block",
+        ),
+        (
+            _placed({"at": 1, "target": "note", "action": "play", "dur": 2}),
+            "E-BLOCK",
+            "/scenes/0/canvas/timeline/0/dur",
+            "takes no 'dur'",
+        ),
+        (_placed(colr=1), "E-BLOCK", "/scenes/0/canvas/elements/0/colr", "it takes"),
+    ],
+)
+def test_a_wrong_block_is_reported_at_the_authors_line(
+    here: Path, scene: Json, code: str, pointer: str, says: str
+) -> None:
+    from reelspec.checks.static import static_checks
+
+    resolved = load_board(_board(here, scene))
+    found = [f for f in resolved.findings if f.severity == "error"]
+    found = found or static_checks(resolved.board)
+    assert (code, pointer) in [(f.code, f.pointer) for f in found]
+    assert any(says in f.message for f in found if f.pointer == pointer)
+
+
+def test_a_later_line_of_the_author_keeps_its_place(here: Path) -> None:
+    """Entries a `play` puts in the timeline do not move what is reported after it."""
+    scene = _placed(
+        {"at": 1, "target": "note", "action": "play"}, {"at": 5, "target": "x", "action": "fade-in"}
+    )
+    out = check(_board(here, scene))
+    assert ("E-TARGET", "/scenes/0/canvas/timeline/1/target") in [
+        (f.code, f.pointer) for f in out.findings
+    ]
+
+
+def test_check_says_a_text_is_too_long_for_its_block(here: Path) -> None:
+    fits = check(_board(here, *({"boxed-note": {"text": "n" * n}} for n in (5, 17))))
+    assert not [f for f in fits.findings if f.severity == "error"]
+    long = check(_board(here, {"boxed-note": {"text": "many words " * 6}}))
+    assert ("E-OVERFLOW", "/scenes/0/boxed-note/text") in [
+        (f.code, f.pointer) for f in long.findings
+    ]
+
+
+def _boxes(path: Path) -> dict[str, list[float]]:
+    lines = check(path).boxes or []
+    return {x.split()[0].split("/")[1]: [float(v) for v in x.split()[1:]] for x in lines}
+
+
+def test_a_block_as_an_element_is_scaled_to_its_box(here: Path) -> None:
+    whole = _boxes(_board(here, {"boxed-note": {"text": "Hi"}}))
+    half = _boxes(_board(here, _placed()))
+    assert half["note"] == [60, 700, 800, 170]
+    for eid in ("t", "box"):
+        assert half[f"note-{eid}"][2] == pytest.approx(whole[eid][2] / 2, abs=1)
+    x, y, w, h = half["note-box"]
+    assert x > 60 and x + w < 860 and y > 700 and y + h < 870
+    assert x + w / 2 == pytest.approx(460, abs=1)
+
+
+def test_a_block_in_a_stack_shrinks_to_it(here: Path) -> None:
+    stack = {"type": "stack", "at": [0, 0, 800, 600], "items": [
+        {"type": "text", "text": "a"}, {"id": "w", "type": "big-word", "text": "WOW"},
+    ]}  # fmt: skip
+    boxes = _boxes(_board(here, {"canvas": {"elements": [stack]}}))
+    assert boxes["w"][2:] == [800, 210]
+
+
+def test_a_target_outside_the_block_meets_the_part_inside_it(here: Path) -> None:
+    scene = _placed()
+    scene["canvas"]["elements"].append(
+        {"id": "ring", "type": "highlight", "target": "note-t", "pad": 0}
+    )
+    boxes = _boxes(_board(here, scene))
+    assert boxes["ring"] == pytest.approx(boxes["note-t"], abs=1)
+
+
+def test_play_and_leave_bound_the_time_on_screen(here: Path) -> None:
+    empty = here / "empty.png"
+    still(_board(here, _placed(text=" ", color="bg")), 0, empty)
+    path = _board(
+        here,
+        _placed(
+            {"at": 2, "target": "note", "action": "play"},
+            {"at": 6, "target": "note", "action": "leave"},
+        ),
+    )
+    drawn = {}
+    for t in (0.0, 1.9, 5.0, 7.0):
+        still(path, t, here / "x.png")
+        drawn[t] = (here / "x.png").read_bytes()
+    assert drawn[0.0] == drawn[1.9] == drawn[7.0] != drawn[5.0]
+
+
+def test_play_shifts_the_block_and_what_times_itself(here: Path) -> None:
+    chart = {"id": "c", "type": "formula-chart", "title": "a", "fn": "2^x", "label": "b"}
+    scene = {
+        "canvas": {
+            "elements": [chart],
+            "timeline": [
+                {"at": 1, "target": "c", "action": "play"},
+                {"at": "+1", "target": "c", "action": "leave"},
+            ],
+        }
+    }
+    board, _, found = kits.expand(parse(_board(here, scene)), here)
+    assert not found
+    canvas = board["scenes"][0]["canvas"]
+    assert next(e for e in canvas["elements"] if e.get("id") == "c-c")["start"] == 1.3
+    ats = [(e["at"], e["target"], e["action"]) for e in canvas["timeline"]]
+    assert ats == [
+        (1, "c", "fade-in"), (1, "c-h", "fade-in"), (3.6, "c-l", "typewriter"),
+        (4.7, "c", "fade-out"),
+    ]  # fmt: skip
+
+
+def test_a_block_with_its_own_leave(here: Path) -> None:
+    leave = [{"at": 0, "target": "box", "action": "fade-out", "dur": 0.2}]
+    _kit(here, blocks={"boxed-note": {"leave": leave}})
+    scene = _placed({"at": 5, "target": "note", "action": "leave"})
+    board, _, _ = kits.expand(parse(_board(here, scene)), here)
+    last = board["scenes"][0]["canvas"]["timeline"][-1]
+    assert (last["at"], last["target"]) == (5, "note-box")
+
+
+def test_blocks_over_a_template_scene(here: Path) -> None:
+    tag = {"type": "name-tag", "name": "Ann", "role": "maths", "at": [60, 560, 540, 114]}
+    path = _board(here, {"title": {"text": "Hello"}, "dur": 4, "overlays": [tag, dict(tag)]})
+    resolved = load_board(path)
+    assert not _errors(path)
+    ids = [e.get("id") for e in resolved.board["scenes"][0]["overlays"]["elements"]]
+    assert ids[:2] == ["name-tag", "name-tag-2"]
+    tag["name"] = 3 * "A long name "
+    out = check(_board(here, {"title": {"text": "Hello"}, "dur": 4, "overlays": [tag]}))
+    assert "/scenes/0/overlays/0/name" in [f.pointer for f in out.findings]
+
+
+def test_an_optional_param_nobody_gave_takes_its_element_away(here: Path) -> None:
+    _kit(here, blocks={"name-tag": {"params": {"role": {"required": False}}}})
+    board, _, found = kits.expand(parse(_board(here, {"name-tag": {"name": "Ann"}})), here)
+    canvas = board["scenes"][0]["canvas"]
+    assert not found and [e["id"] for e in canvas["elements"]] == ["bar", "n"]
+    assert "r" not in [e["target"] for e in canvas["timeline"]]
+
+
+def test_text_with_braces_is_text(here: Path) -> None:
+    board, _, _ = kits.expand(parse(_board(here, {"boxed-note": {"text": "{{pad}}"}})), here)
+    assert board["scenes"][0]["canvas"]["elements"][0]["items"][0]["text"] == "{{pad}}"
+
+
+def test_board_vars_fill_params(here: Path) -> None:
+    path = _board(here, {"boxed-note": {"text": "{{n}} stars", "pad": "{{p}}"}},
+                  vars={"n": 7, "p": {"value": 20, "type": "number"}})  # fmt: skip
+    resolved = load_board(path)
+    els = {e["id"]: e for e in resolved.board["scenes"][0]["canvas"]["elements"]}
+    assert resolved.ok and els["box"]["pad"] == 20 and els["t"]["text"] == "7 stars"
+
+
+def test_the_board_wins_over_its_style_key_by_key(here: Path) -> None:
+    board = kits.expand(parse(_board(here, NOTE, theme={"palette": {"primary": "#112233"}})), here)[
+        0
+    ]
+    assert board["theme"]["palette"] == {
+        "primary": "#112233", "secondary": "#FFD166", "accents": ["#FF5D8F"],
+    }  # fmt: skip
+    assert board["preset"] == "youtube"
+
+
+def test_a_vertical_video_keeps_the_block_in_its_safe_area(here: Path) -> None:
+    tag = {"name-tag": {"name": "Ann Smith", "role": "maths"}}
+    out = check(_board(here, NOTE, tag, preset="youtube-shorts"))
+    assert not [f for f in out.findings if f.severity == "error"]
+
+
+def test_a_smaller_preset_of_the_same_shape_draws_the_same_picture(here: Path) -> None:
+    board, _, _ = kits.expand(parse(_board(here, NOTE, preset="readme-gif")), here)
+    assert board["scenes"][0]["canvas"]["size"] == [1920, 1080]
+
+
+def test_extends_lists_only_the_differences(here: Path) -> None:
+    child = {
+        "extends": "my-channel",
+        "theme": {"palette": {"primary": "#00ff00"}},
+        "blocks": {"boxed-note": {"params": {"pad": {"default": 90}}}},
+    }
+    _write(here / "reelspec/kits/shorts/kit.yaml", child)
+    kit = kits.load("shorts", here)
+    assert kit.data["theme"]["palette"]["secondary"] == "#FFD166"
+    assert kit.blocks["boxed-note"]["params"]["pad"] == {"type": "number", "default": 90}
+    assert set(kit.blocks) >= {"big-word", "name-tag"}
+
+
+def test_a_project_style_wins_over_the_home_one(here: Path, _own_home: Path) -> None:
+    for name in ("my-channel", "other"):
+        _write(_own_home / f".reelspec/kits/{name}/kit.yaml", {"description": "home"})
+    assert kits.load("other", here).data["description"] == "home"
+    assert kits.load("my-channel", here).data["description"] != "home"
+
+
+@pytest.mark.parametrize("name", ["../my-channel", "a/b", "", 3, "nope", "/etc"])
+def test_a_style_that_is_not_there(here: Path, name: Any) -> None:
+    assert _said(_board(here, NOTE, kit=name)) == [("E-KIT", "/kit")]
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        ({"blocs": {}}, "blocs"),
+        ({"extends": "my-channel"}, "extends itself"),
+        ({"blocks": {"title": {"elements": [{"type": "text"}]}}}, "built-in"),
+        ({"blocks": {"boxed-note": {"params": {"at": {}}}}}, "'at' is a field"),
+        ({"blocks": {"boxed-note": {"size": [1]}}}, "/blocks/boxed-note/size"),
+    ],
+)
+def test_a_wrong_style_names_its_file(here: Path, change: Json, says: str) -> None:
+    _kit(here, **change)
+    (found,) = _errors(_board(here, NOTE))
+    assert (found.code, found.pointer) == ("E-KIT", "/kit")
+    assert says in found.message
+
+
+def test_a_style_runs_no_code(here: Path) -> None:
+    kit = here / KIT
+    kit.write_text("theme: !!python/object/apply:os.system ['touch owned']\n", encoding="utf-8")
+    (kit.parent / "__init__.py").write_text("raise SystemExit\n", encoding="utf-8")
+    assert _said(_board(here, NOTE)) == [("E-KIT", "/kit")]
+    assert not Path("owned").exists()
+
+
+SVG = "http://www.w3.org/2000/svg"
+LOGO = f"<svg xmlns='{SVG}' width='10' height='10'><rect width='9' height='9'/></svg>"
+
+
+def test_a_styles_files_come_from_its_folder_and_nowhere_else(here: Path) -> None:
+    folder = (here / KIT).parent
+    (folder / "media").mkdir()
+    (folder / "media" / "logo.svg").write_text(LOGO, encoding="utf-8")
+    (here / "secret.svg").write_text(LOGO, encoding="utf-8")
+    (folder / "media" / "link.svg").symlink_to(here / "secret.svg")
+
+    def card(src: str) -> Path:
+        _kit(here, blocks={"card-end": {"elements": [{"type": "image", "src": src}]}})
+        return _board(here, {"card-end": {}})
+
+    good = load_board(card("media/logo.svg"))
+    assert good.ok and "svg" in good.board["scenes"][0]["canvas"]["elements"][0]["src"]
+    for src in ("media/link.svg", "media/../../../../secret.svg", "media/none.svg"):
+        assert _said(card(src)) == [("E-ASSET", "/scenes/0/card-end")], src
+    # the author's own path stays the board's
+    _kit(here, blocks={"pic": {"params": {"src": {"type": "image"}},
+                               "elements": [{"type": "image", "src": "{{src}}"}]}})  # fmt: skip
+    assert load_board(_board(here, {"pic": {"src": "secret.svg"}})).ok
+    assert _said(_board(here, {"pic": {"src": "media/logo.svg"}})) == [
+        ("E-ASSET", "/scenes/0/pic/src")
+    ]
+
+
+def test_brand_locks_of_a_style_hold(here: Path) -> None:
+    _kit(here, theme={"brand": {"lock": ["palette"]}})
+    assert not _errors(_board(here, NOTE))
+    path = _board(here, NOTE, theme={"palette": {"primary": "#112233"}})
+    assert _said(path) == [("E-BRAND-LOCK", "/theme/palette/primary")]
+
+
+def test_a_changed_style_is_a_changed_input_of_build(here: Path) -> None:
+    path = _board(here, NOTE)
+    before = build.input_hash(path)
+    assert build.input_hash(path) == before
+    _kit(here, theme={"palette": {"secondary": "#00ff00"}})
+    assert build.input_hash(path) != before
+
+
+def test_expanding_leaves_the_authors_board_alone(here: Path) -> None:
+    raw = parse(_board(here, _placed({"at": 1, "target": "note", "action": "play"})))
+    before = copy.deepcopy(raw)
+    kits.expand(raw, here)
+    assert raw == before
+
+
+def test_every_place_a_block_names_moves_with_it(here: Path) -> None:
+    block = {
+        "size": [1000, 500],
+        "elements": [
+            {"id": "a", "type": "shape", "at": ["50%", 0, 100, 100]},
+            {"id": "c", "type": "cursor", "target": [10, 20]},
+        ],
+        "timeline": [
+            {"at": 0, "target": "a", "action": "animate", "to": {"at": [100, 100]}},
+            {"at": 0, "target": "c", "action": "move", "to": [30, 40]},
+        ],
+    }
+    _kit(here, blocks={"tour": block})
+    path = _board(here, {"tour": {}})
+    assert not _errors(path)
+    canvas = load_board(path).board["scenes"][0]["canvas"]
+    assert [e.get("at", e.get("target")) for e in canvas["elements"]] == [
+        [960, 290, 100, 100], [470, 310],
+    ]  # fmt: skip
+    assert [e["to"] for e in canvas["timeline"]] == [{"at": [560, 390]}, [490, 330]]

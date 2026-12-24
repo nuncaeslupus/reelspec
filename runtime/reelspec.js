@@ -384,11 +384,11 @@
   // design px (from its box: the node's rect is scaled by its zoom and transforms).
   const INK_SKIP = 'clipPath,mask,defs,pattern,marker,symbol';
   const faded = (e, top) => { for (let a = e; a && a !== top; a = a.parentElement) if (getComputedStyle(a).opacity === '0') return true; return false; };
-  function drawnOf(it, sceneEl) {
-    const node = it.node, cs = getComputedStyle(node), b = it.box;
-    const spill = [cs.overflowX === 'visible' ? Math.max(0, node.scrollWidth - node.clientWidth) : 0,
-      cs.overflowY === 'visible' ? Math.max(0, node.scrollHeight - node.clientHeight) : 0, 0, 0];
-    const nr = node.getBoundingClientRect(), kx = node.offsetWidth ? nr.width / node.offsetWidth : 1, ky = node.offsetHeight ? nr.height / node.offsetHeight : 1;
+  function drawnOf(it, sc) {
+    const node = it.node, cs = getComputedStyle(node), b = sc.upd.onCanvas(it), z = it.sp ? it.sp.zk : 1; // z: a block's px in the canvas's
+    const spill = [cs.overflowX === 'visible' ? Math.max(0, node.scrollWidth - node.clientWidth) * z : 0,
+      cs.overflowY === 'visible' ? Math.max(0, node.scrollHeight - node.clientHeight) * z : 0, 0, 0];
+    const nr = node.getBoundingClientRect(), kx = node.offsetWidth ? nr.width / node.offsetWidth / z : 1, ky = node.offsetHeight ? nr.height / node.offsetHeight / z : 1;
     let l = Infinity, t = Infinity, r = -Infinity, bt = -Infinity;
     // the scroll size counts nothing past the left or top edge, so those are read from what is
     // painted; text counts sideways only (its line box is taller than its glyphs)
@@ -405,7 +405,7 @@
       l = Math.min(l, v.x); t = Math.min(t, v.y); r = Math.max(r, v.x + v.w); bt = Math.max(bt, v.y + v.h);
     };
     for (const e of [node, ...node.querySelectorAll('*')]) {
-      if (!e.checkVisibility({ visibilityProperty: true }) || e.closest(INK_SKIP) || faded(e, sceneEl)) continue; // the scene's own opacity aside
+      if (!e.checkVisibility({ visibilityProperty: true }) || e.closest(INK_SKIP) || faded(e, sc.el)) continue; // the scene's own opacity aside
       const es = getComputedStyle(e), clip = clipRect(e);
       if (e instanceof SVGElement) {
         const shape = e instanceof SVGGraphicsElement && !(e instanceof SVGSVGElement) && e.tagName !== 'g';
@@ -580,13 +580,13 @@
     const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
     const out = [], drawn = new Map(); // item -> {spill, ink}
     for (const sc of scenes) atRest(sc, (scales) => {
-      for (const it of (sc.upd && sc.upd.items) || []) if (!it.implicit && !it.def.container) drawn.set(it, { ...drawnOf(it, sc.el), cutoff: cutoff(it, sc.el) });
+      for (const it of (sc.upd && sc.upd.items) || []) if (!it.implicit && !it.def.container) drawn.set(it, { ...drawnOf(it, sc), cutoff: cutoff(it, sc.el) });
       sc.el.querySelectorAll('[data-pointer]').forEach((e) => {
         const r = e.getBoundingClientRect(), cs = getComputedStyle(e), clip = clipRect(e);
         const whole = rect(r.left, r.top, r.right, r.bottom);
         const inline = cs.display === 'inline' || e instanceof SVGElement, z = e.currentCSSZoom || 1; // client sizes: layout px
         const box = inline ? within(whole, clip) : { x: r.left, y: r.top, w: e.clientWidth * z, h: e.clientHeight * z };
-        const k = inline ? 1 : pageScale(sc, scales);
+        const space = e.closest('[data-space]'), k = inline ? 1 : pageScale(sc, scales) * (space ? parseFloat(space.dataset.space) : 1);
         out.push({
           pointer: e.dataset.pointer, locale, box, page: k !== 1 ? { ...box, w: box.w * k, h: box.h * k } : undefined,
           shown: e.closest('[data-window],[data-scrolls]') ? shownRect(e, box) : undefined,
@@ -604,7 +604,7 @@
     scenes.forEach((sc, i) => {
       for (const it of (sc.upd && sc.upd.items) || []) {
         if (it.implicit) continue;
-        const b = it.box, pad = getComputedStyle(it.content), p = (k) => parseFloat(pad[k]) || 0;
+        const b = sc.upd.onCanvas(it), pad = getComputedStyle(it.content), p = (k) => (parseFloat(pad[k]) || 0) * (it.sp ? it.sp.zk : 1);
         const scrolls = 'scrolls' in it.node.dataset; // canvas.js marks a scrolled panel
         out.push({
           pointer: '/scenes/' + i + it.ptr, element: it.el.id || null, type: it.el.type, laid: it.laid || false,

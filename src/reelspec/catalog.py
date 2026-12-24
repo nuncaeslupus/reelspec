@@ -31,7 +31,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import palettes, plugins, typesets
+from reelspec import kits, palettes, plugins, typesets
 from reelspec.actions import ACTIONS
 from reelspec.backgrounds import BACKGROUNDS, FIELDS, MEDIA_KNOBS
 from reelspec.backgrounds import knobs as bg_knobs
@@ -893,6 +893,7 @@ def run(args: argparse.Namespace) -> int:
             if not isinstance(raw, dict):
                 print(f"reelspec: {args.board} is not a storyboard", file=sys.stderr)
                 return 2
+            raw = kits.look(raw, base)  # its style's look is what there is to change
             if args.verb == "tune":
                 sys.stdout.write(tune_text(raw, base, args.board.name))
             else:

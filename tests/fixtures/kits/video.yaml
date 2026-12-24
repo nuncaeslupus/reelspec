@@ -1,0 +1,10 @@
+# A video that uses the style. This is all a person or an agent writes.
+version: 1
+title: Why doubling surprises us
+kit: my-channel
+scenes:
+  - { big-word: { text: "DOUBLE!" }, dur: 3 }
+  - { name-tag: { name: "Name Surname", role: "teaches maths" }, dur: 3 }
+  - { formula-chart: { title: "Every step doubles", fn: "2^x", label: "2 × 2 × 2…" }, dur: 5 }
+  - { boxed-note: { text: "Small steps, huge numbers" }, dur: 4.5 }
+  - { boxed-note: { text: "2¹⁰ = 1024", color: "#FF5D8F", cps: 8, pad: 110 }, dur: 3.5 }

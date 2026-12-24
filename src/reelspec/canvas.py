@@ -496,6 +496,14 @@ def expand_board(board: Json, base: Path | None = None) -> Json:
 
 
 def to_source(board: Json, finding: Finding) -> Finding:
+    """The finding at the line its author wrote: `_to_board`'s, then through the board's
+    style when it has one (see `kits.source`)."""
+    from reelspec import kits
+
+    return kits.source(board.get(kits.KEY), _to_board(board, finding))
+
+
+def _to_board(board: Json, finding: Finding) -> Finding:
     """The finding pointed at the container `items` entry an element came from (see
     `layout.source`), or at the template field behind a generated element (the scene's
     `dur` for `E-TIMELINE`); findings elsewhere are returned unchanged."""
