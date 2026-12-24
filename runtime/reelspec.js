@@ -375,6 +375,9 @@
       if (q.width <= 0 || q.height <= 0) continue;
       l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
     }
+    if (e.querySelector('[aria-hidden="true"]')) { // a counter: the digits its box hides are not text
+      const box = e.getBoundingClientRect(); t = Math.max(t, box.top); b = Math.min(b, box.bottom);
+    }
     return l === Infinity ? rect(0, 0, 0, 0) : rect(l, t, r, b);
   }
 

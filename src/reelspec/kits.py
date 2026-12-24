@@ -39,6 +39,7 @@ from jsonschema import Draft202012Validator
 from reelspec import parts, presets
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
+from reelspec.layout import ROOTS
 from reelspec.model import BoardError, Finding, _pointer, parse
 from reelspec.templates import (
     CANVAS,
@@ -75,6 +76,7 @@ ROOM = 0.95  # share of the safe area that a block may fill in a video of anothe
 FILLS = ("text", "src", "value", "photo")  # an element without the one it was given goes
 SCENE_REFS = ("target", "in", "scope")  # fields naming an element, on every type
 RELATIONS = ("below", "above", "beside", "near")
+WHOLE = ("layout", "bg")  # a canvas's own fields, for a block that is a whole one
 PLACED = {"at", *RELATIONS}  # fields that give an element its place
 UNPLACED = ("group", "connector", "cursor", "hand", "footnote")  # place themselves
 
@@ -89,6 +91,7 @@ _PARAM: Json = {
         "default": {"description": "Its value when the author gives none."},
         "options": {"type": "array", "minItems": 1, "description": "The only values it takes."},
         "use": {**STR, "description": "What it is for."},
+        "example": {"description": "Its value in the style's picture (`reelspec kit show`)."},
     },
 }
 _BLOCK = obj(
@@ -100,7 +103,16 @@ _BLOCK = obj(
         "additionalProperties": _PARAM,
     },
     size={**_PAIR, "description": "The [w, h] in px its elements are placed in."},
-    at={"type": "array", "items": NUM, "minItems": 2, "maxItems": 2},
+    at={
+        "anyOf": [
+            {"type": "array", "items": NUM, "minItems": 2, "maxItems": 2},
+            {"const": "fill"},
+        ],
+        "description": "Its corner in a scene of its own (else centred); `fill`: it is the whole"
+        " canvas there.",
+    },
+    layout={"enum": list(ROOTS), "description": "The canvas `layout` of an `at: fill` block."},
+    bg={"type": ["object", "string"], "description": "The canvas `bg` of an `at: fill` block."},
     lead={"type": "number", "minimum": 0},
     elements={**_ENTRIES, "minItems": 1},
     timeline=_ENTRIES,
@@ -329,6 +341,8 @@ def _load(name: str, base: Path, seen: tuple[str, ...]) -> Kit:
         if taken := reserved() & set(spec.get("params", {})):
             msg = f"param {min(taken)!r} is a field of every element; rename it"
             raise KitError(f"{path}: block {block}: {msg}")
+        if spec.get("at") != "fill" and (key := next((k for k in WHOLE if k in spec), "")):
+            raise KitError(f"{path}: block {block}: `{key}` needs `at: fill`")
     return Kit(name, folder, data)
 
 
@@ -458,7 +472,7 @@ def _undefined(block: Json, values: Json) -> list[str]:
         ):
             look(v)
 
-    look([block["elements"], block.get("timeline"), block.get("leave")])
+    look([block["elements"], block.get("timeline"), block.get("leave"), block.get("bg")])
     return sorted(used - set(values))
 
 
@@ -469,7 +483,8 @@ class _Made:
     elements: list[Json]
     timeline: list[Json]
     leave: list[Json]
-    origin: dict[str, str]  # pointer in {elements, timeline, leave} -> param
+    origin: dict[str, str]  # pointer in {elements, timeline, leave, bg} -> param
+    whole: Json  # the canvas's own fields
 
 
 def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
@@ -489,7 +504,8 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
         ]
         entries = _fill(kept, values, f"/{key}", origin)
         lines.append([_paced(e, texts) for e in entries])
-    return _Made(_filed(elements), _filed(lines[0]), _filed(lines[1]), origin)
+    whole = {k: _fill(block[k], values, f"/{k}", origin) for k in WHOLE if k in block}
+    return _Made(_filed(elements), _filed(lines[0]), _filed(lines[1]), origin, _filed(whole))
 
 
 def _ids(ref: Any) -> set[str]:
@@ -720,15 +736,20 @@ def _as_scene(sc: _Scene, scene: Json, name: str, board: Json, base: Path) -> Js
         sc.err([*sc.at, name], f"block {name} takes its params as a mapping, got {given!r}")
         given = {}
     made = _make(name, block, given, [*sc.at, name], sc.err)
-    size, ox, oy = _box(sc.kit, block, board, base)
+    size: list[int] | None = block.get("size")
     lead: float = {"lead": LEAD, **sc.kit.data, **block}["lead"]
-    _moved(made, (ox, oy), block.get("size") or _design(board.get("preset"), base)[0])
+    if block.get("at") != "fill":
+        own = size or _design(board.get("preset"), base)[0]
+        size, ox, oy = _box(sc.kit, block, board, base)
+        _moved(made, (ox, oy), (own[0], own[1]))
     _delay(made.elements, lead)
     canvas: Json = {"elements": made.elements, "timeline": _later(made.timeline, lead)}
     if size:
         canvas["size"] = size
+    canvas |= made.whole
     spots = {f"/elements/{j}": f"/canvas/elements/{j}" for j in range(len(made.elements))}
     spots |= {f"/timeline/{j}": f"/canvas/timeline/{j}" for j in range(len(made.timeline))}
+    spots |= {f"/{k}": f"/canvas/{k}" for k in made.whole}
     sc.tell("/canvas", f"/{name}", f"block {name}")
     sc.fields(made, name, spots, f"/{name}")
     return {k: v for k, v in scene.items() if k != name} | {CANVAS: canvas}
@@ -791,6 +812,8 @@ def _layer(sc: _Scene, part: Any, path: str, bare: str) -> Any:
             taken.add(eid)
         given = {k: v for k, v in el.items() if k not in reserved()}
         ptr: Ptr = [*sc.at, *(int(p) if p.isdigit() else p for p in old.split("/")[1:])]
+        if any(key in block for key in WHOLE):
+            sc.err(ptr, f"block {name} is a whole scene; use it as one: `- {name}: {{...}}`")
         made = _make(name, block, given, ptr, sc.err)
         _prefix(made, f"{eid}-")
         held = _held(made.elements)

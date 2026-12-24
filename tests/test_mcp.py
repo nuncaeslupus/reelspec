@@ -34,6 +34,11 @@ TOOLS = {
     "list_options",
     "tune_board",
     "create_part",
+    "list_styles",
+    "render_style",
+    "create_style",
+    "copy_style",
+    "save_block",
 }
 
 
@@ -151,6 +156,10 @@ def test_mcp_values_are_never_read_as_options(tmp_path: Path) -> None:
         ("list_options", {"part": "--help"}),
         ("create_part", {"kind": "palette", "name": "--help", "root": str(tmp_path)}),
         ("tune_board", {"board": "--help.yaml"}),
+        ("list_styles", {"name": "--help"}),
+        ("create_style", {"name": "--help", "root": str(tmp_path)}),
+        ("copy_style", {"name": "--help", "root": str(tmp_path)}),
+        ("save_block", {"board": board, "style": "--help", "scene": 0, "block": "a"}),
         ("render_still", {"board": board, "t": 0, "out": "--help"}),
         ("render_video", {"board": board, "out": "--help"}),
         ("render_sheet", {"board": board, "preset": "--help"}),
@@ -360,3 +369,26 @@ def test_render_pictures_writes_the_listing_and_a_sheet(tmp_path: Path) -> None:
     body = json.loads(_call("render_pictures", board=str(board), stores="github", out=str(out)))
     assert body["ok"] and (out / "github" / "social.png").exists() and (out / "sheet.png").exists()
     _refused("render_pictures", board=str(board), stores="nowhere", out=str(out))
+
+
+def test_mcp_keeps_a_style(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
+    here = {"root": str(tmp_path / "p")}
+    assert "no styles yet" in _call("list_styles", **here)
+    assert "kit: mine" in _call("create_style", name="mine", home=True, **here)
+    assert "exists" in _refused("create_style", name="mine", home=True, **here)["message"]
+    assert "mine (home)" in _call("list_styles", **here)
+    assert "boxed-note" in _call("list_styles", name="mine", **here)
+    assert "add: mine" in _call("copy_style", name="mine", **here)
+    assert "already the same" in _call("copy_style", name="mine", update=True, **here)
+    say = {"elements": [{"type": "text", "text": "Hi", "at": [80, 80]}]}
+    plain = tmp_path / "p" / "reelspec" / "kits" / "plain" / "kit.yaml"
+    plain.parent.mkdir()
+    plain.write_text(json.dumps({"blocks": {"say": say}}))  # no font to download
+    picture = _result("render_style", name="plain", offline=True, **here)
+    assert [part.type for part in picture.content] == ["text", "image"], picture
+    canvas = {"elements": [{"id": "t", "type": "text", "text": "Hi", "at": [80, 80]}]}
+    board = tmp_path / "p" / "b.yaml"
+    board.write_text(json.dumps({"version": 1, "title": "t", "scenes": [{"canvas": canvas}]}))
+    assert "kit: mine" in _call("save_block", board=str(board), style="mine", scene=0, block="hi")
+    assert "hi:" in _call("list_styles", name="mine", **here).replace("hi\n", "hi:\n")

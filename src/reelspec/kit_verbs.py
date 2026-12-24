@@ -1,0 +1,440 @@
+"""`reelspec kit`: list, show, new, add, update and save a style (see `kits`).
+
+A style lives in the project (`reelspec/kits/NAME/`), with its videos, or at home
+(`~/.reelspec/kits/NAME/`), for every project of this computer. `new` starts one from the
+starter style, `add` and `update` copy one between the two places, `save` turns a scene of a
+video into a block.
+"""
+
+import argparse
+import filecmp
+import json
+import re
+import shutil
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from reelspec import kits, plugins
+from reelspec.fonts import FontMode
+from reelspec.kits import FILE, KitError
+from reelspec.model import BoardError, parse
+from reelspec.parts import find_config
+from reelspec.templates import CANVAS, ID_PATTERN
+from reelspec.timeline import template_of
+from reelspec.vars import PLACEHOLDER, collect
+
+Json = dict[str, Any]
+STARTER = Path(__file__).parent / "starter" / FILE
+PREVIEW = "preview.png"  # in a style's folder: its blocks, drawn by `show`
+BEFORE = ".before"  # after a style's name: the copy that `update` replaced
+
+
+def _place(root: Path, at_home: bool) -> Path:
+    """The folder that holds the styles of the project of `root`, or the ones at home."""
+    if at_home:
+        return kits.home()
+    folder = kits.project_dir(root)
+    if folder is None and (config := find_config(root)) is not None:
+        raise KitError(f"{config}: its [parts] dir does not load")
+    return folder or root / "reelspec" / "kits"
+
+
+def _named(name: str) -> str:
+    if not kits.NAME.fullmatch(name):
+        raise KitError(f"a style's name is letters, digits, - and _, got {name!r}")
+    return name
+
+
+def _in(folder: Path, name: str) -> bool:
+    return (folder / name / FILE).is_file()
+
+
+# --- list and show ---------------------------------------------------------------------
+
+
+def list_text(root: Path) -> str:
+    """One line per style: its name, where it is, what it is for, its blocks."""
+    lines = []
+    for name, folder in kits.found(root).items():
+        where = "home" if folder.parent == kits.home() else "project"
+        try:
+            kit = kits.load(name, root)
+            what = f"{kit.data.get('description', '')} [{', '.join(kit.blocks)}]".strip()
+        except KitError as exc:
+            what = f"does not load: {exc}"
+        lines.append(f"{name} ({where}): {what}\n")
+    return "".join(lines) or "no styles yet; `reelspec kit new NAME` makes one\n"
+
+
+def show_text(name: str, root: Path) -> str:
+    """A style's blocks: when to use each one, and its blanks."""
+    kit = kits.load(name, root)
+    lines = [f"{name}: {kit.data.get('description', '')}".rstrip(": "), f"  in {kit.folder}"]
+    for block, spec in kit.blocks.items():
+        lines.append(f"{block}: {spec.get('use', '')}".rstrip(": "))
+        for key, param in spec.get("params", {}).items():
+            bits = [param.get("type", "text")]
+            if param.get("required"):
+                bits.append("required")
+            elif "default" in param:
+                bits.append(f"default {json.dumps(param['default'], ensure_ascii=False)}")
+            if "options" in param:
+                bits.append("one of " + ", ".join(map(str, param["options"])))
+            lines.append(f"  {key} ({', '.join(bits)}) {param.get('use', '')}".rstrip())
+    return "\n".join(lines) + "\n"
+
+
+_EXAMPLES: Json = {
+    "text": "Your text",
+    "number": 42,
+    "colour": "accent",
+    "bool": True,
+    "list": ["One", "Two", "Three"],
+    "formula": "x^2",
+}
+
+
+def _sample(block: Json) -> Json | None:
+    """Values for a block's picture; None when it needs a file and has no `example`."""
+    out = {}
+    for key, spec in block.get("params", {}).items():
+        if "example" in spec:
+            out[key] = spec["example"]
+        elif spec.get("required"):
+            kind = spec.get("type", "text")
+            if "options" not in spec and kind not in _EXAMPLES:
+                return None
+            out[key] = spec["options"][0] if "options" in spec else _EXAMPLES[kind]
+    return out
+
+
+def show_board(name: str, root: Path) -> tuple[Json, list[str]]:
+    """A board with every block of a style, one a scene, and the blocks it leaves out."""
+    kit = kits.load(name, root)
+    samples = {block: _sample(spec) for block, spec in kit.blocks.items()}
+    scenes = [
+        {block: given, "transition": "cut"} for block, given in samples.items() if given is not None
+    ]
+    if not scenes:
+        raise KitError(f"style {name!r} has no block to draw")
+    board = {"version": 1, "title": name, "kit": name, "scenes": scenes}
+    return board, [block for block, given in samples.items() if given is None]
+
+
+# --- new, add and update ---------------------------------------------------------------
+
+
+def new(name: str, root: Path, at_home: bool = False, extends: str | None = None) -> Path:
+    """A style of your own, from the starter one or as a variation of `extends`."""
+    dest = _place(root, at_home) / _named(name)
+    if dest.exists():
+        raise KitError(f"{dest} exists")
+    if extends is None:
+        text = STARTER.read_text(encoding="utf-8").replace("NAME", name)
+    else:
+        kits.load(extends, root)
+        text = (
+            f"# {name}: `{extends}` with changes. Write only what differs: a key here replaces\n"
+            f"# the same key there, and a block of the same name takes only what changes.\n"
+            f"name: {name}\nversion: 1\nextends: {extends}\n"
+        )
+    dest.mkdir(parents=True)
+    (dest / FILE).write_text(text, encoding="utf-8")
+    return dest / FILE
+
+
+def _same(a: Path, b: Path) -> bool:
+    diff = filecmp.dircmp(a, b, ignore=[PREVIEW])
+    _, wrong, odd = filecmp.cmpfiles(a, b, diff.common_files, shallow=False)
+    if diff.left_only or diff.right_only or diff.funny_files or wrong or odd:
+        return False
+    return all(_same(a / sub, b / sub) for sub in diff.common_dirs)
+
+
+def _parent(folder: Path) -> str | None:
+    data = parse(folder / FILE)
+    name = data.get("extends") if isinstance(data, dict) else None
+    return name if isinstance(name, str) and kits.NAME.fullmatch(name) else None
+
+
+def copy(name: str, root: Path, to_home: bool = False, update: bool = False) -> list[str]:
+    """A style from home into the project (`to_home`: the other way), with the one it
+    extends when that is not there yet; what was done, a line each. `update` replaces a copy
+    that is there, which stays beside it as `NAME.before`."""
+    here, there = _place(root, False), kits.home()
+    source, dest = (here, there) if to_home else (there, here)
+    verb = "update" if update else "add"
+    flag = " --home" if to_home else ""
+    lines: list[str] = []
+    todo: str | None = _named(name)
+    while todo is not None:
+        first = todo == name
+        if not _in(source, todo):
+            raise KitError(f"no style {todo!r} in {source}")
+        kits.load(todo, root)
+        old, exists = dest / todo, _in(dest, todo)
+        if first and update and not exists:
+            raise KitError(
+                f"no style {name!r} in {dest}; `reelspec kit add {name}{flag}` copies it"
+            )
+        if first and not update and old.exists():
+            raise KitError(f"{old} exists; `reelspec kit update {name}{flag}` replaces it")
+        if exists and _same(source / todo, old):
+            lines.append(f"{todo} is already the same in {dest}")
+        elif not exists or first:
+            if exists:
+                before = dest / f"{todo}{BEFORE}"
+                if before.exists():
+                    shutil.rmtree(before)
+                old.rename(before)
+                lines.append(f"kept the old one in {before}")
+            shutil.copytree(source / todo, old, symlinks=True)
+            lines.append(f"{verb}: {todo} from {source} to {dest}")
+        todo = _parent(source / todo)
+    return lines
+
+
+# --- save ------------------------------------------------------------------------------
+
+
+@dataclass
+class _Files:
+    """Copies the files a video names into a style's `media/` folder."""
+
+    base: Path
+    folder: Path
+
+    def own(self, ref: str) -> str:
+        from reelspec.resolve import _media_file
+
+        if ref.startswith("{{") or not re.fullmatch(rf"(kit:)?{kits.A_FILE.pattern}", ref, re.I):
+            return ref
+        path, _ = _media_file(self.base, ref)
+        if path is None:
+            return ref  # shown text, or missing: the check reports it
+        name, n = path.name, 2
+        while (dest := self.folder / "media" / name).exists():
+            if filecmp.cmp(path, dest, shallow=False):
+                return f"media/{name}"
+            name, n = f"{path.stem}-{n}{path.suffix}", n + 1
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, dest)
+        return f"media/{name}"
+
+    def walk(self, node: Any, everywhere: bool, key: str = "") -> Any:
+        """`node` with its files copied: in the fields that name one, or `everywhere`."""
+        if isinstance(node, dict):
+            return {k: self.walk(v, everywhere, k) for k, v in node.items()}
+        if isinstance(node, list):
+            return [self.walk(v, everywhere, key) for v in node]
+        named = isinstance(node, str) and (everywhere or key in kits.FILE_KEYS)
+        return self.own(node) if named else node
+
+
+def _params(block: Json, header: Any) -> Json:
+    """The board's vars that a block uses, as its params."""
+    used = dict.fromkeys(PLACEHOLDER.findall(json.dumps(block, ensure_ascii=False)))
+    values, _, _ = collect(header, env={})
+    specs = header if isinstance(header, dict) else {}
+    out: Json = {}
+    for name in used:
+        value, spec = values.get(name), specs.get(name)
+        kind = spec.get("type", "text") if isinstance(spec, dict) else "text"
+        if isinstance(value, bool):
+            kind = "bool"
+        elif isinstance(value, int | float):
+            kind = "number"
+        out[name] = {"type": kind}
+        out[name] |= {"required": True} if value is None else {"default": value}
+    return out
+
+
+def _yaml(data: Any, flow: bool | None = None) -> str:
+    text: str = yaml.safe_dump(
+        data, sort_keys=False, allow_unicode=True, width=100, default_flow_style=flow
+    )
+    return text
+
+
+def _with_block(text: str, name: str, block: Json) -> str:
+    """A style's file with one more block at the end of its `blocks:`; its comments stay."""
+    lines = text.rstrip("\n").split("\n")
+    start = next((i for i, line in enumerate(lines) if re.match(r"blocks:\s*(#.*)?$", line)), None)
+    if start is None:
+        lines.append("blocks:")
+        start = len(lines) - 1
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"[^\s#]", lines[i])), None)
+    end = len(lines) if end is None else end
+    while end > start + 1 and re.match(r"#|\s*$", lines[end - 1]):
+        end -= 1
+    indent = next(
+        (m[1] for x in lines[start + 1 : end] if (m := re.match(r"(\s+)[^\s#]", x))), "  "
+    )
+    new = [indent + line if line else "" for line in _yaml({name: block}).rstrip("\n").split("\n")]
+    gap = [""] if end > start + 1 else []
+    return "\n".join([*lines[:end], *gap, *new, *lines[end:]]) + "\n"
+
+
+def save(
+    board: Path, style: str, scene: int, name: str, at_home: bool = False
+) -> tuple[Path, Json, list[str]]:
+    """Scene `scene` of a video (its number on the sheet) as block `name` of a style, which is
+    made with the video's look when it is new. The style's file, the scene that now draws the
+    same, and what to know."""
+    base, raw = board.parent, parse(board)
+    scenes = raw.get("scenes") if isinstance(raw, dict) else None
+    if not isinstance(scenes, list) or not all(isinstance(s, dict) for s in scenes):
+        raise KitError(f"{board} is not a storyboard")
+    if not 0 <= scene < len(scenes):
+        raise KitError(f"{board} has scenes 0 to {len(scenes) - 1}, not {scene}")
+    if not re.fullmatch(ID_PATTERN, name):
+        raise KitError(f"a block's name is letters, digits, - and _, got {name!r}")
+    plain, _, findings = kits.expand({**raw, "scenes": [scenes[scene]]}, base)
+    if findings:
+        raise KitError("; ".join(f.message for f in findings))
+    drawn = plain["scenes"][0]
+    if not isinstance(canvas := drawn.get(CANVAS), dict):
+        raise KitError(
+            f"scene {scene} is a `{template_of(drawn)}`; only a `canvas` scene can be a block."
+            " Draw it with elements first"
+        )
+    place = _place(base, at_home)
+    folder = place / _named(style)
+    path, is_new = folder / FILE, not _in(place, style)
+    if is_new and folder.exists():
+        raise KitError(f"{folder} exists and has no {FILE}")
+    files, notes = _Files(base, folder), []
+    old = "" if is_new else path.read_text(encoding="utf-8")
+    look = {k: v for k, v in kits.look(raw, base).items() if k in kits.LOOK}
+    if is_new:
+        text = (
+            _yaml({"name": style, "version": 1, **files.walk(look, True)}, flow=False)
+            + "\nblocks:\n"
+        )
+    else:
+        kit = kits.load(style, base)
+        if name in kit.blocks:
+            raise KitError(f"style {style!r} has a block {name!r}; pick another name")
+        text = old
+        if {k: v for k, v in kit.data.items() if k in kits.LOOK} != look:
+            notes.append(f"the look stays the one of {style}, which differs from this video's")
+    keys = ("size", "layout", "bg", "elements", "timeline")
+    block = {"at": "fill", "lead": 0, **{k: canvas[k] for k in keys if k in canvas}}
+    if params := _params(block, raw.get("vars")):
+        block = {"params": params, **block}
+    block = {k: files.walk(v, k == "params") for k, v in block.items()}
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        path.write_text(_with_block(text, name, block), encoding="utf-8")
+        if parse(path)["blocks"][name] != block:
+            raise KitError(f"could not add a block to {path}: write its `blocks:` a block a line")
+        kits.load(style, base)
+    except (KitError, BoardError, KeyError, TypeError):
+        if is_new:
+            shutil.rmtree(folder)
+        else:
+            path.write_text(old, encoding="utf-8")
+        raise
+    rest = {k: v for k, v in drawn.items() if k != CANVAS}
+    use = {name: {k: f"{{{{{k}}}}}" for k in params}, **rest}
+    if not params:
+        notes.append(
+            f"its texts are fixed: in {path}, put {{{{text}}}} where one changes, and describe"
+            f" it under the block's `params`"
+        )
+    return path, use, notes
+
+
+# --- the verbs -------------------------------------------------------------------------
+
+
+def add_parser(sub: Any) -> None:
+    kit = sub.add_parser("kit", help="your styles: a look and blocks to use in every video")
+    verbs = kit.add_subparsers(dest="kit_verb", required=True)
+
+    def verb(name: str, help: str) -> argparse.ArgumentParser:
+        p: argparse.ArgumentParser = verbs.add_parser(name, help=help)
+        p.add_argument("--root", type=Path, default=Path("."), help="the project (default: here)")
+        return p
+
+    home = "in ~/.reelspec/kits, for all your projects, not in this one"
+    verb("list", "your styles, the project's and the ones at home")
+    show = verb("show", "a style's blocks, their blanks and a picture of them")
+    show.add_argument("name")
+    show.add_argument(
+        "-o", type=Path, metavar="FILE.png", help=f"the picture (default: {PREVIEW} beside {FILE})"
+    )
+    show.add_argument("--text", action="store_true", help="no picture")
+    show.add_argument("--json", action="store_true", help="findings of the picture as JSON")
+    show.add_argument("--offline", action="store_true", help="fonts from the cache only")
+    new_p = verb("new", "a style of your own, from a starter one with blocks")
+    new_p.add_argument("name")
+    new_p.add_argument("--extends", metavar="STYLE", help="a variation of this style")
+    new_p.add_argument("--home", action="store_true", help=home)
+    for name, what in (("add", "copy a style from home into this project"),
+                       ("update", "replace a style's copy with the one at home")):  # fmt: skip
+        p = verb(name, what)
+        p.add_argument("name")
+        p.add_argument("--home", action="store_true", help="the other way: from here to home")
+    save_p = verbs.add_parser("save", help="a scene of a video as a block of a style")
+    save_p.add_argument("board", type=Path, help="storyboard file (YAML or JSON)")
+    save_p.add_argument("name", help="the style; a new one takes the video's look")
+    save_p.add_argument("--scene", type=int, required=True, help="its number on the sheet, from 0")
+    save_p.add_argument("--as", dest="block", required=True, metavar="BLOCK")
+    save_p.add_argument("--home", action="store_true", help=home)
+
+
+def _show(args: argparse.Namespace) -> int:
+    from reelspec.cli import print_findings
+    from reelspec.sheet import sheet
+
+    if not args.json:
+        sys.stdout.write(show_text(args.name, args.root))
+    if args.text:
+        return 0
+    dest = args.o or kits.load(args.name, args.root).folder / PREVIEW
+    board, left = show_board(args.name, args.root)
+    fonts: FontMode = "offline" if args.offline else "online"
+    out = sheet(args.root / FILE, dest, font_mode=fonts, board=board)
+    print_findings(out.findings, args.json)
+    if left:
+        print(f"not drawn, no `example` for a picture: {', '.join(left)}", file=sys.stderr)
+    if not out.outputs:
+        return 1
+    print(f"wrote {dest}", file=sys.stderr)
+    return 0
+
+
+def run(args: argparse.Namespace) -> int:
+    root = args.board.parent if args.kit_verb == "save" else args.root
+    for f in plugins.load(root):
+        print(f"reelspec: {f.code} {f.message}", file=sys.stderr)
+    try:
+        if args.kit_verb == "list":
+            sys.stdout.write(list_text(root))
+        elif args.kit_verb == "show":
+            return _show(args)
+        elif args.kit_verb == "new":
+            path = new(args.name, root, args.home, args.extends)
+            print(f"wrote {path}", file=sys.stderr)
+            print(f"use: `kit: {args.name}` in a video; `reelspec kit show {args.name}` draws it")
+        elif args.kit_verb == "save":
+            path, use, notes = save(args.board, args.name, args.scene, args.block, args.home)
+            print(f"wrote {path}", file=sys.stderr)
+            print(f"use, with `kit: {args.name}`, as the scene:\n{_yaml([use])}", end="")
+            for note in notes:
+                print(f"note: {note}")
+        else:
+            print("\n".join(copy(args.name, root, args.home, args.kit_verb == "update")))
+    except (KitError, OSError) as exc:
+        print(f"reelspec: {exc}", file=sys.stderr)
+        return 2
+    except BoardError as exc:
+        for f in exc.findings:
+            print(f"{f.severity} {f.code} {f.pointer or '/'}: {f.message}", file=sys.stderr)
+        return 1
+    return 0

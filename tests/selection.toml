@@ -11,6 +11,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 [map]
 "runtime/canvas.js" = [
   "tests/test_kits.py",
+  "tests/test_kit_verbs.py",
   "tests/test_canvas_runtime.py",
   "tests/test_along.py",
   "tests/test_groups_masks.py",
@@ -56,7 +57,9 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "src/reelspec/stores.yaml" = ["tests/test_pictures.py"]
 "src/reelspec/canvas_presets/pictures.py" = ["tests/test_pictures.py", "tests/test_canvas_presets.py", "tests/test_docs.py"]
 "examples/store/*" = ["tests/test_pictures.py"]
-"src/reelspec/kits.py" = ["tests/test_kits.py", "tests/test_docs.py"]
+"src/reelspec/kit_verbs.py" = ["tests/test_kit_verbs.py", "tests/test_mcp.py", "tests/test_docs.py"]
+"src/reelspec/starter/*" = ["tests/test_kit_verbs.py"]
+"src/reelspec/kits.py" = ["tests/test_kits.py", "tests/test_kit_verbs.py", "tests/test_docs.py"]
 "tests/fixtures/kits/*" = ["tests/test_kits.py"]
 "src/reelspec/parts.py" = ["tests/test_kits.py", "tests/test_openness.py", "tests/test_parts.py", "tests/test_look.py", "tests/test_docs.py"]
 "src/reelspec/themes/*" = ["tests/test_moods.py", "tests/test_matrix.py", "tests/test_styles.py", "tests/test_look.py", "tests/test_themes.py"]

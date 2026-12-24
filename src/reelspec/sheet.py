@@ -14,10 +14,21 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+from reelspec import kits
 from reelspec.canvas import resolve_at
 from reelspec.elements import timelines_of
 from reelspec.fonts import FontMode
-from reelspec.render import Outcome, Session, _blocked, _open, _start, one_locale
+from reelspec.model import parse
+from reelspec.render import (
+    Outcome,
+    Session,
+    _blocked,
+    _open,
+    _start,
+    one_locale,
+    pick_preset,
+)
+from reelspec.resolve import resolve
 from reelspec.runtime import PageError
 from reelspec.timeline import SceneTime, template_of
 
@@ -38,10 +49,12 @@ def grid(n: int) -> tuple[int, int]:
     return cols, -(-n // cols)
 
 
-def tile_times(scenes: Sequence[SceneTime], board: Sequence[dict[str, Any]]) -> list[float]:
+def tile_times(
+    scenes: Sequence[SceneTime], board: Sequence[dict[str, Any]], late: bool = False
+) -> list[float]:
     """When each scene is drawn: its middle, or later, when everything it reveals is in
     (`motion`), but before an exit (a `*-out` entry) after the middle or the transition to the
-    next scene takes something away."""
+    next scene takes something away; `late`: as late as that allows."""
     out = []
     for i, (s, scene) in enumerate(zip(scenes, board, strict=True)):
         mid = s.dur / 2
@@ -50,7 +63,7 @@ def tile_times(scenes: Sequence[SceneTime], board: Sequence[dict[str, Any]]) -> 
             for entry, (start, _end) in zip(entries, resolve_at(entries), strict=True):
                 if entry["action"].endswith("-out") and start > mid:
                     ends.append(start)
-        out.append(s.start + max(mid, min(s.motion, *ends)))
+        out.append(s.start + max(mid, min(s.dur - 0.05 if late else s.motion, *ends)))
     return out
 
 
@@ -92,18 +105,26 @@ def sheet(
     variables: dict[str, Any] | None = None,
     font_mode: FontMode = "online",
     locale: str | None = None,
+    board: dict[str, Any] | None = None,
 ) -> Outcome:
-    """Write the contact sheet of `path` to `dest`; outputs stay empty when findings stop it."""
-    loc = one_locale(path, locale)
-    resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
+    """Write the contact sheet of `path` to `dest`; outputs stay empty when findings stop it.
+    `board` is drawn as if it were that file."""
+    if board is None:
+        loc = one_locale(path, locale)
+        resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
+    else:
+        resolved = resolve(board, path.parent, variables, font_mode, locale)
+        preset = pick_preset(resolved.board, preset_name, path.parent)
+        out = Outcome(findings=list(resolved.findings))
     if _blocked(out.findings, force):
         return out
+    late = kits.KEY in resolved.board  # a block is made to be seen complete
     frames: list[Image.Image] = []
     with Session(preset.size) as session:
         if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
             return out
         try:
-            for t in tile_times(out.scenes, resolved.board["scenes"]):
+            for t in tile_times(out.scenes, resolved.board["scenes"], late):
                 session.seek(min(t, out.total))
                 png = session.screenshot("png")
                 out.frame_hashes.append(hashlib.sha256(png).hexdigest())
@@ -115,7 +136,11 @@ def sheet(
     names = [
         s["_from"]["template"] if "_from" in s else template_of(s) for s in resolved.board["scenes"]
     ]
-    labels = [f"{i} · {name}" for i, name in enumerate(names)]
-    dest.write_bytes(encode_png(frames, labels))
+    if late:  # a block's own name
+        given = (board or parse(path))["scenes"]
+        drawn = zip(names, given, resolved.board["scenes"], strict=True)
+        names = [next((k for k in own if k not in scene), name) for name, own, scene in drawn]
+    numbered = [f"{i} · {name}" for i, name in enumerate(names)]
+    dest.write_bytes(encode_png(frames, numbered))
     out.outputs = {"png": dest}
     return out
