@@ -124,6 +124,10 @@ class Api:
         self._put("element", element.name, element, js)
 
     def action(self, action: Action, js: str | None = None) -> None:
+        for name in ("repeat", "stagger"):  # every timeline entry's own (`timing`)
+            if name in action.params.get("properties", {}):
+                raise PluginError(f"action {action.name!r}: rename its param {name!r}, which every"
+                                  " action has now")  # fmt: skip
         self._put("action", action.name, action, js)
 
     def background(self, background: Background, js: str | None = None) -> None:

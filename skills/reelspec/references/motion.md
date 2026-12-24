@@ -1,0 +1,53 @@
+# Motion
+
+How to time the entries of a canvas `timeline`, and which tool draws which kind of movement.
+
+## Repeats, staggered starts, several targets
+
+Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
+
+```yaml
+- { at: 0.5, target: [one, two, three], action: pop-in, stagger: 0.2, ease: { elastic: 0.6 } }
+- { at: 2, target: arrow, action: pulse, repeat: 3 }
+- { at: 2, target: dot, action: along, path: wire, repeat: loop }
+```
+
+- `target: [a, b, c]` acts on each; each starts `stagger` seconds after the one before (the
+  theme's `motion.stagger`, else all at once). `camera` takes an entry of its own.
+- `repeat: 3` plays it three times, `dur` seconds each. `repeat: loop` goes on to the scene's
+  end; a `"+s"` after it counts from the end of its first pass.
+- Each pass starts over from where the entry began: `animate` jumps back, so repeat what
+  returns to its start (`pulse`, `wiggle`, `glow`, `wave`, a closed `along`), or an entrance.
+- No `repeat` on `set`, `insert`, `remove`, `tick`, `send` (they change something once),
+  `marquee`, `boil` and `follow` (they already run to the scene's end). `E-ACTION` says so.
+- On a `set` with a list, `stagger` is the wait, never a field of the targets.
+
+## Eases
+
+- Names: `linear`, `in`, `out`, `in-out`, `soft`, `spring`, `bounce`, `elastic`, CSS's `ease`,
+  `ease-in`, `ease-out`, `ease-in-out`; also `[0.2, 0, 0, 1]` (a cubic-bezier) and `steps(4)`.
+- `bounce` lands and rebounds, never passing the end: things that fall or drop in. `elastic`
+  and `spring` pass the end and swing back: `elastic` several times, `spring` once or twice.
+- Strength, above 0 and up to 1: `{ bounce: 0.4 }` rebounds to 0.4 of the way, `{ elastic: 0.6 }`
+  and `{ spring: 0.3 }` pass the end by about that share. The plain names are 0.25, 0.4 and 0.1.
+- Give a swinging or bouncing move 0.8 to 1.5 s; one or two of them in a scene are enough.
+
+## Which tool for which movement
+
+- boxes and arrows: `flow` (laid out automatically, `reveal: grow`), or `connector` + `draw`
+- things travelling: `along` a connector, `pipe.e1` edge, `svg` path or orbit; a list
+  `target` with `stagger` and `repeat: loop` for a stream of dots
+- numbers: `chart` with `reveal: sweep|rise`, `animate` on `c.ref`; `count` on `counter`
+- shapes changing: `animate` (`to`, `ease`), `grow` (`axis`, `origin`), `set`,
+  `wipe-in`; `fill: none`, `dash`, `fill: shimmer` (a loading bar)
+- people and voice: `person` + `pose`, `talking`; `waveform`, `ripple`;
+  `frame-device` `screen: call`; a popup turning into a dialog: `morph`
+- many items as one: `group` (`marquee` for a looping strip, `clip: true`)
+- an agent run: `run` (`stops` with `outcome: allow|ask|block|pass|fail`, `detour`,
+  `reroute`, ghosted `ends`); it times itself, so give it no timeline entries
+- sessions or PRs in parallel: `sessions` (`slots`, `events` with `status`; a `label`
+  reuses a slot); it times itself too
+- a file edited as a diff: `edit-list` (`lines`, `edits` that `strike`, `remove`,
+  `reword` or `add` a line); it times itself too
+
+`examples/explainers/timing.yaml` shows the settings of this page.

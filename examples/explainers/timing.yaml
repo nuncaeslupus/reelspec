@@ -1,0 +1,51 @@
+# The timing settings every action takes: a list of targets with `stagger`, `repeat`, and the
+# eases with a strength (skills/reelspec/references/motion.md).
+version: 1
+title: Repeats, staggered starts and bounces
+preset: readme-gif
+theme: { palette: { bg: "#101424", ink: "#f4f6ff", accent: "#5b8cff", accent2: "#ffb454" } }
+defaults: { transition: cut, pace: hold }
+scenes:
+  - dur: 4.5
+    canvas:
+      elements:
+        - { id: t1, type: text, text: One entry for five shapes, size: 34, at: [60, 40, 680, 50] }
+        - { id: one, type: shape, kind: rect, radius: 16, fill: accent, at: [90, 180, 100, 100] }
+        - { id: two, type: shape, kind: ellipse, fill: accent2, at: [220, 180, 100, 100] }
+        - { id: three, type: shape, kind: rect, radius: 16, fill: accent, at: [350, 180, 100, 100] }
+        - { id: four, type: shape, kind: ellipse, fill: accent2, at: [480, 180, 100, 100] }
+        - { id: five, type: shape, kind: rect, radius: 16, fill: accent, at: [610, 180, 100, 100] }
+        - { id: n1, type: text, text: "stagger, then a wave that repeats", size: 24, color: dim, at: [60, 360, 680, 40] }
+      timeline:
+        - { at: 0.3, target: [one, two, three, four, five], action: pop-in, dur: 1, stagger: 0.15, ease: { elastic: 0.5 } }
+        - { at: 2.2, target: [one, two, three, four, five], action: pulse, dur: 0.7, stagger: 0.1, repeat: 2, scale: 1.25 }
+  - dur: 4
+    canvas:
+      elements:
+        - { id: t2, type: text, text: The same drop with three strengths, size: 34, at: [60, 40, 680, 50] }
+        - { id: floor, type: shape, kind: rect, fill: dim, at: [80, 350, 640, 4] }
+        - { id: a, type: shape, kind: ellipse, fill: accent, at: [150, 110, 80, 80] }
+        - { id: b, type: shape, kind: ellipse, fill: accent2, at: [360, 110, 80, 80] }
+        - { id: c, type: shape, kind: ellipse, fill: accent, at: [570, 110, 80, 80] }
+        - { id: n2, type: text, text: "bounce: 0.1", size: 22, color: dim, at: [115, 370, 150, 36] }
+        - { id: n3, type: text, text: "bounce: 0.3", size: 22, color: dim, at: [325, 370, 150, 36] }
+        - { id: n4, type: text, text: "bounce: 0.6", size: 22, color: dim, at: [535, 370, 150, 36] }
+      timeline:
+        - { at: 0.6, target: a, action: animate, to: { at: [150, 270] }, dur: 1.6, ease: { bounce: 0.1 } }
+        - { at: 0.6, target: b, action: animate, to: { at: [360, 270] }, dur: 1.6, ease: { bounce: 0.3 } }
+        - { at: 0.6, target: c, action: animate, to: { at: [570, 270] }, dur: 1.6, ease: { bounce: 0.6 } }
+  - dur: 4
+    canvas:
+      elements:
+        - { id: t3, type: text, text: Elastic and spring pass the end, size: 34, at: [60, 40, 680, 50] }
+        - { id: end, type: shape, kind: rect, fill: dim, at: [598, 120, 4, 250] }
+        - { id: e1, type: text, text: "elastic: 0.6", size: 22, color: dim, at: [60, 128, 200, 36] }
+        - { id: e2, type: text, text: "elastic: 0.2", size: 22, color: dim, at: [60, 218, 200, 36] }
+        - { id: e3, type: text, text: "spring: 0.3", size: 22, color: dim, at: [60, 308, 200, 36] }
+        - { id: x, type: shape, kind: ellipse, fill: accent, at: [270, 120, 50, 50] }
+        - { id: y, type: shape, kind: ellipse, fill: accent2, at: [270, 210, 50, 50] }
+        - { id: z, type: shape, kind: ellipse, fill: accent, at: [270, 300, 50, 50] }
+      timeline:
+        - { at: 0.6, target: x, action: animate, to: { at: [575, 120] }, dur: 1.6, ease: { elastic: 0.6 } }
+        - { at: 0.6, target: y, action: animate, to: { at: [575, 210] }, dur: 1.6, ease: { elastic: 0.2 } }
+        - { at: 0.6, target: z, action: animate, to: { at: [575, 300] }, dur: 1.6, ease: { spring: 0.3 } }

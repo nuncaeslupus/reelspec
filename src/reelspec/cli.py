@@ -26,6 +26,7 @@ from reelspec import (
     palettes,
     plugins,
     resolvers,
+    timing,
 )
 from reelspec.actions import ACTIONS
 from reelspec.autostyle import seeded
@@ -199,18 +200,32 @@ def _describe_element(name: str) -> Json:
 
 def _describe_action(name: str) -> Json:
     act = ACTIONS[name]
+    repeats = [
+        {"name": key, "type": kind, "required": False, "default": None}
+        for key, kind, none in (
+            ("repeat", "integer | loop", timing.NO_REPEAT),
+            ("stagger", "number", timing.NO_STAGGER),
+        )
+        if name not in none
+    ]
     fields = [
         {"name": "at", "type": "number | '+s'", "required": True, "default": None},
         {
             "name": "target",
-            "type": "camera" if act.camera else "id | /pointer | region",
+            "type": "camera" if act.camera else "id | /pointer | region | [id, ...]",
             "required": True,
             "default": None,
         },
         {"name": "action", "type": json.dumps(name), "required": True, "default": None},
         {"name": "dur", "type": "number", "required": False, "default": act.dur},
-        {"name": "ease", "type": "|".join(EASES), "required": False, "default": None},
+        {
+            "name": "ease",
+            "type": f"{'|'.join(EASES)} | {{bounce: 0.4}}",
+            "required": False,
+            "default": None,
+        },
         *_fields_of(act.params),
+        *repeats,
     ]
     return {
         "action": name,

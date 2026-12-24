@@ -68,11 +68,12 @@ def apply_style(board: Json) -> None:
     stagger = motion.get("stagger")
     if stagger is not None:
         from reelspec.elements import timelines_of  # elements imports templates, which imports us
+        from reelspec.timing import is_list
 
         for scene in board["scenes"]:
             for _, entries in timelines_of(scene):
                 for entry in entries:
-                    if isinstance(entry.get("target"), list):
+                    if is_list(entry.get("target")):
                         entry.setdefault("stagger", stagger)
 
 

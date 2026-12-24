@@ -211,6 +211,8 @@ function of t.
 - **Masks and groups**: `wipe-in`/`wipe-out`, containers that clip, `group` and `marquee`.
 - **People, voice, UI**: `person` with poses and `talking`, an illustrated `hand`, about 40
   Lucide icons; `waveform`, `ripple`, a call screen, `morph`; `table`, `stepper`, `search`.
+- **Timing**: every action takes `repeat: 3` or `loop` and a list of targets that start
+  `stagger` seconds apart; eases `bounce` and `elastic` take a strength (`{bounce: 0.4}`).
 - **Boil**: `boil` makes any element shake between a few redrawn copies, like a hand-drawn
   cartoon (`rate`: how fast, `by`: how far, `versions`).
 - **Text effects**: a word spins into another (`flip` with `text`); letters scatter, explode,
@@ -219,7 +221,8 @@ function of t.
 
 Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
 `examples/explainers/call.yaml`, `examples/explainers/formula.yaml` (curves and motion
-written as formulas such as `2^x - 1`), and `examples/explainers/text-effects.yaml`.
+written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`
+and `examples/explainers/timing.yaml`.
 
 ## v0.6
 

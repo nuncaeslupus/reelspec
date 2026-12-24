@@ -36,10 +36,10 @@ from typing import Any
 import yaml
 from jsonschema import Draft202012Validator
 
-from reelspec import layout
+from reelspec import layout, timing
 from reelspec.actions import ACTIONS
 from reelspec.actions_inplace import set_props
-from reelspec.actions_motion import TO, along_span
+from reelspec.actions_motion import TO
 from reelspec.canvas_presets.build import Space
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.elements_connect import endpoint_error, group_errors
@@ -95,7 +95,7 @@ def kind_of(name: str) -> str | None:
 
 def entry_dur(entry: Json) -> float:
     """The entry's `dur`, else len(text) / cps for a typing rate, else its action's
-    default (0 for an unknown action)."""
+    default (0 for an unknown action), over its `repeat` and `stagger` (`timing`)."""
     if "dur" in entry:
         dur = float(entry["dur"])
     elif "cps" in entry and isinstance(entry.get("text"), str):
@@ -103,7 +103,7 @@ def entry_dur(entry: Json) -> float:
     else:
         action = ACTIONS.get(entry["action"])
         dur = action.dur if action else 0.0
-    return along_span(entry, dur) if entry["action"] == "along" else dur
+    return timing.span(entry, dur)
 
 
 def resolve_at(entries: list[Json]) -> list[tuple[float, float]]:
@@ -150,15 +150,7 @@ def _pointer_ok(scene: Json, pointer: str) -> bool:
 
 
 def _target(scene: Json, overlay: bool, target: Any, types: dict[str, str]) -> str | None:
-    """`camera`, `element:<type>`, `place` (pointer or region), or None if it names nothing.
-    A list of ids (an `along`'s targets) is the kind of its first, if all name elements."""
-    if isinstance(target, list) and target and all(isinstance(t, str) for t in target):
-        kinds = {_target(scene, overlay, t, types) for t in target}
-        return (
-            f"element:{types[target[0]]}"
-            if all(k and k.startswith("element:") for k in kinds)
-            else None
-        )
+    """`camera`, `element:<type>`, `place` (pointer or region), or None if it names nothing."""
     if isinstance(target, list):
         return "place" if overlay else None
     if target == CAMERA and not overlay:
@@ -215,18 +207,21 @@ TYPED = (
 )  # what a cursor's `type` fills (runtime/actions/cursor.js TYPED)
 
 
-def _clicked_field(scene: Json, entries: list[Json], j: int, types: dict[str, str]) -> bool:
-    """True if the last click or tap of entry j's cursor before it lands on a TYPED element.
+def _clicked_field(
+    scene: Json, entries: list[Json], j: int, cursor: str, types: dict[str, str]
+) -> bool:
+    """True if the last click or tap of `cursor`, a target of entry j, before it lands on a
+    TYPED element.
 
     The cursor is at its own `target`, then at each move's `to`, and at nothing after a
     swipe; an id or a pointer into an element names that element, anything else none."""
-    times, cursor = resolve_at(entries), entries[j]["target"]
+    times = resolve_at(entries)
     els = elements_of(scene)
     at: Any = next((e.get("target") for _, e in els if e.get("id") == cursor), None)
     clicked: Any = None
     for k in sorted(range(len(entries)), key=lambda k: times[k][0]):
         e = entries[k]
-        if e["target"] != cursor or times[k][0] >= times[j][0]:
+        if cursor not in timing.targets_of(e) or times[k][0] >= times[j][0]:
             continue
         if e["action"] == "move":
             at = e.get("to")
@@ -241,6 +236,32 @@ def _clicked_field(scene: Json, entries: list[Json], j: int, types: dict[str, st
     hits = (e for p, e in els if clicked == _pointer(p) or clicked.startswith(_pointer(p) + "/"))
     el: Json = next(hits, {})
     return el.get("type") in TYPED
+
+
+def _misfit(
+    scene: Json, entries: list[Json], j: int, target: Any, kind: str, types: dict[str, str]
+) -> tuple[Parts, str]:
+    """(field, why) entry j cannot act on this target of its, or an empty why."""
+    entry = entries[j]
+    action = entry["action"]
+    if not _accepts(kind, action):
+        return ["action"], f"{target!r} does not accept {action!r}"
+    if action == "set" and kind.startswith("element:"):
+        props = set_props(entry)
+        bad = _bad_props(kind.removeprefix("element:"), props) if props else "none given"
+        if bad:
+            beside = set(props) - set(entry.get("props", {})) or not props
+            return [] if beside else ["props"], f"set fields do not fit {target!r}: {bad}"
+    elif action == "flip" and "text" in entry and not _redraws_text(kind):
+        return ["text"], f"{target!r} has no `text` that a flip can change"
+    elif (
+        kind == "element:cursor"
+        and action == "type"
+        and not _clicked_field(scene, entries, j, target, types)
+    ):
+        where = "a field (" + ", ".join(TYPED) + ")"
+        return ["action"], f"{target!r} types before a click on {where}"
+    return [], ""
 
 
 def _scene_checks(i: int, scene: Json) -> list[Finding]:
@@ -282,43 +303,29 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         overlay = parts[0] == "overlays"
         for j, (entry, (_, end)) in enumerate(zip(entries, resolve_at(entries), strict=True)):
             at: Parts = [*parts, j]
-            target, action = entry["target"], entry["action"]
-            kind = _target(scene, overlay, target, types)
-            ids = isinstance(target, list) and all(isinstance(t, str) for t in target)
-            if ids and action != "along":
-                kind = None
-                err([*at, "target"], "E-TARGET", f"{action!r} takes one target; only along a list")
-            elif kind is None:
-                where = (
-                    "an element id, a field pointer or a region"
-                    if overlay
-                    else "an element id or camera"
-                )
-                err([*at, "target"], "E-TARGET", f"target {target!r} names nothing; use {where}")
+            action, several = entry["action"], timing.targets_of(entry)
             if action not in ACTIONS:
                 known = ", ".join(ACTIONS) or "none registered"
                 err([*at, "action"], "E-ACTION", f"unknown action {action!r}; actions: {known}")
-            elif kind is not None and not _accepts(kind, action):
-                err([*at, "action"], "E-ACTION", f"{target!r} does not accept {action!r}")
-            elif kind is not None and action == "set" and kind.startswith("element:"):
-                props = set_props(entry)
-                bad = _bad_props(kind.removeprefix("element:"), props) if props else "none given"
-                if bad:
-                    beside = set(props) - set(entry.get("props", {})) or not props
-                    err(
-                        at if beside else [*at, "props"],
-                        "E-ACTION",
-                        f"set fields do not fit {target!r}: {bad}",
+            elif (misused := timing.error(entry)) is not None:
+                err([*at, misused[0]], "E-ACTION", misused[1])
+            for target in several:
+                if isinstance(entry["target"], list) and target == CAMERA:
+                    err([*at, "target"], "E-TARGET", "camera takes an entry of its own")
+                    continue
+                kind = _target(scene, overlay, target, types)
+                if kind is None:
+                    where = (
+                        "an element id, a field pointer or a region"
+                        if overlay
+                        else "an element id or camera"
                     )
-            elif action == "flip" and "text" in entry and not _redraws_text(kind):
-                err([*at, "text"], "E-ACTION", f"{target!r} has no `text` that a flip can change")
-            elif (
-                kind == "element:cursor"
-                and action == "type"
-                and not _clicked_field(scene, entries, j, types)
-            ):
-                where = "a field (" + ", ".join(TYPED) + ")"
-                err([*at, "action"], "E-ACTION", f"{target!r} types before a click on {where}")
+                    message = f"target {target!r} names nothing; use {where}"
+                    err([*at, "target"], "E-TARGET", message)
+                elif action in ACTIONS:
+                    rel, message = _misfit(scene, entries, j, target, kind, types)
+                    if message:
+                        err([*at, *rel], "E-ACTION", message)
             path = entry.get("path") if action == "along" else None
             if isinstance(path, str) and not _path_ok(path, types):
                 where = "a connector id or <svg id>#<path id>"
@@ -373,7 +380,8 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
     if not isinstance(canvas, dict):
         return []
     entries = [e for _, tl in timelines_of(scene) for e in tl]
-    travels = {e["target"] for e in entries if e["action"] == "animate" and "at" in e["to"]}
+    moved = [e for e in entries if e["action"] == "animate" and "at" in e["to"]]
+    travels = {t for e in moved for t in timing.targets_of(e) if isinstance(t, str)}
     dw, dh = canvas.get("size") or default
     out: list[Finding] = []
     for j, el in enumerate(canvas["elements"]):

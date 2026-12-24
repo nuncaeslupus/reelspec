@@ -67,15 +67,6 @@ def animate_drives(entry: Json) -> set[str]:
     return {MOTION_DRIVES[k] for k in to if k in MOTION_DRIVES} | extra
 
 
-def along_span(entry: Json, dur: float) -> float:
-    """An `along` entry's seconds from one pass's `dur`: its passes, then its stagger."""
-    repeat = entry.get("repeat", 1)
-    passes = repeat if isinstance(repeat, int) and not isinstance(repeat, bool) else 1
-    targets: Any = entry.get("target")
-    lag = entry.get("stagger", 0) * (len(targets) - 1) if isinstance(targets, list) else 0
-    return float(dur * passes + lag)
-
-
 FORMULA = {"anyOf": [NUM, STR]}
 PATH = {
     "description": "A connector id, <svg id>#<path id>, [[x, y], ...], {circle: [cx, cy, r]}, or"
@@ -122,14 +113,11 @@ MOTION_ACTIONS: list[Action] = [
         "along",
         "Motion along `path` (a connector id, `<svg id>#<path id>`, `[[x, y], ...]` or"
         " `{circle: [cx, cy, r], from: 0, to: 360}`, or formulas of t `{x: 2^t - 1, y: 0,"
-        " t: [0, 3], unit: 185}`: px from its place, y up), `dur` a pass; `target` may be a list"
-        " of ids, each `stagger` s after the last; `repeat: n|loop`; `trail` (s) draws a"
+        " t: [0, 3], unit: 185}`: px from its place, y up), `dur` a pass; `trail` (s) draws a"
         " fading tail; `rotate: auto` turns it to the tangent.",
         obj(
             ["path"],
             path=PATH,
-            stagger={"type": "number", "minimum": 0},
-            repeat={"anyOf": [{"type": "integer", "minimum": 1}, {"const": "loop"}]},
             trail={"type": "number", "minimum": 0},
             rotate={"const": "auto"},
         ),

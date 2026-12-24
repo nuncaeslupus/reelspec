@@ -5,11 +5,12 @@
 //                          (span?(el) -> seconds: an element that times itself counts toward the scene's anim)
 //                          (update gets the action ctx below: state(id) reads another element this frame)
 //   reelspec.action(name, {dur, enter?, exit?, targets?: [params], apply(st, p, entry, ctx, s)})
-//                          (s: seconds since the entry started; span?(entry, dur) -> its
-//                          seconds; late: applied after every other element entry, so it
-//                          reads other elements' final states; many: a list target is one
-//                          entry per id, each `stagger` s after the one before; hides:
-//                          a param naming an element kept hidden until the entry ends)
+//                          (s: seconds since the entry, or its pass of a `repeat`, started;
+//                          repeats: it reads `repeat` itself, s counting every pass; late:
+//                          applied after every other element entry, so it reads other
+//                          elements' final states; hides: a param naming an element kept
+//                          hidden until the entry ends). Every action takes `repeat`, and a
+//                          list of targets as one entry per target, `stagger` s apart
 //                          ctx: {W, H, box(id), point(entry, param) -> a target param's
 //                          centre {x, y, box}, state(ref) -> the state of the element an id or
 //                          pointer names, this frame}
@@ -67,12 +68,16 @@
   // turns that into the entry's seconds.
   const baseDur = (e) => (e.dur != null ? e.dur : e.cps && typeof e.text === 'string' ? Array.from(e.text).length / e.cps
     : actions[e.action] ? actions[e.action].dur : 0);
-  const entryDur = (e) => (actions[e.action] && actions[e.action].span ? actions[e.action].span(e, baseDur(e)) : baseDur(e));
-  // A `many` entry on a list of ids: one entry per id, each `stagger` s later, spanning its own share.
+  // `repeat` plays an entry n times over, or (`loop`) to the scene's end, one pass counting
+  // toward its seconds; each target of a list starts `stagger` s after the one before.
+  const listed = (e) => Array.isArray(e.target) && typeof e.target[0] === 'string';
+  const passes = (e) => (e.repeat === 'loop' ? Infinity : Number.isInteger(e.repeat) ? e.repeat : 1);
+  const entryDur = (e) => baseDur(e) * (passes(e) < Infinity ? passes(e) : 1) + (listed(e) ? (e.stagger || 0) * (e.target.length - 1) : 0);
+  // An entry on a list: one entry per target, each `stagger` s later, spanning its own share.
   const spread = (x) => {
-    if (!Array.isArray(x.e.target) || !(actions[x.e.action] || {}).many || typeof x.e.target[0] !== 'string') return [x];
-    const lag = x.e.stagger || 0, one = x.end - x.start - lag * (x.e.target.length - 1);
-    return x.e.target.map((id, n) => ({ ...x, e: { ...x.e, target: id }, start: x.start + n * lag, end: x.start + n * lag + one }));
+    if (!listed(x.e)) return [x];
+    const { stagger: lag = 0, ...e } = x.e, one = x.end - x.start - lag * (e.target.length - 1);
+    return e.target.map((id, n) => ({ ...x, e: { ...e, target: id }, start: x.start + n * lag, end: x.start + n * lag + one }));
   };
 
   // [{e, start, end}] with "+s" resolved after the previous entry's end.
@@ -89,11 +94,16 @@
   const anim = (s) => Math.max(times(s.timeline).reduce((m, x) => Math.max(m, x.end), 0),
     ...(s.elements || []).map((el) => (elements[el.type] && elements[el.type].span ? elements[el.type].span(el) : 0)));
 
-  function progress(x, t) {
-    if (t < x.start) return 0;
-    const d = x.end - x.start;
-    if (d <= 0 || t >= x.end) return 1;
-    return R.tween.ease(x.e.ease || actionOf(x.e.action).ease || DEFAULT_EASE)(clamp((t - x.start) / d));
+  // {p, since}: the entry's eased progress at t and its seconds, within the pass it is in. The
+  // last pass ends at 1 and stays there; at `rest` a loop stands at the end of a pass.
+  function clock(x, t, rest) {
+    const n = passes(x.e), pass = baseDur(x.e), own = actionOf(x.e.action).repeats;
+    const at = own || n === 1 || t < x.start || pass <= 0 ? 0 : rest && n === Infinity ? Infinity : Math.min(n - 1, Math.floor((t - x.start) / pass + 1e-9));
+    const since = at === Infinity ? pass : t - x.start - at * pass, d = n === 1 || own ? x.end - x.start : pass;
+    const ended = n === Infinity && !own ? at === Infinity : t >= x.end;
+    if (t < x.start) return { p: 0, since };
+    if (d <= 0 || ended) return { p: 1, since };
+    return { p: R.tween.ease(x.e.ease || actionOf(x.e.action).ease || DEFAULT_EASE)(clamp(since / d)), since };
   }
 
   // A coordinate: px, or "n%" of the parent's content extent.
@@ -392,11 +402,12 @@
           // an entry after an exit starts from the state before that exit
           if (a.exit && !s.gone) s.gone = { tx: s.tx, ty: s.ty, scale: s.scale, opacity: s.opacity, blur: s.blur, clip: s.clip };
           else if (a.enter && s.gone) { Object.assign(s, s.gone); s.gone = null; }
-          a.apply(s, progress(x, t), x.e, actxOf(onCam ? null : byId[x.key].sp), t - x.start);
+          const { p, since } = clock(x, t, update.still || t >= ctx.settle);
+          a.apply(s, p, x.e, actxOf(onCam ? null : byId[x.key].sp), since);
         }
       }
       // an action's `hides` param names an element kept hidden until that entry ends (morph's `to`)
-      for (const x of tl) { const h = actionOf(x.e.action).hides; if (h && t < x.end && states.has(x.e[h])) states.get(x.e[h]).opacity = 0; }
+      for (const x of tl) { const h = actionOf(x.e.action).hides; if (h && (t < x.end || passes(x.e) === Infinity) && states.has(x.e[h])) states.get(x.e[h]).opacity = 0; }
       if (stop) cur = prev;
       return { st, cam };
     }
@@ -486,7 +497,8 @@
       for (const x of tl) {
         const onCam = x.e.target === CAMERA;
         if (!(onCam ? CAMERA_MOVES : CURSOR_MOVES).includes(x.e.action)) continue;
-        const a = frame(x.start), b = frame(x.end), zoom = Math.max(a.cam.scale, b.cam.scale);
+        // a loop is back at its start by x.end; a repeat travels this far in each of its passes
+        const a = frame(x.start), b = frame(passes(x.e) === Infinity ? x.end - 1e-6 : x.end), zoom = Math.max(a.cam.scale, b.cam.scale);
         let px;
         if (onCam) {
           px = Math.hypot(b.cam.x - a.cam.x, b.cam.y - a.cam.y) * k * zoom + Math.abs(Math.log(b.cam.scale / a.cam.scale)) * ctx.W / 2;
@@ -495,7 +507,7 @@
           const [p, q] = [at(a), at(b)];
           px = Math.hypot(q[0] - p[0], q[1] - p[1]) * kz * zoomOf(items[j].sp) * (items[j].def.fixed ? 1 : zoom);
         }
-        out.push({ pointer: ctx.scenePtr + x.ptr, action: x.e.action, cursor: !onCam, dur: x.end - x.start, px });
+        out.push({ pointer: ctx.scenePtr + x.ptr, action: x.e.action, cursor: !onCam, dur: passes(x.e) === 1 ? x.end - x.start : baseDur(x.e), px });
       }
       return out;
     }

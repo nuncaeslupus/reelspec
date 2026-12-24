@@ -37,8 +37,8 @@ def _box(i: str, x: int) -> dict[str, Any]:
     return {"id": i, "type": "shape", "kind": "rect", "at": [x, 100, 100, 80]}
 
 
-def test_list_target_on_fade_in_gives_e_target(tmp_path: Path) -> None:
-    tl = [{"at": 0, "target": ["a", "b"], "action": "fade-in"}]
+def test_list_target_naming_nothing_gives_e_target(tmp_path: Path) -> None:
+    tl = [{"at": 0, "target": ["a", "gone"], "action": "fade-in"}]
     found = _found(_write(tmp_path, [_box("a", 100), _box("b", 300)], tl))
     assert found == [("E-TARGET", "/scenes/0/canvas/timeline/0/target")]
 

@@ -52,6 +52,7 @@ from reelspec.templates import (
     VAR_TYPES,
     obj,
 )
+from reelspec.timing import targets_of
 from reelspec.vars import PLACEHOLDER, _as_number, _typed
 
 Json = dict[str, Any]
@@ -506,7 +507,7 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
     for key in ("timeline", "leave"):  # what the dropped elements did goes too
         kept = [
             e
-            for e in block.get(key, [])
+            for e in (_left(e, gone) for e in block.get(key, []))
             if not gone & _ids(e.get("target"))
             and not any(_no_box(e.get(k), values) for k in ("target", "to"))
         ]
@@ -514,6 +515,14 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
         lines.append([_paced(e, texts) for e in entries])
     whole = {k: _fill(block[k], values, f"/{k}", origin) for k in WHOLE if k in block}
     return _Made(filed(elements), filed(lines[0]), filed(lines[1]), origin, filed(whole))
+
+
+def _left(entry: Json, gone: set[str]) -> Json:
+    """The entry with a list of targets cut to those that stay, if any do."""
+    target = entry.get("target")
+    if not isinstance(target, list):
+        return entry
+    return entry | {"target": [t for t in target if not gone & _ids(t)] or target}
 
 
 def _ids(ref: Any) -> set[str]:
@@ -565,8 +574,9 @@ def _pruned(raws: list[Json], values: Json) -> tuple[list[Json], set[str]]:
 
 def _paced(entry: Json, texts: dict[str, Any]) -> Json:
     """`cps` on an element's own text as the seconds it takes."""
-    text, cps = texts.get(str(entry.get("target"))), _as_number(entry.get("cps"))
-    if not cps or cps <= 0 or "dur" in entry or "text" in entry or not isinstance(text, str):
+    cps, said = _as_number(entry.get("cps")), [texts.get(str(t)) for t in targets_of(entry)]
+    text = max((t for t in said if isinstance(t, str)), key=len, default=None)
+    if not cps or cps <= 0 or "dur" in entry or "text" in entry or text is None:
         return entry
     out = {k: v for k, v in entry.items() if k != "cps"}
     return out | {"dur": round(len(text) / cps, 2)}

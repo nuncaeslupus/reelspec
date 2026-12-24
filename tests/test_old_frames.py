@@ -14,9 +14,6 @@ from reelspec.checks.static import static_checks
 from reelspec.elements import ELEMENTS
 from reelspec.templates import TEMPLATES
 
-# `check` refuses `genie-*` on every element; the page draws them (to be fixed).
-REFUSED = {"action-genie-in", "action-genie-out"}
-
 
 @pytest.fixture(scope="module")
 def folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
@@ -42,7 +39,7 @@ def test_small_boards_have_no_faults(folder: Path) -> None:
         resolved, _, out = render._open(path, None, None, "offline")
         found = [*out.findings, *static_checks(resolved.board)]
         errors = [f.message for f in found if f.severity == "error" and f.code != "E-FONT"]
-        if errors and path.stem not in REFUSED:
+        if errors:
             faults[path.stem] = errors
     assert faults == {}
 

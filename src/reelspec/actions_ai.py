@@ -73,6 +73,8 @@ def stream_durs(board: Json) -> None:
             for entry in entries:
                 if entry["action"] != "stream" or "dur" in entry:
                     continue
-                text = entry.get("text", texts.get(entry["target"]))
-                if isinstance(text, str):
-                    entry["dur"] = len(text) / float(entry.get("cps", CPS))
+                target = entry["target"]  # a list streams for as long as its longest text
+                own = [texts.get(t) for t in (target if isinstance(target, list) else [target])]
+                said = [entry["text"]] if "text" in entry else own
+                if lengths := [len(text) for text in said if isinstance(text, str)]:
+                    entry["dur"] = max(lengths) / float(entry.get("cps", CPS))

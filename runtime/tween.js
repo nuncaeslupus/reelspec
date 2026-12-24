@@ -1,7 +1,7 @@
 // Easing and tweened paint (R24), shared by the canvas engine and actions/motion.js.
 //
 //   reelspec.tween.ease(spec) -> (x 0..1) -> progress: a name (EASES), a cubic-bezier
-//                                [x1, y1, x2, y2] or "steps(n)"
+//                                [x1, y1, x2, y2], "steps(n)" or a strength {bounce: 0.4}
 //   reelspec.tween.mix(a, b, p) -> {a, b, p}: a value tweening from a (undefined: the
 //                                element's own value this frame) to b at eased progress p
 //   reelspec.tween.paint(node, st, owners): after an element's update, draws st.fill,
@@ -26,6 +26,27 @@
       return at(y1, y2, (lo + hi) / 2);
     };
   }
+  // A swing that passes the end by about `strength` of the way at first, then less each time.
+  const swing = (half, strength) => {
+    const fall = half * Math.log((1 - 1 / half) / strength);
+    return (x) => 1 - Math.exp(-fall * x) * (1 - x) * Math.cos(half * Math.PI * x);
+  };
+  // A ball dropped on the end: it rebounds to `strength` of the way, then to that share again.
+  function bounce(strength) {
+    const r = Math.sqrt(strength), total = 1 + 2 * (r + r * r + r * r * r);
+    return (x) => {
+      let s = x * total, height = 1;
+      if (x >= 1 || s < 1) return x >= 1 ? 1 : s * s;
+      s -= 1;
+      for (let i = 0, half = r; i < 3; i++, half *= r) {
+        height *= strength;
+        if (s < 2 * half) { const u = s / half - 1; return 1 - height * (1 - u * u); }
+        s -= 2 * half;
+      }
+      return 1;
+    };
+  }
+  const STRENGTHS = { spring: (k) => swing(2.5, k), elastic: (k) => swing(4.5, k), bounce };
   const EASES = {
     linear: (x) => x,
     in: (x) => x * x * x,
@@ -33,6 +54,8 @@
     'in-out': (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
     soft: bezier(0.4, 0, 0.2, 1),
     spring: (x) => 1 - Math.exp(-6 * x) * Math.cos(2.5 * Math.PI * x), // closed form, 1 at x = 1
+    bounce: bounce(0.25),
+    elastic: swing(4.5, 0.4),
     ease: bezier(0.25, 0.1, 0.25, 1),
     'ease-in': bezier(0.42, 0, 1, 1),
     'ease-out': bezier(0, 0, 0.58, 1),
@@ -40,6 +63,7 @@
   };
   function ease(spec) {
     if (Array.isArray(spec)) return bezier(...spec);
+    if (spec && typeof spec === 'object') { const [[name, k]] = Object.entries(spec); return STRENGTHS[name](k); }
     const steps = /^steps\((\d+)\)$/.exec(spec);
     if (steps) { const n = Math.max(1, Number(steps[1])); return (x) => (x >= 1 ? 1 : Math.floor(x * n) / n); }
     if (!Object.hasOwn(EASES, spec)) throw new Error('unknown ease ' + JSON.stringify(spec));
