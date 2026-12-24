@@ -328,7 +328,8 @@ def render_video(
     The last step, once `render_sheet` looks right: it draws every frame, so it takes from
     several seconds to minutes. Writes `<out>.<format>`, replacing files of that name, and
     answers with JSON `{ok, files, findings}`, the paths but not the video itself. Needs
-    ffmpeg on PATH. A board with errors is refused with its findings, unless `force`."""
+    the browser, which `reelspec setup` gets. A board with errors is refused with its
+    findings, unless `force`."""
     flags = _opts(format=formats, preset=preset, force=force, offline=offline)
     return _draw(
         ["render", _board(board), *(["-o", _word(out)] if out else []), *flags, *_vars(vars)]

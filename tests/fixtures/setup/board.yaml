@@ -1,0 +1,8 @@
+# The `setup` job of ci.yml renders this from the installed wheel.
+version: 1
+title: Setup
+preset: readme-gif
+scenes:
+- title:
+    text: It works
+  dur: 2

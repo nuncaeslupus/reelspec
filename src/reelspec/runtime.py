@@ -10,10 +10,12 @@ aborted, so inlined HTML or SVG cannot reach the network or the disk. Assets arr
 Loaded plugins' JS (`plugins.SCRIPTS`) is added inline after the built-in scripts.
 """
 
+import contextlib
 import io
 import json
 import os
 import re
+import sys
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
@@ -41,8 +43,10 @@ _PACKAGED = Path(__file__).parent / "runtime"
 RUNTIME_DIR = _PACKAGED if _PACKAGED.is_dir() else Path(__file__).resolve().parents[2] / "runtime"
 BROWSER_DIRS = (
     "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell",
+    "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell.exe",
     "chromium-*/chrome-linux*/chrome",
 )
+CHANNELS = ("chrome", "msedge")  # browsers people already have, tried last
 
 
 class PageError(Exception):
@@ -54,12 +58,12 @@ class PageError(Exception):
 
 
 class BrowserMissing(OSError):
-    """No Chromium to draw with; the message says how to install the matching one."""
+    """No Chromium to draw with; the message names the command that gets one."""
 
     def __init__(self) -> None:
         super().__init__(
-            "Chromium is not installed; run `playwright install chromium` in reelspec's "
-            "environment, or `uvx --from reelspec playwright install chromium`"
+            "the browser that draws the frames is not installed; run `reelspec setup` "
+            "(or `uvx reelspec setup`)"
         )
 
 
@@ -78,11 +82,22 @@ def page_html() -> str:
     )
 
 
+def _browsers_home() -> Path:
+    """Where Playwright keeps its browsers on this system."""
+    if sys.platform == "darwin":
+        return Path.home() / "Library/Caches/ms-playwright"
+    if sys.platform == "win32":
+        return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local") / (
+            "ms-playwright"
+        )
+    return Path.home() / ".cache/ms-playwright"
+
+
 def _installed_chromium() -> str | None:
     """The newest Chromium already on disk, for when Playwright expects another build."""
     if exe := os.environ.get("REELSPEC_CHROMIUM"):
         return exe
-    root = Path(os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or Path.home() / ".cache/ms-playwright")
+    root = Path(os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or _browsers_home())
     for pattern in BROWSER_DIRS:
         for base in (root, Path("/opt/pw-browsers")):
             found = sorted(base.glob(pattern)) if base.is_dir() else []
@@ -97,16 +112,21 @@ def _installed_chromium() -> str | None:
 BROWSER_ARGS = ("--disable-partial-raster",)
 
 
-def launch(pw: Playwright) -> Browser:
+def launch(pw: Playwright, own: bool = True) -> Browser:
+    """Playwright's own Chromium, else another build of it on disk, else (with `own`) the
+    Chrome or Edge this computer already has."""
     try:
         return pw.chromium.launch(args=BROWSER_ARGS)
     except PlaywrightError as exc:
         if "Executable doesn't exist" not in str(exc):
             raise
         exe = _installed_chromium()
-        if exe is None:
-            raise BrowserMissing from exc
-        return pw.chromium.launch(executable_path=exe, args=BROWSER_ARGS)
+        if exe is not None:
+            return pw.chromium.launch(executable_path=exe, args=BROWSER_ARGS)
+        for channel in CHANNELS if own else ():
+            with contextlib.suppress(PlaywrightError):
+                return pw.chromium.launch(channel=channel, args=BROWSER_ARGS)
+        raise BrowserMissing from exc
 
 
 RUNTIME_PREFIX = RUNTIME_DIR.resolve().as_uri() + "/"

@@ -18,6 +18,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from reelspec import encode
+
 TIMEOUT_S = 60
 DUMP = "/sdcard/reelspec-window-dump.xml"
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
@@ -27,7 +29,6 @@ HINTS = {
     "xcrun": "install Xcode and boot a Simulator (macOS only)",
     "screencapture": "screencapture ships with macOS; reinstall the command line tools",
     "grim": "install grim (Wayland) or ImageMagick (`import`, X11)",
-    "ffmpeg": "install ffmpeg and put it on PATH (https://ffmpeg.org/download.html)",
 }
 
 
@@ -92,7 +93,11 @@ def _desktop_argv(png: Path, window: str | None) -> list[str]:
     os_name = platform()
     if os_name == "win32":
         source = f"title={window}" if window is not None else "desktop"
-        return [_tool("ffmpeg"), "-y", "-f", "gdigrab", "-i", source, "-frames:v", "1", str(png)]
+        try:
+            exe = shutil.which("ffmpeg") or encode.ffmpeg()
+        except encode.FfmpegMissing as exc:
+            raise CaptureError(str(exc)) from exc
+        return [exe, "-y", "-f", "gdigrab", "-i", source, "-frames:v", "1", str(png)]
     if window is not None:
         raise CaptureError("--window TITLE is supported on Windows only")
     if os_name == "darwin":

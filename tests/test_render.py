@@ -90,9 +90,9 @@ def test_render_preset_and_format_flags(tmp_path: Path) -> None:
     assert main(["render", str(board), "-o", str(base), "--format", "mp4"]) == 0
     assert (tmp_path / "out.mp4").stat().st_size > 0
     assert not (tmp_path / "out.gif").exists()
-    assert encode.probe_size(tmp_path / "out.mp4") == (1280, 720)
+    assert encode.probe(tmp_path / "out.mp4")[1] == (1280, 720)
     assert main(["render", str(board), "-o", str(base), "--preset", "blog-square"]) == 0
-    assert encode.probe_size(tmp_path / "out.mp4") == (1080, 1080)
+    assert encode.probe(tmp_path / "out.mp4")[1] == (1080, 1080)
     with Image.open(tmp_path / "out.gif") as im:
         assert im.size == (preset("blog-square").gif_width,) * 2
 
@@ -132,12 +132,17 @@ def test_page_exception_is_e_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert out.outputs == {}
 
 
+def _no_package() -> str:
+    raise RuntimeError("no ffmpeg in the package")
+
+
 def test_missing_ffmpeg_exits_2_with_hint(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr("shutil.which", lambda _: None)
+    monkeypatch.setattr("imageio_ffmpeg.get_ffmpeg_exe", _no_package)
     assert main(["render", str(_write(tmp_path, _short())), "-o", str(tmp_path / "o")]) == 2
-    assert "install ffmpeg" in capsys.readouterr().err
+    assert "reelspec setup" in capsys.readouterr().err
 
 
 def test_unknown_preset_and_format_exit_2(tmp_path: Path) -> None:

@@ -67,19 +67,19 @@ walkthroughs, and short presentations such as a growth story or an investor upda
 
 ```bash
 uv tool install reelspec   # or: pipx install reelspec
-uvx --from reelspec playwright install chromium
+reelspec setup             # gets the browser and ffmpeg ready; --skill adds the skill for your agent
 ```
 
 A release goes to PyPI and the MCP registry when a merged PR bumps `version` in
 `pyproject.toml` and CI passes on main.
 
-It drives Chromium through Playwright (`playwright install chromium` in the tool's
-environment if none is found) and needs `ffmpeg` on PATH for `render`. `render` draws frames on
-several browser pages at once, one per CPU core up to 4; `--jobs N` or `REELSPEC_JOBS` changes that.
+Your agent can run both for you. `setup` downloads the browser that draws the frames (or uses
+the Chrome or Edge you have when it can't); ffmpeg comes with reelspec, and one already on PATH
+is used first. `render` draws frames on several browser pages at once, one per CPU core up to 4; `--jobs N` or `REELSPEC_JOBS` changes that.
 Rendering a board again draws only the frames that changed since the last render of the same
 output; `--fresh` (or `REELSPEC_REUSE=0`) draws them all.
 
-Verbs: `guide` (how to plan a good video), `scenes`, `describe <template>`, `schema`, `example [template]`,
+Verbs: `setup`, `guide` (how to plan a good video), `scenes`, `describe <template>`, `schema`, `example [template]`,
 `check <board> [--json]`, `still <board> --t <s> -o f.png`, `sheet <board> -o f.png`,
 `render <board> [-o base] [--format gif,mp4,mov]`, `styles`, `batch`, `build`, and in v0.4
 `capture`, `frame`, `brand` (below). Common flags: `--var k=v`, `--preset`.

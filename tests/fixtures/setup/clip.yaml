@@ -1,0 +1,9 @@
+# Uses the MP4 of board.yaml: a clip is read without ffprobe.
+version: 1
+title: Clip
+preset: readme-gif
+scenes:
+- dur: 2
+  canvas:
+    elements:
+    - { id: v, type: video, src: out.mp4, at: [100, 56, 600, 338] }

@@ -2,41 +2,62 @@
 
 The GIF uses a two-pass palette (palettegen + paletteuse) at the preset's fps, scaled to its
 `gif_width`. The MOV is for laying over other footage in a video editor: ProRes 4444 with an
-alpha channel, from PNG frames drawn without a background (`ALPHA`). ffmpeg must be on PATH;
-without it the caller exits 2 with an install hint.
+alpha channel, from PNG frames drawn without a background (`ALPHA`).
+
+ffmpeg is the one on PATH when it can write H.264, else the one that comes with reelspec
+(`imageio-ffmpeg`). That package has no ffprobe, so `probe` reads clips with ffmpeg itself.
 """
 
-import json
+import functools
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
+import imageio_ffmpeg
+
 FRAME_PATTERN = "%05d.jpg"
 ALPHA_PATTERN = "%05d.png"
-INSTALL_HINT = (
-    "ffmpeg not found on PATH; install ffmpeg (apt install ffmpeg, brew install ffmpeg, "
-    "or https://ffmpeg.org/download.html)"
-)
+MISSING = "ffmpeg not found; run `reelspec setup` (or `uvx reelspec setup`)"
+PROBE_TIMEOUT_S = 30
 FORMATS = ("gif", "mp4", "mov")
 ALPHA = ("mov",)  # formats with a transparent background
 
 
 class FfmpegMissing(Exception):
-    """ffmpeg is not on PATH."""
+    """No ffmpeg on PATH, nor one that comes with reelspec for this kind of computer."""
 
     def __init__(self) -> None:
-        super().__init__(INSTALL_HINT)
+        super().__init__(MISSING)
 
 
 class FfmpegFailed(Exception):
     """ffmpeg exited non-zero; the message holds the tail of its stderr."""
 
 
+@functools.lru_cache
+def _writes_h264(exe: str) -> bool:
+    """Some builds (conda's, for one) leave out x264, which every MP4 needs."""
+    try:
+        proc = subprocess.run(
+            [exe, "-hide_banner", "-encoders"], capture_output=True, timeout=PROBE_TIMEOUT_S
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return b" libx264 " in proc.stdout
+
+
 def ffmpeg() -> str:
-    exe = shutil.which("ffmpeg")
-    if exe is None:
-        raise FfmpegMissing
-    return exe
+    """The ffmpeg to run; FfmpegMissing when there is none."""
+    own = shutil.which("ffmpeg")
+    if own is not None and _writes_h264(own):
+        return own
+    try:
+        return str(imageio_ffmpeg.get_ffmpeg_exe())
+    except RuntimeError:
+        if own is not None:  # it may still write a GIF
+            return own
+        raise FfmpegMissing from None
 
 
 def _run(args: list[str]) -> None:
@@ -101,14 +122,34 @@ def encode(frames: Path, fps: int, gif_width: int, outputs: dict[str, Path]) -> 
             raise ValueError(f"unknown format {fmt!r}")
 
 
-def probe_size(video: Path) -> tuple[int, int]:
-    """(width, height) of a video's first stream, via ffprobe."""
-    exe = shutil.which("ffprobe")
-    if exe is None:
-        raise FfmpegMissing
-    args = [exe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height"]
-    proc = subprocess.run([*args, "-of", "json", str(video)], capture_output=True, text=True)
-    if proc.returncode != 0:
-        raise FfmpegFailed(proc.stderr.strip())
-    stream = json.loads(proc.stdout)["streams"][0]
-    return int(stream["width"]), int(stream["height"])
+_DURATION = re.compile(r"^\s+Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)", re.M)
+_DRAWN = re.compile(r"^\s+Stream #0:0.*?: Video: .*?, (\d+)x(\d+)\b", re.M)
+
+
+def probe(video: Path, timeout: int = PROBE_TIMEOUT_S) -> tuple[float | None, tuple[int, int]]:
+    """(seconds, (width, height)) of a file's first video stream, as ffmpeg decodes it: a phone
+    clip stored on its side gives its upright size. None for a duration the file doesn't state.
+    FfmpegFailed when ffmpeg can't read a picture from it."""
+    args = [ffmpeg(), "-nostdin", "-hide_banner", "-i", str(video), "-map", "0:v:0"]
+    proc = subprocess.run(
+        [*args, "-frames:v", "1", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        shell=False,
+        timeout=timeout,
+    )
+    source, _, output = proc.stderr.partition("\nOutput #0")  # the size after any rotation
+    drawn = _DRAWN.search(output)
+    if "matches no streams" in proc.stderr:
+        raise FfmpegFailed("it has no video stream")
+    if proc.returncode != 0 or drawn is None:
+        tail = proc.stderr.strip().splitlines()[-1:] or ["no video stream ffmpeg can read"]
+        raise FfmpegFailed(tail[0])
+    stated = _DURATION.search(source)
+    seconds = None
+    if stated is not None:
+        h, m, sec = stated.groups()
+        seconds = int(h) * 3600 + int(m) * 60 + float(sec)
+    return seconds, (int(drawn[1]), int(drawn[2]))

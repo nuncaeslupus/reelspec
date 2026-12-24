@@ -24,7 +24,7 @@ CLIP = Path(__file__).resolve().parent / "fixtures" / "media" / "clip.mp4"
 SIZE = (320, 180)
 FPS = 15  # readme-gif
 
-pytestmark = pytest.mark.skipif(shutil.which("ffprobe") is None, reason="needs ffmpeg")
+pytestmark = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 
 
 @pytest.fixture(scope="module")
