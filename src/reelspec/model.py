@@ -134,6 +134,9 @@ def _schema_finding(err: ValidationError) -> Finding | None:
         elif path[:1] == ["scenes"] and len(path) == 4 and extra[0] in SCENE_KEYS:
             where = _pointer([*path[:2], extra[0]])
             message += f"; {extra[0]} goes at scene level, beside {path[2]}: {where}"
+    elif err.validator == "not" and (both := schema["not"].get("required")):
+        path.append(both[-1])
+        message = f"use one of {' and '.join(both)}, not both"
     elif err.validator == "pattern" and isinstance(inst, str) and inst.startswith("box:"):
         message = f"id {inst!r}: the prefix 'box:' is reserved for box targets"
     elif err.validator == "oneOf" and props.keys() >= TEMPLATES.keys() and isinstance(inst, dict):

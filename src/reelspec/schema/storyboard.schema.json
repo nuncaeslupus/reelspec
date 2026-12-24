@@ -8947,7 +8947,22 @@
             ]
           },
           "then": {
-            "properties": {}
+            "properties": {
+              "origin": {
+                "enum": [
+                  "center",
+                  "left",
+                  "right",
+                  "top",
+                  "bottom",
+                  "top-left",
+                  "top-right",
+                  "bottom-left",
+                  "bottom-right"
+                ],
+                "description": "The side or corner that stays still (default center)."
+              }
+            }
           }
         },
         {
@@ -8962,7 +8977,22 @@
             ]
           },
           "then": {
-            "properties": {}
+            "properties": {
+              "origin": {
+                "enum": [
+                  "center",
+                  "left",
+                  "right",
+                  "top",
+                  "bottom",
+                  "top-left",
+                  "top-right",
+                  "bottom-left",
+                  "bottom-right"
+                ],
+                "description": "The side or corner that stays still (default center)."
+              }
+            }
           }
         },
         {
@@ -8978,6 +9008,29 @@
           },
           "then": {
             "properties": {
+              "origin": {
+                "enum": [
+                  "center",
+                  "left",
+                  "right",
+                  "top",
+                  "bottom",
+                  "top-left",
+                  "top-right",
+                  "bottom-left",
+                  "bottom-right"
+                ],
+                "description": "The side or corner that stays still (default center)."
+              },
+              "axis": {
+                "enum": [
+                  "x",
+                  "y"
+                ]
+              },
+              "fade": {
+                "type": "boolean"
+              },
               "from": {
                 "type": "number"
               }
@@ -8997,6 +9050,29 @@
           },
           "then": {
             "properties": {
+              "origin": {
+                "enum": [
+                  "center",
+                  "left",
+                  "right",
+                  "top",
+                  "bottom",
+                  "top-left",
+                  "top-right",
+                  "bottom-left",
+                  "bottom-right"
+                ],
+                "description": "The side or corner that stays still (default center)."
+              },
+              "axis": {
+                "enum": [
+                  "x",
+                  "y"
+                ]
+              },
+              "fade": {
+                "type": "boolean"
+              },
               "from": {
                 "type": "number"
               }
@@ -10035,7 +10111,23 @@
                   "bottom",
                   "radial"
                 ]
+              },
+              "angle": {
+                "type": "number",
+                "description": "Any direction in place of `from`, in degrees: the way the edge travels, 0 to the right, 90 down, 45 to the bottom right corner."
+              },
+              "soft": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How soft the edge is: the share of the way it fades over, from 0 (default, a sharp edge) to 1 (the whole element, transparent to solid)."
               }
+            },
+            "not": {
+              "required": [
+                "from",
+                "angle"
+              ]
             }
           }
         },
@@ -10060,7 +10152,23 @@
                   "bottom",
                   "radial"
                 ]
+              },
+              "angle": {
+                "type": "number",
+                "description": "Any direction in place of `from`, in degrees: the way the edge travels, 0 to the right, 90 down, 45 to the bottom right corner."
+              },
+              "soft": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How soft the edge is: the share of the way it fades over, from 0 (default, a sharp edge) to 1 (the whole element, transparent to solid)."
               }
+            },
+            "not": {
+              "required": [
+                "from",
+                "angle"
+              ]
             }
           }
         },

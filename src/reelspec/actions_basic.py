@@ -11,6 +11,13 @@ from reelspec.templates import BOOL, NUM, STR, Json, obj
 SIDES: Json = {"enum": ["left", "right", "top", "bottom"]}
 UNIT: Json = {"type": "number", "minimum": 0, "maximum": 1}
 PX: Json = {"type": "number", "minimum": 0}
+HOLD: Json = {
+    "enum": [
+        "center", "left", "right", "top", "bottom",
+        "top-left", "top-right", "bottom-left", "bottom-right",
+    ],
+    "description": "The side or corner that stays still (default center).",
+}  # fmt: skip
 
 
 def _pair(name: str, doc: str, dur: float, drives: tuple[str, ...], **params: Json) -> list[Action]:
@@ -52,12 +59,22 @@ BASIC_ACTIONS: list[Action] = [
         ("opacity", "position"),
         **{"from": SIDES, "by": PX},
     ),
-    *_pair("pop", "scales from 0 with a small overshoot.", 0.35, ("opacity", "scale")),
+    *_pair(
+        "pop",
+        "scales from 0 with a small overshoot, about `origin` (a side or corner; default center).",
+        0.35,
+        ("opacity", "scale"),
+        origin=HOLD,
+    ),
     *_pair(
         "scale",
-        "fades while scaling from `from` (default 0.9) to 1.",
+        "fades while scaling from `from` (default 0.9) to 1 about `origin` (a side or corner;"
+        " default center), along `axis` x or y alone if given; `fade: false` keeps it solid.",
         0.4,
         ("opacity", "scale"),
+        origin=HOLD,
+        axis={"enum": ["x", "y"]},
+        fade=BOOL,
         **{"from": NUM},
     ),
     *_pair(

@@ -141,6 +141,8 @@
     const scrim = el.scope ? div('position:absolute;background:' + veil, node) : null;
     const box = div(VIEW + ';display:flex;flex-direction:column;' + PANEL + ';border-radius:16px;'
       + 'box-shadow:' + (scrim ? '' : '0 0 0 4000px ' + veil + ',') + SHADOW, node);
+    box.dataset.veil = scrim ? '' : '0 0 0 4000px ' + veil; // dims as a whole while a soft wipe shows the box
+    if (scrim) scrim.dataset.scrim = '';
     const head = div('flex:none;padding:22px 24px 0', box);
     const content = div('position:relative;flex:1;margin:0 24px;overflow:hidden', box);
     const foot = div('flex:none;display:flex;justify-content:flex-end;gap:10px;padding:0 24px 20px', box);

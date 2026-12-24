@@ -512,6 +512,8 @@ def _when(key: str, name: str, frag: Json) -> Json:
     then: Json = {"properties": frag.get("properties", {})}
     if frag.get("required"):
         then["required"] = frag["required"]
+    if "not" in frag:  # fields that exclude each other
+        then["not"] = frag["not"]
     if frag.get("additionalProperties") is True:
         then["additionalProperties"] = True
     return {"if": {"properties": {key: {"const": name}}, "required": [key]}, "then": then}

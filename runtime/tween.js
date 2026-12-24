@@ -155,5 +155,8 @@
     if (st.origin) put(node, 'transformOrigin', ORIGINS[st.origin]);
   }
 
+  // The CSS scale of a state (f: times more), its one-axis scales (sx, sy) included.
+  R.scaled = (st, f = 1) => 'scale(' + st.scale * f * st.sx + (st.sx === st.sy ? '' : ',' + st.scale * f * st.sy) + ')';
+
   R.tween = { ease, mix, paint, unpaint, eases: EASES, size: (v, base) => value(v, base, sized), width: (st, base) => value(st.width, base, lerp) };
 })();

@@ -591,7 +591,7 @@
     };
     for (const it of items) {
       const own = getComputedStyle(it.node);
-      if (it === mine || faded(it.node, sc.el) || own.opacity === '0' || own.clipPath !== 'none') continue; // gone, or wiped
+      if (it === mine || faded(it.node, sc.el) || own.opacity === '0' || own.clipPath !== 'none' || own.maskImage !== 'none') continue; // gone, or wiped
       const c = clipRect(it.node); // a window, card or scrolled panel shows no line outside itself
       if (it.el.type === 'shape') {
         const s = it.node.querySelector('rect'), cs = s && getComputedStyle(s);

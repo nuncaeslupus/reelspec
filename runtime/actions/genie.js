@@ -40,7 +40,7 @@
       for (const n of [copy, ...copy.querySelectorAll('[data-el],[data-pointer],[data-tip]')]) {
         for (const a of ['data-el', 'data-pointer', 'data-tip']) n.removeAttribute(a);
       }
-      Object.assign(copy.style, { left: '0px', top: -i * bh + 'px', transform: '', clipPath: '' });
+      Object.assign(copy.style, { left: '0px', top: -i * bh + 'px', transform: '', clipPath: '', mask: '' });
       strip.appendChild(copy);
       layer.appendChild(strip);
     }

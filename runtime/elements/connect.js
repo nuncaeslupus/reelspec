@@ -39,7 +39,8 @@
     const [w, h] = R.tween.size(s.size, [b.w, b.h]);
     const x = b.x + s.tx, y = b.y + s.ty, [fx, fy] = ORIGINS[s.origin || 'center'];
     const ox = x + w * fx, oy = y + h * fy;
-    return { x: ox + (x - ox) * s.scale, y: oy + (y - oy) * s.scale, w: w * s.scale, h: h * s.scale };
+    const kx = s.scale * s.sx, ky = s.scale * s.sy;
+    return { x: ox + (x - ox) * kx, y: oy + (y - oy) * ky, w: w * kx, h: h * ky };
   }
   const at = (b, port) => ({ x: b.x + b.w * PORTS[port][0], y: b.y + b.h * PORTS[port][1] });
   // the side of b whose midpoint is nearest p

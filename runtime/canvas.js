@@ -38,7 +38,7 @@
 // px, scaled to the node's box, and everything inside it (boxes, targets, points, travel) is
 // in its px. An item's `sp` is the block it sits in, or null; `conv` maps a box between two.
 //
-// Each seek resets every element's state ({tx, ty, scale, rotate, opacity, blur, clip,
+// Each seek resets every element's state ({tx, ty, scale, sx, sy (one-axis scales), rotate, opacity, blur, clip, mask (motion.js),
 // glow: null | {px, color}, spot: 0..1 dims the rest of the canvas, warp: null | {name, ...}, scroll: px its content
 // box (the elements `in` it) is scrolled, letters: [effects] (actions/letters.js), flip: {axis, deg} and
 // pixels: block px (actions/flip.js), boil: {copy, by} (actions/boil.js), home: [x, y] its rest point in design space,
@@ -386,7 +386,7 @@
     // entry reads its target's final state this frame).
     // `stop`: a camera entry; the camera stops before it (its state at that entry's start).
     function frame(t, stop) {
-      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, rotate: 0, opacity: 1, blur: 0, clip: '', glow: null, spot: 0, scroll: 0, warp: null, gone: null, home: it.home, props: structuredClone(it.el) }));
+      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, sx: 1, sy: 1, rotate: 0, opacity: 1, blur: 0, clip: '', mask: null, glow: null, spot: 0, scroll: 0, warp: null, gone: null, home: it.home, props: structuredClone(it.el) }));
       const states = new Map(items.map((it, j) => [it.key, st[j]]));
       const prev = cur;
       cur = st;
@@ -400,7 +400,7 @@
           if (!onCam && !a.late !== (pass === 'element')) continue;
           if ((a.targets || []).length && !points.has(x.e)) continue; // layout's settle runs before targets have points
           // an entry after an exit starts from the state before that exit
-          if (a.exit && !s.gone) s.gone = { tx: s.tx, ty: s.ty, scale: s.scale, opacity: s.opacity, blur: s.blur, clip: s.clip };
+          if (a.exit && !s.gone) s.gone = { tx: s.tx, ty: s.ty, scale: s.scale, opacity: s.opacity, blur: s.blur, clip: s.clip, mask: s.mask, sx: s.sx, sy: s.sy };
           else if (a.enter && s.gone) { Object.assign(s, s.gone); s.gone = null; }
           const { p, since } = clock(x, t, update.still || t >= ctx.settle);
           a.apply(s, p, x.e, actxOf(onCam ? null : byId[x.key].sp), since);
@@ -419,13 +419,13 @@
       // at rest for measure(), an element an exit hid, and nothing showed again, stands where
       // it was last shown, not where the exit carried it (a sheet that slides out past the
       // frame is not E-OVERFLOW)
-      if (update.still) for (const s of st) if (s.gone && s.opacity <= 0.001) Object.assign(s, { tx: s.gone.tx, ty: s.gone.ty, scale: s.gone.scale });
+      if (update.still) for (const s of st) if (s.gone && s.opacity <= 0.001) Object.assign(s, { tx: s.gone.tx, ty: s.gone.ty, scale: s.gone.scale, sx: s.gone.sx, sy: s.gone.sy });
       update.cam = cam;
       items.forEach((it, j) => {
         const s1 = st[j], ns = it.node.style;
         // a scrolled parent's content moves up (clamped to its overflow, like scrollTop)
         const lift = it.up ? Math.max(0, Math.min(it.up.maxScroll, st[it.up.j].scroll)) : 0;
-        ns.transform = 'translate(' + s1.tx + 'px,' + (s1.ty - lift) + 'px) scale(' + s1.scale + ') rotate(' + s1.rotate + 'deg)'
+        ns.transform = 'translate(' + s1.tx + 'px,' + (s1.ty - lift) + 'px) ' + R.scaled(s1) + ' rotate(' + s1.rotate + 'deg)'
           + (s1.flip && s1.flip.deg ? ' perspective(1400px) rotate' + (s1.flip.axis === 'x' ? 'X' : 'Y') + '(' + s1.flip.deg + 'deg)' : '');
         ns.opacity = s1.opacity;
         ns.filter = (s1.boil ? R.boil(s1.boil, dw, dh) + ' ' : '') + (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '') + (s1.pixels ? ' ' + R.pixels(s1.pixels) : '');
@@ -437,6 +437,7 @@
         if (it.update) it.update(s1, t, actxOf(it.sp), it.shown);
         R.tween.paint(it.node, s1, owners);
         if (s1.letters) R.letters.draw(it.node, s1);
+        R.mask(it.node, s1.mask); // last: its px follow the size drawn now
       });
       // A warp (genie) draws its element as copies in a layer on top of its root layer
       // (world or fixed: not clipped by a parent), which it hides; once every element is
