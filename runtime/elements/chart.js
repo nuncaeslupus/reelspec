@@ -1,8 +1,9 @@
 // chart (R26, X3-a): bars, columns, lines and areas drawn as SVG in the element's box, with
 // no chart library. Every frame redraws it from its props and t: reveal progress is
 // ease((t - start - k x stagger) / dur) for item k (a series for sweep and for rise on lines,
-// a bar for rise on bars), so nothing depends on an earlier frame. sweep clips each series
-// from the plot's left; rise scales values from the baseline. The ref line's value is the
+// a bar for rise on bars), so nothing depends on an earlier frame. sweep clips the bars from
+// the plot's left and draws a line up to its edge (its end stays round); rise scales values from
+// the baseline. The ref line's value is the
 // `<id>.ref` chart-ref element's props.y this frame (animate `to: {y}` tweens it), else
 // props.ref.y. Hooks for tests: [data-plot] (the plot area), [data-bar], [data-ref],
 // [data-chart-tip] (not data-tip: that marks a cursor's tip).
@@ -103,8 +104,11 @@
             : plot.x + (n > 1 ? plot.w * i / (n - 1) : plot.w / 2));
           const base = clamp(0, Math.min(lo, hi), Math.max(lo, hi));
           const dur = p.dur != null ? p.dur : 1, lag = p.stagger || 0, ease = R.tween.ease(p.ease || 'out');
-          const prog = (k) => (!p.reveal ? 1 : dur <= 0 ? +(t >= (p.start || 0) + k * lag)
-            : ease(clamp((t - (p.start || 0) - k * lag) / dur)));
+          const prog = (k) => { // done is exactly 1, whatever the ease rounds to at its end
+            if (!p.reveal) return 1;
+            const x = dur <= 0 ? +(t >= (p.start || 0) + k * lag) : clamp((t - (p.start || 0) - k * lag) / dur);
+            return x >= 1 || dur <= 0 ? x : ease(x);
+          };
           const colour = (s, j) => R.paint(s.color, PALETTE[j % PALETTE.length]);
           const named = typeof p.highlight === 'string' && series.some((s) => s.name === p.highlight);
           const hl = !named && (p.highlight === 'min' || p.highlight === 'max') ? extreme(series[0].data, p.highlight) : p.highlight;
@@ -145,7 +149,7 @@
           series.forEach((s, j) => {
             const g = svgEl(svg, 'g', { opacity: seriesDim(s) });
             const fill = colour(s, j);
-            if (p.reveal === 'sweep') {
+            if (p.reveal === 'sweep' && bars) {
               // done: unclipped (line caps and dots past the plot's edges show)
               const k = prog(j), r = k >= 1 ? { x: -w, width: 3 * w } : { x: plot.x, width: plot.w * k };
               svgEl(svgEl(svg, 'clipPath', { id: id + '-' + j }), 'rect', { ...r, ...tall });
@@ -168,19 +172,23 @@
             }
             const k = rise(j);
             const pts = s.data.map((v, i) => [cat(i), v == null ? null : val(base + (v - base) * k)]);
-            const lines = runs(pts).map((run) => run.map(([x, y], i) => (i ? 'L' : 'M') + x + ' ' + y).join(''));
+            // a sweep draws the line up to its edge, so its end is round while it grows too
+            const swept = p.reveal === 'sweep' ? prog(j) : 1, edgeX = plot.x + plot.w * swept;
+            const whole = swept >= 1 || edgeX >= pts[pts.length - 1][0]; // a short series ends before the edge
+            const drawn = swept <= 0 ? [] : whole ? pts : [...pts.filter((q) => q[0] < edgeX), [edgeX, yAt(pts, edgeX)]];
+            const lines = runs(drawn).map((run) => run.map(([x, y], i) => (i ? 'L' : 'M') + x + ' ' + y).join(''));
             const d = lines.join('');
             if (kind === 'area') {
               const y0 = val(base);
-              const under = runs(pts).map((run, i) => lines[i] + 'L' + run[run.length - 1][0] + ' ' + y0 + 'L' + run[0][0] + ' ' + y0 + 'Z');
+              const under = runs(drawn).map((run, i) => lines[i] + 'L' + run[run.length - 1][0] + ' ' + y0 + 'L' + run[0][0] + ' ' + y0 + 'Z');
               svgEl(g, 'path', { d: under.join(''), fill, 'fill-opacity': 0.25, stroke: 'none' });
             }
             svgEl(g, 'path', { 'data-series': j, d, fill: 'none', stroke: fill, 'stroke-width': big > 1 ? 10 : 4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
-            if (typeof hl === 'number' && pts[hl]) svgEl(g, 'circle', { cx: pts[hl][0], cy: pts[hl][1], r: px(8), fill: 'var(--bg)', stroke: fill, 'stroke-width': px(4) });
+            if (typeof hl === 'number' && swept > 0 && pts[hl] && (swept >= 1 || pts[hl][0] <= edgeX)) svgEl(g, 'circle', { cx: pts[hl][0], cy: pts[hl][1], r: px(8), fill: 'var(--bg)', stroke: fill, 'stroke-width': px(4) });
             if (!p.tip) return;
             // the tip: at the sweep's edge, else the last point
-            const sw = p.reveal === 'sweep' ? prog(j) : 1;
-            let x = sw >= 1 ? pts[pts.length - 1][0] : plot.x + plot.w * sw, y = yAt(pts, x);
+            const sw = swept;
+            let x = whole ? pts[pts.length - 1][0] : plot.x + plot.w * sw, y = yAt(pts, x);
             if (y == null) { // a formula's curve ended before here: the tip stays at its last point
               const last = pts.filter((q) => q[1] != null && q[0] <= x).pop();
               if (last) [x, y] = last;

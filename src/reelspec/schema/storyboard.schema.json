@@ -3436,6 +3436,10 @@
               },
               "color": {
                 "type": "string"
+              },
+              "width": {
+                "type": "number",
+                "minimum": 0
               }
             },
             "required": [
@@ -3614,6 +3618,10 @@
                 "type": "number",
                 "minimum": 8,
                 "maximum": 400
+              },
+              "width": {
+                "type": "number",
+                "minimum": 0
               }
             },
             "required": [
@@ -3668,6 +3676,13 @@
                 "type": "number",
                 "minimum": 8,
                 "maximum": 400
+              },
+              "width": {
+                "type": "number",
+                "minimum": 0
+              },
+              "stroke": {
+                "type": "string"
               }
             },
             "required": [
@@ -5319,6 +5334,77 @@
               "step": {
                 "type": "number",
                 "exclusiveMinimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
               }
             },
             "required": [
@@ -7003,6 +7089,77 @@
               "dur": {
                 "type": "number",
                 "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
               }
             },
             "required": [
@@ -7084,6 +7241,77 @@
               "dur": {
                 "type": "number",
                 "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
               }
             },
             "required": [
@@ -7151,6 +7379,77 @@
               "dur": {
                 "type": "number",
                 "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
               },
               "emphasis": {
                 "enum": [
@@ -7239,6 +7538,77 @@
               "dur": {
                 "type": "number",
                 "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
               }
             },
             "required": [
@@ -7333,6 +7703,77 @@
               "dur": {
                 "type": "number",
                 "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
               }
             },
             "required": [
@@ -7419,6 +7860,77 @@
               "dur": {
                 "type": "number",
                 "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
               }
             },
             "required": [
@@ -7542,6 +8054,77 @@
               "dur": {
                 "type": "number",
                 "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
               },
               "emphasis": {
                 "enum": [
@@ -7708,6 +8291,77 @@
               "dur": {
                 "type": "number",
                 "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
               }
             },
             "required": [
@@ -7745,6 +8399,77 @@
               "dur": {
                 "type": "number",
                 "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
               }
             },
             "required": [
@@ -7800,6 +8525,77 @@
               "dur": {
                 "type": "number",
                 "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
               }
             }
           }
@@ -9064,6 +9860,11 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1
+                  },
+                  "width": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Its line's width in px."
                   },
                   "y": {
                     "type": "number",

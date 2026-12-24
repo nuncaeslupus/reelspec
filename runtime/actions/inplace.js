@@ -12,7 +12,7 @@
   const setProps = (e) => ({ ...Object.fromEntries(Object.entries(e).filter(([k]) => !ENTRY.includes(k))), ...e.props });
   // its animate keys also apply as animate at p = 1 (R25); `none` and `shimmer` fills, a
   // number `size` (a text's font size) and an `at` with non-numbers stay element fields only
-  const MOTION = ['at', 'size', 'fill', 'stroke', 'color', 'opacity', 'rotate', 'scale'];
+  const MOTION = ['at', 'size', 'fill', 'stroke', 'color', 'opacity', 'rotate', 'scale', 'width'];
   const tweens = (k, v) => MOTION.includes(k) && v !== 'none' && v !== 'shimmer'
     && (!['at', 'size'].includes(k) || (Array.isArray(v) && v.every((n) => typeof n === 'number')));
   R.action('set', {
@@ -21,6 +21,7 @@
       const props = setProps(e), to = Object.fromEntries(Object.entries(props).filter(([k, v]) => tweens(k, v)));
       Object.assign(st.props, structuredClone(props));
       for (const k of ['fill', 'stroke']) if (props[k] === 'none' || props[k] === 'shimmer') st[k] = undefined; // drop earlier tweens
+      if (props['stroke-width'] != null) st.width = undefined; // the field replaces an earlier tween
       if (Object.keys(to).length) R.animate(st, 1, { ...e, to }, ctx);
     },
   });

@@ -180,12 +180,36 @@ def _accepts(kind: str, action: str) -> bool:
     return not entry.camera
 
 
+def has_line(element: str) -> bool:
+    """The element draws a line of its own, whose `width` an `animate` can change."""
+    return not {"width", "stroke-width"}.isdisjoint(ELEMENTS[element].schema.get("properties", {}))
+
+
+def _draws_line(scene: Json, entries: list[Json], target: Any, kind: str) -> bool:
+    """`animate` `width` shows on this target: an element with a line. A `shape` has one with
+    a `stroke`, by hand or while drawn; a `highlight` that is a marker or a spotlight, none."""
+    if not kind.startswith("element:") or not has_line(kind.removeprefix("element:")):
+        return False
+    el: Json = next((e for p, e in elements_of(scene) if target in (e.get("id"), _pointer(p))), {})
+    if el.get("type") == "highlight":
+        return el.get("kind") not in ("marker", "spotlight")
+    if el.get("type") != "shape" or el.get("hand") or el.get("stroke", "none") != "none":
+        return True
+    mine = (e for e in entries if target in timing.targets_of(e))
+    return any(
+        e["action"] == "draw" or "stroke" in e.get("to", {}) or "stroke" in set_props(e)
+        for e in mine
+        if e["action"] in ("draw", "animate", "set")
+    )
+
+
 def _bad_props(element: str, props: Json) -> str | None:
     """Why `set` props do not fit the element's own fields (its schema, nothing required),
     or, for a key that is no field of the element, `animate`'s `to`."""
     schema = {k: v for k, v in ELEMENTS[element].schema.items() if k != "required"}
     own = schema.get("properties", {})
-    motion = {k: v for k, v in props.items() if k not in own and k in TO["properties"]}
+    tweened = TO["properties"].keys() - (set() if has_line(element) else {"width"})
+    motion = {k: v for k, v in props.items() if k not in own and k in tweened}
     fields = {k: v for k, v in props.items() if k not in motion}
     if "text" in fields:
         fields.pop("_math", None)  # what resolve read from a maths `text` (`maths`)
@@ -259,6 +283,15 @@ def _misfit(
         if bad:
             beside = set(props) - set(entry.get("props", {})) or not props
             return [] if beside else ["props"], f"set fields do not fit {target!r}: {bad}"
+    elif (
+        action == "animate"
+        and "width" in entry["to"]
+        and not _draws_line(scene, entries, target, kind)
+    ):
+        return [
+            "to",
+            "width",
+        ], f"{target!r} has no line whose width can change (a shape needs a `stroke`)"
     elif action == "flip" and "text" in entry and not _redraws_text(kind):
         return ["text"], f"{target!r} has no `text` that a flip can change"
     elif (

@@ -11,17 +11,27 @@ from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
 from reelspec.templates import BOOL, POS, STR, TARGET, TEXT_PX, Json, obj
 
+PX: Json = {"type": "number", "minimum": 0}
 SIDE: Json = {"enum": ["top", "bottom", "left", "right"]}
 TEXTUAL = (*COMMON, "typewriter")
 DRAWN = (*COMMON, "draw")
 CURSOR = ("move", "hover", "click", "tap", "swipe", "type", "scroll")
 
 
-def _label(name: str, doc: str) -> Element:
+def _label(name: str, doc: str, **more: Json) -> Element:
     return Element(
         name,
         doc,
-        obj(["text"], text=STR, target=TARGET, side=SIDE, color=STR, size=TEXT_PX),
+        obj(
+            ["text"],
+            text=STR,
+            target=TARGET,
+            side=SIDE,
+            color=STR,
+            size=TEXT_PX,
+            width=PX,
+            **more,
+        ),
         TEXTUAL,
         example={"type": name, "text": "Click here", "target": "/title/text", "side": "top"},
         targets=("target",),
@@ -45,13 +55,14 @@ ANNOTATIONS: list[Element] = [
     ),
     _label(
         "callout",
-        "A label beside its target (`side`, default top), joined by a line;"
-        " `size` its text's px (22).",
+        "A label beside its target (`side`, default top), joined by a line `width` px wide"
+        " (default 3); `size` its text's px (22).",
     ),
     _label(
         "balloon",
         "A speech balloon beside its target (`side`), its tail pointing at it;"
-        " `size` its text's px (22).",
+        " `width`: an outline that wide, in `stroke` (default ink); `size` its text's px (22).",
+        stroke=STR,
     ),
     Element(
         "highlight",

@@ -12,11 +12,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from old_frames import action_board
+from old_frames import action_board, element_board, files_named, write_file
 
 from reelspec import timeline, timing
 from reelspec.actions import ACTIONS, Action
 from reelspec.canvas import canvas_checks, entry_dur, resolve_at
+from reelspec.elements import ELEMENTS
 from reelspec.model import validate
 from reelspec.plugins import Api, PluginError
 from reelspec.resolve import resolve
@@ -40,8 +41,8 @@ def _faults(board: Json) -> list[tuple[str, str, str]]:
     return [(f.pointer, f.code, f.message) for f in [*validate(board), *canvas_checks(board)]]
 
 
-def _load(session: Session, board: Json) -> None:
-    resolved = resolve(copy.deepcopy(board), Path("."))
+def _load(session: Session, board: Json, base: Path = Path(".")) -> None:
+    resolved = resolve(copy.deepcopy(board), base)
     assert resolved.ok, resolved.findings
     timeline.load(session, resolved.board)
 
@@ -50,6 +51,7 @@ def _page(session: Session, t: float) -> tuple[str, list[float]]:
     """The scene as drawn at t: its markup, and the numbers in it apart."""
     session.seek(t)
     html: str = session.page.evaluate("document.querySelector('.canvas-stage').outerHTML")
+    html = re.sub(r"(id=\"|url\(&quot;#|url\(#)[\w-]+", r"\1", html)  # ids count up at each load
     return NUMBER.sub("#", html), [float(n) for n in NUMBER.findall(html)]
 
 
@@ -71,6 +73,13 @@ def _doubled(name: str) -> Json:
         canvas["timeline"].insert(0, {"at": 0.2, "target": "twin", "action": "click"})
     canvas["timeline"][-1]["target"] = [target, "twin"]
     return board
+
+
+def element_example(name: str) -> Json:
+    """The element's own example, placed as the frame comparison places it."""
+    canvas = element_board(name, ELEMENTS[name].example)["scenes"][0]["canvas"]
+    made: Json = canvas["elements"][-1]
+    return made
 
 
 def _small(*entries: Json, dur: float | None = 4, **canvas: Any) -> Json:
@@ -330,3 +339,62 @@ def test_ease_strength_sets_how_far_it_swings(session: Session, name: str) -> No
 def test_bad_strength_gives_e_schema(ease: Any) -> None:
     board = _small({"at": 0, "target": "a", "action": "pulse", "ease": ease})
     assert "E-SCHEMA" in [f.code for f in validate(board)]
+
+
+TIMED = [n for n, e in ELEMENTS.items() if {"dur", "step"} & set(e.schema.get("properties", {}))]
+
+
+def test_every_timed_element_has_ease() -> None:
+    without = [n for n in TIMED if "ease" not in ELEMENTS[n].schema["properties"]]
+    print(f"timed_elements_without_ease = {len(without)}")
+    assert without == [] and len(TIMED) >= 12
+
+
+@pytest.mark.parametrize("name", [n for n in TIMED if n not in ("chart", "flow", "diagram")])
+def test_story_element_follows_its_ease(session: Session, tmp_path: Path, name: str) -> None:
+    el = {"id": "x", **element_example(name), "start": 0.5, "dur": 1}
+    for file in files_named(el):
+        write_file(tmp_path / file)
+    drawn = {}
+    for ease in (None, "linear", "in", "steps(1)"):
+        _load(session, _small(elements=[el | ({"ease": ease} if ease else {})]), tmp_path)
+        drawn[ease] = [_page(session, t) for t in (0.62, 0.8, 1, 3.7)]
+    for one, other in (("linear", "in"), ("in", "steps(1)")):
+        assert not all(_same(a, b) for a, b in zip(drawn[one], drawn[other], strict=True))
+    # every ease ends as the element always has
+    assert all(_same(pages[-1], drawn[None][-1]) for pages in drawn.values())
+
+
+def test_flow_entrances_take_ease(session: Session) -> None:
+    flow = {"id": "p", "type": "flow", "nodes": [{"id": "in"}, {"id": "out"}], "edges": "auto",
+            "reveal": "grow", "ease": {"bounce": 0.3}}  # fmt: skip
+    resolved = resolve(_small(elements=[flow]), Path("."))
+    line = resolved.board["scenes"][0]["canvas"]["timeline"]
+    assert line and all(e["ease"] == {"bounce": 0.3} for e in line)
+
+
+def test_timeline_dots_pop_when_the_line_reaches_them(session: Session) -> None:
+    items = [{"title": t} for t in "abc"]
+    el = {"id": "x", "type": "timeline", "items": items, "at": [40, 40, 1100, 300], "dur": 2,
+          "ease": "in"}  # fmt: skip
+    _load(session, _small(elements=[el]))
+    dots = "[...document.querySelectorAll('[data-dot]')].map((d) => d.style.transform)"
+    session.seek(1.5)  # cubic: the line is at 0.42, not yet at the middle dot
+    assert session.page.evaluate(dots)[1] == "scale(0)"
+    session.seek(1.7)
+    assert session.page.evaluate(dots)[1] != "scale(0)"
+
+
+def test_repeat_of_an_action_with_its_own_span_plays_whole_passes(session: Session) -> None:
+    """A plugin action's `span(entry, dur)` is the length of one pass, not only of the entry."""
+    session.page.evaluate("""() => reelspec.action('slow', { dur: 0.5, ease: 'linear',
+      span: (e, d) => d * 2, apply(st, p) { st.opacity = p; } })""")
+    entry = {"at": 0, "target": "a", "action": "slow", "repeat": 2}
+    timeline.load(session, _small(entry))
+    seen = []
+    for t in (0.5, 0.75, 1.25, 1.5, 2.5):
+        session.seek(t)
+        seen.append(
+            float(session.page.evaluate("document.querySelector('[data-el=a]').style.opacity"))
+        )
+    assert seen == pytest.approx([0.5, 0.75, 0.25, 0.5, 1])

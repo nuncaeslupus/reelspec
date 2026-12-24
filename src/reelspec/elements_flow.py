@@ -20,7 +20,7 @@ from reelspec.elements_connect import DASH, PORTS
 from reelspec.flow_layout import GAP, NODE, Layout, edge_ends, layout
 from reelspec.model import Finding, _pointer
 from reelspec.presets import design_size, of_board
-from reelspec.templates import ID_PATTERN, NUM, POS, STR, Json, obj
+from reelspec.templates import EASE, ID_PATTERN, NUM, POS, STR, Json, obj
 
 ENTER = 0.3  # s a node takes to fade in
 STEP = 0.6  # s an edge takes to draw, by default
@@ -60,6 +60,7 @@ FLOW_ELEMENTS: list[Element] = [
             reveal={"enum": ["grow"]},
             start={"type": "number", "minimum": 0},
             step=POS,
+            ease=EASE,
         ),
         (*COMMON, "marquee"),
         example={"type": "flow", "id": "pipe", "nodes": [{"id": "in"}, {"id": "out"}]},
@@ -94,7 +95,7 @@ def _reveal(fid: str, el: Json, ends: list[tuple[str, str]]) -> list[Json]:
         {"at": shown[a] + ENTER, "target": f"{fid}.e{k + 1}", "action": "draw", "dur": step}
         for k, (a, _) in enumerate(ends)
     ]
-    return nodes + edges
+    return [e | {"ease": el["ease"]} if "ease" in el else e for e in nodes + edges]
 
 
 def _expand(

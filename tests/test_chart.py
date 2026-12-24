@@ -108,7 +108,7 @@ def _red_columns(session: Session, t: float) -> list[int]:
     return cols
 
 
-def test_chart_line_sweep_half_clips_at_half_width(session: Session) -> None:
+def test_chart_line_sweep_half_ends_round_at_half_width(session: Session) -> None:
     series = [{"data": [10, 60, 30, 90, 50], "color": RED}]
     line = _chart(kind="line", data={"series": series}, axes=False, reveal="sweep", dur=2,
                   ease="linear")  # fmt: skip
@@ -119,11 +119,68 @@ def test_chart_line_sweep_half_clips_at_half_width(session: Session) -> None:
     cols = _red_columns(session, 1.0)
     assert cols, "nothing drawn at half sweep"
     print(f"sweep half: right edge {max(cols)} vs {half:.1f}, left edge {min(cols)}")
-    assert abs(max(cols) + 1 - half) <= 1  # the last red column ends at the clip
+    # the line ends at half the plot, plus its round end (half of its 4 px)
+    assert abs(max(cols) + 1 - half - 2) <= 1
     assert min(cols) <= plot["x"] + 3
     full = _red_columns(session, 2.5)
     assert max(full) > plot["right"] - 4
     assert _red_columns(session, 0.0) == []
+
+
+def test_chart_line_sweep_has_a_round_end_while_it_grows(session: Session) -> None:
+    flat = _chart(kind="line", data={"series": [{"data": [50, 50, 50], "color": RED}]},
+                  axes={"y": [0, 100]}, reveal="sweep", dur=2, ease="linear",
+                  weight="bold")  # fmt: skip
+    _load(session, [flat])
+    session.seek(1.0)
+    img = Image.open(io.BytesIO(session.screenshot("png"))).convert("RGB")
+    cols = _red_columns(session, 1.0)
+
+    def height(x: int) -> int:
+        return sum(img.getpixel((x, y)) == (255, 0, 0) for y in range(img.height))
+
+    body, end = height(max(cols) - 20), height(max(cols))
+    assert body >= 9 and end <= body - 4, (body, end)
+
+
+def test_chart_sweep_stops_a_short_series_at_its_last_point(session: Session) -> None:
+    """While the edge moves on, a shorter series and a lone point draw what they do at the end."""
+    long, short, lone = {"data": [10, 20, 30, 40, 50]}, {"data": [40, 30]}, {"data": [50]}
+    chart = _chart(kind="area", data={"series": [long, short, lone]}, reveal="sweep", dur=2,
+                   ease="linear", tip=True)  # fmt: skip
+    _load(session, [chart])
+
+    def path(t: float, j: int) -> Any:
+        session.seek(t)
+        return session.page.evaluate(
+            "j => document.querySelector(`[data-series='${j}']`).getAttribute('d')", j
+        )
+
+    for j in (1, 2):
+        assert path(1.4, j) == path(3.0, j)
+        session.seek(1.4)
+        tip = _rects(session, f"[data-chart-tip='{j}']")
+        session.seek(3.0)
+        assert tip == _rects(session, f"[data-chart-tip='{j}']") != []
+    assert path(1.4, 0) != path(3.0, 0)
+
+
+EASES = ["linear", "in", "out", "in-out", "soft", "spring", "bounce", "elastic", "ease", "ease-in",
+         "ease-out", "ease-in-out", {"bounce": 0.4}, {"elastic": 0.4}, {"spring": 0.3},
+         [0.5, 0, 0.5, 0.8], "steps(4)"]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "more", [{}, {"reveal": "rise", "dur": 1}]
+    + [{"reveal": "sweep", "dur": 1, "ease": e} for e in EASES], ids=str
+)  # fmt: skip
+def test_chart_highlight_ring_on_the_last_point(session: Session, more: dict[str, Any]) -> None:
+    """Its x and the plot's edge, and an ease's end and 1, may differ by a rounding error."""
+    chart = _chart(kind="line", data=[1, 2, 3, 4, 5, 6, 7, 8], weight="bold", highlight=7,
+                   at=[10, 10, 800, 400], **more)  # fmt: skip
+    _load(session, [chart])
+    session.seek(3.0)
+    assert len(_rects(session, "circle[fill='var(--bg)']")) == 1
 
 
 def _ref_y(session: Session) -> float:

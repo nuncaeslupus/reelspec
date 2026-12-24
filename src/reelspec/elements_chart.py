@@ -1,14 +1,14 @@
 """The `chart` element (R26, X3-a), drawn as SVG by `runtime/elements/chart.js`.
 
-`kind: bar|column|line|area`; `data` is a list of numbers, or `{series: [{name, data,
-color}]}`; `labels` name the categories; `axes: {y: [lo, hi], ticks}` (or `false`) draws
-the value ticks and category labels. `reveal: sweep` clips each series from the left,
-`rise` grows values from the baseline; both from `start` s over `dur` s at `ease`, each
-series (`sweep`, and `rise` on lines) or bar (`rise` on bars) `stagger` s after the one
-before. `tip: true` puts a dot with a halo at each line's current end; `highlight` is a
-category index or a series name, and dims the rest; `min` or `max` finds the category of the
-first series' smallest or largest value. An arrow, a callout or a highlight may point at one
-value of the first series: `<id>#<category index>`, or `<id>#highlight` (`targets`).
+`kind: bar|column|line|area`; `data` is a list of numbers, or `{series: [{name, data, color}]}`;
+`labels` name the categories; `axes: {y: [lo, hi], ticks}` (or `false`) draws the value ticks and
+category labels. `reveal: sweep` shows each series from the left (bars clipped, a line drawn up to
+the edge), `rise` grows values from the baseline; both from `start` s over `dur` s at `ease`, each
+series (`sweep`, and `rise` on lines) or bar (`rise` on bars) `stagger` s after the one before.
+`tip: true` puts a dot with a halo at each line's current end; `highlight` is a category index or a
+series name, and dims the rest; `min` or `max` finds the category of the first series' smallest or
+largest value. An arrow, a callout or a highlight may point at one value of the first series:
+`<id>#<category index>`, or `<id>#highlight` (`targets`).
 
 A series may give `fn`, a formula of x, instead of `data`, drawn over the chart's `domain`
 (see `formula`): the x axis then shows numbers (or `labels`, spread evenly), and what runs

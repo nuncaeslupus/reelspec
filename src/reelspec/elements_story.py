@@ -54,7 +54,7 @@ from reelspec.elements_basic import COMMON
 from reelspec.elements_people import MANIFEST
 from reelspec.plugins import Check
 from reelspec.styles import BOX_KEYS, MEDIA_KEYS, TEXT_KEYS
-from reelspec.templates import BOOL, ICONS, NUM, POS, STR, Json, obj
+from reelspec.templates import BOOL, EASE, ICONS, NUM, POS, STR, Json, obj
 
 SECONDS: Json = {"type": "number", "minimum": 0}
 LOCALE: Json = {
@@ -65,7 +65,7 @@ LOCALE: Json = {
 LABEL: Json = {"anyOf": [STR, NUM]}
 POINT: Json = {"type": "array", "prefixItems": [LABEL, NUM], "minItems": 2, "maxItems": 2}
 MILESTONE = obj(["title"], date=LABEL, title=STR, text=STR)
-TIMING = {"start": SECONDS, "dur": SECONDS}
+TIMING = {"start": SECONDS, "dur": SECONDS, "ease": EASE}
 GROWTH_SIZE = (640.0, 400.0)  # at [x, y]; flowed it fills its cell, at least GROWTH_MIN
 GROWTH_MIN = (360.0, 300.0)  # narrow enough to sit beside a kpi on an 800 px canvas
 WIPE_MIN = (480.0, 300.0)  # before-after, flowed

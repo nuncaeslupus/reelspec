@@ -10,6 +10,8 @@
 //                                element keeps its own paint)
 //   reelspec.tween.size(v, [w, h]) -> [w, h]: a tweened st.size at this frame, numerically
 //                                (base [w, h]: the element's own size)
+//   reelspec.tween.width(st, base) -> px: an element's line width at this frame, st.width
+//                                tweened from its own `base`; each element draws its own line
 //   reelspec.tween.unpaint(node): before the element's update, puts back every style paint
 //                                wrote on the last frame, so a frame depends on t only
 'use strict';
@@ -153,5 +155,5 @@
     if (st.origin) put(node, 'transformOrigin', ORIGINS[st.origin]);
   }
 
-  R.tween = { ease, mix, paint, unpaint, eases: EASES, size: (v, base) => value(v, base, sized) };
+  R.tween = { ease, mix, paint, unpaint, eases: EASES, size: (v, base) => value(v, base, sized), width: (st, base) => value(st.width, base, lerp) };
 })();

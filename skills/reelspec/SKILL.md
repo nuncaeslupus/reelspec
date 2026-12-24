@@ -230,8 +230,8 @@ whole canvas in the GIF: UI kit text then fails `E-FONT-MIN`.
   `{ bounce: 0.4 }`), CSS's `ease`, `ease-in`, `ease-out`, `ease-in-out`, `[0.2, 0, 0, 1]` or
   `steps(4)`; without `ease`/`dur`, the theme's `motion`.
 - Every action takes `repeat: 3` (or `loop`: to the scene's end) and a list
-  `target: [one, two]`, each `stagger` seconds after the last. Details, and which tool draws
-  which movement: [references/motion.md](references/motion.md).
+  `target: [one, two]`, each `stagger` seconds after the last. Before they repeat,
+  stagger or ease, read [references/motion.md](references/motion.md): which tool draws what.
 - Targets: an element id, `camera`, a field pointer (`/title/text`), `[x, y]` or `[x, y, w, h]`.
 - `set` changes the target's own fields from its start: write them beside `action`
   (`{ at: 2, target: tool, action: set, status: done, result: patched 1 file }`) or under
@@ -268,7 +268,7 @@ Actions:
 | Letter by letter (`text`, `math`) | `scatter-in`, `scatter-out`, `explode-in`, `explode-out`, `scramble-in`, `scramble-out`, `drop-in`, `drop-out`, `dust-in`, `dust-out`; emphasis `wave`, `glitch` (`by` px: how far). One or two a video |
 | Emphasis | `pulse`, `wiggle`, `glow`, `spotlight`; `boil`: any element shakes between redrawn copies, like a hand-drawn cartoon (`rate: 8` a second, `by: 5` px, `versions: 3`), to the scene's end unless `dur`; runs beside any other action |
 | In place, data | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send`; `flip` (`text: After` turns one word into another); `count`, `grow` |
-| Tween | `animate` (`to`: `at`, `size`, `fill`, `stroke`, `color`, `opacity`, `rotate`, `scale`; colours mix in OKLab; any element; overlapping tweens of one key are `E-TIMELINE`) |
+| Tween | `animate` (`to`: `at`, `size`, `fill`, `stroke`, `color`, `opacity`, `rotate`, `scale`, `width` (its line, px); colours mix in OKLab; any element; overlapping tweens of one key are `E-TIMELINE`) |
 | Path motion | `along` (`path`: a `connector` id, `<svg id>#<path id>`, `[[x, y], ...]`, `{circle: [cx, cy, r], from: 0, to: 360}`, or formulas of t: `{x: 2^t - 1, y: 0, t: [0, 3], unit: 185}` = `unit` px from the element's place, y up, `t` even in time (default: seconds of `dur`); `dur` a pass of `repeat`; `trail` s; `rotate: auto`) |
 | Voice and morph | `waveform` (`bars: 24`, `level: 0.6`; `level: 0` draws flat bars; `animate` `to: {level: 0}` tweens it), `ripple` (`rings: 3`, `period: 1.5` s); `frame-device` `screen: call`, `caller`, `timer` (s at t = 0, counts with t); `morph` (`{ target: pop, action: morph, to: consent, dur: 0.5 }`): box, radius and fill tween while the contents crossfade, `to` hidden until the end |
 | Extras | `burst` (sparkle), `stick` (sticker) |
@@ -287,7 +287,7 @@ For a diagram, chart or scene that moves (data through a pipeline, a number grow
 person on a call), use one `canvas` scene and let actions carry the motion:
 
 1. Name what moves and what it explains, in one line per beat.
-2. Pick the tool per beat from [references/motion.md](references/motion.md); never fake
+2. When choosing the tool per beat, read [references/motion.md](references/motion.md); never fake
    motion with stepping copies, one element per frame or a scene per step.
    A shape also takes `fill: none`, `dash` and `fill: shimmer` (a loading bar); `run`,
    `sessions` and `edit-list` time themselves, so give them no timeline entries.
@@ -296,6 +296,7 @@ person on a call), use one `canvas` scene and let actions carry the motion:
    a still shows exactly what the video will.
 
 Generic boards: `examples/explainers/flow.yaml` (dots along a flow), `examples/explainers/formula.yaml` (curves and a race from formulas), `examples/explainers/text-effects.yaml` (words that spin and burst, maths),
+`examples/explainers/timing.yaml` (repeats, staggered starts, bounces), `examples/explainers/line-width.yaml` (`ease` on story elements, line widths),
 `examples/explainers/chart.yaml` (a line past a moving target), `examples/explainers/call.yaml`
 (a call with a waveform), and in the same folder `run.yaml` (an agent run), `sessions.yaml`
 (sessions in parallel), `edit-list.yaml` (rules pruned from a file).

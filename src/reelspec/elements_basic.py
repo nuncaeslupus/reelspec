@@ -140,8 +140,8 @@ BASIC_ELEMENTS: list[Element] = [
     ),
     Element(
         "icon",
-        "A built-in stroke icon by `name`.",
-        obj(["name"], name={"enum": list(ICONS)}, color=STR),
+        "A built-in stroke icon by `name`; `width` px its lines (default 2 of its 24 units).",
+        obj(["name"], name={"enum": list(ICONS)}, color=STR, width=RADIUS),
         (*COMMON, "draw"),
         (48, 48),
         {"type": "icon", "name": "check", "color": "accent2"},
