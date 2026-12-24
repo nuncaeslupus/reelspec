@@ -128,7 +128,8 @@ def test_nothing_that_leaves_the_box_is_cut(session: Session) -> None:
 def test_a_spotlight_still_darkens_the_rest(session: Session) -> None:
     light = {"at": 0, "target": "x", "action": "spotlight", "dur": 3}
     corner = []
-    for tl in ([light], [light, _boil()], []):
+    away = {"at": 0, "target": "camera", "action": "pan", "to": [90, 60], "dur": 0.1}
+    for tl in ([light, away], [light, away, _boil()], [away]):
         _load(session, tl, {**LINE, "at": [500, 300, 60, 30]})
         session.seek(1)
         img: Any = Image.open(io.BytesIO(session.screenshot("png"))).convert("RGB")

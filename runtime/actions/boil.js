@@ -16,11 +16,13 @@
     },
   });
 
+  const REACH = 4000; // px drawn past the element, as far as a spotlight darkens (canvas.js)
+
   let defs = null;
   // The CSS filter that draws an element of a canvas of w x h as copy number `copy`. One
-  // <filter> for each copy and distance, made when first asked for. Its region reaches a
-  // whole canvas past the element on every side, not a share of its box: letters fly out of
-  // it, a spotlight darkens all the rest, a thin line has no height to share.
+  // <filter> for each copy and distance, made when first asked for. Its region reaches
+  // REACH past the element on every side, not a share of its box: letters fly out of it, a
+  // spotlight darkens all the rest under any camera, a thin line has no height to share.
   R.boil = ({ copy, by }, w, h) => {
     const id = ['rs-boil', copy, String(by).replace('.', '_'), w, h].join('-');
     if (!defs) {
@@ -33,7 +35,7 @@
     if (!document.getElementById(id)) {
       const f = defs.appendChild(document.createElementNS(NS, 'filter'));
       const add = (tag, a) => { const c = f.appendChild(document.createElementNS(NS, tag)); for (const [k, v] of Object.entries(a)) c.setAttribute(k, v); };
-      for (const [k, v] of Object.entries({ id, filterUnits: 'userSpaceOnUse', x: -w, y: -h, width: 3 * w, height: 3 * h, 'color-interpolation-filters': 'sRGB' })) f.setAttribute(k, v);
+      for (const [k, v] of Object.entries({ id, filterUnits: 'userSpaceOnUse', x: -REACH, y: -REACH, width: w + 2 * REACH, height: h + 2 * REACH, 'color-interpolation-filters': 'sRGB' })) f.setAttribute(k, v);
       add('feTurbulence', { type: 'fractalNoise', baseFrequency: 0.014, numOctaves: 2, seed: 7 + 13 * copy, result: 'noise' });
       add('feDisplacementMap', { in: 'SourceGraphic', in2: 'noise', scale: 4 * by, xChannelSelector: 'R', yChannelSelector: 'G' });
     }
