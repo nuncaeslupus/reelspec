@@ -23,7 +23,8 @@ from reelspec import kits, plugins
 from reelspec.fonts import FontMode
 from reelspec.kits import FILE, KitError
 from reelspec.model import BoardError, parse
-from reelspec.parts import find_config
+from reelspec.parts import find_config, load_project
+from reelspec.presets import load_presets
 from reelspec.templates import CANVAS, ID_PATTERN
 from reelspec.theme import FILE_SUFFIXES
 from reelspec.timeline import template_of
@@ -133,13 +134,51 @@ def show_board(name: str, root: Path) -> tuple[Json, list[str]]:
 # --- new, add and update ---------------------------------------------------------------
 
 
-def new(name: str, root: Path, at_home: bool = False, extends: str | None = None) -> Path:
-    """A style of your own, from the starter one or as a variation of `extends`."""
+def _picked(text: str, blocks: list[str]) -> str:
+    """The starter style's text with only `blocks`, its comments kept."""
+    head, sep, body = text.partition("\nblocks:\n")
+    parts = re.split(r"(?m)^(?=  [a-z][\w-]*:\s*$)", body)
+    named = {p.strip().split(":", 1)[0]: p for p in parts if p.strip()}
+    if unknown := [b for b in blocks if b not in named]:
+        raise KitError(f"no starter block {', '.join(unknown)}; there are {', '.join(named)}")
+    return head + sep + "".join(p.rstrip("\n") + "\n\n" for b, p in named.items() if b in blocks)
+
+
+def _shaped(text: str, preset: str, root: Path) -> str:
+    """The starter style's text for `preset`, its placed blocks at the same share of the room."""
+    (ow, oh), (nw, nh) = (kits.design(p, root)[0] for p in (yaml.safe_load(text)["preset"], preset))
+
+    def moved(m: re.Match[str]) -> str:
+        w, h, x, y = (int(v) for v in m.group(2, 3, 5, 6))
+        spot = [max(0, round(x * (nw - w) / (ow - w))), max(0, round(y * (nh - h) / (oh - h)))]
+        return f"{m[1]}[{w}, {h}]{m[4]}{spot}"
+
+    text = re.sub(r"(    size: )\[(\d+), (\d+)\](\n    at: )\[(\d+), (\d+)\]", moved, text)
+    return re.sub(r"(?m)^preset: \S+", f"preset: {preset}", text, count=1)
+
+
+def new(
+    name: str,
+    root: Path,
+    at_home: bool = False,
+    extends: str | None = None,
+    preset: str | None = None,
+    blocks: list[str] | None = None,
+) -> Path:
+    """A style of your own, from the starter one (all its blocks or `blocks`, in the shape of
+    `preset`) or as a variation of `extends`."""
+    if extends is not None and blocks:
+        raise KitError("`--blocks` picks starter blocks; a variation has those it extends")
     dest = _place(root, at_home) / _named(name)
     if dest.exists():
         raise KitError(f"{dest} exists")
+    ours = () if at_home else load_project(root).names("preset")
+    if preset and preset not in (known := [*load_presets(), *ours]):
+        raise KitError(f"unknown preset {preset!r}; known: {', '.join(known)}")
     if extends is None:
         text = STARTER.read_text(encoding="utf-8").replace("NAME", name)
+        text = _picked(text, blocks) if blocks else text
+        text = _shaped(text, preset, root) if preset else text
     else:
         if extends == name:
             raise KitError(f"{name!r} cannot extend itself; to change it here: `kit add {name}`")
@@ -149,6 +188,7 @@ def new(name: str, root: Path, at_home: bool = False, extends: str | None = None
             f"# the same key there, and a block of the same name takes only what changes.\n"
             f"name: {name}\nversion: 1\nextends: {extends}\n"
         )
+        text += f"preset: {preset}\n" if preset else ""
     dest.mkdir(parents=True)
     (dest / FILE).write_text(text, encoding="utf-8")
     try:
@@ -243,7 +283,9 @@ class _Files:
         ):  # a theme file: the files it names come too
             theme = kits.own_theme(yaml.safe_load(data), ref, self.base)
             if isinstance(theme, dict):
-                data = json.dumps(self.walk(theme, True), indent=2, ensure_ascii=False).encode()
+                # inside a theme file, `name` is a label and names no file
+                theme = {k: v if k == "name" else self.walk(v, True, k) for k, v in theme.items()}
+                data = json.dumps(theme, indent=2, ensure_ascii=False).encode()
         name, n = path.name, 2
         while (dest := self.folder / "media" / name).exists() and dest.read_bytes() != data:
             name, n = f"{path.stem}-{n}{path.suffix}", n + 1
@@ -368,8 +410,7 @@ def _verify(raw: Json, style: str, name: str, params: Json, base: Path, at_home:
         board = {**head, "kit": style, "scenes": [{name: _given(params)}]}
         for code, message in _errors(board, base).items():
             raise KitError(f"the saved block does not work: {code} {message}")
-    if not set(needed.values()) <= _EXAMPLES.keys():
-        return {}  # it needs a file
+    able = [k for k, kind in needed.items() if kind in _EXAMPLES]  # a file stays a blank
     where = " in another project" if at_home else ""
     given = _given(needed)
     with tempfile.TemporaryDirectory() as elsewhere:
@@ -379,14 +420,14 @@ def _verify(raw: Json, style: str, name: str, params: Json, base: Path, at_home:
             board = {"version": 1, "title": name, "kit": style, "scenes": [{name: tried}]}
             return _errors(board, place)
 
-        for key in sorted(needed, key=lambda k: needed[k] != "number"):  # the rest wait for these
+        for key in sorted(able, key=lambda k: needed[k] != "number"):  # the rest wait for these
             values = _NUMBERS if needed[key] == "number" else [_EXAMPLES[needed[key]]]
             fits = (v for v in values if not errors(given | {key: v}))
             given[key] = next(fits, values[0])
         for code, message in errors(given).items():
             hint = f"; give {', '.join(needed)} a value in `vars:` first" if needed else ""
             raise KitError(f"the saved block does not work{where}: {code} {message}{hint}")
-    return given
+    return {k: given[k] for k in able}
 
 
 def save(
@@ -505,6 +546,8 @@ def add_parser(sub: Any) -> None:
     new_p = verb("new", "a style of your own, from a starter one with blocks")
     new_p.add_argument("name")
     new_p.add_argument("--extends", metavar="STYLE", help="a variation of this style")
+    new_p.add_argument("--preset", help="its shape, such as youtube-shorts (default: youtube)")
+    new_p.add_argument("--blocks", metavar="A,B", help="only these starter blocks (default: all)")
     new_p.add_argument("--home", action="store_true", help=home)
     for name, what in (("add", "copy a style from home into this project"),
                        ("update", "replace a style's copy with the one at home")):  # fmt: skip
@@ -550,7 +593,12 @@ def run(args: argparse.Namespace) -> int:
         elif args.kit_verb == "show":
             return _show(args)
         elif args.kit_verb == "new":
-            path = new(args.name, root, args.home, args.extends)
+            picked = None
+            if args.blocks is not None:
+                picked = [b.strip() for b in args.blocks.split(",") if b.strip()]
+                if not picked:
+                    raise KitError("`--blocks` needs a name, as in `--blocks title-card,sign-off`")
+            path = new(args.name, root, args.home, args.extends, args.preset, picked)
             print(f"wrote {path}", file=sys.stderr)
             print(f"use: `kit: {args.name}` in a video; `reelspec kit show {args.name}` draws it")
         elif args.kit_verb == "save":

@@ -408,14 +408,25 @@ def render_style(name: str, root: str = ".", out: str | None = None, offline: bo
     return _draw_picture(["kit", "show", _word(name), *flags], out)
 
 
-def create_style(name: str, root: str = ".", extends: str | None = None, home: bool = False) -> str:
+def create_style(
+    name: str,
+    root: str = ".",
+    extends: str | None = None,
+    home: bool = False,
+    preset: str | None = None,
+    blocks: list[str] | None = None,
+) -> str:
     """Create a style for the user's videos: a starter look with 8 blocks, ready to change.
 
     Ask for the name and the place first. Writes `reelspec/kits/NAME/kit.yaml` in the project,
     or `~/.reelspec/kits/NAME/kit.yaml` with `home`; edit that file to change the look or the
-    blocks. `extends` starts a variation that lists only what differs. A style that exists is
-    refused, never replaced. To keep a scene of a finished video use `save_block`."""
-    return _cli(["kit", "new", _word(name), *_opts(root=root, extends=extends, home=home)])
+    blocks. `preset` gives its shape (`youtube-shorts` is vertical; default `youtube`) and
+    `blocks` keeps only those starter blocks. `extends` starts a variation that lists only what
+    differs. A style that exists is refused, never replaced. To keep a scene of a finished
+    video use `save_block`."""
+    picked = ",".join(map(_word, blocks)) if blocks else None
+    flags = _opts(root=root, extends=extends, home=home, preset=preset, blocks=picked)
+    return _cli(["kit", "new", _word(name), *flags])
 
 
 def copy_style(name: str, root: str = ".", home: bool = False, update: bool = False) -> str:
@@ -555,6 +566,12 @@ def _arguments() -> dict[str, dict[str, Any]]:
             "project (default false). A cloud session loses its home folder."
         },
         "create_style.extends": {"description": "A saved style that this one is a variation of."},
+        "create_style.preset": {
+            "description": "The shape of its videos, a preset such as `youtube-shorts`."
+        },
+        "create_style.blocks": {
+            "description": "Only these starter blocks, by name, such as `title-card`; default all."
+        },
         "copy_style.update": {"description": "Replace the copy that is there (default false)."},
         "save_block.style": {
             "description": "The style to add it to, e.g. `my-channel`; may be new."

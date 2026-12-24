@@ -6,7 +6,9 @@ the value ticks and category labels. `reveal: sweep` clips each series from the 
 `rise` grows values from the baseline; both from `start` s over `dur` s at `ease`, each
 series (`sweep`, and `rise` on lines) or bar (`rise` on bars) `stagger` s after the one
 before. `tip: true` puts a dot with a halo at each line's current end; `highlight` is a
-category index or a series name, and dims the rest.
+category index or a series name, and dims the rest; `min` or `max` finds the category of the
+first series' smallest or largest value. An arrow, a callout or a highlight may point at one
+value of the first series: `<id>#<category index>`, or `<id>#highlight` (`targets`).
 
 A series may give `fn`, a formula of x, instead of `data`, drawn over the chart's `domain`
 (see `formula`): the x axis then shows numbers (or `labels`, spread evenly), and what runs
@@ -51,7 +53,8 @@ CHART_ELEMENTS: list[Element] = [
         " [{name, data, color}]}, or a formula per series, {series: [{name, fn: 2^x - 1}]}, over"
         " `domain: [from, to]`; `labels`, `axes: {y: [lo, hi], ticks}` or false; `ref: {y,"
         " dash, label}` a reference line, moved as `<id>.ref` (`animate` `to: {y}`); `tip`"
-        " a dot with a halo at a line's end; `highlight` a category index or series name;"
+        " a dot with a halo at a line's end; `highlight` a category index, a series name, `min` or"
+        " `max`; an arrow or callout points at one value with `<id>#<index>` or `<id>#highlight`;"
         " `weight: bold` thick lines and large numbers, to lay over a video;"
         " `reveal: sweep|rise` from `start` over `dur` s, `stagger` s per series or bar.",
         obj(
@@ -89,6 +92,22 @@ CHART_ELEMENTS: list[Element] = [
         example={"type": "chart-ref", "chart": "c", "y": 80},
     ),
 ]
+
+
+def targets(scene: Json) -> dict[str, str]:
+    """`<chart id>#<category index>` and `#highlight` -> `chart`, for each chart of numbers."""
+    out: dict[str, str] = {}
+    for _, el in elements_of(scene):
+        if el.get("type") != "chart" or "id" not in el or "domain" in el:
+            continue
+        data, mark = el["data"], el.get("highlight")
+        series = [{"data": data}] if isinstance(data, list) else data["series"]
+        values = series[0].get("data", [])
+        out |= {f"{el['id']}#{i}": "chart" for i, v in enumerate(values) if v is not None}
+        found = f"{el['id']}#{mark}" in out if isinstance(mark, int) else mark in ("min", "max")
+        if found and all(s.get("name") != mark for s in series):
+            out[f"{el['id']}#highlight"] = "chart"
+    return out
 
 
 def chart_refs(board: Json) -> None:

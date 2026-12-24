@@ -12,7 +12,7 @@ to its heading and the elements `in` it.
 from reelspec.elements import Element
 from reelspec.elements_annotations import SIDE
 from reelspec.elements_basic import COMMON
-from reelspec.templates import BOOL, STR, TARGET, Json, obj
+from reelspec.templates import BOOL, STR, TARGET, TEXT_PX, Json, obj
 
 UNIT: Json = {"type": "number", "minimum": 0, "maximum": 1}
 LABELS: Json = {"type": "array", "items": STR}
@@ -65,8 +65,9 @@ UIKIT: list[Element] = [
     Element(
         "list",
         "Rows of `items` (text, optional `meta` on the right); rows slide on insert and remove;"
-        " `color` (or a row's) adds a dot marker in that colour.",
-        obj(["items"], items=ROWS, color=COLOR),
+        " `color` (or a row's) adds a dot marker in that colour; `size` the text's px (17; a row is"
+        " 48 px tall and grows with it).",
+        obj(["items"], items=ROWS, color=COLOR, size=TEXT_PX),
         ROWS_ACTIONS,
         example={"type": "list", "items": ["Drive", {"text": "Calendar", "meta": "On"}]},
     ),
@@ -119,8 +120,9 @@ UIKIT: list[Element] = [
     Element(
         "checklist",
         "Rows with checkboxes (`done`); `tick` checks one, rows slide on insert and remove;"
-        " `style: select` ticks without striking the text through; `color` tints the boxes.",
-        obj(["items"], items=ROWS, style={"enum": ["todo", "select"]}, color=COLOR),
+        " `style: select` ticks without striking the text through; `color` tints the boxes;"
+        " `size` the text's px (17; a row is 48 px tall and grows with it).",
+        obj(["items"], items=ROWS, style={"enum": ["todo", "select"]}, color=COLOR, size=TEXT_PX),
         (*ROWS_ACTIONS, "tick"),
         example={"type": "checklist", "items": ["Install", {"text": "Sign in", "done": False}]},
     ),

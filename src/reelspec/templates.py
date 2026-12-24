@@ -61,6 +61,8 @@ RELATIVE_AT = r"^\+\d+(\.\d+)?$"  # "+s": seconds after the previous timeline en
 
 STR: Json = {"type": "string"}
 NUM: Json = {"type": "number"}
+# The px of an element's text.
+TEXT_PX: Json = {"type": "number", "minimum": 8, "maximum": 400}
 POS: Json = {"type": "number", "exclusiveMinimum": 0}
 BOOL: Json = {"type": "boolean"}
 ASSET: Json = {"$ref": "#/$defs/asset"}

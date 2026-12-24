@@ -225,7 +225,22 @@ def self_span(el: Json) -> float:
         return max(ends, default=0.0)
     if el.get("type") == "diagram":  # its reveal (`elements_diagram` sets `dur`)
         return float(el.get("start", 0)) + float(el.get("dur", 0))
+    if el.get("type") == "frame-terminal" and "cps" in el:
+        return terminal_span(el)
     return 0.0
+
+
+def terminal_span(el: Json) -> float:
+    """When a typed terminal's last line is there (frames.js `script`)."""
+    t, before = float(el.get("start", 0)), None
+    for line in el.get("lines", []):
+        typed = line.startswith("$ ")
+        if before is not None:
+            t += 0.8 if typed else 0.4 if before else 0.12
+        if typed:
+            t += (len(line) - 2) / float(el["cps"])
+        before = typed
+    return t
 
 
 def index_errors(el: Json) -> list[tuple[list[str | int], str]]:

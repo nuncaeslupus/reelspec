@@ -40,7 +40,7 @@ from typing import TYPE_CHECKING, Any
 
 from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
-from reelspec.templates import ASSET, STR, Json, obj
+from reelspec.templates import ASSET, POS, STR, TEXT_PX, Json, obj
 
 if TYPE_CHECKING:
     from reelspec.model import Finding
@@ -106,8 +106,18 @@ FRAMES: list[Element] = [
     ),
     Element(
         "frame-terminal",
-        "A terminal window; `lines` print in the code font, `$ ` lines as prompts.",
-        obj([], title=STR, lines={"type": "array", "items": STR}, **SHOT),
+        "A terminal window; `lines` print in the code font (`text_size` px, 14), `$ ` lines as"
+        " prompts. With `cps`, from `start` s, each `$ ` line is typed at that many letters a"
+        " second and what it prints follows it.",
+        obj(
+            [],
+            title=STR,
+            lines={"type": "array", "items": STR},
+            text_size=TEXT_PX,
+            cps=POS,
+            start={"type": "number", "minimum": 0},
+            **SHOT,
+        ),
         COMMON,
         (640, 360),
         {"type": "frame-terminal", "skin": "terminal-dark", "lines": ["$ reelspec check"]},

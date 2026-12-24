@@ -405,12 +405,19 @@ def _font_args(p: argparse.ArgumentParser) -> None:
 
 
 def print_findings(
-    findings: list[Finding], as_json: bool, info: bool = False, boxes: list[str] | None = None
+    findings: list[Finding],
+    as_json: bool,
+    info: bool = False,
+    boxes: list[str] | None = None,
+    seconds: float = 0.0,
 ) -> None:
     """Findings as the spec's JSON on stdout, or one `CODE pointer: message` line each on stderr.
 
     `info` findings are left out unless `info` is set. `boxes` (`check --boxes`) go to
-    stdout one line each, or under `boxes` in the JSON."""
+    stdout one line each, or under `boxes` in the JSON. `seconds`, the video's length (which
+    transitions make shorter than its scenes together), goes to stderr."""
+    if seconds:
+        print(f"length: {seconds:.1f} s", file=sys.stderr)
     findings = [f for f in findings if info or f.severity != "info"]
     if as_json:
         ok = not any(f.severity == "error" for f in findings)
@@ -421,8 +428,9 @@ def print_findings(
         return
     for line in boxes or []:
         print(line)
-    for f in findings:
-        print(f"{f.severity} {f.code} {f.pointer or '/'}: {f.message}", file=sys.stderr)
+    lines = [f"{f.severity} {f.code} {f.pointer or '/'}: {f.message}" for f in findings]
+    for line in dict.fromkeys(lines):  # each once
+        print(line, file=sys.stderr)
 
 
 def _has_stores(path: Path) -> bool:
@@ -456,7 +464,7 @@ def _check(args: argparse.Namespace) -> int:
     except OSError as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
-    print_findings(out.findings, args.json, args.info, out.boxes if args.boxes else None)
+    print_findings(out.findings, args.json, args.info, out.boxes if args.boxes else None, out.total)
     return 1 if out.errors else 0
 
 

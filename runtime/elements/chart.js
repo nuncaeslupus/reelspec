@@ -47,6 +47,12 @@
   const domainLabels = (p, ticks) => p.labels
     || Array.from({ length: ticks + 1 }, (_, i) => brief(p.domain[0] + (p.domain[1] - p.domain[0]) * i / ticks, p.domain[1] - p.domain[0]));
 
+  // The index of the smallest or largest value (the first of equal ones).
+  const extreme = (data, end) => {
+    const some = data.filter((v) => v != null);
+    return data.indexOf(end === 'min' ? Math.min(...some) : Math.max(...some));
+  };
+
   // The y of a polyline at x (pts sorted by x), or null outside it.
   function yAt(pts, x) {
     if (!pts.length || x < pts[0][0] - 1e-6) return null;
@@ -64,7 +70,9 @@
       const svg = svgEl(node, 'svg', { width: '100%', height: '100%' });
       svg.style.cssText = 'position:absolute;inset:0;overflow:visible';
       const id = 'reelspec-chart-clip-' + (clips++);
-      return {
+      let marks = new Map(); // `<id>#<category index>`, `#highlight`: a value of the first series
+      const drawing = {
+        parts() { drawing.update({ props: el }, Infinity, { state: () => null }); return marks; }, // asked at layout, before any seek
         update(st, t, ctx) {
           const p = st.props, w = node.clientWidth, h = node.clientHeight;
           svg.replaceChildren();
@@ -98,8 +106,19 @@
           const prog = (k) => (!p.reveal ? 1 : dur <= 0 ? +(t >= (p.start || 0) + k * lag)
             : ease(clamp((t - (p.start || 0) - k * lag) / dur)));
           const colour = (s, j) => R.paint(s.color, PALETTE[j % PALETTE.length]);
-          const hl = p.highlight;
+          const named = typeof p.highlight === 'string' && series.some((s) => s.name === p.highlight);
+          const hl = !named && (p.highlight === 'min' || p.highlight === 'max') ? extreme(series[0].data, p.highlight) : p.highlight;
           const seriesDim = (s) => (typeof hl === 'string' && s.name !== hl ? DIM : 1);
+
+          // where the first series' values stand once drawn, for the elements that point at them
+          marks = new Map();
+          if (!p.domain) series[0].data.forEach((v, i) => {
+            if (v == null) return;
+            const x = cat(i) - (bars ? band * 0.35 - band * 0.35 / ns : 0), q = val(v), r = bars ? 1 : px(8);
+            const mark = svgEl(svg, 'circle', { cx: flip ? q : x, cy: flip ? x : q, r, fill: 'none', stroke: 'none' });
+            marks.set(String(i), [mark]);
+            if (hl === i) marks.set('highlight', [mark]);
+          });
 
           if (axes) {
             for (let i = 0; i <= ticks; i++) {
@@ -186,6 +205,7 @@
           }
         },
       };
+      return drawing;
     },
   });
 

@@ -3607,6 +3607,11 @@
               },
               "color": {
                 "type": "string"
+              },
+              "size": {
+                "type": "number",
+                "minimum": 8,
+                "maximum": 400
               }
             },
             "required": [
@@ -3656,6 +3661,11 @@
               },
               "color": {
                 "type": "string"
+              },
+              "size": {
+                "type": "number",
+                "minimum": 8,
+                "maximum": 400
               }
             },
             "required": [
@@ -4021,6 +4031,19 @@
                   "type": "string"
                 }
               },
+              "text_size": {
+                "type": "number",
+                "minimum": 8,
+                "maximum": 400
+              },
+              "cps": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
               "src": {
                 "$ref": "#/$defs/asset"
               },
@@ -4202,6 +4225,11 @@
               "color": {
                 "type": "string",
                 "description": "A CSS colour or a theme token."
+              },
+              "size": {
+                "type": "number",
+                "minimum": 8,
+                "maximum": 400
               },
               "emphasis": {
                 "enum": [
@@ -4394,6 +4422,11 @@
               "color": {
                 "type": "string",
                 "description": "A CSS colour or a theme token."
+              },
+              "size": {
+                "type": "number",
+                "minimum": 8,
+                "maximum": 400
               }
             },
             "required": [

@@ -160,6 +160,20 @@
     style.textContent = faces;
   }
 
+  // The faces that a board's maths is drawn with. `math` measures its signs as it is built,
+  // and `fonts.ready` does not wait for a face that nothing on the page uses yet.
+  async function mathFonts(board) {
+    let signs = '';
+    const look = (x) => {
+      if (!x || typeof x !== 'object') return;
+      for (const [k, v] of Object.entries(x)) { if (k === '_math') signs += JSON.stringify(v); else look(v); }
+    };
+    look(board.scenes);
+    if (!signs) return;
+    const fonts = new Set((board._fonts || []).map((f) => (f.style || 'normal') + ' ' + String(f.weight || 400).split(' ')[0] + ' 16px "' + f.family + '"'));
+    await Promise.all([...fonts].map((f) => document.fonts.load(f, signs).catch(() => {})));
+  }
+
   async function settle(root) {
     await document.fonts.ready;
     await Promise.all([...root.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
@@ -228,6 +242,7 @@
       const tr = Math.max(0, Math.min(TRANSITION, (last.dur - LOOP_HOLD) / 2, scenes[0].dur / 2));
       loop = { ...scenes[0], el, tr, start: Math.max(last.start, end - LOOP_HOLD - tr) };
     }
+    await mathFonts(board);
     await settle(root); // fonts first, so builders that read layout see final metrics
     const builds = [...scenes.map((sc, i) => [sc, i]), ...(loop ? [[loop, 0]] : [])];
     for (const [sc, i] of builds) {
@@ -526,6 +541,66 @@
     return it ? { by: it.ptr, share: n / SAMPLES } : undefined;
   }
 
+  // What runs through e's text at rest: the drawn border of a `shape` it does not fit in, a
+  // chart's line, or a phone's camera over its screen; in words, or undefined. Not a line that
+  // an opaque box laid over it hides, nor a shape as thin as a rule (an underline).
+  function crossed(e, sc) {
+    const items = (sc.upd && sc.upd.items) || [];
+    if (!items.length || faded(e, sc.el)) return undefined;
+    const g = within(textRect(e), clipRect(e)), em = g.h / Math.max(1, lineCount(e));
+    if (g.w <= 0 || g.h <= 0) return undefined;
+    const m = em * 0.2, l = g.x + m, r = g.x + g.w - m, t = g.y + m, b = g.y + g.h - m; // the glyphs, not their line box
+    const mine = items.find((it) => it.node.contains(e) && !items.some((x) => x !== it && it.node.contains(x.node) && x.node.contains(e)));
+    const name = (it) => { const id = (it.el.id || '').split('.').pop(); return id && id[0] !== '_' ? "'" + id + "'" : 'the ' + it.el.type; };
+    const opaque = (n) => {
+      const cs = getComputedStyle(n), svg = n instanceof SVGGeometryElement;
+      if (svg && cs.fill === 'none') return false;
+      if (svg && /^url/.test(cs.fill)) return true;
+      const c = rgba(svg ? cs.fill : cs.backgroundColor);
+      return n.matches('img, video') || cs.backgroundImage !== 'none' || (!!c && c[3] * (svg ? parseFloat(cs.fillOpacity) : 1) >= 0.8);
+    };
+    const inner = (n) => items.reduce((a, i) => (i.node.contains(n) && (!a || a.node.contains(i.node)) ? i : a), null);
+    // nothing opaque over the line there, the text's own label included
+    const seen = (it, x, y) => {
+      for (const n of document.elementsFromPoint(x, y)) {
+        if (it.node.contains(n)) return true;
+        const o = inner(n);
+        if (o && o.j > it.j && !o.node.contains(it.node) && opaque(n)) return false;
+      }
+      return true;
+    };
+    for (const it of items) {
+      const own = getComputedStyle(it.node);
+      if (it === mine || faded(it.node, sc.el) || own.opacity === '0' || own.clipPath !== 'none') continue; // gone, or wiped
+      if (it.el.type === 'shape') {
+        const s = it.node.querySelector('rect'), cs = s && getComputedStyle(s);
+        if (!cs || cs.stroke === 'none' || !parseFloat(cs.strokeWidth) || parseFloat(cs.strokeDashoffset)) continue;
+        const ink = rgba(cs.stroke);
+        if (ink && ink[3] < 0.2) continue;
+        const q = s.getBoundingClientRect();
+        if (q.width < em || q.height < em) continue;
+        const x = Math.max(l, q.left), x1 = Math.min(r, q.right), y = Math.max(t, q.top), y1 = Math.min(b, q.bottom);
+        if (x >= x1 || y >= y1) continue; // apart
+        const h = [q.top, q.bottom].find((v) => v > t && v < b), v = [q.left, q.right].find((u) => u > l && u < r);
+        if (h != null ? seen(it, (x + x1) / 2, h) : v != null && seen(it, v, (y + y1) / 2)) return 'the border of ' + name(it);
+      } else if (it.el.type === 'chart' || it.el.type === 'growth') {
+        for (const path of it.node.querySelectorAll('path[data-series]')) {
+          const to = path.getScreenCTM(), len = path.getTotalLength(), k = to ? Math.hypot(to.a, to.b) : 0;
+          if (!k || !len) continue;
+          for (let d = 0, step = (b - t) / 3 / k; d <= len; d += step) {
+            const p = path.getPointAtLength(d).matrixTransform(to);
+            if (p.x > l && p.x < r && p.y > t && p.y < b && seen(it, p.x, p.y)) return 'the line of ' + name(it);
+          }
+        }
+      }
+    }
+    for (const cam of sc.el.querySelectorAll('[data-camera]')) {
+      const it = items.find((i) => i.node === cam.closest('[data-device]')), q = cam.getBoundingClientRect();
+      if (it && it.node.contains(e) && Math.min(r, q.right) > Math.max(l, q.left) && Math.min(b, q.bottom) > Math.max(t, q.top)) return 'the camera of ' + name(it);
+    }
+    return undefined;
+  }
+
   // How far an element `in` another reaches past the box that shows it ([right, down, left,
   // up] design px): what its parent cuts off. A scrolled parent cuts nothing vertically.
   function cutoff(it, sceneEl) {
@@ -596,7 +671,7 @@
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z, bold: parseFloat(cs.fontWeight) >= 700,
-          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), cropped: cropped(e, sc.el), covered: covered(e, sc), gone: faded(e, sc.el) || undefined,
+          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), cropped: cropped(e, sc.el), covered: covered(e, sc), crossed: crossed(e, sc), gone: faded(e, sc.el) || undefined,
           scale: scales ? scaleOf(scales, e) : undefined,
           shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
           missing: window.reelspec.i18n.missing(e, board) || undefined,

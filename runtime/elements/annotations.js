@@ -90,7 +90,7 @@
       targets: ['target'],
       build(node, el) {
         const box = document.createElement('div');
-        box.style.cssText = 'position:relative;white-space:pre;font-family:var(--font-ui);font-size:22px;line-height:1.25;' + css(el);
+        box.style.cssText = 'position:relative;white-space:pre;font-family:var(--font-ui);font-size:' + (el.size || 22) + 'px;line-height:1.25;' + css(el, (el.size || 22) / 22);
         box.textContent = el.text;
         const g = svgEl('svg'); g.style.cssText = FILL;
         node.append(g, box);
@@ -118,11 +118,11 @@
   const FACING = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
   const CALLOUT_GAP = 18, BALLOON_GAP = 14;
 
-  label('callout', (el) => 'padding:8px 14px;border-radius:10px;color:' + onPaint(paint(el.color, 'var(--ac)')) + ';background:' + paint(el.color, 'var(--ac)'), CALLOUT_GAP, (g, side, w, h, bg) => {
+  label('callout', (el, k) => 'padding:' + 8 * k + 'px ' + 14 * k + 'px;border-radius:' + 10 * k + 'px;color:' + onPaint(paint(el.color, 'var(--ac)')) + ';background:' + paint(el.color, 'var(--ac)'), CALLOUT_GAP, (g, side, w, h, bg) => {
     const [p, q] = ends(FACING[side], w, h, CALLOUT_GAP);
     g.appendChild(svgEl('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: bg, 'stroke-width': 3, 'stroke-linecap': 'round' }));
   });
-  label('balloon', (el) => 'padding:12px 18px;border-radius:18px;color:var(--ink);background:' + paint(el.color, 'var(--panel)'), BALLOON_GAP, (g, side, w, h, bg) => {
+  label('balloon', (el, k) => 'padding:' + 12 * k + 'px ' + 18 * k + 'px;border-radius:' + 18 * k + 'px;color:var(--ink);background:' + paint(el.color, 'var(--panel)'), BALLOON_GAP, (g, side, w, h, bg) => {
     const [p, q, v] = ends(FACING[side], w, h, BALLOON_GAP - 2), sx = v[3] ? 10 : 0, sy = v[2] ? 10 : 0;
     const pts = [[p.x - sx - v[2], p.y - sy - v[3]], [q.x, q.y], [p.x + sx - v[2], p.y + sy - v[3]]];
     g.appendChild(svgEl('polygon', { points: pts.map((x) => x.join(',')).join(' '), fill: bg }));

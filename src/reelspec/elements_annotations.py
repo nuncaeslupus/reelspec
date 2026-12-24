@@ -9,7 +9,7 @@ scene overlays move with the camera, except `footnote`, which stays in the safe 
 
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
-from reelspec.templates import BOOL, POS, STR, TARGET, Json, obj
+from reelspec.templates import BOOL, POS, STR, TARGET, TEXT_PX, Json, obj
 
 SIDE: Json = {"enum": ["top", "bottom", "left", "right"]}
 TEXTUAL = (*COMMON, "typewriter")
@@ -21,7 +21,7 @@ def _label(name: str, doc: str) -> Element:
     return Element(
         name,
         doc,
-        obj(["text"], text=STR, target=TARGET, side=SIDE, color=STR),
+        obj(["text"], text=STR, target=TARGET, side=SIDE, color=STR, size=TEXT_PX),
         TEXTUAL,
         example={"type": name, "text": "Click here", "target": "/title/text", "side": "top"},
         targets=("target",),
@@ -43,8 +43,16 @@ ANNOTATIONS: list[Element] = [
         example={"type": "arrow", "from": [120, 600], "to": "/title/text", "kind": "curved"},
         targets=("from", "to"),
     ),
-    _label("callout", "A label beside its target (`side`, default top), joined by a line."),
-    _label("balloon", "A speech balloon beside its target (`side`), its tail pointing at it."),
+    _label(
+        "callout",
+        "A label beside its target (`side`, default top), joined by a line;"
+        " `size` its text's px (22).",
+    ),
+    _label(
+        "balloon",
+        "A speech balloon beside its target (`side`), its tail pointing at it;"
+        " `size` its text's px (22).",
+    ),
     Element(
         "highlight",
         "Marks its target: `kind` box, circle, marker (translucent fill) or spotlight (dims"
