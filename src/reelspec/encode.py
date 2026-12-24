@@ -5,7 +5,7 @@ The GIF uses a two-pass palette (palettegen + paletteuse) at the preset's fps, s
 alpha channel, from PNG frames drawn without a background (`ALPHA`).
 The WebM is the same for a web page: VP9 with alpha, small enough to load.
 
-ffmpeg is the one on PATH when it can write H.264, else the one that comes with reelspec
+ffmpeg is the one on PATH when it can write H.264 and VP9, else the one that comes with reelspec
 (`imageio-ffmpeg`). That package has no ffprobe, so `probe` reads clips with ffmpeg itself.
 """
 
@@ -37,21 +37,21 @@ class FfmpegFailed(Exception):
 
 
 @functools.lru_cache
-def _writes_h264(exe: str) -> bool:
-    """Some builds (conda's, for one) leave out x264, which every MP4 needs."""
+def _writes_videos(exe: str) -> bool:
+    """Some builds (conda's, for one) leave out x264, which every MP4 needs, or libvpx."""
     try:
         proc = subprocess.run(
             [exe, "-hide_banner", "-encoders"], capture_output=True, timeout=PROBE_TIMEOUT_S
         )
     except (OSError, subprocess.TimeoutExpired):
         return False
-    return b" libx264 " in proc.stdout
+    return b" libx264 " in proc.stdout and b" libvpx-vp9 " in proc.stdout
 
 
 def ffmpeg() -> str:
     """The ffmpeg to run; FfmpegMissing when there is none."""
     own = shutil.which("ffmpeg")
-    if own is not None and _writes_h264(own):
+    if own is not None and _writes_videos(own):
         return own
     try:
         return str(imageio_ffmpeg.get_ffmpeg_exe())

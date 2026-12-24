@@ -55,11 +55,13 @@ def test_the_copies_come_round_and_a_frame_depends_on_t_alone(session: Session) 
     assert _shot(session, times[1]) == there[1]
 
 
-def test_with_a_dur_it_comes_to_rest(session: Session) -> None:
+@pytest.mark.parametrize("ease", ["linear", "spring"])
+def test_with_a_dur_it_comes_to_rest(session: Session, ease: str) -> None:
     _load(session, [])
     plain = _shot(session, 3)
-    _load(session, [_boil(at=1, dur=1)])
-    assert [_shot(session, t) == plain for t in (0.5, 1.5, 2.5)] == [True, False, True]
+    _load(session, [_boil(at=1, dur=1, ease=ease)])
+    times = (0.5, 1.2, 1.5, 1.9, 2.0, 2.5)
+    assert [_shot(session, t) == plain for t in times] == [True, *[False] * 3, True, True]
 
 
 @pytest.mark.parametrize("name", ["pixelate-in", "blur-in", "fade-in", "slide-in"])
@@ -135,3 +137,14 @@ def test_a_spotlight_still_darkens_the_rest(session: Session) -> None:
         img: Any = Image.open(io.BytesIO(session.screenshot("png"))).convert("RGB")
         corner.append(img.getpixel((3, 3)))
     assert corner[0] == corner[1] != corner[2]
+
+
+def test_a_boiling_scene_is_not_still(session: Session) -> None:
+    def codes(tl: list[Any]) -> list[str]:
+        scene = {"canvas": {"size": list(SIZE), "elements": [TEXT], "timeline": tl}, "dur": 8}
+        got = resolve({"version": 1, "title": "b", "scenes": [scene]}, Path("."))
+        assert got.ok, got.findings
+        return [f.code for f in timeline.load(session, got.board).findings]
+
+    assert "W-STATIC-HOLD" in codes([]) and "W-STATIC-HOLD" in codes([_boil(dur=1)])
+    assert "W-STATIC-HOLD" not in codes([_boil()])

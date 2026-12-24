@@ -19,7 +19,9 @@ class Action:
     params: Json  # closed object schema of the params (beside at, target, action, dur, ease)
     dur: float  # default seconds when an entry gives no `dur`
     camera: bool = False  # targets `camera`, not an element
-    enter: bool = False  # an element whose first entry (set, animate aside) is this starts hidden
+    enter: bool = (
+        False  # an element whose first entry (set, animate, boil aside) is this starts hidden
+    )
     ease: str | None = None  # built-in ease (runtime's own); the theme's motion.ease skips it
     example: Json = field(default_factory=dict)
     targets: tuple[str, ...] = ()  # params naming an element id, a field pointer or a region

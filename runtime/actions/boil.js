@@ -10,7 +10,7 @@
   R.action('boil', {
     dur: 0.1, ease: 'linear',
     apply(st, p, e, ctx, s) {
-      if (e.dur != null && p >= 1) return;
+      if (e.dur != null && s > e.dur - 1e-6) return; // by the clock: an ease may pass 1 midway
       const copy = Math.floor(s * (e.rate || RATE) + 1e-6) % (e.versions || COPIES);
       st.boil = { copy, by: e.by != null ? e.by : BY };
     },
