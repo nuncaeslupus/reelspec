@@ -55,7 +55,9 @@ Length: 15-40 s for a README GIF, up to about 60 s for a video with a player.
   corner or a footnote.
 - **Move for a reason.** Motion should show cause and effect: a box that grows into the next
   screen explains more than a fade between the two.
-- **Finish with the next step**: the install command or the link, long enough to read.
+- **Finish with the next step**: the install command or the link, long enough to read. For a
+  tool that people use through an agent, add "or" and a sentence to type to it, such as
+  "Let's use NAME to ...". If the product is free, say so.
 - **Choose your own style.** Colours, type, mood and motion should suit the product and its
   audience. Start from its brand, not from the look of another video.
 

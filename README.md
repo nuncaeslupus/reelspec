@@ -19,14 +19,14 @@
   <img src="https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/docs/hero.png" width="100%" alt="reelspec engineering sheet: the logo and wordmark, a YAML storyboard in a code window, and on a film strip the frames reelspec renders from it, in the default, paper and retro-terminal themes">
 </p>
 
-**Demo and promo videos as code: your AI agent writes a short text file, and reelspec checks
-it and turns it into a GIF or MP4.**
+**Full promotional videos, or graphics for your YouTube videos: your AI agent writes a short
+text file, and reelspec checks it and turns it into a GIF or MP4. Free and open source.**
 
-[![reelspec demo: a person asks an agent for a video, the agent picks the parts, writes the YAML, checks and renders it, and the result plays in many themes, fonts and backgrounds](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/examples/showcase/showcase.gif)](https://github.com/nuncaeslupus/reelspec/blob/main/examples/showcase/showcase.mp4)
+[![reelspec demo: titles, code that comes alive, an app promo, graphics over a YouTube video, charts, animated diagrams, people, hand-drawn lines and one file filled with variables, then the YAML file that made it all](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/examples/everything/everything.webp)](https://github.com/nuncaeslupus/reelspec/blob/main/examples/everything/everything.mp4)
 
-This video ([full quality](https://github.com/nuncaeslupus/reelspec/blob/main/examples/showcase/showcase.mp4)) was made with reelspec:
-[`examples/showcase/showcase.yaml`](https://github.com/nuncaeslupus/reelspec/blob/main/examples/showcase/showcase.yaml) plays
-[`thirsty-looks.yaml`](https://github.com/nuncaeslupus/reelspec/blob/main/examples/showcase/thirsty-looks.yaml), a clip that reelspec rendered first.
+This video ([full quality](https://github.com/nuncaeslupus/reelspec/blob/main/examples/everything/everything.mp4)) was made with reelspec from
+[one YAML file](https://github.com/nuncaeslupus/reelspec/blob/main/examples/everything/board.yaml) that an AI wrote, with
+a logo and a short clip beside it.
 
 ## Why reelspec
 
@@ -39,15 +39,18 @@ storyboard, so it is reliable and easy to change:
   the size limit, and says where to fix each one.
 - **Easy to change.** New wording, colours or version number? Edit a line and render again.
   Changes show up in a diff, and CI can rebuild the video on every release.
+- **Fill it with variables.** Write `{{name}}` in the file and give the values when you render,
+  one video per row of a CSV file, or live from places like GitHub stars.
 - **Made for agents.** Scenes, windows, charts, cursors and themes are ready-made parts that
   an agent finds and combines from the command line or over MCP. reelspec has no AI inside
   and needs no API key.
+- **Free.** Open source under the MIT licence: no account, no watermark.
 
-**Who it is for:** maintainers who want a README demo, teams announcing a release, and anyone
-who asks an AI agent for a video and wants to be able to correct it.
+**Who it is for:** maintainers who want a README demo, teams announcing a release, YouTube
+authors who want titles, charts and diagrams over their footage, and anyone who asks an AI agent for a video and wants to be able to correct it.
 
-**When to use it:** README GIFs, launch and release videos, social clips, product
-walkthroughs, and short presentations such as a growth story or an investor update.
+**When to use it:** full promotional videos, graphics for YouTube videos (`--format mov` keeps
+them transparent), README GIFs, release videos, social clips, product walkthroughs, and short presentations such as a growth story or an investor update.
 
 **When not to:** to edit footage you already have, or to record your screen live.
 
