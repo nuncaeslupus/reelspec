@@ -13,6 +13,7 @@
 - r4: the owner said of r3 "This is perfect!" and explained the gradient: a shape appears from transparent to solid in a direction. Wording made clear, contracts and risks added
 
 - r5: every drawspec shape can give its outline, so a new shape is animated in reelspec with no change there (the owner's question)
+- r5, corrected after approval: facts and technical details an independent review found wrong. No change of scope
 
 ---
 
@@ -20,7 +21,7 @@
 
 reelspec began as a tool for demo videos of apps and repositories, and its parts show it: many for agents, windows and terminals, few for lessons, YouTube, data or stories. The owner wants every kind of basic part, each with its own settings, so that any type of video can be made. Settings are also uneven today: speed, acceleration, repetition and line width exist on some parts and not on others.
 
-**What reelspec has today** (main, 78 elements and 65 actions)
+**What reelspec has today** (main, 79 elements and 65 actions)
 
 | Need | Today |
 |---|---|
@@ -37,12 +38,12 @@ reelspec began as a tool for demo videos of apps and repositories, and its parts
 - [ ] `actions_without_repeat_or_stagger == 0`, except the ones where it means nothing, each listed with its reason in the test
 - [ ] `timed_elements_without_ease == 0`, checked by a test over all registered elements, so a new one cannot forget it
 - [ ] `diagram_kinds_revealed_by_piece >= 49` of drawspec's 50 kinds (`neuralnet` does not name its pieces yet)
-- [ ] `ways_to_make_a_chart == 1`: the skill and the help teach only `chart`, and it works without drawspec installed
-- [ ] `existing_boards_with_changed_frames == 0`: every example and test board renders as before
+- [ ] `ways_to_make_a_chart == 1`: the skill and the help teach only `chart` (`growth` keeps working for old boards, and is no longer taught), and it works without drawspec installed
+- [ ] `existing_boards_with_changed_frames == 0`: every example and test board renders as before. Today CI compares only 8 boards and none has a diagram, so the first reelspec task widens that set
 - [ ] `renders_with_different_frames == 0` when the same board is rendered twice, particles included
 - [ ] Every new part and setting has an example that passes `check`, and works inside a style's block
 - [ ] An agent that has only the skill makes 5 videos (maths lesson, YouTube overlay, data story, advert, travel intro) without positions written by hand or HTML, in 4 of 5 trials
-- [ ] The skill file the agent always reads grows by at most 15 lines. Details stay in `reelspec describe`
+- [ ] The skill file the agent always reads stays within its limit of 400 lines, which it fills today. Details move to a reference file and to `reelspec describe`
 - [ ] The owner approves a preview of each visual part before it is merged
 
 ## 2. Systems & Impact
@@ -106,7 +107,7 @@ Every drawspec drawing, of all 50 kinds, is a list of the same five shapes. reel
 - **What drawspec needs.** It already works out a list of rectangles, lines, polygons and texts, each with the name of its piece and no styling, before it draws. That list is internal. The change is a public function that returns it, so reelspec does not depend on drawspec's insides.
 - **Old boards.** A board with a `diagram` keeps its frames. The new drawing is compared with the old one in the tests.
 
-drawspec needs Python 3.12. `reelspec setup` installs it when the Python version allows it, so users do not have to know it exists. Without it, everything except `diagram` works.
+drawspec needs Python 3.12. Today it is an optional extra that users must ask for. `reelspec setup` will install it when the Python version allows it, so they do not have to know it exists. Without it, everything except `diagram` works. Drawing from pieces needs drawspec 0.8.0; with 0.7.0, a diagram is drawn as today.
 
 ### Group 1: the same settings everywhere
 
@@ -125,7 +126,7 @@ timeline:
 
 ### Group 2: new building blocks
 
-- **Free shapes**: line, arc, polygon, star and your own path. `morph` turns one outline into another.
+- **Free shapes**: line, arc, polygon, star and your own path. `morph` with `outline: true` turns one outline into another; without it, `morph` stays as today.
 - **Text by word or line**: `unit: word` or `unit: line` on any entrance or exit.
 - **Charts**: pie, donut, scatter and stacked bars in `chart`. Values can change during the video.
 - **Diagrams**: drawn and animated by reelspec, as described above.
@@ -174,31 +175,39 @@ drawspec.outline(piece, theme) -> (points, closed)
 Polygon.grows_from                                             # two points, one or none
 ```
 
-`scene_document` returns the finished list of pieces that `render_document` draws, with the theme it fitted at, which holds the text sizes: `Rect`, `Ellipse`, `Polygon`, `Path`, `TextRun` and `TextLine`, each with its geometry, its role and the `Item` it belongs to. `outline` gives the border of any shape as points. A shape added later must have one; a test enforces it. `grows_from` says where an amount starts: the base of a bar, the centre of a share. `emit` of that scene gives the same SVG as `render_document`. Released as drawspec 0.8.0.
+`scene_document` returns the finished list of pieces that `render_document` draws, with the theme it fitted at, which holds the text sizes: `Rect`, `Ellipse`, `Polygon`, `Path`, `TextRun` and `TextLine`, each with its geometry, its role and the `Item` it belongs to. `outline` gives the border of any shape as points. A shape added later must have one; a test enforces it. `grows_from` says where an amount starts: the base of a bar, the centre of a share. For a document that is not hand-drawn, `emit` of that scene, with the document's links, gives the same SVG as `render_document`. Released as drawspec 0.8.0.
 
 ### Board format: only additions
 
 | Where | New |
 |---|---|
-| Any timeline entry | `target` may be a list; `repeat: n` or `loop`; `stagger: seconds` |
+| Any timeline entry | `target` may be a list; `repeat: n` or `loop`; `stagger: seconds`. A `set` entry keeps reading an element's own `stagger` or `loop` as today |
 | `ease` | `bounce`, `elastic`; `{elastic: 0.6}`, `{bounce: 0.4}`, `{spring: 0.8}` for the strength |
 | Elements with `dur` | `ease` |
 | `wipe-in`, `wipe-out` | `angle: degrees`, `soft: 0 to 1` (0 is today's hard edge) |
 | Text entrances and exits | `unit: letter, word or line` (`by` is already a distance in px) |
-| `shape` | `kind: line, arc, polygon, star, path` |
+| `animate` | `to:` also takes `width`, `radius`, `filter` and `data` (a chart's new values) |
+| `callout`, `balloon`, `icon` | `width` in px |
+| `text` | `spacing`, `leading`, `outline: {color, width}`, `shadow`, `words: {word: {color, weight}}` |
+| `shape` | `kind: line, arc, polygon, star, path`, with `sides`, `points`, `from`, `to`, `path`; `fill: {gradient: [colours], angle}` |
+| `morph` | `outline: true` |
+| `chart` | `kind: pie, donut, scatter`; `stack: true` for bars |
+| `diagram` | `<id>#<piece>` as a target of any action; `become: {spec or src}` as an action |
+| `zoom-to`, `pan` | `rotate: degrees` |
+| `person` | `face: happy, sad, surprised`, more `pose` values |
 | Any element | `mask`, `depth`, `filter`, `blend` |
 | New elements | `particles`, `name-caption`, `countdown`, `map`, `emoji` |
 
-A key that exists keeps its meaning and its default. An unknown or impossible value is an error at the author's own line, as today.
+These names are the intention. If a task finds a better one, it changes this table in the same pull request. A key that exists keeps its meaning and its default. An unknown or impossible value is an error at the author's own line, as today.
 
 ## 6. Risks & Validation
 
 | Risk | Likelihood | Impact | Mitigation | Validation |
 |------|-----------|--------|------------|------------|
-| An old board changes its frames | Med | High | Every new setting is off by default. A task that changes a frame does not merge; undo is a revert of one pull request | The old-frame comparison in CI, on every pull request |
+| An old board changes its frames | Med | High | Every new setting is off by default. A task that changes a frame does not merge; undo is a revert of one pull request | The old-frame comparison in CI, on every pull request, widened first to diagrams, charts and `morph` |
 | Diagrams drawn by reelspec look different from drawspec's | Med | Med | The old drawing stays in use for boards without the new settings until the comparison is equal | Pixel comparison of the 50 kinds |
 | `check` cannot judge a part (mask, filter, particles) | Med | High | Each part brings its own check in the same pull request | A wrong board per part that must fail |
 | Filters, particles and soft edges make rendering slow | Med | Med | Limits on amounts, and time measured per part | Render time against the same board without the part |
-| The agent's instructions grow too much | Med | Med | One line per part in the skill, the rest in `describe` | Line limit in the tests |
+| The agent's instructions grow too much | Med | Med | The skill file is full: each new line needs one moved out. Details go to a reference file and `describe` | Line limit in the tests |
 | CI time: about 12 minutes per run | High | Low | Related tests run locally first, one push per review round | Number of runs per pull request |
 | The blocks work touches the same files | High | Med | Only the drawspec task starts before it is merged | Order of work in the plan |

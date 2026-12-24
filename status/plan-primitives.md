@@ -8,6 +8,7 @@
 **Revision log**:
 - r1: first draft
 - r2: outlines in T1 and T10
+- r2, corrected after approval: technical details an independent review found wrong
 
 ---
 
@@ -52,23 +53,23 @@ Sound, animation inside drawspec, real 3D, street maps. The READMEs and the demo
 | T# | Description | Service | Size | Depends | Touches | Gate | Tests |
 |----|-------------|---------|------|---------|---------|------|-------|
 | T1 | drawspec: public list of pieces, `scene_document`, with `outline` and `grows_from`. Release 0.8.0 | drawspec | S | — | — | `kinds_equal_to_render == 50` | `test_scene_document_every_kind_emits_same_svg` in drawspec `tests/`: emitting the scene gives the bytes of `render_document`. `test_every_shape_has_outline`: also for shapes added later |
-| T2 | `repeat`, `stagger` and lists of targets on every action; `bounce`, `elastic` and strengths | timeline | M | — | schema | `actions_without_repeat_or_stagger == 0` | `test_every_action_repeat_stagger_accepted_or_listed` in `tests/test_timing_settings.py`: a new action cannot forget them |
+| T2 | First, the old-frame comparison covers diagrams, charts, `morph` and `set`, and room is made in the skill file. Then `repeat`, `stagger` and lists of targets on every action; `bounce`, `elastic` and strengths | timeline | M | — | schema | `actions_without_repeat_or_stagger == 0` | `test_frame_baselines_cover_diagram_chart_morph`: the comparison sees them. `test_every_action_repeat_stagger_accepted_or_listed` in `tests/test_timing_settings.py`: a new action cannot forget them |
 | T3 | `ease` on every element with a duration; line width on `callout`, `balloon`, `icon` and in `animate` | elements | M | T2 | schema | `timed_elements_without_ease == 0` | `test_every_timed_element_has_ease` in `tests/test_timing_settings.py`: checked over the whole registry |
 | T4 | Appear in a direction with a hard or soft edge, any angle; grow and shrink from any side, on every element | actions | M | T3 | schema | `elements_without_soft_wipe == 0` | `test_soft_wipe_half_way_fades_along_angle` in `tests/test_directions.py`: opacity rises along the direction |
 | T5 | Text: letter spacing, line height, outline, shadow, colour and weight per word | text | M | T4 | schema | `text_settings_measured_by_check == 5` | `test_wide_spacing_overflow_is_reported` in `tests/test_text_settings.py`: `check` counts the new size |
 | T6 | Preview of group 1 for the owner, then release | release | S | T1, T5 | version | `old_boards_with_changed_frames == 0` | `test_v01_compat.py` and the old-frame comparison in CI |
 | T7 | Free shapes: line, arc, polygon, star, own path; one outline turns into another | shapes | M | T6 | schema | `shape_kinds >= 7` | `test_morph_star_to_polygon_midway_is_between` in `tests/test_free_shapes.py`: no jump at either end |
 | T8 | Text entrances and exits by word or line | text | M | T7 | schema | `text_entrances_without_word_and_line == 0` | `test_unit_word_order_and_final_frame` in `tests/test_text_units.py`: the last frame equals the still text |
-| T9 | `chart`: pie, donut, scatter, stacked bars; values that change | chart | L | T8 | schema | `chart_kinds >= 8` | `test_chart_values_change_midway_between` in `tests/test_chart_kinds.py`: bars and numbers are between both states |
-| T10 | `diagram` drawn from drawspec's pieces; each piece a target, with reveal, colours and hand-drawn look | diagram | L | T9 | schema | `kinds_revealed_by_piece >= 49` | `test_every_kind_reveals_by_piece` in `tests/test_diagram_pieces.py`: and old diagram boards keep their frames. `test_unknown_shape_animates_from_outline`: an invented shape is traced, appears and grows |
+| T9 | `chart`: pie, donut, scatter, stacked bars; values that change. The skill and help teach only `chart`; `growth` keeps working | chart | L | T8 | schema | `chart_kinds >= 8` | `test_chart_values_change_midway_between` in `tests/test_chart_kinds.py`: bars and numbers are between both states |
+| T10 | `diagram` drawn from drawspec's pieces; each piece a target, with reveal, colours and hand-drawn look. `reelspec setup` installs drawspec 0.8.0; with 0.7.0 the old drawing is used | diagram | L | T9 | schema | `kinds_revealed_by_piece >= 49` | `test_every_kind_reveals_by_piece` in `tests/test_diagram_pieces.py`: and old diagram boards keep their frames. `test_unknown_shape_animates_from_outline`: an invented shape is traced, appears and grows |
 | T11 | A diagram turns into another: same names slide, new ones enter, missing ones leave | diagram | M | T10 | schema | `pieces_that_jump == 0` | `test_diagram_change_moves_matching_ids` in `tests/test_diagram_pieces.py`: a kept node is between both places |
 | T12 | `mask`: any element inside a shape or a text | elements | M | T11 | schema | `masks_hiding_everything_unreported == 0` | `test_mask_outside_element_is_error` in `tests/test_masks.py`: an empty result is reported |
 | T13 | `particles` (confetti, snow, smoke, sparks), `name-caption`, `countdown` | elements | M | T12 | schema | `renders_with_different_frames == 0` | `test_particles_same_seed_any_seek_order_same_frame` in `tests/test_particles.py` |
 | T14 | Preview of group 2 for the owner, then release | release | S | T13 | version | `old_boards_with_changed_frames == 0` | The old-frame comparison in CI |
 | T15 | Camera `rotate`, and `depth` per element | camera | M | T14 | schema | `depth_zero_frame_difference == 0` | `test_depth_near_moves_more_than_far` in `tests/test_depth.py` |
 | T16 | `filter`, `blend` and colour gradients in shapes and text | elements | L | T15 | schema | `contrast_checked_over_filters == 1` | `test_text_over_bright_filter_is_reported` in `tests/test_filters.py` |
-| T17 | `map`: world, continent or country, highlights, points and routes | elements | L | T16 | schema | `package_growth_mb <= 1` | `test_map_point_lands_in_its_country` in `tests/test_map.py` |
-| T18 | The whole Lucide set, `emoji`, faces and more poses for `person` | elements | M | T17 | schema | `package_growth_mb <= 2` | `test_every_icon_name_draws` in `tests/test_people_icons.py` |
+| T17 | `map`: world, continent or country, highlights, points and routes | elements | L | T16 | schema | `package_growth_total_mb <= 1` | `test_map_point_lands_in_its_country` in `tests/test_map.py` |
+| T18 | The whole Lucide set, `emoji`, faces and more poses for `person` | elements | M | T17 | schema | `package_growth_total_mb <= 2` | `test_every_icon_name_draws` in `tests/test_people_icons.py` |
 | T19 | Trial: 5 fresh agents, 5 kinds of video. Then the owner's OK and the release | trial | M | T18 | version, skill | `trials_passed >= 4` | Record of the five trials in `evals/primitives/` |
 
 **Status legend**: ☐ not started · ◐ in progress · ☑ merged
@@ -77,7 +78,7 @@ Sound, animation inside drawspec, real 3D, street maps. The READMEs and the demo
 
 ### Merging and releases
 
-The owner chose on 2026-12-24 to merge without asking each time: a pull request merges after green CI and a clear independent review, without asking each time. Anything new to look at is shown to the owner first. Each of the three releases needs the owner's OK.
+The owner chose on 2026-12-24 to merge without asking each time: a pull request merges after green CI and a clear independent review, without asking each time. Anything new to look at is shown to the owner first. Each of the three releases needs the owner's OK, and so does drawspec 0.8.0. In drawspec, branch protection may ask the owner to press merge when CodeRabbit does not review.
 
 ### Dependency graph
 
@@ -98,7 +99,7 @@ The owner chose on 2026-12-24 to merge without asking each time: a pull request 
 {"version": 1, "kind": "flow", "title": "Task dependencies — phase 1",
  "nodes": [
   {"id": "T1", "text": "T1\ndrawspec: public list of pieces, sc…"},
-  {"id": "T2", "text": "T2\nrepeat, stagger and lists of target…"},
+  {"id": "T2", "text": "T2\nFirst, the old-frame comparison cov…"},
   {"id": "T3", "text": "T3\nease on every element with a durati…"},
   {"id": "T4", "text": "T4\nAppear in a direction with a hard o…"},
   {"id": "T5", "text": "T5\nText: letter spacing, line height,…"},
