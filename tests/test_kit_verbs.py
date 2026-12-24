@@ -477,9 +477,22 @@ def test_kit_new_takes_a_shape_and_blocks(
     assert "E-OVERFLOW" not in capsys.readouterr().err  # they fit the other shape
     for bad in (
         ["--blocks", "nope"],
+        ["--blocks", ""],
         ["--preset", "nope"],
         ["--extends", "tall", "--blocks", "a"],
         ["--extends", "tall", "--preset", "nope"],
     ):
         assert main([*new, "other", *bad]) == 2
     assert not (tmp_path / "reelspec" / "kits" / "other").exists()
+
+
+@pytest.mark.parametrize("preset", ["youtube-shorts", "instagram-square", "link-preview"])
+def test_every_starter_block_fits_every_shape(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], preset: str
+) -> None:
+    root = ["--root", str(tmp_path)]
+    assert main(["kit", "new", "other", "--preset", preset, *root]) == 0
+    capsys.readouterr()
+    main(["kit", "show", "other", *root, "--offline"])
+    err = capsys.readouterr().err
+    assert "E-OVERFLOW" not in err and "E-SAFE-AREA" not in err

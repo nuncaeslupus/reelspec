@@ -144,6 +144,19 @@ def _picked(text: str, blocks: list[str]) -> str:
     return head + sep + "".join(p.rstrip("\n") + "\n\n" for b, p in named.items() if b in blocks)
 
 
+def _shaped(text: str, preset: str, root: Path) -> str:
+    """The starter style's text for `preset`, its placed blocks at the same share of the room."""
+    (ow, oh), (nw, nh) = (kits.design(p, root)[0] for p in (yaml.safe_load(text)["preset"], preset))
+
+    def moved(m: re.Match[str]) -> str:
+        w, h, x, y = (int(v) for v in m.group(2, 3, 5, 6))
+        spot = [max(0, round(x * (nw - w) / (ow - w))), max(0, round(y * (nh - h) / (oh - h)))]
+        return f"{m[1]}[{w}, {h}]{m[4]}{spot}"
+
+    text = re.sub(r"(    size: )\[(\d+), (\d+)\](\n    at: )\[(\d+), (\d+)\]", moved, text)
+    return re.sub(r"(?m)^preset: \S+", f"preset: {preset}", text, count=1)
+
+
 def new(
     name: str,
     root: Path,
@@ -165,7 +178,7 @@ def new(
     if extends is None:
         text = STARTER.read_text(encoding="utf-8").replace("NAME", name)
         text = _picked(text, blocks) if blocks else text
-        text = re.sub(r"(?m)^preset: \S+", f"preset: {preset}", text, count=1) if preset else text
+        text = _shaped(text, preset, root) if preset else text
     else:
         if extends == name:
             raise KitError(f"{name!r} cannot extend itself; to change it here: `kit add {name}`")
@@ -580,7 +593,11 @@ def run(args: argparse.Namespace) -> int:
         elif args.kit_verb == "show":
             return _show(args)
         elif args.kit_verb == "new":
-            picked = [b.strip() for b in args.blocks.split(",")] if args.blocks else None
+            picked = None
+            if args.blocks is not None:
+                picked = [b.strip() for b in args.blocks.split(",") if b.strip()]
+                if not picked:
+                    raise KitError("`--blocks` needs a name, as in `--blocks title-card,sign-off`")
             path = new(args.name, root, args.home, args.extends, args.preset, picked)
             print(f"wrote {path}", file=sys.stderr)
             print(f"use: `kit: {args.name}` in a video; `reelspec kit show {args.name}` draws it")
