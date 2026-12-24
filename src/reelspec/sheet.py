@@ -108,7 +108,8 @@ def sheet(
     board: dict[str, Any] | None = None,
 ) -> Outcome:
     """Write the contact sheet of `path` to `dest`; outputs stay empty when findings stop it.
-    `board` is drawn as if it were that file."""
+    `board` is drawn as if it were that file, whatever its length: all of a style's blocks
+    one after another are no video for the preset's limits."""
     if board is None:
         loc = one_locale(path, locale)
         resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
@@ -121,7 +122,10 @@ def sheet(
     late = kits.KEY in resolved.board  # a block is made to be seen complete
     frames: list[Image.Image] = []
     with Session(preset.size) as session:
-        if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
+        started = _start(session, resolved, preset, out)
+        if board is not None:
+            out.findings = [f for f in out.findings if f.code not in ("E-LENGTH", "E-SIZE-BUDGET")]
+        if not started or _blocked(out.findings, force):
             return out
         try:
             for t in tile_times(out.scenes, resolved.board["scenes"], late):

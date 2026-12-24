@@ -396,6 +396,18 @@
     return l === Infinity ? rect(0, 0, 0, 0) : rect(l, t, r, b);
   }
 
+  // The same for each line of the text: a short last line does not fill the block's width.
+  function lineRects(e) {
+    if (e.querySelector('[data-value] [aria-hidden="true"]')) return [textRect(e)];
+    const range = document.createRange(); range.selectNodeContents(e);
+    const lines = [];
+    for (const q of [...range.getClientRects()].filter((x) => x.width > 0 && x.height > 0).sort((x, y) => x.top - y.top)) {
+      const o = lines.find((x) => Math.min(x.b, q.bottom) - Math.max(x.t, q.top) > Math.min(x.b - x.t, q.height) / 2);
+      if (o) { o.l = Math.min(o.l, q.left); o.r = Math.max(o.r, q.right); o.t = Math.min(o.t, q.top); o.b = Math.max(o.b, q.bottom); } else lines.push({ l: q.left, t: q.top, r: q.right, b: q.bottom });
+    }
+    return lines.map((x) => rect(x.l, x.t, x.r, x.b));
+  }
+
   // What an element draws, at rest: `spill`, how far its content reaches past its box ([right,
   // down, left, up] px; a node that clips its content spills nothing), and `ink`, the union of what it paints (text,
   // a fill, a border, a picture, an SVG shape) that its clipping ancestors leave visible, in
@@ -547,9 +559,17 @@
   function crossed(e, sc) {
     const items = (sc.upd && sc.upd.items) || [];
     if (!items.length || faded(e, sc.el)) return undefined;
-    const g = within(textRect(e), clipRect(e)), em = g.h / Math.max(1, lineCount(e));
+    const cut = clipRect(e);
+    for (const line of lineRects(e)) {
+      const by = through(e, sc, items, within(line, cut));
+      if (by) return by;
+    }
+    return undefined;
+  }
+
+  function through(e, sc, items, g) { // the same, for one line `g` of e's text
     if (g.w <= 0 || g.h <= 0) return undefined;
-    const m = em * 0.2, l = g.x + m, r = g.x + g.w - m, t = g.y + m, b = g.y + g.h - m; // the glyphs, not their line box
+    const em = g.h, m = em * 0.2, l = g.x + m, r = g.x + g.w - m, t = g.y + m, b = g.y + g.h - m; // the glyphs, not their line box
     const mine = items.find((it) => it.node.contains(e) && !items.some((x) => x !== it && it.node.contains(x.node) && x.node.contains(e)));
     const name = (it) => { const id = (it.el.id || '').split('.').pop(); return id && id[0] !== '_' ? "'" + id + "'" : 'the ' + it.el.type; };
     const opaque = (n) => {
@@ -572,24 +592,26 @@
     for (const it of items) {
       const own = getComputedStyle(it.node);
       if (it === mine || faded(it.node, sc.el) || own.opacity === '0' || own.clipPath !== 'none') continue; // gone, or wiped
+      const c = clipRect(it.node); // a window, card or scrolled panel shows no line outside itself
       if (it.el.type === 'shape') {
         const s = it.node.querySelector('rect'), cs = s && getComputedStyle(s);
         if (!cs || cs.stroke === 'none' || !parseFloat(cs.strokeWidth) || parseFloat(cs.strokeDashoffset)) continue;
         const ink = rgba(cs.stroke);
         if (ink && ink[3] < 0.2) continue;
-        const q = s.getBoundingClientRect();
+        const q = s.getBoundingClientRect(), to = s.getScreenCTM();
         if (q.width < em || q.height < em) continue;
-        const x = Math.max(l, q.left), x1 = Math.min(r, q.right), y = Math.max(t, q.top), y1 = Math.min(b, q.bottom);
+        if (!to || Math.abs(to.b) > 1e-3 || Math.abs(to.c) > 1e-3) continue; // turned: its border is not this box
+        const x = Math.max(l, q.left, c.l), x1 = Math.min(r, q.right, c.r), y = Math.max(t, q.top, c.t), y1 = Math.min(b, q.bottom, c.b);
         if (x >= x1 || y >= y1) continue; // apart
-        const h = [q.top, q.bottom].find((v) => v > t && v < b), v = [q.left, q.right].find((u) => u > l && u < r);
-        if (h != null ? seen(it, (x + x1) / 2, h) : v != null && seen(it, v, (y + y1) / 2)) return 'the border of ' + name(it);
+        const across = [q.top, q.bottom].some((v) => v > t && v < b && v >= c.t && v <= c.b && seen(it, (x + x1) / 2, v));
+        if (across || [q.left, q.right].some((u) => u > l && u < r && u >= c.l && u <= c.r && seen(it, u, (y + y1) / 2))) return 'the border of ' + name(it);
       } else if (it.el.type === 'chart' || it.el.type === 'growth') {
         for (const path of it.node.querySelectorAll('path[data-series]')) {
           const to = path.getScreenCTM(), len = path.getTotalLength(), k = to ? Math.hypot(to.a, to.b) : 0;
           if (!k || !len) continue;
           for (let d = 0, step = (b - t) / 3 / k; d <= len; d += step) {
             const p = path.getPointAtLength(d).matrixTransform(to);
-            if (p.x > l && p.x < r && p.y > t && p.y < b && seen(it, p.x, p.y)) return 'the line of ' + name(it);
+            if (p.x > l && p.x < r && p.y > t && p.y < b && p.x >= c.l && p.x <= c.r && p.y >= c.t && p.y <= c.b && seen(it, p.x, p.y)) return 'the line of ' + name(it);
           }
         }
       }

@@ -83,6 +83,9 @@ BORDER = {"id": "b", "type": "shape", "kind": "rect", "at": [100, 100, 400, 100]
           "stroke": "accent"}  # fmt: skip
 PHONE = {"id": "p", "type": "frame-device", "at": [800, 60, 280, 560]}
 CALL = {"type": "callout", "text": "The least of them", "target": "c#highlight", "side": "top"}
+WIN = {"id": "w", "type": "frame-window", "title": "App", "at": [80, 200, 800, 400]}
+CUT = {**BORDER, "in": "w", "at": [20, -100, 300, 300]}
+WRAP = {**NOTE, "text": "A long line of words that has to wrap here", "at": [60, 80, 500, 160]}
 PILL = {"type": "shape", "kind": "rect", "at": [110, 165, 320, 70], "fill": "#223355"}
 
 
@@ -100,6 +103,9 @@ PILL = {"type": "shape", "kind": "rect", "at": [110, 165, 320, 70], "fill": "#22
         ([CHART, CALL], None),  # its own label hides the line
         ([BORDER, PILL, {**NOTE, "at": [120, 170, 300, 60]}], None),
         ([{**BORDER, "stroke": "transparent"}, {**NOTE, "at": [120, 170, 300, 60]}], None),
+        ([WIN, CUT, {**NOTE, "at": [120, 120, 300, 60]}], None),  # its window cuts it off
+        ([WRAP, {**BORDER, "at": [470, 142, 300, 300]}], None),  # beside the short last line
+        ([WRAP, {**BORDER, "at": [150, 142, 600, 300]}], "the border of 'b' runs through"),
         ([PHONE, {**NOTE, "in": "p", "at": [80, 6, 180, 50]}], "the camera of 'p' runs through"),
         ([PHONE, {**NOTE, "in": "p", "at": [40, 60, 180, 50]}], None),
     ],
@@ -109,6 +115,17 @@ def test_text_that_something_drawn_runs_through(
 ) -> None:
     found = _found(session, elements, "W-OVERLAP")
     assert (len(found) == 1 and says in found[0]) if says else found == []
+
+
+def test_text_beside_a_turned_border_is_clear(session: Session) -> None:
+    box = {**BORDER, "at": [400, 200, 300, 300]}
+    board = _board([box, {**NOTE, "text": "Hi there", "size": 30, "at": [340, 183, 160, 40]}])
+    turn = {"at": 0.2, "target": "b", "action": "animate", "to": {"rotate": 45}, "dur": 0.4}
+    for timed, count in (([], 1), ([turn], 0)):
+        board["scenes"][0]["canvas"]["timeline"] = timed
+        timeline.load(session, board)
+        found = browser_checks(session.measure(), preset("youtube"))
+        assert len([f for f in found if f.code == "W-OVERLAP"]) == count
 
 
 BOX = """(s) => {
