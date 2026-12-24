@@ -36,11 +36,11 @@
 // Each seek resets every element's state ({tx, ty, scale, rotate, opacity, blur, clip,
 // glow: null | {px, color}, spot: 0..1 dims the rest of the canvas, warp: null | {name, ...}, scroll: px its content
 // box (the elements `in` it) is scrolled, letters: [effects] (actions/letters.js), flip: {axis, deg} and
-// pixels: block px (actions/flip.js), home: [x, y] its rest point in design space,
+// pixels: block px (actions/flip.js), boil: {copy, by} (actions/boil.js), home: [x, y] its rest point in design space,
 // props}; props is a deep copy of the element, so in-place edits never outlive the seek)
 // and the camera's ({x, y, scale}: the design point at the frame centre), then
 // applies every entry that has started, at eased progress p, in start order. An element
-// whose first entry (`set` and `animate` aside) is an `enter` action gets that entry at p = 0 until it starts; an
+// whose first entry (`set`, `animate` and `boil` aside) is an `enter` action gets that entry at p = 0 until it starts; an
 // `enter` entry after an `exit` one starts from the state the exit began from.
 'use strict';
 (() => {
@@ -48,7 +48,7 @@
   const { clamp } = R.util;
   const elements = {}, actions = {}, warps = {};
   const CAMERA = 'camera';
-  const TWEENS = ['set', 'animate']; // never an element's first entry for hiding it (below)
+  const TWEENS = ['set', 'animate', 'boil']; // never an element's first entry for hiding it (below)
   const CURSOR_MOVES = ['move', 'swipe'], CAMERA_MOVES = ['zoom-to', 'pan', 'follow']; // checked by motion()
   const DEFAULT_EASE = 'out';
   // Theme colour tokens (as the theme accepts them), drawspec's aliases, and `card` (a
@@ -379,7 +379,7 @@
         ns.transform = 'translate(' + s1.tx + 'px,' + (s1.ty - lift) + 'px) scale(' + s1.scale + ') rotate(' + s1.rotate + 'deg)'
           + (s1.flip && s1.flip.deg ? ' perspective(1400px) rotate' + (s1.flip.axis === 'x' ? 'X' : 'Y') + '(' + s1.flip.deg + 'deg)' : '');
         ns.opacity = s1.opacity;
-        ns.filter = (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '') + (s1.pixels ? ' ' + R.pixels(s1.pixels) : '');
+        ns.filter = (s1.boil ? R.boil(it.node, s1.boil) + ' ' : '') + (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '') + (s1.pixels ? ' ' + R.pixels(s1.pixels) : '');
         ns.clipPath = s1.clip;
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';

@@ -9413,6 +9413,37 @@
           "if": {
             "properties": {
               "action": {
+                "const": "boil"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "versions": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 8
+              },
+              "rate": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "by": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 40
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
                 "const": "flip-in"
               }
             },

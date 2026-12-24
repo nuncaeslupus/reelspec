@@ -1,8 +1,9 @@
-"""ffmpeg encoding: a directory of numbered frames to MP4 (H.264, yuv420p), GIF and MOV.
+"""ffmpeg encoding: a directory of numbered frames to MP4 (H.264, yuv420p), GIF, MOV and WebM.
 
 The GIF uses a two-pass palette (palettegen + paletteuse) at the preset's fps, scaled to its
 `gif_width`. The MOV is for laying over other footage in a video editor: ProRes 4444 with an
 alpha channel, from PNG frames drawn without a background (`ALPHA`).
+The WebM is the same for a web page: VP9 with alpha, small enough to load.
 
 ffmpeg is the one on PATH when it can write H.264, else the one that comes with reelspec
 (`imageio-ffmpeg`). That package has no ffprobe, so `probe` reads clips with ffmpeg itself.
@@ -20,8 +21,8 @@ FRAME_PATTERN = "%05d.jpg"
 ALPHA_PATTERN = "%05d.png"
 MISSING = "ffmpeg not found; run `reelspec setup` (or `uvx reelspec setup`)"
 PROBE_TIMEOUT_S = 30
-FORMATS = ("gif", "mp4", "mov")
-ALPHA = ("mov",)  # formats with a transparent background
+FORMATS = ("gif", "mp4", "mov", "webm")
+ALPHA = ("mov", "webm")  # formats with a transparent background
 
 
 class FfmpegMissing(Exception):
@@ -109,6 +110,17 @@ def mov(frames: Path, fps: int, out: Path) -> None:
     )
 
 
+def webm(frames: Path, fps: int, out: Path) -> None:
+    """VP9 with straight alpha, BT.709, even dimensions, at constant quality."""
+    colour = "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv"
+    tags = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
+    _run(
+        _input(frames, fps, ALPHA_PATTERN)
+        + ["-vf", colour, "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-crf", "24", "-b:v", "0"]
+        + ["-auto-alt-ref", "0", "-row-mt", "1", *tags, str(out)]
+    )
+
+
 def encode(frames: Path, fps: int, gif_width: int, outputs: dict[str, Path]) -> None:
     """Write each requested format of FORMATS from the frames directory."""
     for fmt, out in outputs.items():
@@ -118,6 +130,8 @@ def encode(frames: Path, fps: int, gif_width: int, outputs: dict[str, Path]) -> 
             mp4(frames, fps, out)
         elif fmt == "mov":
             mov(frames, fps, out)
+        elif fmt == "webm":
+            webm(frames, fps, out)
         else:
             raise ValueError(f"unknown format {fmt!r}")
 
