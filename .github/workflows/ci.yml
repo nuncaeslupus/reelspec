@@ -61,6 +61,39 @@ jobs:
           REELSPEC_JOBS: "1" # xdist already keeps every core busy
         run: uv run pytest -q -n auto --durations=10
 
+  old-frames:
+    # Every board of the base revision, and one per element, action and template, drawn with
+    # the base's code and with this one's: a frame that differs fails (tests/old_frames.py).
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: uv sync --locked
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Browser
+        run: uv run playwright install --with-deps chromium-headless-shell
+      - name: Draw the base revision's boards with its own code
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add -q --detach "$RUNNER_TEMP/base" "${BASE_SHA:-HEAD^}"
+          export PYTHONPATH="$RUNNER_TEMP/base/src"
+          uv run python -c "import os, reelspec; assert reelspec.__file__.startswith(os.environ['RUNNER_TEMP'] + '/base/'), reelspec.__file__"
+          uv run python tests/old_frames.py make "$RUNNER_TEMP/boards"
+          uv run python tests/old_frames.py draw "$RUNNER_TEMP/base" "$RUNNER_TEMP/boards" "$RUNNER_TEMP/old.json"
+      - name: Draw them with this revision's and compare
+        run: |
+          uv run python tests/old_frames.py draw "$RUNNER_TEMP/base" "$RUNNER_TEMP/boards" "$RUNNER_TEMP/new.json"
+          uv run python tests/old_frames.py compare "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/new.json"
+
   setup:
     # What a new user gets: the built wheel alone, no ffmpeg installed, `setup`, then a render.
     strategy:
