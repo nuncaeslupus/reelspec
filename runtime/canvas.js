@@ -97,7 +97,7 @@
   // {p, since}: the entry's eased progress at t and its seconds, within the pass it is in. The
   // last pass ends at 1 and stays there; at `rest` a loop stands at the end of a pass.
   function clock(x, t, rest) {
-    const n = passes(x.e), pass = baseDur(x.e), own = actionOf(x.e.action).repeats;
+    const n = passes(x.e), { repeats: own, span } = actionOf(x.e.action), pass = span && !own ? span(x.e, baseDur(x.e)) : baseDur(x.e);
     const at = own || n === 1 || t < x.start || pass <= 0 ? 0 : rest && n === Infinity ? Infinity : Math.min(n - 1, Math.floor((t - x.start) / pass + 1e-9));
     const since = at === Infinity ? pass : t - x.start - at * pass, d = n === 1 || own ? x.end - x.start : pass;
     const ended = n === Infinity && !own ? at === Infinity : t >= x.end;

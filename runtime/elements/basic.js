@@ -137,7 +137,32 @@
         if (el.stroke != null) s.style.stroke = paint(el.stroke);
         if (el['stroke-width'] != null) s.style.strokeWidth = String(el['stroke-width']);
       }
-      return { update(st) { drawn(a, st.props.draw, shapes); dashed(shapes, el.dash, st.props.draw); } };
+      const own = shapes.map((s) => s.style.strokeWidth);
+      const pic = a.querySelector('svg'), box = pic && pic.viewBox.baseVal;
+      // px on the page for a unit of the shape: as measured at the element's own size, times
+      // how much `animate` grows the picture (it sizes the node after this)
+      const unit = (s, st) => {
+        if (getComputedStyle(s).vectorEffect === 'non-scaling-stroke') return 1; // already px
+        const m = s.getCTM(), one = m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) : 1;
+        if (!st.size || !box || !(box.width > 0 && box.height > 0)) return one;
+        const own = [node.offsetWidth, node.offsetHeight], fit = pic.preserveAspectRatio.baseVal;
+        const meet = ([w, h]) => {
+          const [x, y] = [w / box.width, h / box.height];
+          return fit.align === 1 ? Math.sqrt(x * y) : fit.meetOrSlice === 2 ? Math.max(x, y) : Math.min(x, y); // 1: none
+        };
+        return one * (meet(own) > 0 ? meet(R.tween.size(st.size, own)) / meet(own) : 1);
+      };
+      return {
+        update(st) {
+          drawn(a, st.props.draw, shapes); dashed(shapes, el.dash, st.props.draw);
+          shapes.forEach((s, i) => { s.style.strokeWidth = own[i]; });
+          if (st.width === undefined) return;
+          for (const s of shapes) {
+            const px = unit(s, st);
+            if (px > 0) s.style.strokeWidth = String(R.tween.width(st, (parseFloat(getComputedStyle(s).strokeWidth) || 0) * px) / px);
+          }
+        },
+      };
     },
   });
 
@@ -213,7 +238,7 @@
           const stroke = paint(st.props.stroke, el.hand ? 'var(--ac)' : null), line = stroke || (d != null ? fill : null);
           s.style.fill = fill;
           s.style.stroke = line || 'none';
-          s.style.strokeWidth = line ? String(width != null ? width : el.hand ? 6 : 2) : '';
+          s.style.strokeWidth = line ? String(R.tween.width(st, width != null ? width : el.hand ? 6 : 2)) : '';
           drawn(g, d, [s]);
           dashed([s], dash, d);
         },
@@ -239,7 +264,14 @@
       g.style.color = paint(el.color, 'var(--ink)');
       const ps = ICONS[el.name] ? [svgEl('path', { d: ICONS[el.name] })] : more[el.name].map(([tag, a]) => svgEl(tag, a));
       g.append(...ps); node.appendChild(g);
-      return { update(st) { drawn(g, st.props.draw, ps); } };
+      return {
+        update(st) {
+          drawn(g, st.props.draw, ps);
+          if (el.width == null && st.width === undefined) { g.setAttribute('stroke-width', 2); return; }
+          const px = Math.min(...R.tween.size(st.size, [node.offsetWidth, node.offsetHeight])) / 24; // of a viewBox unit
+          g.setAttribute('stroke-width', px > 0 ? R.tween.width(st, el.width != null ? el.width : 2 * px) / px : 2);
+        },
+      };
     },
   });
 

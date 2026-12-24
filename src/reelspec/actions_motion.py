@@ -43,6 +43,7 @@ MOTION_DRIVES = {
     "rotate": "rotate",
     "scale": "scale",
     "level": "level",
+    "width": "width",
     "y": "value",
 }
 TO = obj(
@@ -56,6 +57,7 @@ TO = obj(
     rotate=NUM,
     scale={"type": "number", "minimum": 0},
     level={"type": "number", "minimum": 0, "maximum": 1},
+    width={"type": "number", "minimum": 0, "description": "Its line's width in px."},
     y={**NUM, "description": "A chart ref line's value (on `<chart id>.ref`)."},
 )
 

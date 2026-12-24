@@ -1,3 +1,19 @@
 {
- "examples/explainers/text-effects.yaml": "formulas: their signs are measured with the loaded font, so they sit a little differently and no longer flicker"
+ "element-callout": "a callout's line stops 4 px before its target (asked for by the owner, 2026-12-24)",
+ "element-chart": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
+ "element-growth": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
+ "evals/v0.2/boards/trial-2.yaml": "a callout's line stops 4 px before its target (asked for by the owner, 2026-12-24)",
+ "evals/v0.4/boards/trial-3.yaml": "a callout's line stops 4 px before its target (asked for by the owner, 2026-12-24)",
+ "evals/v0.5/boards/trial-2.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
+ "evals/v0.5/replicas/P2.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
+ "evals/v0.5/replicas/P3.yaml": "a callout's line stops 4 px before its target (asked for by the owner, 2026-12-24)",
+ "evals/v0.5/replicas/P4.yaml": "a callout's line stops 4 px before its target (asked for by the owner, 2026-12-24)",
+ "examples/capture/board.yaml": "a callout's line stops 4 px before its target (asked for by the owner, 2026-12-24)",
+ "examples/explainers/chart.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
+ "examples/explainers/formula.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
+ "examples/explainers/text-effects.yaml": "formulas: their signs are measured with the loaded font, so they sit a little differently and no longer flicker",
+ "examples/showcase/showcase.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
+ "examples/showcase/thirsty-looks.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
+ "examples/stories/growth-story.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
+ "tests/fixtures/kits/video.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)"
 }

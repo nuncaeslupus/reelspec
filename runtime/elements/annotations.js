@@ -41,7 +41,8 @@
     targets: ['from', 'to'],
     build(node, el) {
       const w = el.width || 4, color = paint(el.color, 'var(--ac)');
-      const g = svgEl('svg'); g.style.cssText = FILL;
+      const g = svgEl('svg'); g.style.cssText = FILL + ';overflow:visible';
+      let headAt = null; // width -> the head's path
       const shift = svgEl('g');
       const style = { fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
       const line = svgEl('path', style), head = svgEl('path', style);
@@ -62,7 +63,7 @@
             pts = [p, q]; d = 'M' + p.x + ' ' + p.y + 'L' + q.x + ' ' + q.y;
           }
           const c = pts[pts.length - 2], ux0 = q.x - c.x, uy0 = q.y - c.y, ul = Math.hypot(ux0, uy0) || 1;
-          const ux = ux0 / ul, uy = uy0 / ul, hl = 10 + 2 * w, wing = (sgn) => {
+          const ux = ux0 / ul, uy = uy0 / ul, wing = (sgn, hl = 10 + 2 * w) => {
             const a2 = Math.PI - 0.45 * sgn, cs = Math.cos(a2), sn = Math.sin(a2);
             return { x: q.x + hl * (ux * cs - uy * sn), y: q.y + hl * (ux * sn + uy * cs) };
           };
@@ -71,12 +72,15 @@
           const x0 = Math.min(...all.map((v) => v.x)) - m, y0 = Math.min(...all.map((v) => v.y)) - m;
           const x1 = Math.max(...all.map((v) => v.x)) + m, y1 = Math.max(...all.map((v) => v.y)) + m;
           line.setAttribute('d', d);
-          head.setAttribute('d', 'M' + l.x + ' ' + l.y + 'L' + q.x + ' ' + q.y + 'L' + r.x + ' ' + r.y);
+          headAt = (px) => { const [a1, b1] = [wing(1, 10 + 2 * px), wing(-1, 10 + 2 * px)]; return 'M' + a1.x + ' ' + a1.y + 'L' + q.x + ' ' + q.y + 'L' + b1.x + ' ' + b1.y; };
+          head.setAttribute('d', headAt(w));
           shift.setAttribute('transform', 'translate(' + -x0 + ',' + -y0 + ')');
           return [x0, y0, x1 - x0, y1 - y0];
         },
         update(st) {
-          const d = st.props.draw;
+          const d = st.props.draw, px = R.tween.width(st, w);
+          for (const n of [line, head]) n.setAttribute('stroke-width', px);
+          if (headAt) head.setAttribute('d', headAt(px));
           trace(g, d, [line]);
           trace(head, d == null ? d : clamp((d - 0.8) / 0.2), [head]);
         },
@@ -84,8 +88,9 @@
     },
   });
 
-  // A text label beside its target (`side`), joined to it by `joint(svg, side, w, h, gap)`.
-  function label(name, css, gap, joint) {
+  // A text label beside its target (`side`), joined to it by what
+  // `joint` returns, called with the line's width at each frame; `gapOf(el)` px apart.
+  function label(name, css, gapOf, lineWidth, joint) {
     R.element(name, {
       targets: ['target'],
       build(node, el) {
@@ -94,17 +99,19 @@
         box.textContent = el.text;
         const g = svgEl('svg'); g.style.cssText = FILL;
         node.append(g, box);
+        let line = null; // width -> draws the joint's line that wide
         return {
           fit(a) {
             const t = a.target;
             if (!t) return null;
-            const w = box.offsetWidth, h = box.offsetHeight, side = el.side || 'top', c = centre(t);
+            const w = box.offsetWidth, h = box.offsetHeight, side = el.side || 'top', c = centre(t), gap = gapOf(el);
             const x = side === 'left' ? t.x - gap - w : side === 'right' ? t.x + t.w + gap : c.x - w / 2;
             const y = side === 'top' ? t.y - gap - h : side === 'bottom' ? t.y + t.h + gap : c.y - h / 2;
-            joint(g, side, w, h, getComputedStyle(box).backgroundColor);
+            box.style.background = paint(el.color, name === 'callout' ? 'var(--ac)' : 'var(--panel)'); // an outline clears it
+            line = joint({ g, side, w, h, gap, bg: getComputedStyle(box).backgroundColor, el, box });
             return [x, y, w, h];
           },
-          update(st) { box.textContent = st.props.text; },
+          update(st) { box.textContent = st.props.text; if (line) line(R.tween.width(st, el.width != null ? el.width : lineWidth)); },
         };
       },
     });
@@ -116,23 +123,52 @@
   }
   // The joint faces the target: it sits on the label's edge opposite `side`.
   const FACING = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
-  const CALLOUT_GAP = 18, BALLOON_GAP = 14;
+  const CALLOUT_GAP = 18, BALLOON_GAP = 14, CALLOUT_LINE = 3, CLEAR = 4;
 
-  label('callout', (el, k) => 'padding:' + 8 * k + 'px ' + 14 * k + 'px;border-radius:' + 10 * k + 'px;color:' + onPaint(paint(el.color, 'var(--ac)')) + ';background:' + paint(el.color, 'var(--ac)'), CALLOUT_GAP, (g, side, w, h, bg) => {
-    const [p, q] = ends(FACING[side], w, h, CALLOUT_GAP);
-    g.appendChild(svgEl('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: bg, 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  // The line's round end stops CLEAR px before the target; the label of a line thicker than
+  // usual stands off by as much more, so there is still a line to see.
+  label('callout', (el, k) => 'padding:' + 8 * k + 'px ' + 14 * k + 'px;border-radius:' + 10 * k + 'px;color:' + onPaint(paint(el.color, 'var(--ac)')) + ';background:' + paint(el.color, 'var(--ac)'), (el) => CALLOUT_GAP + Math.max(0, (el.width || 0) - CALLOUT_LINE), CALLOUT_LINE, ({ g, side, w, h, gap, bg }) => {
+    const s = g.appendChild(svgEl('line', { stroke: bg, 'stroke-linecap': 'round' }));
+    return (px) => {
+      const [p, q] = ends(FACING[side], w, h, Math.max(0, gap - CLEAR - px / 2));
+      for (const [k, v] of Object.entries({ x1: p.x, y1: p.y, x2: q.x, y2: q.y, 'stroke-width': px })) s.setAttribute(k, v);
+    };
   });
-  label('balloon', (el, k) => 'padding:' + 12 * k + 'px ' + 18 * k + 'px;border-radius:' + 18 * k + 'px;color:var(--ink);background:' + paint(el.color, 'var(--panel)'), BALLOON_GAP, (g, side, w, h, bg) => {
-    const [p, q, v] = ends(FACING[side], w, h, BALLOON_GAP - 2), sx = v[3] ? 10 : 0, sy = v[2] ? 10 : 0;
+  label('balloon', (el, k) => 'padding:' + 12 * k + 'px ' + 18 * k + 'px;border-radius:' + 18 * k + 'px;color:var(--ink);background:' + paint(el.color, 'var(--panel)'), (el) => BALLOON_GAP + (el.width || 0), 0, ({ g, side, w, h, gap, bg, el, box }) => {
+    const facing = FACING[side], [p, q, v] = ends(facing, w, h, gap - 2), sx = v[3] ? 10 : 0, sy = v[2] ? 10 : 0;
     const pts = [[p.x - sx - v[2], p.y - sy - v[3]], [q.x, q.y], [p.x + sx - v[2], p.y + sy - v[3]]];
-    g.appendChild(svgEl('polygon', { points: pts.map((x) => x.join(',')).join(' '), fill: bg }));
+    const tail = svgEl('polygon', { points: pts.map((x) => x.join(',')).join(' '), fill: bg });
+    // with an outline, one path is the box, the tail and the line round both; the text's box
+    // is clear, so a see-through colour or a text still being typed shows nothing under it
+    const whole = svgEl('path', { fill: bg, stroke: paint(el.stroke, 'var(--ink)'), 'stroke-linejoin': 'round' });
+    const long = v[3] ? w : h, r = Math.max(0, Math.min(18 * (el.size || 22) / 22, w / 2, h / 2, long / 2 - 6)), half = Math.min(10, long / 2 - r);
+    const one = (x, y) => x + ' ' + y, arc = (x, y) => 'A' + r + ' ' + r + ' 0 0 1 ' + one(x, y);
+    // `tall`: the box, grown by a longer text (it covers a tail under it); the tail's tip
+    // keeps clear of the target whatever the line's width
+    const outline = (tall, px) => {
+      const [, tip] = ends(facing, w, h, Math.max(4, gap - 2 - px / 2 - Math.min(2, px / 2)));
+      const at = { top: [one(p.x - half, 0), one(p.x + half, 0)], right: [one(w, p.y - half), one(w, p.y + half)],
+        bottom: [one(p.x + half, h), one(p.x - half, h)], left: [one(0, p.y + half), one(0, p.y - half)] }[facing];
+      const via = (edge) => (edge === facing && !(edge === 'bottom' && tall > h) ? 'L' + at[0] + 'L' + one(tip.x, tip.y) + 'L' + at[1] : '');
+      return 'M' + one(r, 0) + via('top') + 'L' + one(w - r, 0) + arc(w, r) + via('right') + 'L' + one(w, tall - r) + arc(w - r, tall)
+        + via('bottom') + 'L' + one(r, tall) + arc(0, tall - r) + via('left') + 'L' + one(0, r) + arc(r, 0) + 'Z';
+    };
+    g.append(tail, whole);
+    return (px) => {
+      const on = px > 0;
+      tail.style.display = on ? 'none' : ''; whole.style.display = on ? '' : 'none';
+      box.style.background = on ? 'transparent' : paint(el.color, 'var(--panel)');
+      if (!on) return;
+      whole.setAttribute('stroke-width', px);
+      whole.setAttribute('d', outline(Math.max(h, box.offsetHeight), px));
+    };
   });
 
   R.element('highlight', {
     size: [200, 80],
     targets: ['target'],
     build(node, el, ctx, ptr) {
-      const kind = el.kind || 'box', pad = el.pad != null ? el.pad : 6, color = paint(el.color, 'var(--ac)');
+      const lineWidth = el.width || (el.hand ? 6 : 4), kind = el.kind || 'box', pad = el.pad != null ? el.pad : 6, color = paint(el.color, 'var(--ac)');
       if (kind === 'spotlight') {
         const d = document.createElement('div');
         d.style.cssText = 'position:absolute;inset:-' + pad + 'px;border-radius:12px;box-shadow:0 0 0 4000px rgba(0,0,0,.55)';
@@ -149,12 +185,13 @@
         ? svgEl('ellipse', { cx: '50%', cy: '50%', rx: '50%', ry: '50%' })
         : svgEl('rect', { width: '100%', height: '100%', rx: kind === 'marker' ? 4 : 10 }));
       if (kind === 'marker') { s.style.fill = color; s.style.fillOpacity = '0.35'; } else {
-        s.style.fill = 'none'; s.style.stroke = color; s.style.strokeWidth = String(el.width || (el.hand ? 6 : 4));
+        s.style.fill = 'none'; s.style.stroke = color; s.style.strokeWidth = String(lineWidth);
       }
       g.appendChild(s); node.appendChild(g);
       return {
         update(st) {
           const d = st.props.draw;
+          if (kind !== 'marker') s.style.strokeWidth = String(R.tween.width(st, lineWidth));
           if (follow) {
             const own = [node.offsetWidth, node.offsetHeight], [w, h] = st.size ? R.tween.size(st.size, own) : own;
             follow(w * (1 + fx / 50) + 2 * p, h * (1 + fy / 50) + 2 * p);

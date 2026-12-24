@@ -221,8 +221,9 @@ function of t.
 
 Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
 `examples/explainers/call.yaml`, `examples/explainers/formula.yaml` (curves and motion
-written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`
-and `examples/explainers/timing.yaml`.
+written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
+`examples/explainers/timing.yaml` and
+`examples/explainers/line-width.yaml`.
 
 ## v0.6
 

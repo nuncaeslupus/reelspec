@@ -80,10 +80,10 @@
         parts: () => groups,
         update(st, t) {
           const start = +el.start || 0, each = steps.length ? (+el.dur || 0) / steps.length : 0;
-          const fade = Math.min(FADE, each);
+          const fade = Math.min(FADE, each), ease = el.ease != null ? R.tween.ease(el.ease) : null;
           if (!lengths) lengths = new Map(steps.flat().filter((x) => x.edge).flatMap((x) => [...x.g.querySelectorAll('path')].filter(solid).map((p) => [p, p.getTotalLength()])));
           steps.forEach((step, k) => {
-            const a = start + k * each, p = fade > 0 ? clamp((t - a) / fade) : +(t >= a);
+            const a = start + k * each, q = fade > 0 ? clamp((t - a) / fade) : +(t >= a), p = ease ? ease(q) : q;
             for (const { g, edge } of step) {
               g.style.opacity = String(p);
               if (!edge) continue;

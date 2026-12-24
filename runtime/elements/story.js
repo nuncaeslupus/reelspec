@@ -29,6 +29,10 @@
   const DIM_TEXT = 'var(--dim-text, var(--dim))';
   const SCALE = 'var(--type-scale, 1)';
   const out = R.tween.ease('out'), pop = R.tween.ease('spring');
+  // the element's `ease`, else the one its motion has always had; pulses keep their own
+  const easeOf = (p, own = out) => (p.ease != null ? R.tween.ease(p.ease) : own);
+  // the share of the time at which an ease first gets to `share` of the way
+  const reach = (ease, share) => { let i = 0; while (i < 400 && ease(i / 400) < share) i++; return i / 400; };
   const finite = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
   // progress of a motion that starts at a and lasts d s (a step at a when d is 0)
   const prog = (t, a, d) => (d <= 0 ? +(t >= a) : clamp((t - a) / d));
@@ -93,10 +97,10 @@
         update(st, t) {
           const p = st.props, from = finite(p.from, 0), to = finite(p.value, 0);
           const start = p.start || 0, dur = p.dur != null ? p.dur : 1.2;
-          const k = out(prog(t, start, dur));
-          shown.textContent = text(k >= 1 ? to : from + (to - from) * k);
+          const ease = easeOf(p), k = ease(prog(t, start, dur));
+          shown.textContent = text(prog(t, start, dur) >= 1 ? to : from + (to - from) * k);
           if (!trend) return;
-          const q = out(prog(t, start + dur, TREND_IN));
+          const q = ease(prog(t, start + dur, TREND_IN));
           trend.style.opacity = q;
           trend.style.transform = 'translateY(' + (1 - q) * 12 + 'px)';
         },
@@ -163,7 +167,7 @@
           const [lo, hi, ticks] = axis(bottom - under0 * unit, Math.max(top * 1.1, top + over0 * unit));
           chart.update({ ...st, props: {
             kind: KIND[p.kind] || 'line', data: values, axes: { y: [lo, hi], ticks }, labels: (p.series || []).map((s) => String(s[0])),
-            reveal: bars ? 'rise' : 'sweep', start, dur: bars ? rise : dur, stagger: lag, highlight: last ? n - 1 : undefined,
+            reveal: bars ? 'rise' : 'sweep', start, dur: bars ? rise : dur, ease: p.ease, stagger: lag, highlight: last ? n - 1 : undefined,
           } }, t, actx);
           for (const lab of root.querySelectorAll('text[data-pointer]')) {
             const ptrOf = lab.dataset.pointer;
@@ -176,7 +180,7 @@
           if (bars && shown) {
             const mid = (b) => b.x + b.width / 2;
             const drawn = tops.map((b, k) => label(mid(b), values[k] < 0 ? b.y + b.height + LIFT + VALUE_PX * 0.7 : b.y - LIFT, k, valueText(values[k]), {
-              'text-anchor': 'middle', fill: k === n - 1 && last ? 'var(--ac)' : DIM_TEXT, opacity: out(prog(t, start + lag * k + rise, NOTE_IN)) }));
+              'text-anchor': 'middle', fill: k === n - 1 && last ? 'var(--ac)' : DIM_TEXT, opacity: easeOf(p)(prog(t, start + lag * k + rise, NOTE_IN)) }));
             // one size for all: the largest that keeps the widest value within a bar's pitch
             const widest = Math.max(...drawn.map((e) => e.getComputedTextLength())), pitch = n > 1 ? mid(tops[1]) - mid(tops[0]) : w;
             const px = Math.min(VALUE_PX, VALUE_PX * (pitch - VALUE_AIR) / widest);
@@ -200,7 +204,7 @@
             svgEl(over, 'circle', { cx: x, cy: y, r: bars ? 6 : 7, fill: 'var(--ac)' });
           }
           // beside the point (line, area: its value, then the note above it), or left of the pulse (bars)
-          const a = out(prog(t, start + dur, NOTE_IN)), lines = [];
+          const a = easeOf(p)(prog(t, start + dur, NOTE_IN)), lines = [];
           if (!bars && shown) lines.push([n - 1, valueText(values[n - 1])]);
           if (p.note != null) lines.push([null, p.note]);
           const below = !bars && y - 30 * lines.length < 24;
@@ -263,11 +267,11 @@
           Object.assign(line.style, vertical ? { left: x0 - 2 + 'px', top: y0 + 'px', width: '4px', height: len + 'px' }
             : { left: x0 + 'px', top: y0 - 2 + 'px', width: len + 'px', height: '4px' });
           done.style[vertical ? 'height' : 'width'] = upto + 'px';
-          const drawn = prog(t, start, dur);
+          const ease = p.ease != null ? easeOf(p) : null, drawn = ease ? ease(prog(t, start, dur)) : prog(t, start, dur);
           line.style.transform = (vertical ? 'scaleY(' : 'scaleX(') + drawn + ')';
           marks.forEach((m, k) => {
-            const at = start + dur * (n > 1 ? k / (n - 1) : 0), q = prog(t, at, POP);
-            m.dot.style.transform = 'scale(' + (q > 0 ? pop(q) : 0) + ')';
+            const share = n > 1 ? k / (n - 1) : 0, at = start + dur * (ease ? reach(ease, share) : share), q = prog(t, at, POP);
+            m.dot.style.transform = 'scale(' + (q > 0 ? easeOf(p, pop)(q) : 0) + ')';
             for (const x of m.texts) { x.style.opacity = q; x.style.transform = 'translateY(' + (1 - q) * 10 + 'px)'; }
             if (!m.ring) return;
             const end = start + dur + POP, phase = t < end ? 0 : ((t - end) % RING) / RING;
@@ -306,7 +310,7 @@
     const n = cards.length, start = p.start || 0, dur = p.dur != null ? p.dur : dflt;
     const lag = n > 1 ? Math.max(0, dur - FADE) / (n - 1) : 0;
     cards.forEach((c, k) => {
-      const q = out(prog(t, start + lag * k, FADE));
+      const q = easeOf(p)(prog(t, start + lag * k, FADE));
       c.style.opacity = q;
       c.style.transform = 'translateY(' + (1 - q) * 16 + 'px) scale(' + (0.96 + 0.04 * q) + ')';
     });
@@ -338,8 +342,8 @@
         update(st, t) {
           const p = st.props, start = p.start || 0, n = words.length;
           const dur = p.dur != null ? p.dur : 0.3 + 0.12 * n, word = Math.min(0.25, dur);
-          words.forEach((w, k) => { w.style.opacity = out(prog(t, start + (n > 1 ? (dur - word) * k / (n - 1) : 0), word)); });
-          if (author) author.style.opacity = out(prog(t, start + dur, FADE));
+          words.forEach((w, k) => { w.style.opacity = easeOf(p)(prog(t, start + (n > 1 ? (dur - word) * k / (n - 1) : 0), word)); });
+          if (author) author.style.opacity = easeOf(p)(prog(t, start + dur, FADE));
         },
       };
     },
@@ -399,7 +403,7 @@
         update(st, t) {
           const p = st.props, start = p.start || 0, speed = finite(p.speed, 60);
           track.style.transform = 'translateX(' + -((speed * Math.max(0, t - start)) % set) + 'px)';
-          root.style.opacity = out(prog(t, start, FADE));
+          root.style.opacity = easeOf(p)(prog(t, start, FADE));
         },
       };
     },
@@ -456,7 +460,7 @@
       return {
         update(st, t) {
           const p = st.props, start = p.start || 0, dur = p.dur != null ? p.dur : 1.2;
-          const split = clamp(finite(p.split, 0.5)), q = out(prog(t, start, dur));
+          const split = clamp(finite(p.split, 0.5)), q = easeOf(p)(prog(t, start, dur));
           const x = Math.round((1 - (1 - split) * q) * 1e5) / 1e3; // % of the width
           handle.style.left = x + '%';
           for (const s of sides) {
@@ -469,7 +473,7 @@
             target.style.maskImage = mask;
             target.style.webkitMaskImage = mask;
           }
-          const fade = out(prog(t, start, FADE));
+          const fade = easeOf(p)(prog(t, start, FADE));
           handle.style.opacity = fade;
           for (const l of labels) l.style.opacity = fade;
         },
@@ -490,13 +494,13 @@
       return {
         update(st, t) {
           const p = st.props, start = p.start || 0, dur = p.dur != null ? p.dur : 0.8;
-          const a = out(prog(t, start, dur * 0.6));
+          const a = easeOf(p)(prog(t, start, dur * 0.6));
           head.style.opacity = a;
           head.style.transform = 'translateY(' + (1 - a) * 18 + 'px)';
           const at = start + dur * 0.4, b = prog(t, at, POP), end = at + POP;
           const phase = t < end ? 0 : ((t - end) % CTA_PULSE) / CTA_PULSE;
-          button.style.transform = 'scale(' + (b > 0 ? pop(b) : 0) * (1 + 0.06 * (0.5 - 0.5 * Math.cos(2 * Math.PI * phase))) + ')';
-          if (url) url.style.opacity = out(prog(t, start + dur, FADE));
+          button.style.transform = 'scale(' + (b > 0 ? easeOf(p, pop)(b) : 0) * (1 + 0.06 * (0.5 - 0.5 * Math.cos(2 * Math.PI * phase))) + ')';
+          if (url) url.style.opacity = easeOf(p)(prog(t, start + dur, FADE));
         },
       };
     },

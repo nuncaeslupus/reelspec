@@ -153,6 +153,18 @@ def test_diagram_reveal_nodes_in_order(session: Session) -> None:
     assert diffs == 0
 
 
+def test_diagram_steps_follow_its_ease(session: Session) -> None:
+    seen = {}
+    for ease in (None, "linear", "in"):
+        fields = {"ease": ease} if ease else {}
+        out = _resolve(_board([_diagram(reveal="nodes", start=0, dur=4, **fields)]))
+        assert out.ok, out.findings
+        timeline.load(session, out.board)
+        session.seek(0.1)
+        seen[ease] = session.page.evaluate(OPACITY, "api")[0]
+    assert seen[None] == seen["linear"] > seen["in"] > 0
+
+
 def test_diagram_reveal_steps_and_edges() -> None:
     steps = _el(_resolve(_board([_diagram(reveal="steps", order=["api", "queue"])])))["_steps"]
     assert steps[:3] == [["api"], ["api->queue", "api->queue#2"], ["queue"]]

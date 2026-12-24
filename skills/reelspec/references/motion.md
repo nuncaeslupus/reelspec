@@ -31,7 +31,18 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
   and `spring` pass the end and swing back: `elastic` several times, `spring` once or twice.
 - Strength, above 0 and up to 1: `{ bounce: 0.4 }` rebounds to 0.4 of the way, `{ elastic: 0.6 }`
   and `{ spring: 0.3 }` pass the end by about that share. The plain names are 0.25, 0.4 and 0.1.
+- Elements that move by themselves take `ease` too, beside `start` and `dur`: `chart`, `kpi`,
+  `growth`, `timeline`, `quote`, `team`, `logo-wall`, `feature-grid`, `before-after`, `cta`,
+  `diagram`, and `flow` with `reveal: grow`.
 - Give a swinging or bouncing move 0.8 to 1.5 s; one or two of them in a scene are enough.
+
+## Line width
+
+- `width` px on `callout` (its joint line, 3), `icon` (its strokes), `balloon` (an outline in
+  `stroke`, none by default), `arrow` and `highlight`; `stroke-width` on `shape` and `connector`.
+- `animate` `to: { width: 12 }` thickens or thins the line of any of them, and of an `svg`'s
+  shapes, from its own width. On a `shape`, `set` `stroke-width` changes it at once. An element with no line, such as a
+  text or a shape without `stroke`, is refused (`E-ACTION`).
 
 ## Which tool for which movement
 
@@ -51,4 +62,5 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
 - a file edited as a diff: `edit-list` (`lines`, `edits` that `strike`, `remove`,
   `reword` or `add` a line); it times itself too
 
-`examples/explainers/timing.yaml` shows the settings of this page.
+`examples/explainers/timing.yaml` shows the timing settings, `line-width.yaml` beside it the
+easing of story elements and line widths.

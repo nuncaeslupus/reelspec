@@ -51,7 +51,7 @@ from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
 from reelspec.palettes import parse_css
 from reelspec.styles import BOX_KEYS
-from reelspec.templates import DRAWSPEC_COLORS, DRAWSPEC_FONTS, STR, Json, obj
+from reelspec.templates import DRAWSPEC_COLORS, DRAWSPEC_FONTS, EASE, STR, Json, obj
 
 MIN_VERSION = (0, 7, 0)
 HINT = "install it with: pip install 'reelspec[drawspec]' (drawspec >= 0.7.0, Python >= 3.12)"
@@ -90,6 +90,7 @@ DIAGRAM = Element(
         weight={"enum": list(WEIGHTS)},
         start=SECONDS,
         dur=SECONDS,
+        ease=EASE,
     ),
     COMMON,
     example={

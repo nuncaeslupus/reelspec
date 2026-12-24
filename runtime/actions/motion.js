@@ -32,6 +32,7 @@
       }
       const size = to.size || (to.at && to.at.length === 4 ? to.at.slice(2) : null);
       if (size) st.size = mix(st.size, size, p);
+      if (to.width != null) st.width = mix(st.width, to.width, p); // the line's (elements draw it)
       if (to.level != null) st.props.level = lerp(st.props.level != null ? st.props.level : 0.6, to.level, p);
       if (e.origin) st.origin = e.origin;
     }),
