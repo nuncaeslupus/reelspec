@@ -8,6 +8,7 @@ user asks for wins.
 
 - [Recipe](#recipe)
 - [Making it clear](#making-it-clear)
+- [Making it look good](#making-it-look-good)
 - [Example outline](#example-outline)
 - [Before you hand it over](#before-you-hand-it-over)
 
@@ -61,6 +62,30 @@ Length: 15-40 s for a README GIF, up to about 60 s for a video with a player.
 - **Choose your own style.** Colours, type, mood and motion should suit the product and its
   audience. Start from its brand, not from the look of another video.
 
+## Making it look good
+
+`check` finds what is broken, not what is dull. A first draft usually fails the same way: small
+text in the middle of an empty dark frame. Before you render, compare the `sheet` with this:
+
+- **Fill the frame.** Shares of the frame's height for the letters (`size`): the opening name
+  0.2 or more, scene titles 0.07, sentences 0.05, code and terminal text 0.035 or more. At
+  1280x720 that is 144, 50, 36 and 26 px. The content of a scene takes 80-90% of its width.
+- **Show less, larger.** Break a long terminal line in two, indented, and cut a file to the
+  lines that matter before you make its text smaller. `terminal` with `fontSize: fill` takes all
+  the room it has.
+- **Choose a ground on purpose.** A plain near-black ground is the default of every tool, so it
+  says nothing. Use the product's colour (`palette: {primary: ...}` with `bg: primary`), a light
+  ground, or a pattern that fits the subject (`{type: waves, level: 0.3, strength: 1}` for
+  something about water). Dark windows stand out on a coloured ground.
+- **Two weights of attention.** One element per scene is clearly the largest or the brightest.
+  Give the accent to what the viewer must remember, and each kind of problem its own colour.
+- **Write marks on the thing itself**: a filled band behind the line of code and a solid label
+  at its end read better than a thin outline.
+- **The last scene is as large as the first**: the install command in a big solid box, at least
+  0.055 of the height, and the address under it.
+- **Change scenes cleanly.** Between two scenes full of text use `transition: fade-through`; a
+  plain `fade` shows both texts at once. Keep `wave`, `iris` or `push` for one or two moments.
+
 ## Example outline
 
 reelspec's own 60 s showcase, as the outline its user would approve. The story is one request
@@ -90,4 +115,5 @@ Look at the `sheet` as someone who has never heard of the product:
 - After the first scene, can they say what it is for?
 - Can they retell the story in one sentence?
 - Is there a scene they would not miss? Remove it.
+- Is every scene as large and as bright as [Making it look good](#making-it-look-good) asks?
 - Is every result and number on screen real?
