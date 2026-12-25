@@ -2,10 +2,11 @@
 
 **Date**: 2026-12-25
 **Author**: project thread
-**Revision**: 1
+**Revision**: 2
 **Status**: draft
 **Revision log**:
 - r1: first draft, after the owner chose "Browser window first" (2026-12-25)
+- r2: the owner's answers to the three open questions (2026-12-25): changes apply at once, footage behind is in, and the creators must be found
 
 ## 1. Problem statement
 
@@ -146,10 +147,18 @@ Sound, cutting footage, dragging, a timeline with tracks, several people at once
 - **`claude -p` will change.** Anthropic says a mode that ignores the user's plan will become its default. The app must choose its mode explicitly and test it on each new version.
 - **HyperFrames Studio** already offers a similar window for free. If the creators' test shows no preference for ours, we stop there.
 
-### Open questions
+### Finding the creators
 
-- [ ] **Changes by the chat**: apply at once with undo (proposed), or ask before each one?
-- [ ] **Footage behind the video**: in this version (proposed), or later?
-- [ ] **Creators for the test**: do you know 3 to 5, or should I propose how to find them?
+The owner knows none yet. We look for small channels that explain things with graphics, and make a finished overlay for a video each one has already published. We offer it with an invitation to try the window. The owner approves the list and every message before anything is sent. This starts when step 3 of the order of work is done, so there is something to show.
+
+### Decisions
+
+| ID | Decision | Status | Date |
+|---|---|---|---|
+| A-1 | A window in the browser first, then the creators' test, then a desktop app | agreed | 2026-12-25 |
+| A-2 | The chat's changes apply at once, with undo | agreed | 2026-12-25 |
+| A-3 | The creator's footage can be shown behind the graphics, only as a preview | agreed | 2026-12-25 |
+
+**Open questions**: none.
 
 **Immediate next action**: after approval, write the plan with `design`, starting with the live window.

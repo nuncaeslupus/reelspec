@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="arsenal-source-sha256" content="d33a8ffc8ff4a6ef38fa798a028aa19690b6de1d74a7b7146c73ccb12ac955fa">
+<meta name="arsenal-source-sha256" content="ad90bb612b6d061b7dd6fef3a2adfdbf4fc5b76212bd9ccd015804d2a533cf8a">
 <title>Reelspec app — a window in the browser (annotatable)</title>
 <style>:root{
   --bg:#fbfaf7;--fg:#1d1c1a;--muted:#5f5c56;--line:#e3ded4;
@@ -231,7 +231,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
     <button class="btn primary" id="btn-export">Save / Export</button>
   </div>
 </div>
-<div class="statusbar"><div class="wrap"><span class="count" id="count">0 / 18 notes</span><span class="hint"> · notes save automatically; <strong>Save / Export</strong> keeps a file you can send back</span></div></div>
+<div class="statusbar"><div class="wrap"><span class="count" id="count">0 / 19 notes</span><span class="hint"> · notes save automatically; <strong>Save / Export</strong> keeps a file you can send back</span></div></div>
 <div id="warnbar"><div class="wrap"><strong>Heads up —</strong> this browser isn't storing your notes automatically (private/incognito mode or restricted file view). Tap <strong>Save / Export</strong> regularly.</div></div>
 
 <div class="wrap">
@@ -270,7 +270,8 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <li class="sub"><a href="#s-spec-order-of-work">Order of work</a></li>
 <li class="sub"><a href="#s-spec-left-out-of-this-version">Left out of this version</a></li>
 <li class="sub"><a href="#s-spec-risks-to-settle">Risks to settle</a></li>
-<li class="sub"><a href="#s-spec-open-questions">Open questions</a></li>
+<li class="sub"><a href="#s-spec-finding-the-creators">Finding the creators</a></li>
+<li class="sub"><a href="#s-spec-decisions">Decisions</a></li>
 </ul>
 </details>
   <section class="part">
@@ -278,10 +279,11 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <h3 class="sec-h"><span class="chip">overview</span><span class="sec-title">Preamble &amp; scope</span></h3>
 <div class="sec-body"><p><strong>Date</strong>: 2026-12-25<br />
 <strong>Author</strong>: project thread<br />
-<strong>Revision</strong>: 1<br />
+<strong>Revision</strong>: 2<br />
 <strong>Status</strong>: draft<br />
 <strong>Revision log</strong>:
-- r1: first draft, after the owner chose "Browser window first" (2026-12-25)</p></div>
+- r1: first draft, after the owner chose "Browser window first" (2026-12-25)
+- r2: the owner's answers to the three open questions (2026-12-25): changes apply at once, footage behind is in, and the creators must be found</p></div>
 <div class="note" data-for="s-spec-intro"><label class="note-head" for="n-s-spec-intro"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC · intro</span></label><textarea class="note-ta" data-key="s-spec-intro" id="n-s-spec-intro" data-label="Preamble &amp; scope" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
 </article>
 <article class="sec l2" id="s-spec-1" data-ref="SPEC §1" data-label="§1 Problem statement" data-part="Spec App">
@@ -556,15 +558,46 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 </ul></div>
 <div class="note" data-for="s-spec-risks-to-settle"><label class="note-head" for="n-s-spec-risks-to-settle"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › Risks to settle</span></label><textarea class="note-ta" data-key="s-spec-risks-to-settle" id="n-s-spec-risks-to-settle" data-label="Risks to settle" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
 </article>
-<article class="sec l3" id="s-spec-open-questions" data-ref="SPEC › Open questions" data-label="Open questions" data-part="Spec App">
-<h4 class="sec-h"><span class="chip">▸</span><span class="sec-title">Open questions</span></h4>
-<div class="sec-body"><ul>
-<li>[ ] <strong>Changes by the chat</strong>: apply at once with undo (proposed), or ask before each one?</li>
-<li>[ ] <strong>Footage behind the video</strong>: in this version (proposed), or later?</li>
-<li>[ ] <strong>Creators for the test</strong>: do you know 3 to 5, or should I propose how to find them?</li>
-</ul>
+<article class="sec l3" id="s-spec-finding-the-creators" data-ref="SPEC › Finding the creators" data-label="Finding the creators" data-part="Spec App">
+<h4 class="sec-h"><span class="chip">▸</span><span class="sec-title">Finding the creators</span></h4>
+<div class="sec-body"><p>The owner knows none yet. We look for small channels that explain things with graphics, and make a finished overlay for a video each one has already published. We offer it with an invitation to try the window. The owner approves the list and every message before anything is sent. This starts when step 3 of the order of work is done, so there is something to show.</p></div>
+<div class="note" data-for="s-spec-finding-the-creators"><label class="note-head" for="n-s-spec-finding-the-creators"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › Finding the creators</span></label><textarea class="note-ta" data-key="s-spec-finding-the-creators" id="n-s-spec-finding-the-creators" data-label="Finding the creators" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
+</article>
+<article class="sec l3" id="s-spec-decisions" data-ref="SPEC › Decisions" data-label="Decisions" data-part="Spec App">
+<h4 class="sec-h"><span class="chip">▸</span><span class="sec-title">Decisions</span></h4>
+<div class="sec-body"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Decision</th>
+<th>Status</th>
+<th>Date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A-1</td>
+<td>A window in the browser first, then the creators' test, then a desktop app</td>
+<td>agreed</td>
+<td>2026-12-25</td>
+</tr>
+<tr>
+<td>A-2</td>
+<td>The chat's changes apply at once, with undo</td>
+<td>agreed</td>
+<td>2026-12-25</td>
+</tr>
+<tr>
+<td>A-3</td>
+<td>The creator's footage can be shown behind the graphics, only as a preview</td>
+<td>agreed</td>
+<td>2026-12-25</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Open questions</strong>: none.</p>
 <p><strong>Immediate next action</strong>: after approval, write the plan with <code>design</code>, starting with the live window.</p></div>
-<div class="note" data-for="s-spec-open-questions"><label class="note-head" for="n-s-spec-open-questions"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › Open questions</span></label><textarea class="note-ta" data-key="s-spec-open-questions" id="n-s-spec-open-questions" data-label="Open questions" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
+<div class="note" data-for="s-spec-decisions"><label class="note-head" for="n-s-spec-decisions"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › Decisions</span></label><textarea class="note-ta" data-key="s-spec-decisions" id="n-s-spec-decisions" data-label="Decisions" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
 </article>
 </section>
 </div>
@@ -586,7 +619,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>var SPEC_SEED_NOTES={};var SPEC_SEED_PICTURES={};</script>
 <script>(function(){
-  var NS = 'reelspec-app-spec-app-v1:';
+  var NS = 'reelspec-app-spec-app-v2:';
   // A reviewed copy (--bake) shows only the notes it was built with: nothing from
   // this browser's storage, nothing editable.
   var BAKED = false;
@@ -1012,7 +1045,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
   function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
   function stamp(){var d=new Date();return today()+'-'+pad(d.getHours())+pad(d.getMinutes());}
   // Named like the reader, <repo>-<doc>-v<N>-<YYYY-MM-DD-HHMM>-notes.md, stamped at export.
-  function exportBase(){return 'reelspec-spec-app-v1-'+stamp()+'-notes';}
+  function exportBase(){return 'reelspec-spec-app-v2-'+stamp()+'-notes';}
 
   // With pictures the export is a .zip holding `<base>.md` and `<base>-img/NN.ext`,
   // the Markdown linking each picture by that path: a session reads the notes and
@@ -1060,11 +1093,11 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
     if(verdicts.length){lines.push('## Verdicts','');
       verdicts.forEach(function(v){lines.push('- **'+v[0]+'** `'+v[1]+'`: '+v[2]);});lines.push('');}
     // Which page wrote this, so an import into a different page can say so.
-    lines.push('<!-- SPEC-NOTES-DOC reelspec-spec-app-v1 -->');
+    lines.push('<!-- SPEC-NOTES-DOC reelspec-spec-app-v2 -->');
     // Which picture files belong to which note. Its own block, so a reader or
     // seeder from before pictures reads the notes and ignores it.
     if(files.length){lines.push('<!-- SPEC-NOTES-PICTURES');lines.push(JSON.stringify(picmap));lines.push('-->');}
-    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-app-v1',built:'2026-12-25T14:37Z',source:'d33a8ffc8ff4a6ef38fa798a028aa19690b6de1d74a7b7146c73ccb12ac955fa',items:items}));
+    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-app-v2',built:'2026-12-25T15:00Z',source:'ad90bb612b6d061b7dd6fef3a2adfdbf4fc5b76212bd9ccd015804d2a533cf8a',items:items}));
     lines.push('<!-- SPEC-NOTES-DATA');
     lines.push(JSON.stringify(data));
     lines.push('-->');
@@ -1336,8 +1369,8 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
       }catch(err){obj=null;}
       if(!obj){toast('Could not read notes from that file');return;}
       var dm=/^<!-- SPEC-NOTES-DOC (\S+) -->/m.exec(txt);
-      if(dm&&dm[1]!=='reelspec-spec-app-v1'&&
-         !confirm('That file holds notes for '+dm[1]+', not for this page (reelspec-spec-app-v1). Import anyway?'))return;
+      if(dm&&dm[1]!=='reelspec-spec-app-v2'&&
+         !confirm('That file holds notes for '+dm[1]+', not for this page (reelspec-spec-app-v2). Import anyway?'))return;
       return Promise.all([picturesFrom(txt,got.bin,got.bad),picsReady]).then(function(all){var pf=all[0];
         var r=applyData(obj,pf.pics);
         // Verdicts and compare pairs come back from the review-notes block.
