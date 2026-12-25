@@ -5,7 +5,8 @@
 // along (R22): the element's centre at the share of its path's length that the pass's eased
 // progress gives, the path taken as it is at t (a connector's targets' final states this
 // frame: along is `late`); trail and rotate: auto are functions of the same t.
-// wipe-in / wipe-out (R29): st.clip at share k shown, from a side or radial. marquee (R30):
+// wipe-in / wipe-out (R29): st.clip at share k shown, from a side or radial; with `soft` or
+// `angle`, st.mask = {k, angle (null: radial), soft}, drawn by R.mask. marquee (R30):
 // a group's content offset (props._shift) = (speed x seconds since) mod |by|, signed as by.
 // morph (R33): while 0 < p < 1 the element is drawn as a 'morph' warp: a box tweened from
 // its own box to `to`'s, radius and fill mixed from their painted values, holding copies of
@@ -134,7 +135,7 @@
         for (const a of ['data-el', 'data-pointer', 'data-tip']) n.removeAttribute(a);
       }
       const f = g.o < 1 ? 0.5 + 0.5 * g.o : 1;
-      Object.assign(copy.style, { left: S.x + g.dx + 'px', top: S.y + g.dy + 'px', transform: 'scale(' + st.scale * f + ') rotate(' + st.rotate + 'deg)', opacity: String(op * g.o), clipPath: '' });
+      Object.assign(copy.style, { left: S.x + g.dx + 'px', top: S.y + g.dy + 'px', transform: R.scaled(st, f) + ' rotate(' + st.rotate + 'deg)', opacity: String(op * g.o), clipPath: '', mask: '' });
       layer.appendChild(copy);
     }
     return layer;
@@ -149,10 +150,50 @@
     radial: (k) => 'circle(' + k * 70.72 + '% at 50% 50%)', // 70.72% of the box's diagonal/sqrt2 reaches the corners
   };
   const OPPOSITE = { left: 'right', right: 'left', top: 'bottom', bottom: 'top', radial: 'radial' };
-  const wipe = (st, k, side) => { st.clip = k >= 1 ? st.clip : WIPES[side](k); };
-  R.action('wipe-in', { dur: 0.6, enter: true, apply: (st, p, e) => wipe(st, p, e.from || 'left') });
+  const ANGLES = { left: 0, top: 90, right: 180, bottom: 270, radial: null }; // the way the edge travels from there
+  const wipe = (st, k, e, out) => {
+    if (k >= 1) return;
+    const side = e.from || 'left';
+    if (e.angle == null && !e.soft) { st.clip = WIPES[out ? OPPOSITE[side] : side](k); return; }
+    const angle = e.angle != null ? e.angle : ANGLES[side];
+    st.mask = { k, angle: out && angle !== null ? angle + 180 : angle, soft: e.soft || 0 };
+  };
+  R.action('wipe-in', { dur: 0.6, enter: true, apply: (st, p, e) => wipe(st, p, e) });
   // out: the hidden part grows from side `from`, so what shows is anchored at the other side
-  R.action('wipe-out', { dur: 0.6, exit: true, apply: (st, p, e) => wipe(st, 1 - p, OPPOSITE[e.from || 'left']) });
+  R.action('wipe-out', { dur: 0.6, exit: true, apply: (st, p, e) => wipe(st, 1 - p, e, true) });
+  // Draws a state's mask (none: clears it): a gradient, solid behind an edge that travels
+  // along `angle` (0: to the right, 90: down) and clear before it. `soft` is the share of the
+  // way the edge is spread over. BLEED: px around the box that the mask covers too (a shadow,
+  // a thick line, a callout's far end).
+  const BLEED = 4000;
+  function gradient(node, { k, angle, soft }) {
+    const w = node.offsetWidth, h = node.offsetHeight, a = (angle || 0) * Math.PI / 180;
+    const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), radial = angle === null;
+    const way = radial ? Math.hypot(w, h) / 2 : w * c + h * s, spread = Math.max(1, soft * way);
+    const lead = (radial ? 0 : BLEED * (c + s)) + k * (way + spread), ink = k > 0 ? '#000' : 'transparent';
+    return (radial ? 'radial-gradient(circle at center,' : 'linear-gradient(' + (angle + 90) + 'deg,')
+      + ink + ' ' + (lead - spread) + 'px,transparent ' + lead + 'px) '
+      + -BLEED + 'px ' + -BLEED + 'px / ' + (w + 2 * BLEED) + 'px ' + (h + 2 * BLEED) + 'px no-repeat no-clip';
+  }
+  // What dims the canvas around a panel ([data-veil], its box-shadow, or a [data-scrim] beside
+  // it) has no direction: it fades in as a whole while the mask shows the panel.
+  R.mask = (node, m) => {
+    const panel = node.querySelector(':scope > [data-veil]'), scrim = node.querySelector(':scope > [data-scrim]');
+    if (!panel) { if (m || node.style.maskImage) node.style.mask = m ? gradient(node, m) : ''; return; }
+    if (scrim) scrim.style.opacity = m ? m.k : '';
+    node.querySelector(':scope > [data-dims]')?.remove();
+    if (panel._shadow == null) panel._shadow = panel.style.boxShadow;
+    panel.style.mask = m ? gradient(panel, m) : '';
+    panel.style.boxShadow = panel._shadow;
+    if (!m || !panel.dataset.veil || !panel._shadow.includes('4000px')) return; // a style may have set another shadow
+    const dims = panel.cloneNode(false), under = panel.childElementCount ? panel.dataset.veil.split('px ')[1] : 'none'; // a spotlight's hole stays clear
+    delete dims.dataset.veil;
+    dims.dataset.dims = '';
+    const [l, t, w, h] = [panel.offsetLeft, panel.offsetTop, panel.offsetWidth, panel.offsetHeight].map((v) => v + 'px');
+    Object.assign(dims.style, { position: 'absolute', inset: '', left: l, top: t, width: w, height: h, boxSizing: 'border-box', mask: '', background: under, borderColor: 'transparent', boxShadow: panel.dataset.veil, opacity: m.k * (panel.style.opacity || 1) });
+    panel.style.boxShadow = panel._shadow.split(/,(?![^(]*\))/).filter((s) => !s.includes('4000px')).join(',');
+    node.insertBefore(dims, panel);
+  };
 
   R.action('morph', {
     dur: 0.5, ease: 'in-out', targets: ['to'], hides: 'to', warp: true, late: true,
@@ -177,7 +218,7 @@
     for (const n of [c, ...c.querySelectorAll('[data-el],[data-pointer],[data-tip]')]) {
       for (const a of ['data-el', 'data-pointer', 'data-tip']) n.removeAttribute(a);
     }
-    Object.assign(c.style, { left: '0px', top: '0px', transform: '', clipPath: '', opacity: String(o) });
+    Object.assign(c.style, { left: '0px', top: '0px', transform: '', clipPath: '', mask: '', opacity: String(o) });
     return c;
   };
   // S: the element's box this frame; the target box: its rest box moved by its state.

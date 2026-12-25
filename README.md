@@ -211,7 +211,7 @@ function of t.
 - **Flowcharts and charts**: `flow` lays nodes and edges out automatically (`E-LAYOUT` when
   they collide) and reveals them with `reveal: grow`; `chart` draws bar, column, line and
   area charts with `reveal: sweep|rise` and a movable `ref` line.
-- **Masks and groups**: `wipe-in`/`wipe-out`, containers that clip, `group` and `marquee`.
+- **Masks and groups**: `wipe-in`/`wipe-out` (at any `angle`, with a sharp or `soft` edge), containers that clip, `group` and `marquee`.
 - **People, voice, UI**: `person` with poses and `talking`, an illustrated `hand`, about 40
   Lucide icons; `waveform`, `ripple`, a call screen, `morph`; `table`, `stepper`, `search`.
 - **Timing**: every action takes `repeat: 3` or `loop` and a list of targets that start
@@ -225,8 +225,9 @@ function of t.
 Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
 `examples/explainers/call.yaml`, `examples/explainers/formula.yaml` (curves and motion
 written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
-`examples/explainers/timing.yaml` and
-`examples/explainers/line-width.yaml`.
+`examples/explainers/timing.yaml`,
+`examples/explainers/line-width.yaml` and
+`examples/explainers/directions.yaml` (elements that appear and grow in any direction).
 
 ## v0.6
 

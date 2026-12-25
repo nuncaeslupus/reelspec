@@ -44,6 +44,24 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
   shapes, from its own width. On a `shape`, `set` `stroke-width` changes it at once. An element with no line, such as a
   text or a shape without `stroke`, is refused (`E-ACTION`).
 
+## Appearing in a direction, growing from a side
+
+```yaml
+- { at: 0.5, target: box, action: wipe-in, angle: 90, soft: 1, dur: 1.2 }
+- { at: 1, target: [b1, b2, b3], action: scale-in, axis: y, origin: bottom, from: 0, fade: false }
+```
+
+- `wipe-in` / `wipe-out` work on any element: `from` a side or `radial`, or `angle` in degrees
+  for the way the edge travels (0 to the right, 90 down, 45 to the bottom right corner), never
+  both. `soft` 0 is a sharp edge; 1 goes from transparent to solid over the whole element.
+- The edge crosses the element's box, not its ink. Before a soft wipe on a short text, make its
+  box fit the text, or the wipe looks like a plain fade.
+- `scale-in` / `scale-out` with `origin` hold a side or corner (`bottom`, `top-left`) still;
+  `axis` x or y grows that way alone, `from: 0` starts from nothing and `fade: false` keeps it
+  solid. `pop-in` / `pop-out` take `origin` too: a popup that grows out of its button.
+- `axis` squeezes what is inside. When text or round corners have to keep their form, use a
+  wipe, or `grow` with `to: [w, h]`, which changes the box itself.
+
 ## Which tool for which movement
 
 - boxes and arrows: `flow` (laid out automatically, `reveal: grow`), or `connector` + `draw`
@@ -51,7 +69,7 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
   `target` with `stagger` and `repeat: loop` for a stream of dots
 - numbers: `chart` with `reveal: sweep|rise`, `animate` on `c.ref`; `count` on `counter`
 - shapes changing: `animate` (`to`, `ease`), `grow` (`axis`, `origin`), `set`,
-  `wipe-in`; `fill: none`, `dash`, `fill: shimmer` (a loading bar)
+  `wipe-in` (`angle`, `soft`); `fill: none`, `dash`, `fill: shimmer` (a loading bar)
 - people and voice: `person` + `pose`, `talking`; `waveform`, `ripple`;
   `frame-device` `screen: call`; a popup turning into a dialog: `morph`
 - many items as one: `group` (`marquee` for a looping strip, `clip: true`)
@@ -63,4 +81,4 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
   `reword` or `add` a line); it times itself too
 
 `examples/explainers/timing.yaml` shows the timing settings, `line-width.yaml` beside it the
-easing of story elements and line widths.
+easing of story elements and line widths, `directions.yaml` the directions.

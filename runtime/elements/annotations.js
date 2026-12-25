@@ -172,6 +172,7 @@
       if (kind === 'spotlight') {
         const d = document.createElement('div');
         d.style.cssText = 'position:absolute;inset:-' + pad + 'px;border-radius:12px;box-shadow:0 0 0 4000px rgba(0,0,0,.55)';
+        d.dataset.veil = '0 0 0 4000px rgba(0,0,0,.55)';
         node.appendChild(d);
         return { update(st) { d.style.opacity = st.props.draw != null ? st.props.draw : 1; } };
       }

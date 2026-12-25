@@ -1,0 +1,61 @@
+# Elements that appear and leave in a direction, and grow or shrink from a side
+# (skills/reelspec/references/motion.md).
+version: 1
+title: Appear and grow in any direction
+preset: youtube
+theme: { palette: { bg: "#101424", ink: "#f4f6ff", accent: "#5b8cff", accent2: "#ffb454" } }
+defaults: { transition: cut }
+scenes:
+  - pace: hold
+    dur: 6.4
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - {id: title, type: text, text: Appear in any direction, at: [160, 70, 1600, 130], size: 92, weight: 800, align: center}
+        - {id: down, type: shape, kind: rect, fill: accent, radius: 28, at: [160, 370, 340, 340]}
+        - {id: down-name, type: text, text: Top to bottom, at: [130, 760, 400, 70], size: 44, weight: 600, align: center}
+        - {id: diag, type: shape, kind: rect, fill: accent2, radius: 28, at: [580, 370, 340, 340]}
+        - {id: diag-name, type: text, text: Any angle, at: [550, 760, 400, 70], size: 44, weight: 600, align: center}
+        - {id: hard, type: shape, kind: rect, fill: accent, radius: 28, at: [1000, 370, 340, 340]}
+        - {id: hard-name, type: text, text: Sharp edge, at: [970, 760, 400, 70], size: 44, weight: 600, align: center}
+        - {id: ring, type: shape, kind: ellipse, fill: accent2, at: [1420, 370, 340, 340]}
+        - {id: ring-name, type: text, text: From the centre, at: [1390, 760, 400, 70], size: 44, weight: 600, align: center}
+      timeline:
+        - {at: 0.1, target: title, action: wipe-in, from: left, soft: 0.4, dur: 0.9}
+        - {at: 0.8, target: [down-name, diag-name, hard-name, ring-name], action: fade-in, stagger: 0.5}
+        - {at: 0.8, target: down, action: wipe-in, angle: 90, soft: 1, dur: 1.5, ease: in-out}
+        - {at: 1.3, target: diag, action: wipe-in, angle: 45, soft: 0.6, dur: 1.5, ease: in-out}
+        - {at: 1.8, target: hard, action: wipe-in, angle: 45, dur: 1.5, ease: in-out}
+        - {at: 2.3, target: ring, action: wipe-in, from: radial, soft: 0.6, dur: 1.5, ease: in-out}
+        - {at: 4.50, target: down, action: wipe-out, angle: 90, soft: 1, dur: 1.1, ease: in-out}
+        - {at: 4.65, target: diag, action: wipe-out, angle: 45, soft: 0.6, dur: 1.1, ease: in-out}
+        - {at: 4.80, target: hard, action: wipe-out, angle: 45, dur: 1.1, ease: in-out}
+        - {at: 4.95, target: ring, action: wipe-out, from: radial, soft: 0.6, dur: 1.1, ease: in-out}
+  - pace: hold
+    dur: 6.4
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - {id: title, type: text, text: Grow from any side, at: [160, 70, 1600, 130], size: 92, weight: 800, align: center}
+        - {id: bar1, type: shape, kind: rect, fill: accent, at: [180, 560, 75, 150]}
+        - {id: bar2, type: shape, kind: rect, fill: accent, at: [275, 470, 75, 240]}
+        - {id: bar3, type: shape, kind: rect, fill: accent, at: [370, 510, 75, 200]}
+        - {id: bar4, type: shape, kind: rect, fill: accent, at: [465, 370, 75, 340]}
+        - {id: bars-name, type: text, text: From the bottom, at: [130, 760, 460, 70], size: 44, weight: 600, align: center}
+        - {id: row1, type: shape, kind: rect, fill: accent2, at: [740, 400, 440, 80]}
+        - {id: row2, type: shape, kind: rect, fill: accent2, at: [740, 510, 300, 80]}
+        - {id: row3, type: shape, kind: rect, fill: accent2, at: [740, 620, 380, 80]}
+        - {id: rows-name, type: text, text: From the left, at: [730, 760, 460, 70], size: 44, weight: 600, align: center}
+        - {id: panel, type: shape, kind: rect, fill: accent, radius: 40, at: [1340, 420, 420, 280]}
+        - {id: hello, type: text, text: Hello!, at: [1340, 490, 420, 140], size: 104, weight: 800, align: center}
+        - {id: note, type: group, items: [panel, hello]}
+        - {id: note-name, type: text, text: From a corner, at: [1320, 760, 460, 70], size: 44, weight: 600, align: center}
+      timeline:
+        - {at: 0.1, target: title, action: wipe-in, from: left, soft: 0.4, dur: 0.9}
+        - {at: 0.8, target: [bars-name, rows-name, note-name], action: fade-in, stagger: 0.9}
+        - {at: 0.8, target: [bar1, bar2, bar3, bar4], action: scale-in, axis: y, origin: bottom, from: 0, fade: false, stagger: 0.12, dur: 0.8}
+        - {at: 1.7, target: [row1, row2, row3], action: scale-in, axis: x, origin: left, from: 0, fade: false, stagger: 0.15, dur: 0.8}
+        - {at: 2.6, target: note, action: scale-in, origin: bottom-left, from: 0, dur: 0.6}
+        - {at: 4.6, target: [bar1, bar2, bar3, bar4], action: scale-out, axis: y, origin: top, from: 0, fade: false, stagger: 0.08, dur: 0.6}
+        - {at: 4.8, target: [row1, row2, row3], action: scale-out, axis: x, origin: right, from: 0, fade: false, stagger: 0.08, dur: 0.6}
+        - {at: 5.0, target: note, action: scale-out, origin: top-right, from: 0, dur: 0.6}

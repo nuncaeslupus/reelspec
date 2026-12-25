@@ -9,8 +9,8 @@
 
   // `<name>-in` and `<name>-out` from one look(st, k, entry) where k = 1 is at rest.
   function pair(name, dur, look) {
-    R.action(name + '-in', { dur, enter: true, apply: (st, p, e) => look(st, p, e) });
-    R.action(name + '-out', { dur, exit: true, apply: (st, p, e) => look(st, 1 - p, e) });
+    R.action(name + '-in', { dur, enter: true, apply: (st, p, e, ctx) => look(st, p, e, ctx) });
+    R.action(name + '-out', { dur, exit: true, apply: (st, p, e, ctx) => look(st, 1 - p, e, ctx) });
   }
 
   pair('fade', 0.4, (st, k) => { st.opacity *= k; });
@@ -18,8 +18,26 @@
     const [dx, dy] = SIDES[e.from || 'bottom'], by = e.by != null ? e.by : 60;
     st.tx += dx * by * (1 - k); st.ty += dy * by * (1 - k); st.opacity *= k;
   });
-  pair('pop', 0.35, (st, k) => { st.scale *= k * (1 + 0.3 * Math.sin(Math.PI * k)); st.opacity *= Math.min(1, 4 * k); });
-  pair('scale', 0.4, (st, k, e) => { const from = e.from != null ? e.from : 0.9; st.scale *= from + (1 - from) * k; st.opacity *= k; });
+  const ORIGINS = { center: [0.5, 0.5], left: [0, 0.5], right: [1, 0.5], top: [0.5, 0], bottom: [0.5, 1] };
+  // Scales by q along `axis` (both by default) with the `origin` side or corner held still.
+  function sizeBy(st, q, e, ctx) {
+    const x = e.axis !== 'y', y = e.axis !== 'x', box = e.origin && ctx.box(e.target);
+    if (box) { // null while layout settles
+      const o = e.origin, [w, h] = R.tween.size(st.size, [box.w, box.h]);
+      const side = (low, high) => (o.includes(low) ? 0 : o.includes(high) ? 1 : 0.5);
+      // the point it scales about, as a share of its box: its centre, or a cursor's tip
+      const [px, py] = st.origin ? ORIGINS[st.origin] : [(st.home[0] - box.x) / box.w, (st.home[1] - box.y) / box.h];
+      if (x) st.tx += (1 - q) * st.scale * st.sx * w * (side('left', 'right') - px);
+      if (y) st.ty += (1 - q) * st.scale * st.sy * h * (side('top', 'bottom') - py);
+    }
+    if (x && y) st.scale *= q; else if (x) st.sx *= q; else st.sy *= q;
+  }
+  pair('pop', 0.35, (st, k, e, ctx) => { sizeBy(st, k * (1 + 0.3 * Math.sin(Math.PI * k)), e, ctx); st.opacity *= Math.min(1, 4 * k); });
+  pair('scale', 0.4, (st, k, e, ctx) => {
+    const from = e.from != null ? e.from : 0.9;
+    sizeBy(st, from + (1 - from) * k, e, ctx);
+    if (e.fade !== false) st.opacity *= k;
+  });
   pair('blur', 0.5, (st, k, e) => { st.blur += (e.by != null ? e.by : 12) * (1 - k); st.opacity *= k; });
 
   R.action('typewriter', {

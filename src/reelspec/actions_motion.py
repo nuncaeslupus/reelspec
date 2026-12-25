@@ -89,14 +89,29 @@ PATH = {
     ],
 }
 ORIGIN = {"enum": ["center", "left", "right", "top", "bottom"]}
-WIPE = {"from": {"enum": ["left", "right", "top", "bottom", "radial"]}}
+WIPE: dict[str, Json] = {
+    "from": {"enum": ["left", "right", "top", "bottom", "radial"]},
+    "angle": {
+        "type": "number",
+        "minimum": -360,
+        "maximum": 360,
+        "description": "Any direction in place of `from`, in degrees: the way the edge travels,"
+        " 0 to the right, 90 down, 45 to the bottom right corner.",
+    },
+    "soft": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "How soft the edge is: the share of the way it fades over, from 0"
+        " (default, a sharp edge) to 1 (the whole element, transparent to solid).",
+    },
+}
 
 
 def _wipe(name: str, doc: str, **kw: Any) -> Action:
     example = {"at": 1, "target": "hero", "action": name, "from": "left"}
-    return Action(
-        name, doc, obj([], **WIPE), 0.6, example=example, drives=("clip",), every=True, **kw
-    )
+    params = {**obj([], **WIPE), "not": {"required": ["from", "angle"]}}
+    return Action(name, doc, params, 0.6, example=example, drives=("clip",), every=True, **kw)
 
 
 MOTION_ACTIONS: list[Action] = [
@@ -132,10 +147,14 @@ MOTION_ACTIONS: list[Action] = [
     _wipe(
         "wipe-in",
         "Enter: a clip reveals the element from side `from` (left default, right, top,"
-        " bottom) or `radial` from its centre.",
+        " bottom), `radial` from its centre, or at any `angle`; `soft` (0 to 1) fades the edge.",
         enter=True,
     ),
-    _wipe("wipe-out", "Exit: a clip hides the element from side `from` onward, or `radial`."),
+    _wipe(
+        "wipe-out",
+        "Exit: a clip hides the element from side `from` onward, `radial`, or at any `angle`;"
+        " `soft` (0 to 1) fades the edge.",
+    ),
     Action(
         "marquee",
         "On a `group`: scrolls its items `by` px along x (negative: left) at `speed` px/s"
