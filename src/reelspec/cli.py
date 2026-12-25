@@ -19,6 +19,7 @@ from reelspec import (
     capture,
     catalog,
     encode,
+    find,
     framing,
     kit_verbs,
     layout,
@@ -50,6 +51,13 @@ GUIDES = {  # `reelspec guide TOPIC`, under SKILL_DIR
     "inputs": "references/project-inputs.md",
     "layouts": "references/story-layouts.md",
     "styles": "references/styles.md",
+    "canvas": "references/canvas.md",
+    "elements": "references/elements.md",
+    "motion": "references/motion.md",
+    "look": "references/look.md",
+    "findings": "references/findings.md",
+    "verbs": "references/verbs.md",
+    "pictures": "references/store-pictures.md",
 }
 GUIDE_HINT = (
     "Before a promo or a repo demo, run `reelspec guide`: how to choose what to show and "
@@ -554,6 +562,9 @@ def _draw(args: argparse.Namespace) -> int:
                 loc,
                 jobs=args.jobs,
                 fresh=args.fresh,
+                scale=args.scale,
+                fps=args.fps,
+                draft=args.draft,
             )
     except (render.UsageError, encode.FfmpegMissing) as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
@@ -670,6 +681,18 @@ def _jobs(value: str) -> int:
     return int(value)
 
 
+def _scale(value: str) -> float:
+    if not 0.25 <= (number := float(value)) <= 4:
+        raise argparse.ArgumentTypeError("a size from 0.25 to 4")
+    return number
+
+
+def _fps(value: str) -> int:
+    if not 1 <= (number := int(value)) <= 60:
+        raise argparse.ArgumentTypeError("1 to 60 frames a second")
+    return number
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="reelspec",
@@ -686,7 +709,8 @@ def build_parser() -> argparse.ArgumentParser:
         default="promo",
         help="promo (default): from a product to an agreed outline; skill: the whole loop; "
         "inputs: live numbers, screenshots, brand kits; layouts: scenes without coordinates; "
-        "styles: a saved look and blocks for every video",
+        "styles: a saved look and blocks for every video; canvas, elements, motion, look, "
+        "findings, verbs, pictures: one part of the skill each",
     )
     scenes = sub.add_parser("scenes", help="list registered names with one docs line each")
     scenes.add_argument("--kind", choices=(*canvas.KINDS, *CATALOGUED[2:]), default="template")
@@ -773,6 +797,20 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="draw every frame again, also those kept from the last render of this output",
     )
+    render.add_argument(
+        "--draft",
+        action="store_true",
+        help="a quick look: half the size and at most 15 frames a second, same layout and timing",
+    )
+    render.add_argument(
+        "--scale",
+        type=_scale,
+        metavar="N",
+        help="picture size, times the preset's: 0.25 to 4 (2 on a 1080p preset gives 4K)",
+    )
+    render.add_argument(
+        "--fps", type=_fps, metavar="N", help="frames a second, 1 to 60 (default: the preset's)"
+    )
     batch = sub.add_parser("batch", help="one render per row of a CSV/JSON/JSONL/YAML file")
     _board_args(batch)
     batch.add_argument("--rows", type=Path, required=True, help="rows file; columns become vars")
@@ -810,6 +848,7 @@ def build_parser() -> argparse.ArgumentParser:
     framing.add_parser(sub)
     brand_import.add_parser(sub)
     palettes.add_parser(sub)
+    find.add_parser(sub)
     catalog.add_parser(sub)
     kit_verbs.add_parser(sub)
     mcp_server.add_parser(sub)
@@ -859,9 +898,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return kit_verbs.run(args)
     if args.verb in catalog.VERBS:
         return catalog.run(args)
-    if args.verb in ("scenes", "describe", "schema"):  # installed and listed plugins too
+    if args.verb in ("find", "scenes", "describe", "schema"):  # installed and listed plugins too
         for f in plugins.load(Path.cwd()):
             print(f"reelspec: {f.code} {f.message}", file=sys.stderr)
+    if args.verb == "find":
+        return find.run(args)
     if args.verb == "scenes":
         sys.stdout.write(scenes_text(args.kind))
     elif args.verb == "describe":

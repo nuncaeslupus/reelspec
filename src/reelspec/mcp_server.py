@@ -37,9 +37,9 @@ INSTRUCTIONS = (
     "product: before a promo, read its README and docs, choose 3 to 5 features and agree a "
     "one-line-per-scene outline with the user (guide: https://raw.githubusercontent.com/"
     "nuncaeslupus/reelspec/main/skills/reelspec/references/promo-guide.md). Call `get_example` for "
-    "a board to start from and write it to a file; `list_scenes` and `describe_scene` name the "
-    "scenes and their fields. Then `validate_storyboard`, fix what it finds, look at "
-    "`render_sheet` and `render_still`, and finish with `render_video`; for the "
+    "a board to start from and write it to a file; `find_parts` gives the parts that show what "
+    "each scene needs, `describe_scene` their fields. Then `validate_storyboard`, fix what it "
+    "finds, look at `render_sheet` and `render_still`, and finish with `render_video`; for the "
     "pictures of a store listing, `render_pictures`. For the look, "
     "`list_options` and `tune_board`. "
 )
@@ -214,12 +214,28 @@ def _board(path: str) -> Path:
 
 
 @_tool
+def find_parts(needs: list[str]) -> str:
+    """Find the parts that fit what a scene must do, each with an example ready to paste.
+
+    Call it first, once, with a need per scene in plain English, e.g. `["show a number growing",
+    "point at a button in a screenshot"]`; it searches scenes, elements, actions, transitions,
+    backgrounds and themes. Then `describe_scene` a part for its other fields. Prefer it to
+    `list_scenes`, which prints everything. Plain text, about 600 characters a need; says when
+    nothing fits. Local and quick, writes nothing."""
+    from reelspec.find import text
+
+    _load_plugins(Path.cwd())
+    return text([_word(n) for n in needs])
+
+
+@_tool
 def list_scenes(kind: str = "template") -> str:
     """List the names a storyboard can use, one per line with what each is for.
 
-    Call it first, to choose scenes (`kind` template) or canvas parts (`element`, `action`);
-    then `describe_scene` one name for its fields. For looks (themes, palettes, backgrounds) prefer
-    `list_options`, which also gives their knobs. Local and quick; plain text of 1 to 6 KB.
+    For browsing; to choose a part for a need, `find_parts` answers in far less text. Scenes are
+    `kind` template, canvas parts `element` and `action`; `describe_scene` gives one name's
+    fields. For looks (themes, palettes, backgrounds) prefer `list_options`, which also gives
+    their knobs. Local and quick; plain text of 1 to 6 KB.
     Includes parts and plugins of the project in the server's working directory."""
     from reelspec import canvas
     from reelspec.cli import CATALOGUED, scenes_text
@@ -376,6 +392,7 @@ def render_video(
     force: bool = False,
     vars: dict[str, str] | None = None,
     offline: bool = False,
+    draft: bool = False,
 ) -> dict[str, Any]:
     """Render the finished storyboard to GIF, MP4 and/or transparent MOV or WebM files on disk.
 
@@ -389,7 +406,16 @@ def render_video(
     base = Path(_word(out)) if out else None
     asked = formats.split(",") if formats else None
     return _drawn(
-        render(_board(board), base, asked, _named(preset), force, vars or {}, _fonts(offline))
+        render(
+            _board(board),
+            base,
+            asked,
+            _named(preset),
+            force,
+            vars or {},
+            _fonts(offline),
+            draft=draft,
+        )
     )
 
 
@@ -565,6 +591,7 @@ _CHECKS = {**_READS, "read_only_hint": False, "destructive_hint": False, "open_w
 _WRITES = {**_CHECKS, "destructive_hint": True}
 _CREATES = {"read_only_hint": False, "destructive_hint": False, "open_world_hint": False}
 TOOLS: tuple[tuple[Callable[..., Any], str, dict[str, bool]], ...] = (
+    (find_parts, "Find the parts for a need", _READS),
     (list_scenes, "List scenes and parts", _READS),
     (describe_scene, "Describe one name", _READS),
     (get_schema, "Get the storyboard JSON Schema", _READS),
@@ -616,6 +643,10 @@ def _arguments() -> dict[str, dict[str, Any]]:
         "locale": {
             "description": "One entry of the board's `locales`, e.g. `es`, or `all` (default)."
         },
+        "find_parts.needs": {
+            "description": "What each scene must do, in plain English, e.g. "
+            '`["compare before and after", "ask people to subscribe"]`.'
+        },
         "list_scenes.kind": {
             "description": "What to list (default template).",
             "enum": [*canvas.KINDS, *CATALOGUED[2:]],
@@ -656,6 +687,10 @@ def _arguments() -> dict[str, dict[str, Any]]:
         "formats": {
             "description": "Comma list of `gif`, `mp4`, `mov` (ProRes 4444, to lay over footage)"
             " and `webm` (for a web page), both without background. Default: the preset's formats."
+        },
+        "draft": {
+            "description": "A quick look: half the size, at most 15 frames a second, same layout "
+            "and timing (default false)."
         },
         "part": {
             "description": "One part, with all its knobs: "

@@ -211,3 +211,5 @@ scenes:
     for target, to in (("b", "at: [28, 40]"), ("a", "size: [660, 200]")):
         move = f"[{{ at: 0.5, target: {target}, action: animate, to: {{ {to} }} }}]"
         assert ("W-CROWDED", "/scenes/0/canvas/elements/2") not in found(94, move)
+        put = f"[{{ at: 0.5, target: {target}, action: set, props: {{ {to} }} }}]"
+        assert ("W-CROWDED", "/scenes/0/canvas/elements/2") not in found(94, put)

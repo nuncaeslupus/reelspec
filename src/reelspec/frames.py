@@ -61,7 +61,7 @@ def draw(
 
     def helper() -> None:
         nonlocal requests
-        page = Session(session.size)
+        page = Session(session.size, scale=session.scale)
         try:
             try:
                 page.open()

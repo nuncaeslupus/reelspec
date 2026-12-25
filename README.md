@@ -117,6 +117,7 @@ Verbs: `setup`, `guide` (how to plan a good video), `scenes`, `describe <templat
 ```bash
 reelspec guide                        # read first: from your project to an agreed outline
 reelspec example > demo.yaml          # a full board to start from
+reelspec find "show a number growing" # the parts that fit, ready to paste
 reelspec scenes                       # templates; `reelspec describe terminal` for fields
 reelspec check demo.yaml --json       # findings with pointer and code; exit 1 on errors
 reelspec sheet demo.yaml -o sheet.png # one tile per scene, to look at

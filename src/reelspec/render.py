@@ -55,6 +55,8 @@ __all__ = [
 # Findings that leave no board to draw: --force cannot get past them.
 FATAL = frozenset({"E-SCHEMA", "E-VERSION", "E-ELEMENT", "E-KIT", "E-BLOCK"})
 
+DRAFT_SCALE, DRAFT_FPS = 0.5, 15  # `render --draft`: the layout and timing stay
+
 
 class UsageError(Exception):
     """Bad arguments (unknown preset or format, time out of range): exit 2."""
@@ -212,10 +214,10 @@ def check(
 
 
 @contextmanager
-def _session(preset: Preset, shared: Session | None) -> Iterator[Session]:
+def _session(preset: Preset, shared: Session | None, scale: float = 1) -> Iterator[Session]:
     """A new browser session at the preset's size, or `shared` reset to it (batch)."""
     if shared is None:
-        with Session(preset.size) as session:
+        with Session(preset.size, scale=scale) as session:
             yield session
     else:
         shared.reset(preset.size)
@@ -252,11 +254,16 @@ def render(
     session: Session | None = None,
     jobs: int | None = None,
     fresh: bool = False,
+    scale: float | None = None,
+    fps: int | None = None,
+    draft: bool = False,
 ) -> Outcome:
     """Render each chosen locale (`--locale X` or `all`; default: the board's first) with
     `render_one`. With several, each base gets `.<locale>` unless it names `{{locale}}`, and
     the outputs are keyed `<locale>.<fmt>`. `session` reuses an open browser (batch); `jobs`
-    pages draw at once (default: `frames.job_count`); `fresh` draws every frame again."""
+    pages draw at once (default: `frames.job_count`); `fresh` draws every frame again;
+    `scale` and `fps` make the files larger, smaller or smoother than the preset's, and
+    `draft` is a small, quick one (a shared `session` keeps its own scale)."""
     chosen = locales(path, locale)
     multi = len(chosen) > 1
     base = base or path.with_suffix("")
@@ -274,6 +281,9 @@ def render(
             session=session,
             jobs=jobs,
             fresh=fresh,
+            scale=scale,
+            fps=fps,
+            draft=draft,
         )
     merged = Outcome()
     for loc in chosen:
@@ -290,6 +300,9 @@ def render(
             session=session,
             jobs=jobs,
             fresh=fresh,
+            scale=scale,
+            fps=fps,
+            draft=draft,
         )
         merged.findings += one.findings
         merged.outputs |= {f"{loc}.{fmt}": p for fmt, p in one.outputs.items()}
@@ -310,17 +323,22 @@ def render_one(
     session: Session | None = None,
     jobs: int | None = None,
     fresh: bool = False,
+    scale: float | None = None,
+    fps: int | None = None,
+    draft: bool = False,
 ) -> Outcome:
     """Render `path` in one locale to `<base>.<fmt>`; outputs stay empty when findings stop
     the render. `session` reuses an open browser (batch); by default it opens its own."""
     loc = one_locale(path, locale)
     resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
+    scale = scale or (DRAFT_SCALE if draft else 1)
+    preset = replace(preset, fps=fps or (min(preset.fps, DRAFT_FPS) if draft else preset.fps))
     chosen = formats_for(preset, formats)
     encode.ffmpeg()  # fail before drawing when ffmpeg is missing
     if _blocked(out.findings, force):
         return out
     base = base or path.with_suffix("")
-    with _session(preset, session) as session:
+    with _session(preset, session, scale) as session:
         if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
             return out
         folder = Path(tempfile.mkdtemp(prefix="reelspec-frames-"))
@@ -335,7 +353,8 @@ def render_one(
             if home:
                 reuse.prune(home, used)
             targets = {fmt: base.with_name(f"{base.name}.{fmt}") for fmt in chosen}
-            encode.encode(folder, preset.fps, preset.gif_width, targets)
+            gif_width = round(preset.gif_width * min(scale, 1))
+            encode.encode(folder, preset.fps, gif_width, targets)
             out.outputs = targets
             out.page_requests = len(session.requests) + asked
         except PageError as exc:
