@@ -295,14 +295,14 @@ wheels = [
 
 [[package]]
 name = "drawspec"
-version = "0.7.0"
+version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fonttools" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/90/d9/affb563d6c8a319a7ac3686bfb5109cd44a01cb878c0b9feb5eb2d3b6687/drawspec-0.7.0.tar.gz", hash = "sha256:28a5aa911f24e980f3245711ae94dcf6fd01d63e757a5ca111a2a62a285aed4f", size = 8908083, upload-time = "2026-12-21T19:46:28.283Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7d/bb/035a32ae6b8dc41259dbaf7f684ee6c8b4d85d1a8fc941008dcbd5f5d699/drawspec-0.8.0.tar.gz", hash = "sha256:4a9668764358a2b684205b6aed8db1d780ecfa1386639935048731bff1d59b7c", size = 8636157, upload-time = "2026-12-25T14:14:57.938Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cd/43/29854e1448f2eda1833749fa849578164dfab4cd2c609acefb5a5c6ffcd4/drawspec-0.7.0-py3-none-any.whl", hash = "sha256:4abeb569204c0719eeb22a2965d4322dde2800409d52b9dcebe9bb7228c0ce78", size = 2109700, upload-time = "2026-12-21T19:46:26.743Z" },
+    { url = "https://files.pythonhosted.org/packages/7d/00/5fc1ca30ab3689538fef9f1946ef47daca6fae11fe6b1e529fe8caf5e186/drawspec-0.8.0-py3-none-any.whl", hash = "sha256:1cdc3455df2f5ec2426719239561114399d3b30fb10edf4e3394a47f76b1e26c", size = 2117564, upload-time = "2026-12-25T14:14:56.025Z" },
 ]
 
 [[package]]

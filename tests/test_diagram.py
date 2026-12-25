@@ -230,6 +230,27 @@ def test_diagram_unsafe_svg_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     assert [f.code for f in out.findings] == ["E-DIAGRAM"] and "<script>" in out.findings[0].message
 
 
+@pytest.mark.parametrize("weight", ["normal", "bold"])
+def test_diagram_that_takes_too_long_is_refused(
+    monkeypatch: pytest.MonkeyPatch, weight: str
+) -> None:
+    """A document that never finds its fit is E-DIAGRAM, not a build that hangs."""
+    monkeypatch.setattr("reelspec.elements_diagram.TIME_LIMIT", 0.0)
+    out = _resolve(_board([_diagram(weight=weight)]))
+    assert [(f.code, f.pointer) for f in out.findings] == [
+        ("E-DIAGRAM", "/scenes/0/canvas/elements/0")
+    ]
+    assert "more than the 0 seconds allowed" in out.findings[0].message
+
+
+def test_diagram_draws_with_a_drawspec_that_has_no_time_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "drawspec.deadline", None)  # as in drawspec 0.7
+    monkeypatch.setattr("reelspec.elements_diagram.TIME_LIMIT", 0.0)
+    assert _resolve(_board([_diagram()])).ok
+
+
 def test_diagram_takes_the_board_palette_and_type_set() -> None:
     theme = {"accent": "#ff8a00", "fonts": {"body": "Noto Sans", "code": "Fira Code"}}
     el = _el(_resolve(_board([_diagram()], theme=theme)))
