@@ -52,6 +52,7 @@ MOTION_PROFILES: dict[str, Profile] = {
 SURFACES = ["soft", "flat", "hard", "glass", "glow", "outline", "pop"]
 CORNERS = ["round", "cut", "square"]
 NEW_TRANSITIONS = ["push", "iris", "blinds", "flip", "zoom-blur", "pixelate"]
+LATER_TRANSITIONS = ["fade-through", "wave"]  # after 0.13; no theme or `style: auto` picks them
 
 
 def apply_style(board: Json) -> None:

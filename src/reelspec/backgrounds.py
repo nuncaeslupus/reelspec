@@ -149,6 +149,8 @@ OWN: Json = {
     "loop": {"type": "boolean", "description": "video: start over at the end (else hold)."},
     **MEDIA_KNOBS,
     "repeat": _num(1, 8, 1, "conic: times the colours go round.", "integer"),
+    "level": _num(0, 1, None, "How high the bands reach, as a share of the frame (0.42)."),
+    "strength": _num(0, 1, 0, "Colour of the bands: 0 a tint of the ground, 1 the full colour."),
     "softness": _num(0, 1, None, "Width of the blend between the two colours."),
     "dot": {"enum": ["circle", "square", "line"], "default": "circle", "description": "Dot shape."},
     "lines": _num(3, 40, 12, "contours: number of levels.", "integer"),
@@ -212,7 +214,13 @@ BACKGROUNDS: dict[str, Background] = {
         ),
         Background("noise", 0.28, "A smooth colour-noise field (plasma) that shifts slowly.", {}),
         Background("blobs", 0.25, "A few soft colour blobs orbiting, lava-lamp style.", {}),
-        Background("waves", 0.05, "Layered wave bands rolling along the bottom.", {}),
+        Background(
+            "waves",
+            0.05,
+            "Layered wave bands rolling along the bottom; a sea with strength 1.",
+            {},
+            ("level", "strength"),
+        ),
         Background(
             "stripes", 0.28, "Low-contrast stripes (at angle) scrolling slowly.", {}, ("angle",)
         ),

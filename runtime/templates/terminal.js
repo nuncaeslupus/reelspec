@@ -1,5 +1,5 @@
 // terminal { lines: [{cmd, pause?} | {out}] | text, title?, file?, w?, h?, width?, height?, scale?, fontSize?, cps? }:
-// a short shell session in large type; text lines starting "$ " are commands, the rest output.
+// a short shell session in large type (`fontSize: fill`: as large as its window allows); text lines starting "$ " are commands, the rest output.
 'use strict';
 (() => {
   const { clamp, esc, codePanel, heading } = reelspec.util;
@@ -20,7 +20,8 @@
       heading(s, el, ctx);
       const { w, h } = reelspec.scale.box(s, ctx, 1000, 470, s.w, s.h);
       const p = reelspec.scale.knob(s, codePanel('', 'sh', s.file || 'terminal', w, h), ctx, w, h); el.appendChild(p);
-      p._pre.style.fontSize = (s.fontSize || 24) + 'px';
+      const big = s.fontSize === 'fill', zoom = parseFloat(p.style.zoom) || 1;
+      p._pre.style.fontSize = (big ? 24 : s.fontSize || 24) + 'px';
       const q = seq(s);
       const upd = (tt) => {
         p._pre.innerHTML = q.filter((l) => tt >= l.st).map((l) => {
@@ -30,6 +31,19 @@
           return mark + '<span class="p">$</span> ' + esc(l.cmd.slice(0, m)) + '</span>';
         }).join('\n');
       };
+      // `fill`: every line written, the text takes the window's width, or its height (a set one,
+      // else the room under the heading) if that is reached first; at most three times the size.
+      if (big) {
+        upd(Infinity);
+        const pre = p._pre, r = document.createRange(); r.selectNodeContents(pre);
+        const cs = getComputedStyle(pre), k = pre.getBoundingClientRect().width / pre.clientWidth, t = r.getBoundingClientRect();
+        const wide = pre.clientWidth - 2 * parseFloat(cs.paddingLeft), hd = el.querySelector('h2');
+        const set = s.h != null || s.height != null;
+        const chrome = (pre.getBoundingClientRect().top - p.getBoundingClientRect().top) / k + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+        // the room is in the page's px, the window in its own: `zoom` times smaller under `scale`
+        const high = (set ? p.offsetHeight : (reelspec.scale.room(ctx).h - (hd ? 1.5 * hd.offsetHeight : 0)) / zoom) - chrome;
+        pre.style.fontSize = 24 * Math.min(3, (wide * k) / t.width, (high * k) / t.height) + 'px';
+      }
       // Without a set height, the window grows to its lines, at most to the safe area less
       // the heading. On a tall room (a vertical preset) it also shrinks to them, and without
       // a set fontSize the longest line fills the window's width (at most twice the size).
@@ -46,7 +60,7 @@
         const need = p.offsetHeight;
         const hd = el.querySelector('h2'), cs = hd && getComputedStyle(hd);
         const head = hd ? hd.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom) : 0;
-        const most = Math.min(need, room.h - head);
+        const most = Math.min(need, (room.h - head) / (big ? zoom : 1));
         p.style.height = (tall ? most : Math.max(h, most)) + 'px';
       }
       return upd;

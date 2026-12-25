@@ -141,7 +141,9 @@
             "blinds",
             "flip",
             "zoom-blur",
-            "pixelate"
+            "pixelate",
+            "fade-through",
+            "wave"
           ]
         },
         "pace_wpm": {
@@ -247,7 +249,9 @@
             "blinds",
             "flip",
             "zoom-blur",
-            "pixelate"
+            "pixelate",
+            "fade-through",
+            "wave"
           ],
           "description": "defaults.transition unless set."
         },
@@ -437,7 +441,9 @@
                     "blinds",
                     "flip",
                     "zoom-blur",
-                    "pixelate"
+                    "pixelate",
+                    "fade-through",
+                    "wave"
                   ],
                   "description": "defaults.transition unless set."
                 }
@@ -1025,6 +1031,19 @@
               "description": "conic: times the colours go round.",
               "default": 1
             },
+            "level": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "How high the bands reach, as a share of the frame (0.42)."
+            },
+            "strength": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Colour of the bands: 0 a tint of the ground, 1 the full colour.",
+              "default": 0
+            },
             "softness": {
               "type": "number",
               "minimum": 0,
@@ -1387,8 +1406,16 @@
               "exclusiveMinimum": 0
             },
             "fontSize": {
-              "type": "number",
-              "exclusiveMinimum": 0
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "const": "fill"
+                }
+              ],
+              "description": "Pixels, or `fill`: as large as the window allows."
             },
             "cps": {
               "type": "number",
@@ -2474,7 +2501,9 @@
             "blinds",
             "flip",
             "zoom-blur",
-            "pixelate"
+            "pixelate",
+            "fade-through",
+            "wave"
           ]
         },
         "id": {

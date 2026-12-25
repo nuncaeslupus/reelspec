@@ -20,7 +20,7 @@ from typing import Any
 
 from reelspec import encode, frames, i18n, reuse, timeline
 from reelspec.canvas import to_source
-from reelspec.checks.browser import FONT_MIN_PX, box_lines, browser_checks
+from reelspec.checks.browser import FONT_MIN_PX, box_lines, browser_checks, moved
 from reelspec.checks.motion import fast_checks
 from reelspec.checks.static import static_checks
 from reelspec.fonts import FontMode
@@ -114,7 +114,9 @@ def run_checks(
     measures = session.measure()
     if out is not None:
         out.boxes = box_lines(measures, board)
-    browser = browser_checks(measures, preset) + fast_checks(session.motion(), preset.size[0])
+    browser = browser_checks(measures, preset, moved(board)) + fast_checks(
+        session.motion(), preset.size[0]
+    )
     if "_locale" not in board:
         browser = [replace(f, locale=None) for f in browser]
     return [

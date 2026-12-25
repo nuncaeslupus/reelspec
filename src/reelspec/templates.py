@@ -15,7 +15,7 @@ from typing import Any
 
 from reelspec import pacing
 from reelspec.backgrounds import bg_schema
-from reelspec.styles import CORNERS, MOTION_PROFILES, NEW_TRANSITIONS, SURFACES
+from reelspec.styles import CORNERS, LATER_TRANSITIONS, MOTION_PROFILES, NEW_TRANSITIONS, SURFACES
 
 Json = dict[str, Any]
 # A canvas preset: template fields -> (canvas, sources); sources[j] maps the j-th element's
@@ -24,7 +24,7 @@ Expand = Callable[[Json], tuple[Json, list[dict[str, str]]]]
 
 SCHEMA_ID = "https://reelspec.dev/schema/v1/storyboard.json"
 SCHEMA_FILE = Path(__file__).parent / "schema" / "storyboard.schema.json"
-TRANSITIONS = ["cut", "fade", "slide", "zoom", "wipe", *NEW_TRANSITIONS]
+TRANSITIONS = ["cut", "fade", "slide", "zoom", "wipe", *NEW_TRANSITIONS, *LATER_TRANSITIONS]
 EASES = ["linear", "in", "out", "in-out", "soft", "spring", "bounce", "elastic"]
 EASES += ["ease", "ease-in", "ease-out", "ease-in-out"]  # CSS's named cubic-beziers
 STRENGTHS = ("spring", "bounce", "elastic")  # eases that take a strength: {bounce: 0.4}
@@ -276,7 +276,10 @@ _T = [
             file=STR,
             w=POS,
             h=POS,
-            fontSize=POS,
+            fontSize={
+                "anyOf": [POS, {"const": "fill"}],
+                "description": "Pixels, or `fill`: as large as the window allows.",
+            },
             cps=POS,
             lines={
                 "anyOf": [

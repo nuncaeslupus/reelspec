@@ -3,7 +3,7 @@
 Load one when its line matches the task.
 
 - `promo-guide.md`: load this before writing a promo, a repo's README demo or a launch video: how
-  to read the product, choose what to show, agree an outline and keep the video clear.
+  to read the product, choose what to show, agree an outline, keep the video clear and make it look good.
 - `motion.md`: load this when things move in a canvas scene: repeats, staggered starts, bounces,
   and which element or action draws which movement.
 - `project-inputs.md`: load this when a board takes live numbers, screenshots of a real UI or
