@@ -42,7 +42,9 @@ def restore() -> Iterator[None]:
         ELEMENTS, ACTIONS, BACKGROUNDS, resolvers.RESOLVERS, load_presets(),
         plugins.CHECKS, plugins.OWNERS, plugins.LOADED,
     ]  # fmt: skip
-    lists: list[list[Any]] = [TRANSITIONS, plugins.SCRIPTS, backgrounds.FIELDS["type"]["enum"]]
+    lists: list[list[Any]] = [
+        plugins.LISTED, TRANSITIONS, plugins.SCRIPTS, backgrounds.FIELDS["type"]["enum"],
+    ]  # fmt: skip
     saved = [dict(d) for d in dicts], [list(x) for x in lists], set(sys.modules)
     yield
     for d, old in zip(dicts, saved[0], strict=True):

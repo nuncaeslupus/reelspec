@@ -2,7 +2,7 @@
 
 from reelspec.canvas_presets.build import Canvas
 from reelspec.sizes import length
-from reelspec.templates import ASSET, STR, Json, Template, obj
+from reelspec.templates import ASSET, STR, Json, Template, obj, stand_in
 
 # Shell box [w, h] by skin; an unknown skin is E-SKIN (resolve), drawn as a phone meanwhile.
 SHELLS = {"ipad": (420, 560), "android-tablet": (420, 560), "laptop": (620, 400)}
@@ -45,6 +45,6 @@ DEVICE = Template(
     "A screenshot in a phone, tablet or laptop shell (`skin`), with a title and text beside it.",
     1.0,
     obj(["screen"], screen=ASSET, skin=STR, title=STR, text=STR, caption=STR),
-    {"screen": "shot.png", "title": "On your phone"},
+    {"screen": stand_in("App", "#2563eb"), "title": "On your phone"},
     expand,
 )

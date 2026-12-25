@@ -73,7 +73,9 @@ def openkit(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         ELEMENTS, ACTIONS, BACKGROUNDS, resolvers.RESOLVERS, load_presets(),
         plugins.CHECKS, plugins.OWNERS, plugins.LOADED,
     ]  # fmt: skip
-    lists: list[list[Any]] = [TRANSITIONS, plugins.SCRIPTS, backgrounds.FIELDS["type"]["enum"]]
+    lists: list[list[Any]] = [
+        plugins.LISTED, TRANSITIONS, plugins.SCRIPTS, backgrounds.FIELDS["type"]["enum"],
+    ]  # fmt: skip
     saved = [dict(d) for d in dicts], [list(x) for x in lists]
     monkeypatch.syspath_prepend(str(FIXTURE / "pkg"))
     point = EntryPoint("openkit", "openkit", plugins.GROUP)

@@ -79,6 +79,16 @@ TEXT_PX: Json = {"type": "number", "minimum": 8, "maximum": 400}
 POS: Json = {"type": "number", "exclusiveMinimum": 0}
 BOOL: Json = {"type": "boolean"}
 ASSET: Json = {"$ref": "#/$defs/asset"}
+
+
+def stand_in(text: str, color: str) -> Json:
+    """A picture for a template's example, so that it draws without any file."""
+    return {
+        "html": '<div style="height:100%;display:grid;place-items:center;color:#fff;'
+        f'font:700 40px sans-serif;background:{color}">{text}</div>'
+    }
+
+
 # v0.6 look (`look`): dials move several knobs at once; part knobs are checked there (E-PART)
 DIALS: dict[str, list[str] | None] = {
     "tone": ["light", "dark"],
@@ -254,7 +264,7 @@ _T = [
             wrap=BOOL,
             caption=STR,
         ),
-        {"code": "print('hi')", "result": "out.svg"},
+        {"code": "print('hi')", "result": stand_in("hi", "#2563eb")},
     ),
     Template(
         "terminal",
@@ -304,7 +314,7 @@ _T = [
                 path_ok=True,
             ),
         ),
-        {"items": [{"code": "x = 1"}, {"result": "out.svg"}]},
+        {"items": [{"code": "x = 1"}, {"result": stand_in("1", "#2563eb")}]},
     ),
     Template(
         "gallery",
@@ -330,7 +340,7 @@ _T = [
                 path_ok=True,
             ),
         ),
-        {"items": ["a.svg", "b.png"]},
+        {"items": [stand_in("A", "#2563eb"), stand_in("B", "#c2410c")]},
     ),
     Template(
         "layers",
@@ -347,7 +357,7 @@ _T = [
                 obj(["label", "result"], label=STR, note=STR, result=ASSET, h=POS), path_ok=True
             ),
         ),
-        {"items": [{"label": "base", "result": "a.svg"}]},
+        {"items": [{"label": "base", "result": stand_in("Base", "#2563eb")}]},
     ),
     Template(
         "window",
@@ -360,7 +370,7 @@ _T = [
             h=POS,
             items=items_of(obj(["result"], result=ASSET, caption=STR)),
         ),
-        {"items": [{"result": "shot.png"}]},
+        {"items": [{"result": stand_in("Your screenshot", "#2563eb")}]},
     ),
     Template(
         "zoom",
@@ -378,7 +388,7 @@ _T = [
             max=POS,
             caption=STR,
         ),
-        {"a": "a.svg", "b": "b.png"},
+        {"a": stand_in("A", "#2563eb"), "b": stand_in("B", "#c2410c")},
     ),
     Template(
         "compare",
@@ -396,7 +406,7 @@ _T = [
             h=POS,
             sweep=POS,
         ),
-        {"from": "before.png", "to": "after.png"},
+        {"from": stand_in("Before", "#57534e"), "to": stand_in("After", "#2563eb")},
     ),
     Template(
         "numbers",
@@ -449,7 +459,13 @@ _T = [
                 ]
             },
         ),
-        {"data": "board.json"},
+        {
+            "data": {
+                "columns": ["To do", "Done"],
+                "steps": ["Start", "Ship"],
+                "cards": [{"id": "T1", "title": "Write the spec", "stages": ["To do", "Done"]}],
+            }
+        },
     ),
 ]
 

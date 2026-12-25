@@ -19,6 +19,7 @@
   `from` start at `motion.scale_in` (calm: 0.96, the small scale-in of a modal).
 """
 
+import json
 from collections.abc import Callable
 from functools import cache
 from pathlib import Path
@@ -47,9 +48,13 @@ class ThemeError(Exception):
 
 
 @cache
+def _compiled(defs: str) -> Draft202012Validator:
+    return Draft202012Validator({"$defs": json.loads(defs), "$ref": "#/$defs/theme"})
+
+
 def _theme_validator() -> Draft202012Validator:
-    schema = build_schema()
-    return Draft202012Validator({"$defs": schema["$defs"], "$ref": "#/$defs/theme"})
+    """Of the live registries: another project's plugins may have other backgrounds."""
+    return _compiled(json.dumps(build_schema()["$defs"], sort_keys=True))
 
 
 def aliases(theme: Json) -> Json:

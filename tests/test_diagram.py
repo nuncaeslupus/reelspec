@@ -23,6 +23,7 @@ import pytest
 from reelspec import timeline
 from reelspec.checks.static import static_checks
 from reelspec.cli import main
+from reelspec.elements_diagram import _steps
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
 
@@ -174,6 +175,14 @@ def test_diagram_reveal_steps_and_edges() -> None:
     assert edges["dur"] == pytest.approx(0.6 * len(edges["_steps"]))
     whole = _el(_resolve(_board([_diagram()])))  # reveal: all (default), one step
     assert whole["_steps"] == [whole["_parts"]]
+
+
+def test_reveal_steps_draws_no_arrow_before_the_box_it_leaves() -> None:
+    parts = ["a", "b", "c", "a->b", "b->a", "b->c", "c->a", "c->c"]
+    assert _steps(parts, "steps", []) == [
+        ["a"], ["a->b"], ["b"], ["b->a"], ["b->c"], ["c"], ["c->a", "c->c"],
+    ]  # fmt: skip
+    assert _steps(parts, "nodes", []) == [["a"], ["b", "a->b", "b->a"], ["c", *parts[5:]]]
 
 
 def test_diagram_without_drawspec_gives_e_diagram_hint(monkeypatch: pytest.MonkeyPatch) -> None:

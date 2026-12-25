@@ -158,7 +158,7 @@ class Session:
         self._browser: Browser | None = None
         self._context: BrowserContext | None = None
         self._page: Page | None = None
-        self._scripts = 0  # how many of plugins.SCRIPTS this page holds
+        self._scripts: list[str] = []  # those of plugins.SCRIPTS this page holds
         self._clips = tempfile.TemporaryDirectory(prefix="reelspec-clips-")
         self._held: set[str] = set()  # the clips (`_media` keys) this page holds
 
@@ -210,15 +210,18 @@ class Session:
             self.page.set_content(page_html(), wait_until="load")
         else:
             self.page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
-        self._scripts = 0
+        self._scripts = []
         self._held = set()
         self._raise_page_errors()
 
     def _plugin_scripts(self) -> None:
-        """Add the plugin JS loaded since this page opened, after the built-ins."""
-        for text in plugins.SCRIPTS[self._scripts :]:
+        """Add the plugin JS loaded since this page opened, after the built-ins; a page that
+        holds JS of plugins no longer loaded (another project's) starts afresh."""
+        if plugins.SCRIPTS[: len(self._scripts)] != self._scripts:
+            self._navigate()
+        for text in plugins.SCRIPTS[len(self._scripts) :]:
             self.page.add_script_tag(content=text)
-        self._scripts = len(plugins.SCRIPTS)
+        self._scripts = list(plugins.SCRIPTS)
         self._raise_page_errors()
 
     def reset(self, size: tuple[int, int]) -> None:

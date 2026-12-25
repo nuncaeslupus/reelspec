@@ -21,6 +21,9 @@ FRAME_PATTERN = "%05d.jpg"
 ALPHA_PATTERN = "%05d.png"
 MISSING = "ffmpeg not found; run `reelspec setup` (or `uvx reelspec setup`)"
 PROBE_TIMEOUT_S = 30
+# A stuck ffmpeg must not hold a render (or the MCP server) for ever; a slow one must finish.
+ENCODE_TIMEOUT_S = 300
+ENCODE_TIMEOUT_PER_FRAME_S = 2.0
 FORMATS = ("gif", "mp4", "mov", "webm")
 ALPHA = ("mov", "webm")  # formats with a transparent background
 
@@ -33,7 +36,7 @@ class FfmpegMissing(Exception):
 
 
 class FfmpegFailed(Exception):
-    """ffmpeg exited non-zero; the message holds the tail of its stderr."""
+    """ffmpeg exited non-zero (the message holds the tail of its stderr) or took too long."""
 
 
 @functools.lru_cache
@@ -61,8 +64,14 @@ def ffmpeg() -> str:
         raise FfmpegMissing from None
 
 
-def _run(args: list[str]) -> None:
-    proc = subprocess.run(args, capture_output=True, text=True, check=False)
+def _run(args: list[str], frames: Path) -> None:
+    """Run ffmpeg on the files in `frames`, for as long as their number may take."""
+    limit = ENCODE_TIMEOUT_S + ENCODE_TIMEOUT_PER_FRAME_S * sum(1 for _ in frames.iterdir())
+    try:
+        proc = subprocess.run(args, capture_output=True, text=True, check=False, timeout=limit)
+    except subprocess.TimeoutExpired as exc:
+        Path(args[-1]).unlink(missing_ok=True)  # the part it wrote
+        raise FfmpegFailed(f"ffmpeg did not finish in {limit:.0f} s and was stopped") from exc
     if proc.returncode != 0:
         tail = "\n".join(proc.stderr.strip().splitlines()[-10:])
         raise FfmpegFailed(f"ffmpeg exited {proc.returncode}: {tail}")
@@ -86,7 +95,8 @@ def mp4(frames: Path, fps: int, out: Path) -> None:
     _run(
         _input(frames, fps)
         + ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p"]
-        + ["-preset", "medium", "-crf", "20", "-movflags", "+faststart", str(out)]
+        + ["-preset", "medium", "-crf", "20", "-movflags", "+faststart", str(out)],
+        frames,
     )
 
 
@@ -96,7 +106,7 @@ def gif(frames: Path, fps: int, width: int, out: Path) -> None:
         f"scale={width}:-2:flags=lanczos,split[a][b];"
         "[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5"
     )
-    _run(_input(frames, fps) + ["-vf", graph, "-loop", "0", str(out)])
+    _run(_input(frames, fps) + ["-vf", graph, "-loop", "0", str(out)], frames)
 
 
 def mov(frames: Path, fps: int, out: Path) -> None:
@@ -106,7 +116,8 @@ def mov(frames: Path, fps: int, out: Path) -> None:
     _run(
         _input(frames, fps, ALPHA_PATTERN)
         + ["-vf", colour, "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le"]
-        + ["-alpha_bits", "16", "-vendor", "apl0", *tags, str(out)]
+        + ["-alpha_bits", "16", "-vendor", "apl0", *tags, str(out)],
+        frames,
     )
 
 
@@ -117,7 +128,8 @@ def webm(frames: Path, fps: int, out: Path) -> None:
     _run(
         _input(frames, fps, ALPHA_PATTERN)
         + ["-vf", colour, "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-crf", "24", "-b:v", "0"]
-        + ["-auto-alt-ref", "0", "-row-mt", "1", *tags, str(out)]
+        + ["-auto-alt-ref", "0", "-row-mt", "1", *tags, str(out)],
+        frames,
     )
 
 

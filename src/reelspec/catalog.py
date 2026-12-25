@@ -764,7 +764,7 @@ def new(kind: str, name: str, root: Path) -> tuple[list[Path], str]:
     Raises ValueError for a bad name, a built-in code name or a file that exists."""
     if not NAME.fullmatch(name):
         raise ValueError(f"name {name!r}: lower-case letters, digits and -, from a letter")
-    if kind in CODE_KINDS and name in (ELEMENTS if kind == "element" else ACTIONS):
+    if kind in CODE_KINDS and plugins.OWNERS.get((kind, name)) == plugins.BUILTIN:
         raise ValueError(f"{kind} {name!r} is built in; pick another name")
     config = find_config(root)
     written = []
