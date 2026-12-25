@@ -148,12 +148,22 @@ def test_overlays_inside_canvas_says_where_they_go() -> None:
 
 
 def test_skill_canvas_example_checks_clean(tmp_path: Path) -> None:
-    skill = (Path(__file__).parents[1] / "skills" / "reelspec" / "SKILL.md").read_text()
+    skill = (Path(__file__).parents[1] / "skills" / "reelspec/references/canvas.md").read_text()
     block = skill.split("# preset: readme-gif  ->  design space 800x450\n", 1)[1]
     scenes = "".join("  " + line + "\n" for line in block.split("```", 1)[0].splitlines())
     board = tmp_path / "board.yaml"
     board.write_text(f"version: 1\ntitle: t\npreset: readme-gif\nscenes:\n{scenes}")
     assert render.check(board).findings == []
+
+
+def test_the_skills_first_boards_check_clean(tmp_path: Path) -> None:
+    text = (Path(__file__).parents[1] / "skills" / "reelspec" / "SKILL.md").read_text()
+    whole, scene, _look = [b.split("```", 1)[0] for b in text.split("```yaml\n")[1:]]
+    board = tmp_path / "board.yaml"
+    head = "version: 1\ntitle: t\npreset: readme-gif\nscenes:\n"
+    for doc in (whole, head + "".join(f"  {line}\n" for line in scene.splitlines())):
+        board.write_text(doc)
+        assert render.check(board).findings == []
 
 
 def test_inline_text_in_a_letterboxed_canvas_is_not_clipped_early(tmp_path: Path) -> None:

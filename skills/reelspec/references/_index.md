@@ -6,6 +6,7 @@ Load one when its line matches the task.
   to read the product, choose what to show, agree an outline, keep the video clear and make it look good.
 - `motion.md`: load this when things move in a canvas scene: repeats, staggered starts, bounces,
   and which element or action draws which movement.
+- `charts.md`: load this when a chart is a pie, a donut, a scatter or stacked, or its numbers change.
 - `project-inputs.md`: load this when a board takes live numbers, screenshots of a real UI or
   a brand kit, when rendering many outputs or locales, or when a font fails on RTL or CJK text.
 - `styles.md`: load this when the user makes videos of one kind again and again (a channel, a
@@ -15,3 +16,11 @@ Load one when its line matches the task.
   extension, snap, app store, social preview) made from screenshots, not a video.
 - `story-layouts.md`: load this when a presentation scene holds several numbers, a number and
   a chart, a process, an app window or big type, or `check` reports `W-EDGE` or a story `E-OVERFLOW`.
+- `canvas.md`: load this before a slide story, an explainer or an app walkthrough, or when a
+  board needs `at`, a cursor or the camera.
+- `elements.md`: load this when `reelspec find` and `reelspec describe` are not enough and you
+  need every element and action side by side.
+- `look.md`: load this when the user wants more than a theme and a palette: dials, backgrounds,
+  fonts, `styles:`, a part or plugin of their own.
+- `findings.md`: load this, or `grep` one code in it, when a `check` message is not enough.
+- `verbs.md`: load this for a verb or preset the skill does not name, or sizes of a template.
