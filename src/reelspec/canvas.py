@@ -50,6 +50,7 @@ from reelspec.elements_chart import data_misfit
 from reelspec.elements_chart import misfit as chart_misfit
 from reelspec.elements_chart import targets as chart_targets
 from reelspec.elements_connect import endpoint_error, group_errors
+from reelspec.elements_diagram import piece_names
 from reelspec.elements_diagram import targets as diagram_targets
 from reelspec.elements_run import index_errors, self_span
 from reelspec.model import Finding, _pointer
@@ -318,6 +319,13 @@ def _misfit(
             "to",
             "width",
         ], NO_LINE.format(target)
+    elif (
+        action == "animate"
+        and kind == "element:diagram-piece"
+        and ("size" in entry["to"] or len(entry["to"].get("at", ())) == 4)
+    ):
+        field = "size" if "size" in entry["to"] else "at"
+        return ["to", field], "a diagram's piece has no size to set; use `scale`"
     elif action == "flip" and "text" in entry and not _redraws_text(kind):
         return ["text"], f"{target!r} has no `text` that a flip can change"
     elif (
@@ -469,6 +477,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                         if overlay
                         else "an element id or camera"
                     )
+                    pieces = piece_names(scene, target)
+                    where = f"one of its pieces: {', '.join(pieces)}" if pieces else where
                     message = f"target {target!r} names nothing; use {where}"
                     err([*at, "target"], "E-TARGET", message)
                 elif action in ACTIONS:
@@ -676,10 +686,31 @@ def to_source(board: Json, finding: Finding) -> Finding:
     return kits.source(board.get(kits.KEY), _to_board(board, finding))
 
 
+def _of_diagram(board: Json, finding: Finding) -> Finding:
+    """What is found on a `diagram-piece`, which no author wrote, at its diagram."""
+    if finding.scene is None or finding.scene >= len(board["scenes"]):
+        return finding
+    found = [
+        (_pointer(["scenes", finding.scene, *p]), e)
+        for p, e in elements_of(board["scenes"][finding.scene])
+    ]
+    mine = next(
+        (e for p, e in found if e.get("type") == "diagram-piece" and _under(finding.pointer, p)),
+        None,
+    )
+    at = next((p for p, e in found if mine and e.get("id") == mine["of"]), None)
+    return replace(finding, pointer=at) if at else finding
+
+
+def _under(pointer: str, base: str) -> bool:
+    return pointer == base or pointer.startswith(base + "/")
+
+
 def _to_board(board: Json, finding: Finding) -> Finding:
     """The finding pointed at the container `items` entry an element came from (see
     `layout.source`), or at the template field behind a generated element (the scene's
     `dur` for `E-TIMELINE`); findings elsewhere are returned unchanged."""
+    finding = _of_diagram(board, finding)
     moved = layout.source(board, finding.pointer)
     if moved != finding.pointer:
         return replace(finding, pointer=moved)

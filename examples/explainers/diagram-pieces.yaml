@@ -1,0 +1,65 @@
+version: 1
+title: Diagrams, piece by piece
+preset: readme-gif
+scenes:
+  - dur: 6.5
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { type: text, text: A diagram that draws itself, at: [80, 50], size: 44, weight: 700 }
+        - id: job
+          type: diagram
+          at: [80, 150, 1120, 500]
+          weight: bold
+          enter: draw
+          reveal: steps
+          order: [ask, build, ship]
+          start: 0.3
+          dur: 3.4
+          spec:
+            kind: flow
+            nodes: [{ id: ask, text: Ask }, { id: build, text: Build }, { id: ship, text: Ship }]
+            edges: [{ from: ask, to: build }, { from: build, to: ship }]
+      timeline:
+        # any piece of it is a target: <diagram>#<node>, <diagram>#<from>-><to>
+        - { at: 4.2, target: "job#ship", action: animate, to: { stroke: accent2, color: accent2, width: 9 }, dur: 0.5 }
+        - { at: 4.2, target: "job#ship", action: pulse, dur: 0.8 }
+        - { at: 4.4, target: ["job#ask", "job#build"], action: animate, to: { opacity: 0.35 }, dur: 0.6 }
+  - dur: 5.5
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { type: text, text: Shapes that grow, at: [80, 50], size: 44, weight: 700 }
+        - id: people
+          type: diagram
+          at: [80, 150, 1120, 500]
+          weight: bold
+          enter: grow
+          reveal: nodes
+          start: 0.3
+          dur: 2.4
+          colors: { "part:0": accent, "part:1": accent2, "part:2": "#ffb454" }
+          spec:
+            kind: pie
+            parts: [{ text: Search, amount: 48 }, { text: Friends, amount: 32 }, { text: Ads, amount: 20 }]
+      timeline:
+        - { at: 3.3, target: ["people#part:0", "people#part:2"], action: animate, to: { opacity: 0.35 }, dur: 0.6 }
+  - dur: 6
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { type: text, text: "Or by hand, one by one", at: [80, 50], size: 44, weight: 700 }
+        - id: loop
+          type: diagram
+          at: [80, 150, 1120, 500]
+          weight: bold
+          hand: true
+          colors: { plan: accent, do: accent2, see: "#ffb454" }
+          spec:
+            kind: cycle
+            nodes: [{ id: plan, text: Plan }, { id: do, text: Do }, { id: see, text: See }]
+            edges: [{ from: plan, to: do }, { from: do, to: see }, { from: see, to: plan }]
+      timeline:
+        - { at: 0.4, target: ["loop#plan", "loop#do", "loop#see"], action: pop-in, stagger: 0.5, dur: 0.5 }
+        - { at: 2, target: ["loop#plan->do", "loop#do->see", "loop#see->plan"], action: draw, stagger: 0.5, dur: 0.6 }
+        - { at: 4, target: loop, action: boil, dur: 2 }

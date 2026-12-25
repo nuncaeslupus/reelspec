@@ -94,6 +94,7 @@ V05_EXAMPLES = [
     "examples/explainers/text-effects.yaml",
     "examples/explainers/timing.yaml",
     "examples/explainers/charts.yaml",
+    "examples/explainers/diagram-pieces.yaml",
     "examples/explainers/line-width.yaml",
     "examples/explainers/directions.yaml",
     "examples/explainers/text-settings.yaml",
