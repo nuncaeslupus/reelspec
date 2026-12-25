@@ -156,7 +156,7 @@
     }
     sc.el.style.visibility = vis;
     for (const b of blocks) if (b.e.textContent !== b.text) b.typed = true;
-    const read = blocks.filter((b) => !b.typed && (!b.lost || (split && b.e.dataset.refills != null)) && b.at != null)
+    const read = blocks.filter((b) => !b.typed && (!b.lost || (split && b.e.dataset.swapped === 'words')) && b.at != null)
       .sort((a, b) => a.at - b.at || a.i - b.i);
     let free = 0, end = 0, nwords = 0, lines = 0;
     const out = read.map((b) => {

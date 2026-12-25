@@ -159,7 +159,6 @@
       fill(x, el.text, el); // real layout box before the first seek; update() overrides
       if (el._wrap) x.dataset.wrap = ''; // a word too wide for its line shrinks (i18n.js)
       x.dataset.read = ''; // revealed as read (reveal.js), unless an action types it
-      x.dataset.refills = ''; // a `set` of its `words` swaps its text nodes, not its text
       node.appendChild(x);
       // set only on change: the text node stays, so reveal.js's ranges on it stay valid
       const looks = (p) => (LOOKS.some((k) => p[k] != null) ? JSON.stringify(LOOKS.map((k) => p[k])) : '');
@@ -170,7 +169,12 @@
           if (now !== drawn) look(x, p);
           const own = JSON.stringify(p.words);
           // only when it reads otherwise: reveal.js holds on to its text nodes
-          if (own !== words || x.textContent !== String(p.text)) { fill(x, p.text, p, el.text); window.reelspec.reveal.refill(x); }
+          if (own !== words || x.textContent !== String(p.text)) {
+            // for reveal.js: were its nodes only ever swapped for other `words`, or did it read otherwise
+            x.dataset.swapped = String(p.text) === String(el.text) && x.dataset.swapped !== 'text' ? 'words' : 'text';
+            fill(x, p.text, p, el.text);
+            window.reelspec.reveal.refill(x);
+          }
           [drawn, words] = [now, own];
         },
       };

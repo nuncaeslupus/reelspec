@@ -240,6 +240,27 @@ def test_text_highlighted_for_a_moment_is_still_read_one_word_at_a_time(session:
         assert session.page.evaluate(WORDS) == spans
 
 
+@pytest.mark.parametrize("back", [2.02, 4])
+def test_coloured_words_leave_how_another_text_is_read(session: Session, back: float) -> None:
+    other = {"at": [100, 400], "type": "text", "id": "y", "text": "alpha beta gamma delta"}
+    seen = []
+    for look in ({}, {"words": {"Every": {"weight": 900}}}):
+        board = _board(
+            {"at": 2, "action": "set", "target": "y", "text": "Something else entirely here"},
+            {"at": back, "action": "set", "target": "y", "text": other["text"]},
+            **look,
+        )
+        board["scenes"][0]["canvas"]["elements"].append(other)
+        board["defaults"] = {"pace": "reveal", "pace_wpm": 60}
+        timeline.load(session, resolve(board, Path(".")).board)
+        reads = [session.page.evaluate("() => window.reelspec.reads()[0].words")]
+        for t in (0.5, 1.5, 3, 5):
+            session.seek(t)
+            reads.append(session.page.evaluate(HIDDEN.replace("'x'", "'y'")))
+        seen.append(reads)
+    assert seen[0] == seen[1] and seen[0][1] == other["text"]
+
+
 @pytest.mark.parametrize("words", [None, 5, True, ["count"], "count"])
 def test_words_of_another_type_are_a_finding_and_not_a_crash(words: Any) -> None:
     found = resolve(_board(words=words), Path("."))
