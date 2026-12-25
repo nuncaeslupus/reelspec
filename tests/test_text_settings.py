@@ -240,7 +240,7 @@ def test_text_highlighted_for_a_moment_is_still_read_one_word_at_a_time(session:
         assert session.page.evaluate(WORDS) == spans
 
 
-@pytest.mark.parametrize("back", [2.02, 4])
+@pytest.mark.parametrize("back", [2.02, 2.5, 4])  # reveal.js probes at 1.67 and 3.33
 def test_coloured_words_leave_how_another_text_is_read(session: Session, back: float) -> None:
     other = {"at": [100, 400], "type": "text", "id": "y", "text": "alpha beta gamma delta"}
     seen = []
@@ -254,11 +254,37 @@ def test_coloured_words_leave_how_another_text_is_read(session: Session, back: f
         board["defaults"] = {"pace": "reveal", "pace_wpm": 60}
         timeline.load(session, resolve(board, Path(".")).board)
         reads = [session.page.evaluate("() => window.reelspec.reads()[0].words")]
-        for t in (0.5, 1.5, 3, 5):
+        for t in (0.5, 1.5, 2.01, 2.3, 3, 5):
             session.seek(t)
             reads.append(session.page.evaluate(HIDDEN.replace("'x'", "'y'")))
         seen.append(reads)
     assert seen[0] == seen[1] and seen[0][1] == other["text"]
+
+
+@pytest.mark.parametrize("back", [2.02, 2.5, 4])
+def test_text_with_words_that_reads_otherwise_for_a_moment(session: Session, back: float) -> None:
+    text = "Every word counts here too"
+    board = _board(
+        {"at": 2, "action": "set", "text": "Something else entirely"},
+        {"at": back, "action": "set", "text": text},
+        text=text,
+        words={"Every": {"weight": 900}},
+    )
+    board["defaults"] = {"pace": "reveal", "pace_wpm": 60}
+    timeline.load(session, resolve(board, Path(".")).board)
+    between = (2 + back) / 2
+    other = "Something else entirely"
+    for t, read in (
+        (0.5, "Every"),
+        (between, other),  # shown whole: it is not the text that is read
+        (1.5, "Every word"),
+        (4.5, text),
+        (between, other),
+        (1.5, "Every word"),
+        (4.1, text),
+    ):
+        session.seek(t)
+        assert session.page.evaluate(HIDDEN).split() == read.split()
 
 
 @pytest.mark.parametrize("words", [None, 5, True, ["count"], "count"])

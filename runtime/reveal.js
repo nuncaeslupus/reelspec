@@ -110,7 +110,9 @@
     const r = document.createRange(); r.setStart(e, 0); r.setEnd(node, offset);
     return r.toString().length;
   }
-  function between(e, from, to) {
+  // None while e reads otherwise than `text`, the text counted: a `set` may change that too.
+  function between({ e, from, to, text }) {
+    if (e.textContent !== text) return null;
     const at = {}, walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     let n = walk.nextNode(), seen = 0;
     for (; n; seen += n.length, n = walk.nextNode()) {
@@ -132,10 +134,11 @@
       .filter((b) => b.ws.length);
     for (const b of blocks) b.nodes = b.ws.map((r) => r.startContainer); // live ranges would follow a swap
     for (const b of blocks) b.lines = b.whole ? 1 : new Set(lineOf(b.ws)).size; // a fraction is no two lines
-    const split = /"words":/.test(JSON.stringify(sc.scene)); // nodes to find again, by count
-    const unitsOf = (b) => units(b.ws, b.e.matches('.pill') ? 'whole' : mode).map(({ range: r, at }) => (split
-      ? { e: b.e, from: count(b.e, r.startContainer, r.startOffset), to: count(b.e, r.endContainer, r.endOffset), at } : { range: r, at }));
-    for (const b of blocks) b.units = split ? unitsOf(b) : null; // before the text nodes change
+    const unitsOf = (b) => units(b.ws, b.e.matches('.pill') ? 'whole' : mode);
+    // a text whose nodes `words` swap: its units are found again by count, taken before they change
+    for (const b of blocks) {
+      if (b.e.closest('[data-worded]')) b.units = unitsOf(b).map(({ range: r, at }) => ({ e: b.e, text: b.text, from: count(b.e, r.startContainer, r.startOffset), to: count(b.e, r.endContainer, r.endOffset), at }));
+    }
     let open = blocks;
     for (let k = 0; open.length && k * STEP <= until + 1e-9; k++) {
       const t = k * STEP;
@@ -156,7 +159,7 @@
     }
     sc.el.style.visibility = vis;
     for (const b of blocks) if (b.e.textContent !== b.text) b.typed = true;
-    const read = blocks.filter((b) => !b.typed && (!b.lost || (split && b.e.dataset.swapped === 'words')) && b.at != null)
+    const read = blocks.filter((b) => !b.typed && (!b.lost || b.units) && b.at != null)
       .sort((a, b) => a.at - b.at || a.i - b.i);
     let free = 0, end = 0, nwords = 0, lines = 0;
     const out = read.map((b) => {
@@ -178,9 +181,9 @@
     now = new Map();
     for (const b of p.blocks) {
       for (const u of b.units) {
-        const range = t < b.start + u.at * b.per && (u.range || between(u.e, u.from, u.to));
+        const range = t < b.start + u.at * b.per && (u.range || between(u));
         if (range) hide.add(range);
-        if (range && u.e) now.set(u, range);
+        if (u.e && range !== false) now.set(u, range); // null: found once its text is back
       }
     }
   }
@@ -189,8 +192,8 @@
     if (!now) return;
     for (const [u, old] of now) {
       if (!u.e.contains(x)) continue;
-      hide.delete(old);
-      const range = between(u.e, u.from, u.to);
+      if (old) hide.delete(old);
+      const range = between(u);
       if (range) hide.add(range);
       now.set(u, range);
     }

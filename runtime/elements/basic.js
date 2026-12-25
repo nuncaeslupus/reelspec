@@ -170,8 +170,6 @@
           const own = JSON.stringify(p.words);
           // only when it reads otherwise: reveal.js holds on to its text nodes
           if (own !== words || x.textContent !== String(p.text)) {
-            // for reveal.js: were its nodes only ever swapped for other `words`, or did it read otherwise
-            x.dataset.swapped = String(p.text) === String(el.text) && x.dataset.swapped !== 'text' ? 'words' : 'text';
             fill(x, p.text, p, el.text);
             window.reelspec.reveal.refill(x);
           }
