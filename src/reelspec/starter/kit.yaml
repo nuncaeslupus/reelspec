@@ -23,7 +23,7 @@ blocks:
     size: [1600, 540]
     elements:
       - { id: top, type: stack, at: [0, 0, 1600, 350], align: center, justify: end, items: [
-          { id: t, type: text, text: "{{title}}", size: 108, font: heading, weight: 800, align: center } ] }
+          { id: t, type: text, text: "{{title}}", size: 88, font: heading, weight: 800, align: center } ] }
       - { id: rule, type: shape, kind: rect, at: [700, 390, 200, 12], radius: 6, fill: "{{color}}" }
       - { id: l, type: text, text: "{{line}}", at: [0, 440, 1600, 90], size: 60, color: dim, align: center }
     timeline:
@@ -77,9 +77,9 @@ blocks:
     size: [1700, 520]
     elements:
       - { id: mid, type: stack, at: [0, 0, 1700, 520], align: center, justify: center, gap: 56, items: [
-          { id: t, type: text, text: "{{text}}", size: 140, font: heading, weight: 800 },
+          { id: t, type: text, text: "{{text}}", size: 116, font: heading, weight: 800 },
           { id: slab, type: stack, style: { fill: "{{color}}", padding: 28, radius: 18 }, items: [
-            { id: p, type: text, text: "{{punch}}", size: 150, font: heading, weight: 900, color: "{{ink}}" } ] } ] }
+            { id: p, type: text, text: "{{punch}}", size: 140, font: heading, weight: 900, color: "{{ink}}" } ] } ] }
     timeline:
       - { at: 0, target: t, action: pop-in, unit: word, dur: 0.8 }
       - { at: 1.1, target: slab, action: scale-in, dur: 0.45, ease: { elastic: 0.3 } }
@@ -115,30 +115,30 @@ blocks:
       button: { type: text, default: Subscribe }
       done: { type: text, default: Subscribed, use: the button after the click }
       color: { type: colour, default: accent }
-    size: [1240, 200]
-    at: [340, 800]
+    size: [1340, 200]
+    at: [290, 800]
     elements:
-      - { id: card, type: shape, kind: rect, at: [0, 0, 1240, 200], radius: 100, fill: ink }
-      - { id: who, type: row, at: [40, 0, 640, 200], align: center, justify: start, gap: 24, items: [
+      - { id: card, type: shape, kind: rect, at: [0, 0, 1340, 200], radius: 100, fill: ink }
+      - { id: who, type: row, at: [40, 0, 740, 200], align: center, justify: start, gap: 24, items: [
           { id: face, type: stack, size: [120, 120], items: [
             { id: pic, type: image, src: "{{photo}}", at: [0, 0, 120, 120], fit: cover, radius: 60 } ] },
           { id: n, type: text, text: "{{channel}}", size: 52, font: heading, weight: 800, color: bg } ] }
-      - { id: btn, type: shape, kind: rect, at: [690, 42, 380, 116], radius: 58, fill: "{{color}}" }
-      - { id: word, type: stack, at: [690, 42, 380, 116], align: center, justify: center, items: [
+      - { id: btn, type: shape, kind: rect, at: [790, 42, 380, 116], radius: 58, fill: "{{color}}" }
+      - { id: word, type: stack, at: [790, 42, 380, 116], align: center, justify: center, items: [
           { id: b, type: text, text: "{{button}}", size: 50, weight: 700, color: bg } ] }
-      - { id: bell, type: icon, name: bell, at: [1105, 60, 80, 80], color: bg }
-      - { id: ptr, type: cursor, at: [1000, 330] }
+      - { id: bell, type: icon, name: bell, at: [1205, 60, 80, 80], color: bg }
+      - { id: ptr, type: cursor, at: [1100, 330] }
     timeline:
       - { at: 0, target: [card, who, btn, word, bell], action: slide-in, from: bottom, dur: 0.5 }
       - { at: 0, target: [n, b], action: fade-in, unit: line, dur: 0.1 }
       - { at: 0.4, target: ptr, action: fade-in, dur: 0.2 }
       - { at: 0.4, target: ptr, action: animate, to: { scale: 3 }, dur: 0.01 }
-      - { at: 0.6, target: ptr, action: move, to: [960, 130], dur: 0.6 }
+      - { at: 0.6, target: ptr, action: move, to: [1060, 130], dur: 0.6 }
       - { at: "+0", target: ptr, action: click }
       - { at: "+0", target: btn, action: animate, to: { fill: dim }, dur: 0.15 }
       - { at: "+0", target: b, action: set, text: "{{done}}" }
       - { at: "+0", target: [btn, word], action: pulse, scale: 1.06, dur: 0.35 }
-      - { at: "+0.1", target: ptr, action: move, to: [1160, 120], dur: 0.5 }
+      - { at: "+0.1", target: ptr, action: move, to: [1260, 120], dur: 0.5 }
       - { at: "+0", target: ptr, action: click }
       - { at: "+0", target: bell, action: wiggle, deg: 24, dur: 0.8 }
       - { at: "+0", target: ptr, action: fade-out, dur: 0.3 }
@@ -146,7 +146,7 @@ blocks:
       - { at: 0, target: [card, who, btn, word, bell], action: slide-out, from: bottom, dur: 0.4 }
 
   big-number:
-    use: One figure that matters, counted up. Say what it is in up to about 30 letters.
+    use: One figure that matters, up to 6 digits, counted up. Say what it is in up to about 30 letters.
     params:
       value: { type: number, required: true, example: 87 }
       label: { type: text, required: true, example: "of people finish the video" }
@@ -156,8 +156,8 @@ blocks:
     size: [1200, 440]
     elements:
       - { id: bar, type: shape, kind: rect, at: [0, 0, 16, 440], radius: 8, fill: "{{color}}" }
-      - { id: n, type: counter, value: "{{value}}", prefix: "{{prefix}}", suffix: "{{suffix}}", at: [70, 0, 1130, 320], size: 280 }
-      - { id: l, type: text, text: "{{label}}", at: [76, 340, 1120, 90], size: 64, color: dim }
+      - { id: n, type: counter, value: "{{value}}", prefix: "{{prefix}}", suffix: "{{suffix}}", at: [70, 0, 1130, 320], size: 236 }
+      - { id: l, type: text, text: "{{label}}", at: [76, 340, 1120, 90], size: 50, color: dim }
     timeline:
       - { at: 0, target: bar, action: wipe-in, from: top, dur: 0.4 }
       - { at: 0, target: n, action: fade-in, dur: 0.2 }
@@ -175,7 +175,7 @@ blocks:
     size: [1500, 720]
     elements:
       - { id: mid, type: stack, at: [0, 0, 1500, 720], align: start, justify: center, gap: 44, items: [
-          { id: t, type: text, text: "{{title}}", size: 100, font: heading, weight: 800, color: "{{color}}" },
+          { id: t, type: text, text: "{{title}}", size: 78, font: heading, weight: 800, color: "{{color}}" },
           { id: a, type: text, text: "{{one}}", size: 68 },
           { id: b, type: text, text: "{{two}}", size: 68 },
           { id: c, type: text, text: "{{three}}", size: 68 } ] }
@@ -212,7 +212,7 @@ blocks:
     size: [1600, 460]
     elements:
       - { id: mid, type: stack, at: [0, 0, 1600, 460], align: center, justify: center, gap: 84, items: [
-          { id: t, type: text, text: "{{text}}", size: 150, font: heading, weight: 800 },
+          { id: t, type: text, text: "{{text}}", size: 110, font: heading, weight: 800 },
           { id: w, type: text, text: "{{where}}", size: 72, color: "{{color}}" } ] }
       - { id: box, type: highlight, target: w, hand: true, kind: box, pad: 36, width: "{{width}}", color: "{{color}}" }
     timeline:

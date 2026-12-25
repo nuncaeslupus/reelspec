@@ -280,7 +280,16 @@ def describe_any(name: str) -> Json | None:
     if (block := (bare if pick == "block" else name)) in (blocks := kits.shipped()):
         spec = blocks[block]
         asks = {k: dict(v) for k, v in spec["params"].items()}
-        return {"block": block, "use": spec["use"], "params": asks, "example": kits.example(spec)}
+        w, h = spec["size"]
+        x, y = spec.get("at", ((1920 - w) // 2, (1080 - h) // 2))
+        place = f"{{ id: b, type: {block}, <params>, at: [{x}, {y}, {w}, {h}] }}"
+        return {
+            "block": block,
+            "use": spec["use"],
+            "params": asks,
+            "as a scene": {block: kits.example(spec)},
+            "as an element": f"{place} on a 1920x1080 canvas; `play` and `leave` time it",
+        }
     kind = canvas.kind_of(name)
     if kind in CODE_KINDS:  # a bare name shared by kinds: the first, and where the others are
         info = CODE_KINDS[kind][1](name)
@@ -343,7 +352,9 @@ def scenes_text(kind: str) -> str:
             f"{e.name:<{width}}  {e.doc or kind}{source}\n"
             for e, source in zip(entries, sources, strict=True)
         )
-    if kind == "template":
+    if kind == "block":
+        docs = {n: b["use"] for n, b in kits.shipped().items()}
+    elif kind == "template":
         docs = {t.name: t.doc for t in TEMPLATES.values()}
     elif kind == "element":
         docs = {e.name: e.doc for e in ELEMENTS.values()}
@@ -719,7 +730,9 @@ def build_parser() -> argparse.ArgumentParser:
         "findings, verbs, pictures: one part of the skill each",
     )
     scenes = sub.add_parser("scenes", help="list registered names with one docs line each")
-    scenes.add_argument("--kind", choices=(*canvas.KINDS, *CATALOGUED[2:]), default="template")
+    scenes.add_argument(
+        "--kind", choices=(*canvas.KINDS, *CATALOGUED[2:], "block"), default="template"
+    )
     describe = sub.add_parser("describe", help="fields of any registered name, with defaults")
     describe.add_argument(
         "template",

@@ -23,6 +23,7 @@ These work in every video, with no style and no setup, in the video's own colour
 how much text fits. A style's own block of the same name goes before.
 
 ```yaml
+preset: youtube            # the places below are px of its 1920x1080
 scenes:
   - hook: { text: "I deleted 4,000 files", punch: "in one second" }
   - bg: { type: video, src: talk.mp4 }

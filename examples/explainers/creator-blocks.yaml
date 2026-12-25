@@ -15,7 +15,7 @@ scenes:
       elements:
         - { id: who, type: person, pose: wave, talking: true, at: [620, 130, 680, 950], palette: ["#e8b48f", "#3a2a2a", "#2b6f77"] }
         - { id: name, type: name-tag, name: Name Surname, role: What they do, card: "#101020e6", at: [120, 800, 1100, 190] }
-        - { id: sub, type: subscribe, channel: Your channel, at: [340, 800, 1240, 200] }
+        - { id: sub, type: subscribe, channel: Your channel, at: [290, 800, 1340, 200] }
       timeline:
         - { at: 0.6, target: name, action: play }
         - { at: 4.2, target: name, action: leave }

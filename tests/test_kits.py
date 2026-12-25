@@ -787,6 +787,21 @@ def test_ready_blocks_work_without_a_style(tmp_path: Path, preset: str) -> None:
     assert check(path).findings == []
 
 
+@pytest.mark.parametrize("theme", ["default", "neon", "technical"])  # the widest letters
+def test_ready_blocks_fit_the_letters_they_promise(tmp_path: Path, theme: str) -> None:
+    scenes: list[Any] = [
+        {"title-card": {"title": "Why your best videos lose out", "line": "One line"}},
+        {"hook": {"text": "Why your videos lose out", "punch": "in only a minute"}},
+        {"name-tag": {"name": "Maximiliana Fernande", "role": "Head of a department"}},
+        {"subscribe": {"channel": "My big channel now"}},
+        {"key-points": {"title": "What you really get from it all", "one": "Write what happens"}},
+        {"sign-off": {"text": "Why your videos lose out", "where": "example.com"}},
+    ]
+    look = {"preset": "youtube", "theme": {"name": theme}, "scenes": scenes}
+    path = _write(tmp_path / "board.yaml", {"version": 1, "title": "Long", **look})
+    assert [f for f in check(path).findings if f.code in ("E-OVERFLOW", "W-CROWDED")] == []
+
+
 def test_a_board_without_blocks_is_left_alone(tmp_path: Path) -> None:
     board = {"version": 1, "scenes": [{"title": {"text": "Hi"}}, {"overlays": []}]}
     assert kits.expand(board, tmp_path) == (board, None, [])
