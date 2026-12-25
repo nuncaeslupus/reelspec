@@ -37,7 +37,7 @@ No `reelspec` command: `uv tool install reelspec` (or `pipx install reelspec`), 
    demo.yaml --t 2.5 -o f.png` for one moment. Fix what looks empty, small or crowded, then
    show the user the tuning menu. `sheet`, `still` and `render` check first and stop on
    errors; `--force` draws anyway.
-6. **Render**: `reelspec render demo.yaml -o demo --draft` for a quick look at the motion
+6. **Render**: `reelspec render demo.yaml -o demo --draft` to see the motion
    (`demo.draft.gif`: half the size, 15 frames a second), then without `--draft` for the final `demo.gif` /
    `demo.mp4`.
 
@@ -162,7 +162,7 @@ Load [references/verbs.md](references/verbs.md) when a verb or flag is not named
 ## Tips
 
 - 4-6 scenes, 15-30 s, one idea each, `title` first, `outro` last; leave `dur` out.
-- Show real output (files the build wrote), not mock-ups.
+- Show real output (files the build made), no mock-ups.
 - `W-TRUST`: the project has plugins, which are code. Ask the user before `reelspec trust`.
 - For a real UI, `capture` it with boxes and point callouts, cursor and camera at `box:`
   targets; for a company's look, `brand import` its tokens into a kit.
