@@ -210,6 +210,8 @@
       }
       if (x.e.target === CAMERA ? tpl : !byId[x.key]) throw new Error('timeline target names no element: ' + JSON.stringify(x.e.target));
     }
+    // for reveal.js: a text whose `words` may change swaps its text nodes, not only its text
+    for (const it of items) if (it.el.words || tl.some((x) => (x.e.words || (x.e.props && x.e.props.words)) && byId[x.key] === it)) it.node.dataset.worded = '';
     // a warped element and its warp layer get compositor layers of their own from the start,
     // so warping never re-rasters (partially, so seek-order dependent) what lies around them
     for (const x of tl) if (actionOf(x.e.action).warp) byId[x.key].node.style.willChange = 'transform, opacity';
@@ -483,9 +485,9 @@
           continue;
         }
         for (const n of [it.node, ...it.node.querySelectorAll('*')]) {
-          if (n.dataset.pointer || !texty(n) || ownerOf(n) !== it.node || n.closest('svg, [aria-hidden="true"]')) continue;
+          if (n.dataset.pointer || (!texty(n) && !n.querySelector(':scope > [data-word]')) || ownerOf(n) !== it.node || n.closest('svg, [aria-hidden="true"]')) continue;
           // the element's `text` field when the node shows exactly it, else the element
-          n.dataset.pointer = ctx.scenePtr + it.ptr + (it.el.text != null && n.textContent === String(it.el.text) ? '/text' : '');
+          n.dataset.pointer = ctx.scenePtr + it.ptr + (n.dataset.word != null ? '/words/' + n.dataset.word.replaceAll('~', '~0').replaceAll('/', '~1') : it.el.text != null && n.textContent === String(it.el.text) ? '/text' : '');
           out.set(n, z);
         }
       }

@@ -44,6 +44,23 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
   shapes, from its own width. On a `shape`, `set` `stroke-width` changes it at once. An element with no line, such as a
   text or a shape without `stroke`, is refused (`E-ACTION`).
 
+## Text settings
+
+```yaml
+- { id: t, type: text, text: Free for everyone, size: 90, spacing: 4, leading: 1.1,
+    outline: { width: 6, color: bg }, shadow: { x: 0, y: 6, blur: 14 },
+    words: { Free: { color: accent, weight: 900 } } }
+```
+
+- `spacing` is px between letters (negative brings them closer), `leading` the height of a line
+  in the text's size (1.25), `outline` `width` px outside the letters, `shadow` true or its
+  `x`, `y`, `blur` and `color`. `set` changes any of them at once.
+- `words` gives a colour or weight to whole words or phrases, written as in the text. A key
+  that the text (or a later `set` or `flip` of it) does not hold is `E-TARGET`. A key may be a placeholder (`"{{t.word}}": …`), so each
+  language names its own word.
+- `check` measures the text with these settings, each word's contrast apart. A text with an
+  outline is compared with its outline, so use one when the text goes over a video or picture.
+
 ## Appearing in a direction, growing from a side
 
 ```yaml
@@ -81,4 +98,5 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
   `reword` or `add` a line); it times itself too
 
 `examples/explainers/timing.yaml` shows the timing settings, `line-width.yaml` beside it the
-easing of story elements and line widths, `directions.yaml` the directions.
+easing of story elements and line widths, `directions.yaml` the directions,
+`text-settings.yaml` the text settings.

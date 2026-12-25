@@ -146,7 +146,7 @@
     };
     tint(st.fill, geo.length ? geo.map((n) => [n, 'fill']) : [[box, 'backgroundColor']]);
     tint(st.stroke, geo.length ? geo.map((n) => [n, 'stroke']) : [[box, 'borderColor']]);
-    tint(st.color, [node, ...under('*')].filter((n) => n === node || n.style.color).map((n) => [n, 'color']));
+    tint(st.color, [node, ...under('*')].filter((n) => n === node || (n.style.color && !('word' in n.dataset))).map((n) => [n, 'color']));
     if (st.size) {
       const [w, h] = value(st.size, [node.offsetWidth, node.offsetHeight], sized);
       put(node, 'width', w + 'px');

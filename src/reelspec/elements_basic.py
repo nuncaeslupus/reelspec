@@ -12,6 +12,8 @@ clip that resolve turns into frames (`media.resolve_media`), shown at
 `floor((t - start) * speed * fps)` of the clip.
 """
 
+from typing import Any
+
 from reelspec.backgrounds import MEDIA_KNOBS
 from reelspec.elements import Element
 from reelspec.templates import ASSET, BOOL, NUM, POS, STR, obj
@@ -40,10 +42,41 @@ DASH = {"type": "array", "items": {**NUM, "minimum": 0}, "minItems": 2, "maxItem
 STROKE = {"stroke": STR, "stroke-width": RADIUS, "dash": DASH}
 GROW = (*COMMON, "grow")
 
+TEXT_LOOK: dict[str, Any] = {
+    "spacing": {"type": "number", "description": "Px added between letters; negative: closer."},
+    "leading": {
+        "type": "number",
+        "minimum": 0.7,
+        "maximum": 4,
+        "description": "The height of a line, in the text's own size (default 1.25).",
+    },
+    "outline": {
+        **obj(["width"], width=POS, color=STR),
+        "description": "A line around the letters, `width` px outside them, in `color` (default"
+        " the background's).",
+    },
+    "shadow": {
+        "description": "true, or its `x`, `y` (0, 4) and `blur` (12) px and its `color`"
+        " (black at 45%).",
+        "anyOf": [
+            {"type": "boolean"},
+            obj([], x=NUM, y=NUM, blur={"type": "number", "minimum": 0}, color=STR),
+        ],
+    },
+    "words": {
+        "type": "object",
+        "minProperties": 1,
+        "description": "Words or phrases of the text, as written there, that look different.",
+        "additionalProperties": {**obj([], color=STR, weight=WEIGHT), "minProperties": 1},
+    },
+}
+
 BASIC_ELEMENTS: list[Element] = [
     Element(
         "text",
-        "Text in a theme font role; wraps inside `at`'s width when given.",
+        "Text in a theme font role; wraps inside `at`'s width when given. `spacing` (px between"
+        " letters), `leading` (line height, in sizes; 1.25), `outline`, `shadow`, and `words`"
+        " with a `color` or `weight` of their own.",
         obj(
             ["text"],
             text=STR,
@@ -52,6 +85,7 @@ BASIC_ELEMENTS: list[Element] = [
             color=STR,
             font=FONT_ROLES,
             align=ALIGN,
+            **TEXT_LOOK,
         ),
         (*COMMON, "typewriter", "set", *TEXT_EFFECTS),
         example={"type": "text", "text": "Ship it", "size": 40, "weight": 700},

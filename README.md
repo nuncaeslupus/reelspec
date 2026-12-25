@@ -226,8 +226,9 @@ Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
 `examples/explainers/call.yaml`, `examples/explainers/formula.yaml` (curves and motion
 written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
 `examples/explainers/timing.yaml`,
-`examples/explainers/line-width.yaml` and
-`examples/explainers/directions.yaml` (elements that appear and grow in any direction).
+`examples/explainers/line-width.yaml`,
+`examples/explainers/directions.yaml` (elements that appear and grow in any direction) and
+`examples/explainers/text-settings.yaml` (letter spacing, outlines, shadows, coloured words).
 
 ## v0.6
 

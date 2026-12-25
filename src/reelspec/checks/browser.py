@@ -197,6 +197,8 @@ def _luminance(rgb: list[float]) -> float:
 
 def _contrast(m: dict[str, Any]) -> str | None:
     color, bg = m.get("color"), m.get("bg")
+    if (line := m.get("outline")) and line[3] >= 1:  # it stands on its outline, whatever is behind
+        bg = line[:3]
     if not color or not bg or color[3] <= 0:
         return None
     a = color[3]

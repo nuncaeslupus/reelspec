@@ -428,9 +428,9 @@
       if (cs.overflowX === 'visible') spill[2] = Math.max(spill[2], (nr.left - v.x) / kx);
       if (cs.overflowY === 'visible' && !line) spill[3] = Math.max(spill[3], (nr.top - v.y) / ky);
     };
-    const add = (q, clip, e, line) => {
+    const add = (q, clip, e, line, more = 0) => {
       past(q, e, line);
-      const v = within(rect(q.left, q.top, q.right, q.bottom), clip);
+      const v = within(rect(q.left - more, q.top - more, q.right + more, q.bottom + more), clip);
       if (v.w <= 0 || v.h <= 0) return;
       l = Math.min(l, v.x); t = Math.min(t, v.y); r = Math.max(r, v.x + v.w); bt = Math.max(bt, v.y + v.h);
     };
@@ -447,7 +447,8 @@
       for (const n of e.childNodes) {
         if (n.nodeType !== 3 || !n.textContent.trim()) continue;
         const range = document.createRange(); range.selectNodeContents(n);
-        for (const q of range.getClientRects()) add(q, clip, n, true);
+        const edge = (parseFloat(es.webkitTextStrokeWidth) || 0) / 2 * kx * z; // an outline's reach
+        for (const q of range.getClientRects()) add(q, clip, n, true, es.paintOrder.startsWith('stroke') ? edge : 0);
       }
     }
     const ink = l === Infinity ? undefined : [b.x + (l - nr.left) / kx, b.y + (t - nr.top) / ky, (r - l) / kx, (bt - t) / ky];
@@ -675,6 +676,9 @@
     return k < 1 || FLUID.includes((sc.scene._from || {}).template) ? k : 1;
   };
 
+  // The colour of a line drawn around a text's letters (`outline`), at least a px wide.
+  const outlineOf = (cs) => (cs.paintOrder.startsWith('stroke') && parseFloat(cs.webkitTextStrokeWidth) >= 2 ? rgba(cs.webkitTextStrokeColor) : undefined);
+
   function measure() {
     const { board, scenes } = state;
     const locale = (board && (board._locale || (board.locales && board.locales[0]))) || 'en';
@@ -693,7 +697,7 @@
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z, bold: parseFloat(cs.fontWeight) >= 700,
-          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), clipped: clipped(e), cropped: cropped(e, sc.el), covered: covered(e, sc), crossed: crossed(e, sc), gone: faded(e, sc.el) || undefined,
+          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), outline: outlineOf(cs), clipped: clipped(e), cropped: cropped(e, sc.el), covered: covered(e, sc), crossed: crossed(e, sc), gone: faded(e, sc.el) || undefined,
           scale: scales ? scaleOf(scales, e) : undefined,
           shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
           missing: window.reelspec.i18n.missing(e, board) || undefined,
