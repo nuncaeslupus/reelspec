@@ -327,6 +327,8 @@ def layout_checks(
             continue
         if card is None or card["type"] != "card":
             continue
+        if any(t.startswith(r["pointer"] + "/") for t in texts):
+            continue  # cut off by the card: said once, as `E-OVERFLOW`
         (x, y, w, h), (cx, cy, cw, ch) = r["ink"], card["frozen"]
         gaps = (y - cy, cx + cw - x - w, cy + ch - y - h, x - cx)
         least = CARD_SHARE * min(r["size"])
