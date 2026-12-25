@@ -14,7 +14,7 @@ scenes:
           type: text
           text: Make some words count
           at: [110, 170, 1700, 190]
-          size: 140
+          size: 124
           weight: 500
           align: center
           words: { some words: { color: accent2, weight: 900 } }
