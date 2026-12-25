@@ -43,7 +43,7 @@ def _load(
     **more: Any,
 ) -> None:
     canvas = {**scene["canvas"], "timeline": tl}
-    scenes = [{**scene, "canvas": canvas, "dur": 12}]
+    scenes = [{**scene, "canvas": canvas, "dur": 45}]
     board = {"version": 1, "title": "directions", "scenes": scenes, **more}
     if "brand-logo" in str(scene):
         board["theme"] = {"brand": {"logo": "logo.svg"}}
@@ -184,6 +184,12 @@ def test_from_and_angle_together_are_refused() -> None:
     assert found and all("angle" in f.message for f in found), found
 
 
+def _only(img: Image.Image, part: tuple[int, ...]) -> Image.Image:
+    out = Image.new("RGB", SIZE)
+    out.paste(img.crop(part), part)  # type: ignore[arg-type]
+    return out
+
+
 # A chart's reference line is drawn by its chart, so it has nothing of its own to wipe.
 DRAWN_ELSEWHERE = {"chart-ref"}
 
@@ -199,13 +205,24 @@ def test_every_element_appears_from_the_top_down(
         elements += [{"id": i, "type": "text", "text": "Half", "in": eid} for i in "ab"]
     for file in files_named([scene, "logo.svg"]):
         write_file(tmp_path / file)
-    wipe = {"at": 0, "target": eid, "action": "wipe-in", "dur": 4, "ease": "linear"}
-    frames = []
-    for tl in ([], [{**wipe, "angle": 90, "soft": 1}], [{**wipe, "at": 7}]):
-        _load(session, scene, tl, tmp_path)
-        frames.append(_pixels(session, 2.0))
-    top, _, bottom = _shares(frames[1], frames[0], frames[2])
-    assert top - bottom > 0.02 and bottom < 0.96, (top, bottom)
+    # an edge a tenth of the way wide, stopped at the middle of what the element draws
+    wipe = {"at": 0, "target": eid, "action": "wipe-in", "ease": "linear", "angle": 90, "soft": 0.1}
+    _load(session, scene, [], tmp_path)
+    whole = _pixels(session, 2.0)
+    box = f"() => document.querySelector(`[data-el='{eid}']`).getBoundingClientRect().toJSON()"
+    rect = session.page.evaluate(box)
+    _load(session, scene, [{**wipe, "at": 7, "dur": 4}], tmp_path)
+    empty = _pixels(session, 2.0)
+    part: tuple[int, ...] = (0, 0, *SIZE)
+    if name == "modal":  # it dims the canvas around its panel too, which has no direction
+        part = tuple(round(rect[k]) for k in ("left", "top", "right", "bottom"))
+    whole, empty = _only(whole, part), _only(empty, part)
+    _, y0, _, y1 = ImageChops.difference(whole, empty).getbbox() or (0, 0, 0, 0)
+    share = ((y0 + y1) / 2 - rect["top"]) / rect["height"]
+    gone = min(0.95, max(0.05, (share + 0.05) / 1.1))
+    _load(session, scene, [{**wipe, "dur": round(2 / gone, 3)}], tmp_path)
+    top, _, bottom = _shares(_only(_pixels(session, 2.0), part), whole, empty)
+    assert top - bottom > 0.15, (top, bottom)
 
 
 HELD = {  # origin -> the box at half size
