@@ -2,7 +2,7 @@
 colour or weight, as drawn, as `check` measures them and under the actions that redraw text."""
 
 import io
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -228,9 +228,12 @@ def test_words_are_read_one_by_one_through_a_set(session: Session, change: dict[
         assert session.page.evaluate(HIDDEN).split() == read.split()
 
 
-def test_text_highlighted_for_a_moment_is_still_read_one_word_at_a_time(session: Session) -> None:
-    on = {"at": 1, "action": "set", "words": {"two": {"color": "#ffd23f"}}}
-    off = {"at": 2, "action": "set", "words": {}}
+@pytest.mark.parametrize("wrap", [lambda f: f, lambda f: {"props": f}])
+def test_text_highlighted_for_a_moment_is_still_read_one_word_at_a_time(
+    session: Session, wrap: Callable[[dict[str, Any]], dict[str, Any]]
+) -> None:
+    on = {"at": 1, "action": "set", **wrap({"words": {"two": {"color": "#ffd23f"}}})}
+    off = {"at": 2, "action": "set", **wrap({"words": {}})}
     board = _board(on, off, text="one two three four five six")
     board["defaults"] = {"pace": "reveal", "pace_wpm": 60}
     timeline.load(session, resolve(board, Path(".")).board)
