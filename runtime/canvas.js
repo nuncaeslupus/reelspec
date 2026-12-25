@@ -409,7 +409,7 @@
         }
       }
       // an action's `hides` param names an element kept hidden until that entry ends (morph's `to`)
-      for (const x of tl) { const h = actionOf(x.e.action).hides; if (h && (t < x.end || passes(x.e) === Infinity) && states.has(x.e[h])) states.get(x.e[h]).opacity = 0; }
+      for (const x of tl) { const h = actionOf(x.e.action).hides; if (h && (t < x.end || passes(x.e) === Infinity) && states.has(x.e[h])) { const s = states.get(x.e[h]); s.shown ??= s.opacity; s.opacity = 0; } }
       if (stop) cur = prev;
       return { st, cam };
     }

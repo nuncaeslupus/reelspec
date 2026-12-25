@@ -2,6 +2,16 @@
 
 How to time the entries of a canvas `timeline`, and which tool draws which kind of movement.
 
+## Contents
+
+- Repeats, staggered starts, several targets
+- Eases
+- Line width
+- Text settings
+- Appearing in a direction, growing from a side
+- Free shapes, and one turning into another
+- Which tool for which movement
+
 ## Repeats, staggered starts, several targets
 
 Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
@@ -79,6 +89,25 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
 - `axis` squeezes what is inside. When text or round corners have to keep their form, use a
   wipe, or `grow` with `to: [w, h]`, which changes the box itself.
 
+## Free shapes, and one turning into another
+
+- A `shape` takes `kind: polygon` (`sides: 6`), `star` (`points: 5`, `inner: 0.5`) or `path`
+  (`path:` SVG path data in any units). Each keeps its proportions, as large as fits `at`.
+- `line` goes `from: [0, 0.5]` `to: [1, 0.5]`, in parts of its box. `arc` goes from an angle
+  to another, clockwise from the right (`from: 180, to: 360`), round the box. Both are lines
+  of 6 px in the accent (`stroke`, `width`); an `arc` with a `fill` is a slice.
+- `draw` draws any of them; `hand: true` draws a line, polygon or star by hand.
+- `morph` with `outline: true` moves one outline into another: star, heart, circle, line, or
+  the box of a card, whose contents fade. Without it, `morph` goes from box to box. Give both
+  places close to each other and about one size, so the eye follows the form.
+
+```yaml
+- { id: star, type: shape, kind: star, at: [200, 200, 300, 300] }
+- { id: heart, type: shape, kind: path, path: "M50 90C-30 35 15-5 50 28C85-5 130 35 50 90Z", at: [600, 200, 300, 300] }
+# in the timeline
+- { at: 1, target: star, action: morph, to: heart, outline: true, dur: 1 }
+```
+
 ## Which tool for which movement
 
 - boxes and arrows: `flow` (laid out automatically, `reveal: grow`), or `connector` + `draw`
@@ -88,7 +117,8 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
 - shapes changing: `animate` (`to`, `ease`), `grow` (`axis`, `origin`), `set`,
   `wipe-in` (`angle`, `soft`); `fill: none`, `dash`, `fill: shimmer` (a loading bar)
 - people and voice: `person` + `pose`, `talking`; `waveform`, `ripple`;
-  `frame-device` `screen: call`; a popup turning into a dialog: `morph`
+  `frame-device` `screen: call`; a popup turning into a dialog: `morph`;
+  a star turning into a heart: `morph` with `outline: true`
 - many items as one: `group` (`marquee` for a looping strip, `clip: true`)
 - an agent run: `run` (`stops` with `outcome: allow|ask|block|pass|fail`, `detour`,
   `reroute`, ghosted `ends`); it times itself, so give it no timeline entries
@@ -99,4 +129,4 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
 
 `examples/explainers/timing.yaml` shows the timing settings, `line-width.yaml` beside it the
 easing of story elements and line widths, `directions.yaml` the directions,
-`text-settings.yaml` the text settings.
+`text-settings.yaml` the text settings, `shapes.yaml` the free shapes.

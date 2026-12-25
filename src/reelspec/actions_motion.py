@@ -30,7 +30,7 @@ morph ends, and the target is hidden from then on.
 from typing import Any
 
 from reelspec.actions import Action
-from reelspec.templates import NUM, POS, SPAN, STR, XY, Json, obj
+from reelspec.templates import BOOL, NUM, POS, SPAN, STR, XY, Json, obj
 
 BOX = {"type": "array", "items": NUM, "minItems": 4, "maxItems": 4}
 MOTION_DRIVES = {
@@ -168,8 +168,9 @@ MOTION_ACTIONS: list[Action] = [
     Action(
         "morph",
         "Turns the element into `to` (an element id): box, corner radius and fill tween"
-        " while the contents crossfade; `to` stays hidden until the morph ends.",
-        obj(["to"], to=STR),
+        " while the contents crossfade; `to` stays hidden until the morph ends. `outline: true`:"
+        " along the outline, so a star turns into a polygon.",
+        obj(["to"], to=STR, outline=BOOL),
         0.5,
         ease="in-out",
         example={"at": 1, "target": "pop", "action": "morph", "to": "consent", "dur": 0.5},
