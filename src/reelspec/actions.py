@@ -54,6 +54,7 @@ from reelspec.actions_basic import BASIC_ACTIONS  # noqa: E402
 from reelspec.actions_boil import BOIL  # noqa: E402
 from reelspec.actions_camera import CAMERA_ACTIONS  # noqa: E402
 from reelspec.actions_cursor import CURSOR_ACTIONS  # noqa: E402
+from reelspec.actions_diagram import BECOME_ACTION  # noqa: E402
 from reelspec.actions_extra import EXTRA_ACTIONS  # noqa: E402
 from reelspec.actions_flip import FLIP_ACTIONS  # noqa: E402
 from reelspec.actions_genie import GENIE_ACTIONS  # noqa: E402
@@ -66,6 +67,7 @@ _api = Api(BUILTIN)
 for _a in [
     *BASIC_ACTIONS, *INPLACE_ACTIONS, *AI_ACTIONS, *CURSOR_ACTIONS, *CAMERA_ACTIONS,
     *EXTRA_ACTIONS, *GENIE_ACTIONS, *MOTION_ACTIONS, *LETTER_ACTIONS,
+    BECOME_ACTION,
     BOIL,
     *FLIP_ACTIONS,
 ]:  # fmt: skip

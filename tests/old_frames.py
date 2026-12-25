@@ -63,6 +63,15 @@ STAGE: dict[str, dict[str, Any]] = {
     "strip": {"type": "group", "items": ["word", "save"], "clip": True},
     "pop": {"type": "popup", "title": "Sign in", "url": "accounts.example.com"},
     "consent": {"type": "consent", "title": "Allow?", "items": ["Read"], "allow": "Yes"},
+    "job": {
+        "type": "diagram",
+        "dur": 0.6,
+        "spec": {
+            "kind": "flow",
+            "nodes": [{"id": "ask", "text": "Ask"}, {"id": "do", "text": "Do"}],
+            "edges": [{"from": "ask", "to": "do"}],
+        },
+    },
     "ana": {"type": "person", "pose": "stand"},
 }
 NO_AT = {"cursor", "tooltip", "connector", "group"}  # placed by their own fields

@@ -271,7 +271,13 @@
     // containers flowed and frozen (layout.js), then targeted elements on their targets (in
     // dependency order).
     // `<diagram id>#<part>`: the part's rest box (diagram.js), else undefined
-    const partBox = (ref) => { const i = ref.indexOf('#'), it = i > 0 && byId[ref.slice(0, i)]; return it && it.partBoxes && it.partBoxes.get(ref.slice(i + 1)); };
+    // (at t, when the diagram has turned into another by then)
+    const partBox = (ref, t = -1) => {
+      const i = ref.indexOf('#'), it = i > 0 && byId[ref.slice(0, i)], id = ref.slice(i + 1);
+      if (!it || !it.partBoxes) return undefined;
+      const later = it.partBoxes.filter((x) => x.at <= t && x.boxes.has(id)).pop() || it.partBoxes.find((x) => x.boxes.has(id));
+      return later && later.boxes.get(id);
+    };
     const owner = (ref) => (typeof ref === 'string' && !byId[ref] && partBox(ref) ? ref.slice(0, ref.indexOf('#')) : ref);
     function layout() {
       if (tpl) { tpl.layout?.(); tpl(ctx.settle); } // the template's own layout, then at rest, so its field boxes are final
@@ -306,10 +312,11 @@
       for (const it of items) it.box = boxOf(it.node.getBoundingClientRect(), it.sp);
       // a diagram's parts (`<id>#<part>` targets, diagram.js): their groups' union box, at rest
       for (const it of items.filter((x) => x.parts)) {
-        it.partBoxes = new Map([...it.parts()].map(([id, gs]) => {
+        const many = it.parts();
+        it.partBoxes = (Array.isArray(many) ? many : [many]).map((parts, k) => ({ at: k ? tl.find((x) => byId[x.key] === it && x.e._k && x.e._k[it.el._key] === k).start : -1, boxes: new Map([...parts].map(([id, gs]) => {
           const rs = gs.map((g) => g.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
           return [id, boxOf({ left: l, top: t, width: Math.max(...rs.map((r) => r.right)) - l, height: Math.max(...rs.map((r) => r.bottom)) - t }, it.sp)];
-        }));
+        })) }));
       }
       const placing = new Set(), placed = new Set();
 
@@ -329,11 +336,11 @@
         throw new Error('overlay target names nothing: ' + JSON.stringify(p));
       }
       const rectOf = (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-      function anchor(target, sp = null) { // in the px of space `sp`
+      function anchor(target, sp = null, t = -1) { // in the px of space `sp`
         if (Array.isArray(target)) return { x: target[0], y: target[1], w: target[2] || 0, h: target[3] || 0 };
         if (target.startsWith('/')) return pointerBox(target, sp);
         if (target.startsWith('box:')) return boxOf(R.boxRect(target, ctx.scene, sceneEl));
-        if (partBox(target)) return conv(partBox(target), byId[owner(target)].sp, sp);
+        if (partBox(target)) return conv(partBox(target, t), byId[owner(target)].sp, sp);
         if (!byId[target]) throw new Error('overlay target names no element: ' + JSON.stringify(target));
         return conv(place(byId[target]), byId[target].sp, sp);
       }
@@ -362,7 +369,7 @@
       }
       for (const x of tl) {
         const fs = actionOf(x.e.action).targets || [];
-        if (fs.length) points.set(x.e, Object.fromEntries(fs.filter((f) => x.e[f] != null).map((f) => [f, centre(anchor(x.e[f], (byId[x.key] || {}).sp))])));
+        if (fs.length) points.set(x.e, Object.fromEntries(fs.filter((f) => x.e[f] != null).map((f) => [f, centre(anchor(x.e[f], (byId[x.key] || {}).sp, x.start))])));
       }
     }
     // The flowed items' content at the scene's last frame (layout.js measures final content).
@@ -382,10 +389,23 @@
     };
     const makeActx = (sp) => ({
       W: sizeIn(sp)[0], H: sizeIn(sp)[1],
-      box: (id) => { if (partBox(id)) return conv(partBox(id), byId[owner(id)].sp, sp); if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return conv(byId[id].box, byId[id].sp, sp); },
+      // (a diagram's piece: its first place, or with an entry e where it is as e starts)
+      box: (id, e) => { const t = e ? (tl.find((y) => y.e === e) || { start: -1 }).start : -1; if (partBox(id)) return conv(partBox(id, t), byId[owner(id)].sp, sp); if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return conv(byId[id].box, byId[id].sp, sp); },
       spot: (id) => byId[id].el._spot, // a placed flow's own [w, h] (layout.js onSpot)
       point: (e, f) => points.get(e)[f],
       state: (ref) => (typeof ref === 'string' ? travel(cur[items.findIndex(named(owner(ref)))], items.find(named(owner(ref))), sp) : undefined),
+      // where the middle of a diagram's piece is now: on its way as the diagram turns into
+      // others, moved by its own entries and with the diagram; null for anything else
+      piece: (ref) => {
+        const i = typeof ref === 'string' ? ref.indexOf('#') : -1, it = i > 0 && byId[ref.slice(0, i)], own = cur[items.findIndex(named(ref))], st = it && cur[it.j];
+        if (!it || !it.partBoxes || !own || !st || own === st) return null;
+        const at = (k) => { const q = it.partBoxes[k] && it.partBoxes[k].boxes.get(ref.slice(i + 1)); return q && centre(q); };
+        const b = st.become || { to: 0, p: 1 }, to = at(b.to) || at(b.to - 1) || centre(partBox(ref)), from = at(b.to - 1) || to;
+        const x = from.x + (to.x - from.x) * b.p + own.tx - st.home[0], y = from.y + (to.y - from.y) * b.p + own.ty - st.home[1];
+        const q = st.rotate * Math.PI / 180, [kx, ky] = [st.scale * st.sx, st.scale * st.sy];
+        const c = { x: st.home[0] + st.tx + x * kx * Math.cos(q) - y * ky * Math.sin(q), y: st.home[1] + st.ty + x * kx * Math.sin(q) + y * ky * Math.cos(q) };
+        return centre(conv({ ...c, w: 0, h: 0 }, it.sp, sp));
+      },
       camAt: (e) => { const x = tl.find((y) => y.e === e); return frame(x.start, x).cam; }, // the camera as e starts
     });
     const actxs = new Map([null, ...spaces].map((sp) => [sp, makeActx(sp)])), actxOf = (sp) => actxs.get(sp);
@@ -432,6 +452,7 @@
       const shrunk = (s) => Math.abs(s.scale * s.sx * s.sy) <= 0.001; // to nothing, still solid
       if (update.still) for (const s of st) if (s.gone && (s.opacity <= 0.001 || shrunk(s))) Object.assign(s, { opacity: 0, tx: s.gone.tx, ty: s.gone.ty, scale: s.gone.scale, sx: s.gone.sx, sy: s.gone.sy });
       update.cam = cam;
+      for (const it of items) R.tween.unpaint(it.node); // all before any draws: a diagram writes on its pieces' shapes
       items.forEach((it, j) => {
         const s1 = st[j], ns = it.node.style;
         // a scrolled parent's content moves up (clamped to its overflow, like scrollTop)
@@ -444,7 +465,6 @@
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';
         R.letters.clear(it.node);
-        R.tween.unpaint(it.node);
         if (it.update) it.update(s1, t, actxOf(it.sp), it.shown);
         // a diagram's colours reach the pieces that are elements too, but for the ones they set
         if ('piece' in it.node.dataset) for (const k of ['fill', 'stroke', 'color']) s1[k] ??= st[it.up.j][k];
