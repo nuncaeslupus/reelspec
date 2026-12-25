@@ -148,7 +148,7 @@ def strings(base: Path, locale: str) -> tuple[dict[str, Any] | None, str]:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None, f"i18n/{locale}.yaml not found"
-    except (OSError, yaml.YAMLError) as exc:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
         return None, f"cannot read i18n/{locale}.yaml: {exc}"
     if not isinstance(data, dict):
         return None, f"i18n/{locale}.yaml must hold a mapping of keys to text"

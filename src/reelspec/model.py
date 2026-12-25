@@ -273,9 +273,16 @@ def _settle(node: Any, path: tuple[Any, ...] = (), open_: frozenset[int] = froze
 QUOTE_HINT = 'quote text that holds `,` `:` or `#` ("a, b: c"), or use a block scalar (|)'
 
 
+NOT_UTF8 = "not UTF-8 text; save it as UTF-8"
+
+
 def parse(path: Path) -> Any:
     """Read a storyboard file (JSON by suffix, else YAML) without validating it."""
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        msg = f"cannot parse {path.name}: {NOT_UTF8}"
+        raise BoardError([Finding("", "E-SCHEMA", "error", msg)]) from exc
     try:
         return _settle(json.loads(text) if path.suffix == ".json" else yaml.load(text, _Loader))
     except _Shape as exc:

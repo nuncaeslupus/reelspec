@@ -137,7 +137,7 @@ def load_steps(path: Path) -> Steps:
     """Parse and validate steps.yaml; `env` is filled here, so a refused name fails early."""
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
         raise StepsError(f"{path}: {exc}") from exc
     if not isinstance(data, dict):
         raise StepsError(f"{path}: expected a mapping with url and steps")

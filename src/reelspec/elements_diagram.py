@@ -26,7 +26,8 @@
 - `reveal: all | nodes | edges | steps` (default `all`) makes `_steps`, lists of ids shown
   together, `dur / len(_steps)` s apart from `start` (default `dur`: `STEP` s a step):
   `nodes` a node a step, each edge with the later of its ends; `steps` the same with the
-  edges into a node a step before it (the arrow grows, then the box appears); `edges` every
+  edges into a node a step before it (the arrow grows, then the box appears) and the edges
+  from it back to nodes already shown a step after it; `edges` every
   node first, then an edge a step. `order` lists the nodes (edges for `edges`) to go first,
   the rest follow in drawing order; an id it names that is no such part is `E-DIAGRAM`.
 - A venn's regions get parts too (`_regions`): what one set holds alone is part of that set's
@@ -208,7 +209,9 @@ def _steps(
         ready = [e for e in left if set(EDGE.match(e).groups()[:2]) <= shown]  # type: ignore[union-attr]
         left = [e for e in left if e not in ready]
         if reveal == "steps":
-            out += [ready, now] if ready else [now]
+            back = [e for e in ready if EDGE.match(e)[1] == node]  # type: ignore[index]
+            into = [e for e in ready if e not in back]
+            out += [step for step in (into, now, back) if step]
         else:
             out.append([*now, *ready])
     if left:  # edges to something that is not a node of the document

@@ -31,7 +31,7 @@ from reelspec.fonts import FontMode, embed
 from reelspec.formula import expand_formulas
 from reelspec.look import resolve_theme
 from reelspec.maths import expand_maths
-from reelspec.model import Finding, _validator, parse, validate
+from reelspec.model import NOT_UTF8, Finding, _validator, parse, validate
 from reelspec.parts import load_project
 from reelspec.presets import OWN, PresetSizeError, own_entry
 from reelspec.styles import apply_style, apply_styles
@@ -143,6 +143,14 @@ class _Inliner:
             self.findings.append(_finding("E-ASSET", path, why))
         return p
 
+    def read(self, file: Path, ref: str, path: Ptr) -> str | None:
+        """The text of `file`; E-ASSET at `path` when it is not UTF-8."""
+        try:
+            return file.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            self.findings.append(_finding("E-ASSET", path, f"{ref} is {NOT_UTF8}"))
+            return None
+
     def asset(self, value: Any, path: Ptr) -> Json | None:
         """A path (or {html}) -> {html} | {svg} | {text} | {src: data URL}."""
         if isinstance(value, dict):
@@ -151,13 +159,13 @@ class _Inliner:
         if p is None:
             return None
         ext = p.suffix.lower()
-        if ext in (".html", ".htm"):
-            return {"html": p.read_text(encoding="utf-8")}
-        if ext == ".txt":
-            return {"text": p.read_text(encoding="utf-8")}
-        if not self.whole(p, value, path):
+        kind = {".html": "html", ".htm": "html", ".txt": "text", ".svg": "svg"}.get(ext)
+        if kind in (None, "svg") and not self.whole(p, value, path):
             return None
-        return {"svg": p.read_text(encoding="utf-8")} if ext == ".svg" else {"src": _data_url(p)}
+        if kind is None:
+            return {"src": _data_url(p)}
+        text = self.read(p, value, path)
+        return None if text is None else {kind: text}
 
     def whole(self, file: Path, ref: str, path: Ptr) -> bool:
         """Whether the picture can be drawn to its end; E-ASSET at `path` when it cannot."""
@@ -173,14 +181,12 @@ class _Inliner:
         p = self.file(value["file"], [*path, "file"])
         if p is None:
             return ""
-        lines = p.read_text(encoding="utf-8").split("\n")
+        lines = (self.read(p, value["file"], [*path, "file"]) or "").split("\n")
         return "\n".join(line for line in lines if not re.search(r'"\$schema"\s*:', line))
 
     def text_file(self, value: str, path: Ptr) -> str | None:
         p = self.file(value, path)
-        if p is None:
-            return None
-        return p.read_text(encoding="utf-8")
+        return None if p is None else self.read(p, value, path)
 
     def json_file(self, value: str, path: Ptr) -> Any:
         raw = self.text_file(value, path)

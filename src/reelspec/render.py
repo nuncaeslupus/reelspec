@@ -163,7 +163,11 @@ def _start(session: Session, resolved: Resolved, preset: Preset, out: Outcome) -
         tl = timeline.load(session, board)
     except PageError as exc:
         static = [f for f in static_checks(resolved.board) if f.severity == "error"]
-        out.findings += static or [exc.finding]
+        # the page's words for a picture that an E-ASSET already names
+        known = "element asset missing" in str(exc) and any(
+            f.code == "E-ASSET" for f in resolved.findings
+        )
+        out.findings += static or ([] if known else [exc.finding])
         return False
     out.page = timeline.with_durs(board, tl)
     out.total = tl.total
