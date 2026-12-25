@@ -22,6 +22,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+os.environ.setdefault("REELSPEC_TRUST", "1")  # boards with a plugin of their own are drawn too
+
 ROOT = Path(__file__).resolve().parents[1]
 ON_PURPOSE = ROOT / "tests" / "baselines" / "changed_on_purpose.json"
 STEP = 0.2  # seconds between the frames compared

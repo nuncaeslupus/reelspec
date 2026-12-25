@@ -24,6 +24,15 @@ PROBE_TIMEOUT_S = 30
 # A stuck ffmpeg must not hold a render (or the MCP server) for ever; a slow one must finish.
 ENCODE_TIMEOUT_S = 300
 ENCODE_TIMEOUT_PER_FRAME_S = 2.0
+# What a clip may be, before its `-i`: files that hold their own picture. A playlist (HLS,
+# concat, DASH) names other files, and ffmpeg would read them from anywhere.
+READS = (
+    "-protocol_whitelist",
+    "file",
+    "-format_whitelist",
+    "mov,mp4,matroska,webm,gif,apng,webp_pipe,avi,mpegts,mpeg,mpegvideo,m4v,h264,hevc,ivf,flv,ogg,"
+    "asf,mxf,wav,mp3,flac,aac",  # sound alone too, to be told so
+)
 FORMATS = ("gif", "mp4", "mov", "webm")
 ALPHA = ("mov", "webm")  # formats with a transparent background
 
@@ -156,7 +165,7 @@ def probe(video: Path, timeout: int = PROBE_TIMEOUT_S) -> tuple[float | None, tu
     """(seconds, (width, height)) of a file's first video stream, as ffmpeg decodes it: a phone
     clip stored on its side gives its upright size. None for a duration the file doesn't state.
     FfmpegFailed when ffmpeg can't read a picture from it."""
-    args = [ffmpeg(), "-nostdin", "-hide_banner", "-i", str(video), "-map", "0:v:0"]
+    args = [ffmpeg(), "-nostdin", "-hide_banner", *READS, "-i", str(video), "-map", "0:v:0"]
     proc = subprocess.run(
         [*args, "-frames:v", "1", "-f", "null", "-"],
         capture_output=True,

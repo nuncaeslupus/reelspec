@@ -258,7 +258,7 @@ def test_mcp_server_draws_once_the_browser_is_installed(
     """A failed browser start leaves nothing behind that breaks the next call."""
     board = str(_board(tmp_path))
 
-    def missing(pw: Any) -> Any:
+    def missing(*_: object, **__: object) -> Any:
         raise runtime.BrowserMissing
 
     async def go() -> CallToolResult:

@@ -280,6 +280,15 @@ def _settle(node: Any, path: tuple[Any, ...] = (), open_: frozenset[int] = froze
 QUOTE_HINT = 'quote text that holds `,` `:` or `#` ("a, b: c"), or use a block scalar (|)'
 
 
+def within(root: Path, path: Path) -> bool:
+    """Whether `path`, its links followed, is inside `root`: a file that a project links to
+    elsewhere on the computer is not the project's to read or write."""
+    try:
+        return path.resolve().is_relative_to(root.resolve())
+    except (OSError, RuntimeError):
+        return False
+
+
 NOT_UTF8 = "not UTF-8 text; save it as UTF-8"
 
 

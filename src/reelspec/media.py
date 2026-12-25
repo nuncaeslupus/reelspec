@@ -90,8 +90,10 @@ def find(ref: str, base: Path, file: FileFn) -> tuple[Path | None, str]:
     None and why (`base`'s reason) when neither has it."""
     path, why = file(base, ref)
     config = find_config(base)
-    if path is None and config is not None and (config.parent / "media").is_dir():
-        path, _ = file(config.parent / "media", ref)
+    if path is None and config is not None:
+        folder = (config.parent / "media").resolve()  # a link that leaves the project is not it
+        if folder.is_dir() and folder.is_relative_to(config.parent.resolve()):
+            path, _ = file(folder, ref)
     return path, why if path is None else ""
 
 
@@ -169,7 +171,7 @@ def extract(
     start, end = trim
     vf = f"setpts=(PTS-STARTPTS)/{speed},fps={fps},scale={size[0]}:{size[1]}"
     args = [_ffmpeg(), "-nostdin", "-v", "error", "-ss", f"{start:g}", "-t"]
-    args += [f"{end - start:g}", "-i", str(path), "-an", "-vf", vf, "-q:v", "3"]
+    args += [f"{end - start:g}", *encode.READS, "-i", str(path), "-an", "-vf", vf, "-q:v", "3"]
     try:
         _run([*args, str(tmp / "%05d.jpg")], EXTRACT_TIMEOUT_S)
         if not any(tmp.glob("*.jpg")):

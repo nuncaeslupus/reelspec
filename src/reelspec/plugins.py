@@ -15,10 +15,12 @@ def reelspec_plugin(api):    # api.version == 1
 
 - A plugin is a package installed under the entry-point group `reelspec.plugins`, or a
   directory (a package) or `.py` file listed in `reelspec.toml` under `[plugins] paths`.
-  Nothing else in a project folder is imported.
+  Nothing else in a project folder is imported, and those only once the user trusts the
+  folder (see `trust`); until then they are one `W-TRUST`.
 - Its JS files (paths relative to the plugin) are read here and injected by the Session
   after the built-in scripts. They call `reelspec.register.element(name, def)`, `.action`
-  `.transition` and `.background` (`{init?, draw}`, as in `runtime/backgrounds.js`) on the page.
+  `.transition` and `.background` (`{init?, draw}`, as in `runtime/backgrounds.js`) on the page,
+  which allows no `eval`.
 - A plugin's registrations apply only when it loads whole: a load error, an `api` version
   other than `API_VERSION`, a missing JS file or a name another source already has (a
   built-in or another plugin) is one `E-PLUGIN` with the plugin's path, and none apply.
@@ -304,6 +306,8 @@ def _load_listed(listed: tuple[Path, ...]) -> list[Finding]:
 def load(base: Path) -> list[Finding]:
     """Load the installed plugins and those the project of a board in `base` lists, and drop
     those of any other project; `E-PLUGIN` findings for those that did not load."""
+    from reelspec import trust
+    from reelspec.model import Finding
     from reelspec.parts import load_project
 
     found: list[Finding] = []
@@ -313,7 +317,16 @@ def load(base: Path) -> list[Finding]:
             _unload()  # an installed one goes first, whoever else has its names
             LOADED[source] = _run(source, ep.load)[1]
         found += LOADED[source]
-    return found + _load_listed(load_project(base).plugin_paths)
+    project = load_project(base)
+    if project.config and project.plugin_paths and not trust.trusted(project.config.parent):
+        root = project.config.parent
+        names = ", ".join(repr(p.relative_to(root).as_posix()) for p in project.plugin_paths)
+        why = (
+            f"this project's own plugins ({names}) are code and did not run; if you trust it,"
+            f" run `reelspec trust` once in {root}"
+        )
+        return [*found, *_load_listed(()), Finding("", "W-TRUST", "warning", why)]
+    return found + _load_listed(project.plugin_paths)
 
 
 def run_checks(board: Json) -> list[Finding]:

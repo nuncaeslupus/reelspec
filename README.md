@@ -253,7 +253,8 @@ written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
   (title card, boxed note, big number...); `kit: my-channel` uses it in any video.
 - **Add your own**: `reelspec new palette|theme|background|skin|typeset|element|action NAME`
   writes a commented part into a project folder (`reelspec.toml`); elements and actions are
-  small Python plugins with their own page code. `styles:` with `class:` and `variant:`
+  small Python plugins with their own page code, and run once you `reelspec trust` the
+  folder. `styles:` with `class:` and `variant:`
   restyles single elements.
 - **MCP**: `reelspec mcp` serves the same verbs as MCP tools (`pip install 'reelspec[mcp]'`),
   e.g. `claude mcp add reelspec -- uvx --from 'reelspec[mcp]' reelspec mcp`. Stills and sheets

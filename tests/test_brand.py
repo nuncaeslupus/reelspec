@@ -10,12 +10,13 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from fresh_page import fresh_page
 from PIL import Image
 
 from reelspec import render, timeline
 from reelspec.elements import ELEMENTS
 from reelspec.resolve import resolve
-from reelspec.runtime import RUNTIME_PREFIX, Session
+from reelspec.runtime import Session
 
 ROOT = Path(__file__).resolve().parents[1]
 BRAND_DEFECTS = ROOT / "examples" / "defects" / "brand"
@@ -133,8 +134,7 @@ def test_brand_logo_renders(tmp_path: Path) -> None:
         session.seek(0.2)
         png = tmp_path / "frame.png"
         png.write_bytes(session.screenshot("png"))
-        page = session.page.context.new_page()
-        page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
+        page = fresh_page(session)
         names = page.evaluate("() => reelspec.registry()")
         page.close()
     assert "brand-logo" in names["elements"] and "brand-logo" in ELEMENTS

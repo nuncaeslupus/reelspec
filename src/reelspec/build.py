@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import reelspec
-from reelspec import encode, kits, render
+from reelspec import encode, kits, plugins, render
 from reelspec.autostyle import seed_of
 from reelspec.fonts import FontMode
 from reelspec.model import BoardError, Finding, parse
@@ -84,6 +84,8 @@ def input_hash(
         "formats": list(formats or ()),
         "locales": per_locale,
     }
+    if plugins.SCRIPTS:  # page code the resolved board does not show; only then, as `seed`
+        payload["plugins"] = plugins.SCRIPTS
     seed = seed_of(parse(path))
     if seed is not None:  # only then, so other boards keep their manifest hashes
         payload["seed"] = seed
@@ -92,6 +94,8 @@ def input_hash(
 
 def load_manifest(path: Path) -> dict[str, Any]:
     """The manifest's `boards` (board -> {hash, outputs}); empty when there is none yet."""
+    if path.is_symlink() or path.parent.is_symlink():  # it would be written there
+        raise render.UsageError(f"manifest {path} is a link to somewhere else; name the file")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:

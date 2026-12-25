@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fresh_page import fresh_page
 from PIL import Image
 
 from reelspec import timeline
@@ -20,7 +21,7 @@ from reelspec.actions import ACTIONS
 from reelspec.checks.static import static_checks
 from reelspec.elements import ELEMENTS
 from reelspec.resolve import resolve
-from reelspec.runtime import RUNTIME_PREFIX, Session
+from reelspec.runtime import Session
 
 UIKIT = (
     "composer", "bubble", "button", "card", "list", "modal", "popup", "consent", "toast",
@@ -228,8 +229,7 @@ def test_uikit_examples_are_their_own_type() -> None:
 
 
 def test_python_and_js_registries_list_same_names(session: Session) -> None:
-    page = session.page.context.new_page()
-    page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
+    page = fresh_page(session)
     names = page.evaluate("() => reelspec.registry()")
     page.close()
     assert set(UIKIT) <= set(ELEMENTS)

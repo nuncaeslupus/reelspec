@@ -21,6 +21,9 @@ inputs:
   manifest:
     description: Where the input hash manifest lives; commit it so later runs skip unchanged boards.
     default: .reelspec/manifest.json
+  trust-plugins:
+    description: '"true" runs the Python plugins that the repository''s own `reelspec.toml` lists. Leave it off where pull requests from strangers are built.'
+    default: "false"
   token:
     description: Token for `gh:` resolvers, release uploads and pushes. `contents write` is needed for commit and release.
     default: ${{ github.token }}
@@ -51,6 +54,7 @@ runs:
         MANIFEST: ${{ inputs.manifest }}
         MODE: ${{ inputs.mode }}
         GITHUB_TOKEN: ${{ inputs.token }}
+        REELSPEC_TRUST: ${{ inputs.trust-plugins == 'true' && '1' || env.REELSPEC_TRUST }}
       run: |
         case "$MODE" in commit|artifact|release) ;; *) echo "mode must be commit, artifact or release" >&2; exit 2;; esac
         set -f  # reelspec expands the globs itself
@@ -65,6 +69,7 @@ runs:
         uv run --project "$GITHUB_ACTION_PATH" reelspec build "${globs[@]}" "${args[@]}" > "$report" || status=$?
         jq -r 'select(.rendered and .ok) | .outputs[]' "$report" > "$RUNNER_TEMP/reelspec-changed.txt"
         jq -c 'select(.ok | not)' "$report" >&2 || true
+        jq -r '.findings[]? | select(.code == "W-TRUST") | "::warning::" + (.message | gsub("[\\r\\n]"; " "))' "$report" | sort -u || true
         {
           echo "status=$status"
           echo "changed=$(wc -l < "$RUNNER_TEMP/reelspec-changed.txt" | tr -d ' ')"

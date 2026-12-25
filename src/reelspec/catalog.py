@@ -31,7 +31,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from reelspec import kits, palettes, plugins, typesets
+from reelspec import kits, palettes, plugins, trust, typesets
 from reelspec.actions import ACTIONS
 from reelspec.backgrounds import BACKGROUNDS, FIELDS, MEDIA_KNOBS
 from reelspec.backgrounds import knobs as bg_knobs
@@ -816,6 +816,8 @@ def new(kind: str, name: str, root: Path) -> tuple[list[Path], str]:
     if not _list_plugin(config, rel):
         return written, f'add "{rel}" to [plugins] paths in {config}'
     usage = f"{{type: {name}, text: Hello}}" if kind == "element" else f"{{action: {name}}}"
+    if not trust.trusted(project_root):
+        return written, f"{usage}, after `reelspec trust` once in {project_root}: it is code"
     return written, f"{usage} (listed in {config.name})"
 
 

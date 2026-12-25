@@ -199,3 +199,40 @@ def test_media_over_the_inline_cap_is_e_media(
     assert [f.code for f in found] == ["E-MEDIA"] and "MB of frames" in found[0].message
     monkeypatch.setattr(media, "MAX_BYTES", 40 * 2**20)
     assert media.resolve_media(_board({"src": "clip.mp4"}), base, _file) == []
+
+
+def test_a_media_folder_that_links_outside_the_project_is_not_read(tmp_path: Path) -> None:
+    private, project = tmp_path / "private", tmp_path / "project"
+    private.mkdir()
+    (project / "own").mkdir(parents=True)
+    for folder in (private, project / "own"):
+        shutil.copy(CLIP, folder / "clip.mp4")
+    (project / "reelspec.toml").write_text("")
+    (project / "media").symlink_to(private, target_is_directory=True)
+    assert media.find("clip.mp4", project, _file)[0] is None
+    (project / "media").unlink()
+    (project / "media").symlink_to(project / "own", target_is_directory=True)
+    assert media.find("clip.mp4", project, _file)[0] == project / "own" / "clip.mp4"
+
+
+@pytest.mark.parametrize("name", ["list.m3u8", "list.mp4", "list.ffconcat"])
+def test_a_playlist_does_not_read_the_files_it_names(name: str, tmp_path: Path) -> None:
+    base = _board_dir(tmp_path)
+    outside = tmp_path / "private.ts"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(CLIP), "-c:v", "mpeg2video", str(outside)], check=True
+    )
+    hls = "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1.0,\n{}\n#EXT-X-ENDLIST\n"
+    text = "ffconcat version 1.0\nfile '{}'\n" if name.endswith("ffconcat") else hls
+    (base / name).write_text(text.format(outside))
+    (finding,) = media.resolve_media(_board({"src": name}), base, _file)
+    assert finding.code == "E-MEDIA"
+    with pytest.raises(media.MediaError):  # nor when the frames are taken
+        media.extract(base / name, (0, 1), 1, 10, (160, 90))
+
+
+@pytest.mark.parametrize("suffix", ["mov", "mkv", "webm", "avi", "gif", "ts"])
+def test_the_usual_clip_files_are_read(suffix: str, tmp_path: Path) -> None:
+    clip = tmp_path / f"c.{suffix}"
+    subprocess.run(["ffmpeg", "-v", "error", "-i", str(CLIP), str(clip)], check=True)
+    assert media.probe(clip).size == (160, 90)

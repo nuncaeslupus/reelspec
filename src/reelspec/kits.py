@@ -40,7 +40,7 @@ from reelspec import parts, presets
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.layout import ROOTS
-from reelspec.model import BoardError, Finding, _pointer, parse
+from reelspec.model import BoardError, Finding, _pointer, parse, within
 from reelspec.templates import (
     CANVAS,
     ID_PATTERN,
@@ -164,12 +164,8 @@ def project_dir(base: Path) -> Path | None:
     if config is not None:
         folder = parts.folder_of(config)
         return folder / "kits" if folder else None
-    for folder in (base.resolve(), *base.resolve().parents):
-        if (folder / "reelspec" / "kits").is_dir():
-            return folder / "reelspec" / "kits"
-        if (folder / ".git").exists():
-            return None
-    return None
+    folders = (f / "reelspec" / "kits" for f in parts.climb(base))
+    return next((f for f in folders if f.is_dir()), None)
 
 
 def found(base: Path, at_home: bool = False) -> dict[str, Path]:
@@ -316,6 +312,8 @@ def _load(name: str, base: Path, at_home: bool, seen: tuple[str, ...]) -> Kit:
         raise KitError(f"no style {name!r}; styles: {known}")
     folder = all_kits[name]
     path = folder / FILE
+    if not within(folder, path):
+        raise KitError(f"{path} links outside the style's folder")
     try:
         data = parse(path) or {}
     except BoardError as exc:

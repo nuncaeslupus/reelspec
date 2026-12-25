@@ -23,14 +23,17 @@ paths = ["plugins/xpwindow"] # code plugins (see `plugins`); nothing else in the
   safe YAML or not a mapping of named mappings, or a name given twice in one kind.
 """
 
+import os
+import stat
 import tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from reelspec.model import Finding
+from reelspec.model import Finding, within
 
 Json = dict[str, Any]
 CONFIG = "reelspec.toml"
@@ -62,14 +65,33 @@ class Project:
         return list(self.parts.get(kind, {}))
 
 
-def find_config(base: Path) -> Path | None:
-    """The nearest `reelspec.toml` from `base` up, stopping at the repo root (a `.git`)."""
+def _shared(folder: Path) -> bool:
+    """A folder where other users of the computer may put files, as /tmp is. Not one of the
+    user's own that a mounted disk shows as open to all (WSL does)."""
+    if os.name != "posix":
+        return False
+    try:
+        info = folder.stat()
+    except OSError:
+        return False
+    mine = info.st_uid == os.geteuid() and not info.st_mode & stat.S_ISVTX
+    return bool(info.st_mode & stat.S_IWOTH) and not mine
+
+
+def climb(base: Path) -> Iterator[Path]:
+    """`base` and the folders above it that its project may be in: up to the repo root (a
+    `.git`), and never one where anyone may put files, nor above it."""
     for folder in (base.resolve(), *base.resolve().parents):
-        if (folder / CONFIG).is_file():
-            return folder / CONFIG
+        if _shared(folder):
+            return
+        yield folder
         if (folder / ".git").exists():
-            return None
-    return None
+            return
+
+
+def find_config(base: Path) -> Path | None:
+    """The nearest `reelspec.toml` from `base` up (see `climb`)."""
+    return next((f / CONFIG for f in climb(base) if (f / CONFIG).is_file()), None)
 
 
 def folder_of(config: Path) -> Path | None:
@@ -129,6 +151,10 @@ def _load_parts(root: Path, folder: Path) -> tuple[dict[str, dict[str, Part]], l
         files = sorted(p for p in sub.glob("*") if p.is_file()) if sub.is_dir() else []
         for path in files:
             rel = path.relative_to(root).as_posix()
+            if not within(root, path):
+                msg = f"{CONFIG}: {rel} links outside {root}"
+                found.append(Finding("", "E-PART", "error", msg))
+                continue
             if kind == "media":
                 entries: Json = {path.name: {"path": rel}}
             elif path.suffix in SUFFIXES:

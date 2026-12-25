@@ -9,11 +9,12 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from fresh_page import fresh_page
 
 from reelspec import canvas
 from reelspec.actions import ACTIONS, Action
 from reelspec.elements import ELEMENTS
-from reelspec.runtime import RUNTIME_PREFIX, PageError, Session
+from reelspec.runtime import PageError, Session
 from reelspec.templates import obj
 
 SIZE = (1280, 720)
@@ -154,8 +155,7 @@ def test_canvas_anim_is_latest_entry_end(session: Session) -> None:
 
 
 def test_python_and_js_registries_list_same_names(session: Session) -> None:
-    page = session.page.context.new_page()  # a fresh page: no fixture entries
-    page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
+    page = fresh_page(session)  # a fresh page: no fixture entries
     names = page.evaluate("() => reelspec.registry()")
     page.close()
     assert sorted(names["elements"]) == sorted(ELEMENTS)

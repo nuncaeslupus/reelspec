@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from reelspec import vars
+from reelspec.model import within
 from reelspec.vars import ResolveError
 
 DEFAULT_TTL = 3600.0
@@ -76,12 +77,14 @@ class _Session:
     def __init__(self, base: Path, offline: bool, ttl: float) -> None:
         self.base, self.offline, self.ttl = base, offline, ttl
         self.file = base / CACHE
+        self.tmp = self.file.with_name(self.file.name + ".tmp")
+        self.own = within(base, self.file) and within(base, self.tmp)  # else go uncached
         self._cache: dict[str, Any] | None = None
 
     def cache(self) -> dict[str, Any]:
         if self._cache is None:
             try:
-                data = json.loads(self.file.read_text(encoding="utf-8"))
+                data = json.loads(self.file.read_text(encoding="utf-8")) if self.own else {}
             except (OSError, ValueError):
                 data = {}
             self._cache = data if isinstance(data, dict) else {}
@@ -107,7 +110,9 @@ class _Session:
 
     def _save(self) -> None:
         """Write the cache atomically; an unwritable directory just goes uncached."""
-        tmp = self.file.with_name(self.file.name + ".tmp")
+        if not self.own:
+            return
+        tmp = self.tmp
         try:
             self.file.parent.mkdir(parents=True, exist_ok=True)
             tmp.write_text(json.dumps(self.cache(), indent=2, sort_keys=True), encoding="utf-8")
