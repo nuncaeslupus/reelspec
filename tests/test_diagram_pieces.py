@@ -121,7 +121,7 @@ def test_pieces_stay_in_place_in_a_container(session: Session) -> None:
         timeline.load(session, out.board)
         frames.append(_frame(session, 5))
     assert _ink(frames[0]) > 200
-    assert _far(*frames) < 20
+    assert _far(frames[0], frames[1]) < 20
 
 
 @pytest.mark.parametrize("enter", ["fade", "draw", "grow"])
