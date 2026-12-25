@@ -72,7 +72,8 @@ placed by a relation); boards placed by `at` alone are untouched:
   `popup`, a `callout`, a cursor) do not count.
 - `W-CROWDED` (warning): a container's laid-out children reach past its content box (its box less
   `pad`): they need more room than it has, after `fit: shrink` made its text as small as
-  allowed.
+  allowed. Also a text placed by hand (`at`) in a `card` whose letters come closer to the card's
+  side than `CARD_SHARE` of the frame's shorter side.
 """
 
 from typing import Any
@@ -92,6 +93,7 @@ FRAME_SLACK = 1.0  # px, for subpixel layout
 SPILL_SLACK = 2.0  # px of content past an element's box, for glyph overhang and rounding
 EDGE_SHARE = 0.03  # the least margin to a frame edge, of the frame's shorter side
 EDGE_MIN_PX = 12.0
+CARD_SHARE = 0.014  # the least gap between a card's side and a text placed in it by hand
 
 # Elements that read as broken when the element they are `in` cuts a side off (a picture or a
 # shape may bleed on purpose).
@@ -319,6 +321,20 @@ def layout_checks(
         if r["pointer"] not in over and r.get("inner") is None and (sides := _edges(r)):
             msg = f"what it draws touches the frame's {', '.join(sides)} edge;"
             add(r, "W-EDGE", msg + " give its container `pad`, or the canvas a padded `stack`")
+    for r in rows:
+        card = by_ptr.get(r["parent"] or "")
+        if r["type"] != "text" or r["laid"] or r["pointer"] in over or not r.get("ink"):
+            continue
+        if card is None or card["type"] != "card":
+            continue
+        (x, y, w, h), (cx, cy, cw, ch) = r["ink"], card["frozen"]
+        gaps = (y - cy, cx + cw - x - w, cy + ch - y - h, x - cx)
+        least = CARD_SHARE * min(r["size"])
+        near = [(g, s) for g, s in zip(gaps, SIDES, strict=True) if g < least]
+        if near:
+            msg = " and ".join(f"{g:.0f} px from the {s}" for g, s in near)
+            msg = f"its letters are {msg} of {_name(card)}; make the card bigger, or put"
+            add(r, "W-CROWDED", msg + " its texts in a `stack`")
     for i, a in enumerate(laid):
         for b in laid[i + 1 :]:
             parent = by_ptr.get(a["parent"] or "")

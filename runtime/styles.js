@@ -129,6 +129,17 @@
   // The outgoing scene keeps exactly what the incoming one does not cover (scenes share one
   // background, so an uncovered outgoing scene would show through).
   const transitions = {
+    // One scene leaves before the next comes, so their texts never show through each other.
+    'fade-through': (e, inc) => S(clamp(inc ? 2 * e - 1 : 1 - 2 * e)),
+    // The next scene rises from the bottom with a wavy top edge that rolls as it climbs.
+    wave: (e, inc, W, H) => {
+      const a = H * 0.05, y0 = (1 - e) * (H + 2 * a) - a, d = [];
+      for (let i = 0; i <= 48; i++) {
+        const x = i / 48;
+        d.push(f2(x * W) + ' ' + f2(y0 + a * (0.8 * Math.sin(2 * Math.PI * (1.5 * x + e)) + 0.2 * Math.sin(2 * Math.PI * (4 * x - e)))));
+      }
+      return S(1, '', "path('M" + d.join('L') + 'L' + f2(W) + (inc ? ' ' + f2(H + 2 * a) + 'L0 ' + f2(H + 2 * a) : ' ' + f2(-2 * a) + 'L0 ' + f2(-2 * a)) + "Z')");
+    },
     push: (e, inc, W, H) => S(1, 'translateY(' + (inc ? (1 - e) * H : -e * H) + 'px)'),
     iris: (e, inc, W, H) => {
       const r = e * Math.hypot(W, H) / 2, cx = W / 2, cy = H / 2;
