@@ -31,6 +31,7 @@ from typing import Any
 
 from reelspec.actions import Action
 from reelspec.actions_basic import EACH
+from reelspec.elements_chart import DATA
 from reelspec.templates import BOOL, NUM, POS, SPAN, STR, XY, Json, obj
 
 BOX = {"type": "array", "items": NUM, "minItems": 4, "maxItems": 4}
@@ -46,6 +47,7 @@ MOTION_DRIVES = {
     "level": "level",
     "width": "width",
     "y": "value",
+    "data": "data",
 }
 TO = obj(
     [],
@@ -59,6 +61,10 @@ TO = obj(
     scale={"type": "number", "minimum": 0},
     level={"type": "number", "minimum": 0, "maximum": 1},
     width={"type": "number", "minimum": 0, "description": "Its line's width in px."},
+    data={
+        **DATA,
+        "description": "A chart's new values, as many as it has; `series` match by name.",
+    },
     y={**NUM, "description": "A chart ref line's value (on `<chart id>.ref`)."},
 )
 
@@ -119,8 +125,9 @@ MOTION_ACTIONS: list[Action] = [
     Action(
         "animate",
         "Tween: the keys of `to` (`at`, `size`, `fill`, `stroke`, `color`, `opacity`,"
-        " `rotate`, `scale`, `level`; `y` on a chart's `<id>.ref`) from their value at its"
-        " start; colours mix in OKLab; `rotate` turns about `origin` (default center).",
+        " `rotate`, `scale`, `level`; `y` on a chart's `<id>.ref`, `data` on a chart) from their"
+        " value at its start; colours mix in OKLab; `rotate` turns about"
+        " `origin` (default center).",
         obj(["to"], to={**TO, "minProperties": 1}, origin=ORIGIN),
         0.4,
         example={"at": 1, "target": "box", "action": "animate", "to": {"rotate": 30}},

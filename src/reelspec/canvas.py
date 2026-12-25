@@ -46,6 +46,8 @@ from reelspec.actions_motion import TO
 from reelspec.canvas_presets.build import Space
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.elements_basic import KIND_FIELDS
+from reelspec.elements_chart import data_misfit
+from reelspec.elements_chart import misfit as chart_misfit
 from reelspec.elements_chart import targets as chart_targets
 from reelspec.elements_connect import endpoint_error, group_errors
 from reelspec.elements_diagram import targets as diagram_targets
@@ -301,6 +303,12 @@ def _misfit(
             if props.get("kind", el.get("kind", "rect")) != el.get("kind", "rect"):
                 return [], "`set` cannot change a shape's `kind`; `morph` with `outline: true` does"
             return [], _kind_misfit(el | props)[1]
+    elif action == "animate" and "data" in entry["to"]:
+        el = next((e for p, e in elements_of(scene) if target in (e.get("id"), _pointer(p))), {})
+        why = data_misfit(el, entry["to"]["data"])
+        if why or "width" not in entry["to"]:
+            return ["to", "data"], why
+        return ["to", "width"], NO_LINE.format(target)
     elif (
         action == "animate"
         and "width" in entry["to"]
@@ -309,7 +317,7 @@ def _misfit(
         return [
             "to",
             "width",
-        ], f"{target!r} has no line whose width can change (a shape needs a `stroke`)"
+        ], NO_LINE.format(target)
     elif action == "flip" and "text" in entry and not _redraws_text(kind):
         return ["text"], f"{target!r} has no `text` that a flip can change"
     elif (
@@ -322,6 +330,7 @@ def _misfit(
     return [], ""
 
 
+NO_LINE = "{!r} has no line whose width can change (a shape needs a `stroke`)"
 LOST_WORD = "words: {!r} is no whole word or phrase of its text, case included"
 UNSPACED = (
     "CJK ",
@@ -429,7 +438,7 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         if el["type"] == "group":
             for n, why in group_errors(el.get("id", "a group"), el["items"], set(types), placed):
                 err([*parts, "items", n], "E-TARGET", f"items: {why}")
-        field, why = _kind_misfit(el)
+        field, why = chart_misfit(el) if el["type"] == "chart" else _kind_misfit(el)
         if why:
             err([*parts, *field], "E-ELEMENT", why)
         for word in lost_words(el, _said(el.get("id"), el.get("text"), scene)):

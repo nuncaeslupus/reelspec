@@ -51,17 +51,13 @@ from typing import Any
 from reelspec.backgrounds import MEDIA_KNOBS
 from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
+from reelspec.elements_chart import LOCALE
 from reelspec.elements_people import MANIFEST
 from reelspec.plugins import Check
 from reelspec.styles import BOX_KEYS, MEDIA_KEYS, TEXT_KEYS
 from reelspec.templates import BOOL, EASE, ICONS, NUM, POS, STR, Json, obj
 
 SECONDS: Json = {"type": "number", "minimum": 0}
-LOCALE: Json = {
-    "type": "string",
-    "pattern": r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
-    "description": "A BCP 47 locale for digit grouping and decimals, e.g. en-US, de-DE.",
-}
 LABEL: Json = {"anyOf": [STR, NUM]}
 POINT: Json = {"type": "array", "prefixItems": [LABEL, NUM], "minItems": 2, "maxItems": 2}
 MILESTONE = obj(["title"], date=LABEL, title=STR, text=STR)
@@ -206,7 +202,8 @@ STORY_ELEMENTS: list[Element] = [
     ),
     Element(
         "growth",
-        "A growth chart (a `chart` preset): `series` [[label, value], ...], `kind:"
+        "A growth chart, kept for older boards (`chart` with `values: true` does this and"
+        " more): `series` [[label, value], ...], `kind:"
         " line|bar|area` drawn on over `dur` s from `start`; each bar shows its value (a line"
         " its last), with `prefix`/`suffix` and the `format` locale (`values: false`: none);"
         " `highlight: last` (default, or false) pulses the last point once drawn, `note`"

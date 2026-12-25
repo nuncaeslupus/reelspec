@@ -11,6 +11,7 @@ How to time the entries of a canvas `timeline`, and which tool draws which kind 
 - Appearing in a direction, growing from a side
 - Text by word or line
 - Free shapes, and one turning into another
+- Charts
 - Which tool for which movement
 
 ## Repeats, staggered starts, several targets
@@ -128,12 +129,33 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
 - { at: 1, target: star, action: morph, to: heart, outline: true, dur: 1 }
 ```
 
+## Charts
+
+```yaml
+- { id: c, type: chart, kind: donut, at: [60, 90, 680, 320], data: [48, 27, 25], labels: [Search, Friends, Other], values: percent, reveal: sweep }
+- { id: s, type: chart, stack: true, legend: true, values: true, prefix: $, format: en-US, labels: [Q1, Q2], data: { series: [{ name: Books, data: [1200, 1800] }, { name: Games, data: [900, 1500] }] } }
+# timeline
+- { at: 3, target: c, action: animate, to: { data: [20, 45, 35] }, dur: 1 }
+```
+
+- `kind`: `column` (default), `bar`, `line`, `area`, `pie`, `donut` (`hole`: 0 to 1, default
+  0.6), `scatter` (`data` of `[x, y]`, or `[x, y, size]` for bubbles; `labels` name the points).
+- `values: true` writes each number, which counts with its bar; `percent` on a pie or donut.
+  `prefix`, `suffix` and `format` (a locale: `en-US` 9,000, `de-DE` 9.000) reach the axis too.
+- `stack: true` puts the series of a `column` or `bar` on each other; `legend: true` writes the
+  series' names. `colors: [accent, "#ffb454"]` colours the shares of a pie.
+- `reveal: sweep` opens a pie like a fan, `rise` grows its shares one after another
+  (`stagger`); `highlight` (an index, a label, `min` or `max`) pulls one out and dims the rest.
+- `animate` `to: {data}` takes the chart to other numbers: as many as it has, `series` matched
+  by name. The axis holds every state, so it stays still.
+- In a container, `size: fill` takes the cell (at least 240 x 200 px).
+
 ## Which tool for which movement
 
 - boxes and arrows: `flow` (laid out automatically, `reveal: grow`), or `connector` + `draw`
 - things travelling: `along` a connector, `pipe.e1` edge, `svg` path or orbit; a list
   `target` with `stagger` and `repeat: loop` for a stream of dots
-- numbers: `chart` with `reveal: sweep|rise`, `animate` on `c.ref`; `count` on `counter`
+- numbers: `chart` with `reveal: sweep|rise`, `animate` on `c.ref` or `to: {data}`; `count` on `counter`
 - shapes changing: `animate` (`to`, `ease`), `grow` (`axis`, `origin`), `set`,
   `wipe-in` (`angle`, `soft`); `fill: none`, `dash`, `fill: shimmer` (a loading bar)
 - people and voice: `person` + `pose`, `talking`; `waveform`, `ripple`;

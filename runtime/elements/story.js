@@ -25,7 +25,6 @@
   const R = window.reelspec;
   const { clamp } = R.util;
   const SVGNS = 'http://www.w3.org/2000/svg';
-  const LOCALE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$/;
   const DIM_TEXT = 'var(--dim-text, var(--dim))';
   const SCALE = 'var(--type-scale, 1)';
   const out = R.tween.ease('out'), pop = R.tween.ease('spring');
@@ -49,11 +48,7 @@
     for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
     return e;
   };
-  const decimals = (v) => Math.min(6, (String(v).split('.')[1] || '').length);
-  function numberFormat(locale, d, extra) {
-    const opts = { minimumFractionDigits: d, maximumFractionDigits: d, ...extra };
-    try { return new Intl.NumberFormat(LOCALE.test(locale || '') ? locale : 'en-US', opts); } catch (e) { return new Intl.NumberFormat('en-US', opts); }
-  }
+  const { decimals, numberFormat } = R.figures; // chart.js
 
   // ---- kpi: count-up, then the trend arrow and delta come in
   const ARROWS = { up: '12,3 22,19 2,19', down: '2,5 22,5 12,21', flat: '4,3 21,12 4,21' };
