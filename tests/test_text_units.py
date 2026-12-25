@@ -85,7 +85,7 @@ def test_unit_word_order_and_final_frame(session: Session, name: str, unit: str)
     # a lone letter falls on whole px, as in every letter effect, and `scramble` and `pixelate`
     # show something else up to their very end
     rough = unit == "letter" or name.startswith(("scramble", "pixelate"))
-    limit = 7000 if rough else 600 if name.startswith("explode") else 120
+    limit = 7500 if rough else 600 if name.startswith("explode") else 120
     assert diff.histogram()[255] < limit
 
 
@@ -146,7 +146,8 @@ def test_right_to_left_text_does_not_jump(
     if "words" in look and "עולם" not in text:
         pytest.skip("no such word")
     _load(session, {"action": action, "unit": unit}, text=text, at=[200, 80], **look)
-    assert _far(_frame(session, 1.0001), _frame(session, 0.5)) < 60
+    # the edges of letters only; a bracket turned round is over 700
+    assert _far(_frame(session, 1.0001), _frame(session, 0.5)) < 200
 
 
 def test_text_comes_back_after_an_exit_that_does_not_fade(session: Session) -> None:

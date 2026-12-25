@@ -9,7 +9,7 @@ scenes:
     canvas:
       size: [1920, 1080]
       elements:
-        - { id: rise, type: text, text: "Every word arrives on its own", at: [160, 200, 1600, 150], size: 96, weight: 800, align: center }
+        - { id: rise, type: text, text: "Every word arrives on its own", at: [60, 200, 1800, 150], size: 88, weight: 800, align: center }
         - { id: pop, type: text, text: "with a little pop", at: [160, 450, 1600, 150], size: 96, weight: 800, color: accent2, align: center }
         - { id: soft, type: text, text: "or out of a soft blur", at: [160, 700, 1600, 150], size: 96, weight: 800, color: accent, align: center }
       timeline:

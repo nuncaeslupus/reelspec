@@ -47,19 +47,20 @@
 
   // Runs fn with no transform on node or above it, so rects read as layout px (times the
   // zoom of anything scaled otherwise, given to fn).
-  function flat(node, fn) {
+  // exact: a width that is only rounded is no zoom.
+  function flat(node, fn, exact) {
     const saved = [];
     for (let a = node; a && a !== document.body; a = a.parentElement) {
       saved.push([a, a.style.transform]);
       a.style.transform = 'none';
     }
-    const box = node.getBoundingClientRect(), zoom = node.offsetWidth ? box.width / node.offsetWidth : 1;
+    const box = node.getBoundingClientRect(), zoom = !node.offsetWidth || (exact && Math.abs(box.width - node.offsetWidth) < 1) ? 1 : box.width / node.offsetWidth;
     try { return fn(box, zoom || 1); } finally { for (const [a, v] of saved) a.style.transform = v; }
   }
 
   // [{x, y, w, h, em, text, joined, css, font, line | part}] in node px, in reading order.
   // byWord: a word of joined letters is cut where words start, in a script without spaces.
-  function measure(node, byWord) {
+  function measure(node, byWord, exact) {
     return flat(node, (o, z) => {
       let word = 0, open = false; // open: the text before ends inside a word
       const out = [], unread = R.reveal.hidden(), walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
@@ -85,7 +86,7 @@
         }
       }
       return out;
-    });
+    }, exact);
   }
 
   // How far letter i of n is gone (0 rest .. 1 gone) at gone share q, the last letters first:
@@ -312,7 +313,7 @@
         const page = d.appendChild(within(node, rest));
         page.style.left = -g.left + 'px'; page.style.top = -g.top + 'px';
       }
-      for (const l of runs(rtl ? g.l.filter((q) => !still(q)) : g.l)) if (l.opacity > 0) put(d, { ...l, left: l.left - g.left, top: l.top - g.top, lead: 'normal' });
+      for (const l of runs(rtl ? g.l.filter((q) => !still(q)) : g.l)) if (l.opacity > 0) put(d, { ...l, left: l.left - g.left, top: l.top - g.top, lead: Math.round(l.h) + 'px' });
       R.mask(d, st.mask);
     });
   }
@@ -325,7 +326,7 @@
   function draw(node, st) {
     const fx = (st.letters || []).filter((f) => f.k > 0);
     if (!fx.length || st.opacity <= 0) return;
-    const letters = measure(node, fx.some((f) => f.e.unit === 'word'));
+    const letters = measure(node, fx.some((f) => f.e.unit === 'word'), fx.some((f) => f.e.unit));
     if (!letters.length) return;
     const x = Math.min(...letters.map((l) => l.x)), y = Math.min(...letters.map((l) => l.y));
     const box = { x, y, w: Math.max(...letters.map((l) => l.x + l.w)) - x, h: Math.max(...letters.map((l) => l.y + l.h)) - y };
