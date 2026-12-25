@@ -15,7 +15,7 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
@@ -29,6 +29,9 @@ from reelspec.templates import CANVAS, ID_PATTERN
 from reelspec.theme import FILE_SUFFIXES
 from reelspec.timeline import template_of
 from reelspec.vars import PLACEHOLDER, collect
+
+if TYPE_CHECKING:
+    from reelspec.render import Outcome
 
 Json = dict[str, Any]
 STARTER = Path(__file__).parent / "starter" / FILE
@@ -169,6 +172,8 @@ def new(
 ) -> Path:
     """A style of your own, from the starter one (all its blocks or `blocks`, in the shape of
     `preset`) or as a variation of `extends`."""
+    if blocks is not None and not blocks:
+        raise KitError("`--blocks` needs a name, as in `--blocks title-card,sign-off`")
     if extends is not None and blocks:
         raise KitError("`--blocks` picks starter blocks; a variation has those it extends")
     dest = _place(root, at_home) / _named(name)
@@ -564,18 +569,32 @@ def add_parser(sub: Any) -> None:
     save_p.add_argument("--home", action="store_true", help=home)
 
 
+def created_text(name: str) -> str:
+    return f"use: `kit: {name}` in a video; `reelspec kit show {name}` draws it\n"
+
+
+def saved_text(name: str, use: Json, notes: list[str]) -> str:
+    said = "".join(f"note: {note}\n" for note in notes)
+    return f"use, with `kit: {name}`, as the scene:\n{_yaml([use])}{said}"
+
+
+def draw(name: str, root: Path, dest: Path, fonts: FontMode) -> tuple["Outcome", list[str]]:
+    """A picture of the style's blocks at `dest`, and the blocks it leaves out."""
+    from reelspec.sheet import sheet
+
+    board, left = show_board(name, root)
+    return sheet(root / FILE, dest, font_mode=fonts, board=board), left
+
+
 def _show(args: argparse.Namespace) -> int:
     from reelspec.cli import print_findings
-    from reelspec.sheet import sheet
 
     if not args.json:
         sys.stdout.write(show_text(args.name, args.root))
     if args.text:
         return 0
     dest = args.o or kits.load(args.name, args.root).folder / PREVIEW
-    board, left = show_board(args.name, args.root)
-    fonts: FontMode = "offline" if args.offline else "online"
-    out = sheet(args.root / FILE, dest, font_mode=fonts, board=board)
+    out, left = draw(args.name, args.root, dest, "offline" if args.offline else "online")
     print_findings(out.findings, args.json)
     if left:
         print(f"not drawn, no `example` for a picture: {', '.join(left)}", file=sys.stderr)
@@ -598,17 +617,13 @@ def run(args: argparse.Namespace) -> int:
             picked = None
             if args.blocks is not None:
                 picked = [b.strip() for b in args.blocks.split(",") if b.strip()]
-                if not picked:
-                    raise KitError("`--blocks` needs a name, as in `--blocks title-card,sign-off`")
             path = new(args.name, root, args.home, args.extends, args.preset, picked)
             print(f"wrote {path}", file=sys.stderr)
-            print(f"use: `kit: {args.name}` in a video; `reelspec kit show {args.name}` draws it")
+            sys.stdout.write(created_text(args.name))
         elif args.kit_verb == "save":
             path, use, notes = save(args.board, args.name, args.scene, args.block, args.home)
             print(f"wrote {path}", file=sys.stderr)
-            print(f"use, with `kit: {args.name}`, as the scene:\n{_yaml([use])}", end="")
-            for note in notes:
-                print(f"note: {note}")
+            sys.stdout.write(saved_text(args.name, use, notes))
         else:
             print("\n".join(copy(args.name, root, args.home, args.kit_verb == "update")))
     except (KitError, OSError) as exc:

@@ -44,6 +44,13 @@ class Finding:
         return {k: v for k, v in asdict(self).items() if v is not None}
 
 
+def findings_doc(findings: list[Finding], info: bool = False) -> dict[str, Any]:
+    """Findings as the spec's JSON; `info` ones are left out unless `info` is set."""
+    shown = [f for f in findings if info or f.severity != "info"]
+    ok = not any(f.severity == "error" for f in shown)
+    return {"ok": ok, "findings": [f.to_dict() for f in shown]}
+
+
 class BoardError(Exception):
     """The storyboard could not be loaded; `findings` says where and why."""
 

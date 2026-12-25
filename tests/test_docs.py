@@ -16,7 +16,7 @@ import reelspec
 from reelspec import brand_import, render
 from reelspec.backgrounds import BACKGROUNDS
 from reelspec.canvas import registry_names
-from reelspec.cli import GUIDES, _describe_any, build_parser, main
+from reelspec.cli import GUIDES, build_parser, describe_any, main
 from reelspec.fonts import FontMode
 from reelspec.layouts import LAYOUTS
 from reelspec.presets import load_presets
@@ -145,7 +145,7 @@ def _finding_codes() -> list[str]:
 
 def _describes(name: str) -> bool:
     """`reelspec describe <name>` answers with a doc line, without raising."""
-    info = _describe_any(name)
+    info = describe_any(name)
     return info is not None and ("doc" in info or "data" in info)
 
 
