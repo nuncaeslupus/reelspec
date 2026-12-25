@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fresh_page import fresh_page
 
 from reelspec import canvas, timeline
 from reelspec.actions import ACTIONS
@@ -19,7 +20,7 @@ from reelspec.checks.static import check_file
 from reelspec.elements import ELEMENTS
 from reelspec.elements_frames import FRAME_KINDS
 from reelspec.resolve import resolve
-from reelspec.runtime import RUNTIME_PREFIX, Session
+from reelspec.runtime import Session
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIN_DEFECTS = ROOT / "examples" / "defects" / "skin"
@@ -145,8 +146,7 @@ def test_skin_files_have_no_embedded_images() -> None:
 
 
 def test_python_and_js_registries_list_same_names(session: Session) -> None:
-    page = session.page.context.new_page()
-    page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
+    page = fresh_page(session)
     names = page.evaluate("() => reelspec.registry()")
     page.close()
     assert set(FRAME_KINDS) <= set(ELEMENTS)

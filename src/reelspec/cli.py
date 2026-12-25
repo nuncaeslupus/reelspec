@@ -27,6 +27,7 @@ from reelspec import (
     plugins,
     resolvers,
     timing,
+    trust,
 )
 from reelspec.actions import ACTIONS
 from reelspec.autostyle import seeded
@@ -812,6 +813,7 @@ def build_parser() -> argparse.ArgumentParser:
     catalog.add_parser(sub)
     kit_verbs.add_parser(sub)
     mcp_server.add_parser(sub)
+    trust.add_parser(sub)
     return parser
 
 
@@ -851,6 +853,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return palettes.run(args)
     if args.verb == "mcp":
         return mcp_server.run(args)
+    if args.verb == "trust":
+        return trust.run(args)
     if args.verb == "kit":
         return kit_verbs.run(args)
     if args.verb in catalog.VERBS:

@@ -6,8 +6,11 @@
         jpeg = page.screenshot()
 
 The page loads nothing but its own runtime files: every other request (http, file, ws) is
-aborted, so inlined HTML or SVG cannot reach the network or the disk. Assets arrive as data.
+aborted, and the browser finds no host and sends no UDP (`OFFLINE_ARGS`), so inlined HTML or
+SVG cannot reach the network or the disk. Assets arrive as data. Script in them never runs, an
+`onload=` included: once the runtime is there, only scripts this module adds may run (`_lock`).
 Loaded plugins' JS (`plugins.SCRIPTS`) is added inline after the built-in scripts.
+Chromium runs in its own sandbox wherever this computer lets it.
 """
 
 import contextlib
@@ -15,6 +18,7 @@ import io
 import json
 import os
 import re
+import secrets
 import sys
 import tempfile
 from collections.abc import Sequence
@@ -110,22 +114,47 @@ def _installed_chromium() -> str | None:
 # before, so on some CPUs a pixel comes out a level apart depending on which frames a page drew
 # earlier. Off, a frame's bytes depend on the frame alone (test_frames_parallel.py).
 BROWSER_ARGS = ("--disable-partial-raster",)
+# For the runtime page. WebRTC passes by `_guard`: no UDP without a proxy, and no host is found,
+# one given as a number included, so nothing is left to connect to over TCP either.
+OFFLINE_ARGS = (
+    "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+    "--host-resolver-rules=MAP * ~NOTFOUND",
+    "--no-proxy-server",  # the system's would find hosts by itself
+)
+_sandbox = True  # until this computer refuses it: root, most containers, some Linux systems
 
 
-def launch(pw: Playwright, own: bool = True) -> Browser:
+def _start(pw: Playwright, **options: Any) -> Browser:
+    """Launch with Chromium's sandbox, and without it only where it cannot start."""
+    global _sandbox
+    if _sandbox:
+        try:
+            return pw.chromium.launch(chromium_sandbox=True, **options)
+        except PlaywrightError as exc:
+            if "Executable doesn't exist" in str(exc) or "is not found at" in str(exc):
+                raise
+            refused = "sandbox" in str(exc).lower()  # else it failed for some passing reason
+        browser = pw.chromium.launch(chromium_sandbox=False, **options)
+        _sandbox = not refused
+        return browser
+    return pw.chromium.launch(chromium_sandbox=False, **options)
+
+
+def launch(pw: Playwright, own: bool = True, args: Sequence[str] = ()) -> Browser:
     """Playwright's own Chromium, else another build of it on disk, else (with `own`) the
-    Chrome or Edge this computer already has."""
+    Chrome or Edge this computer already has. `args` go beside `BROWSER_ARGS`."""
+    args = [*BROWSER_ARGS, *args]
     try:
-        return pw.chromium.launch(args=BROWSER_ARGS)
+        return _start(pw, args=args)
     except PlaywrightError as exc:
         if "Executable doesn't exist" not in str(exc):
             raise
         exe = _installed_chromium()
         if exe is not None:
-            return pw.chromium.launch(executable_path=exe, args=BROWSER_ARGS)
+            return _start(pw, executable_path=exe, args=args)
         for channel in CHANNELS if own else ():
             with contextlib.suppress(PlaywrightError):
-                return pw.chromium.launch(channel=channel, args=BROWSER_ARGS)
+                return _start(pw, channel=channel, args=args)
         raise BrowserMissing from exc
 
 
@@ -133,10 +162,12 @@ RUNTIME_PREFIX = RUNTIME_DIR.resolve().as_uri() + "/"
 ALLOWED = ("data:", "about:", RUNTIME_PREFIX)
 
 
-def _guard(route: Route, own: str) -> None:
+def _guard(route: Route, own: str, leaves: bool = False) -> None:
     """Let through data:, about:, the runtime's own files and those under `own` (the session's
-    clips); abort everything else."""
-    if route.request.url.startswith((*ALLOWED, own)):
+    clips); abort everything else, a navigation without leaving the page."""
+    if leaves:
+        route.abort("aborted")
+    elif route.request.url.startswith((*ALLOWED, own)):
         route.continue_()
     else:
         route.abort("blockedbyclient")
@@ -159,6 +190,8 @@ class Session:
         self._context: BrowserContext | None = None
         self._page: Page | None = None
         self._scripts: list[str] = []  # those of plugins.SCRIPTS this page holds
+        self._locked = False
+        self._nonce = secrets.token_urlsafe(16)  # what a script needs to run in this page
         self._clips = tempfile.TemporaryDirectory(prefix="reelspec-clips-")
         self._held: set[str] = set()  # the clips (`_media` keys) this page holds
 
@@ -189,12 +222,16 @@ class Session:
 
     def _open(self) -> None:
         self._pw = sync_playwright().start()
-        self._browser = launch(self._pw)
+        self._browser = launch(self._pw, args=OFFLINE_ARGS)
         width, height = self.size
         self._context = self._browser.new_context(viewport={"width": width, "height": height})
         own = Path(self._clips.name).resolve().as_uri() + "/"
         fine = (*ALLOWED, own)
-        self._context.route("**/*", lambda route: _guard(route, own))
+
+        def guard(route: Route) -> None:  # once locked, a board's HTML may not load a new page
+            _guard(route, own, self._locked and route.request.is_navigation_request())
+
+        self._context.route("**/*", guard)
         self._context.on(
             "request", lambda r: None if r.url.startswith(fine) else self.requests.append(r.url)
         )
@@ -206,6 +243,7 @@ class Session:
         self._navigate()
 
     def _navigate(self) -> None:
+        self._locked = False
         if self.inline:
             self.page.set_content(page_html(), wait_until="load")
         else:
@@ -213,6 +251,39 @@ class Session:
         self._scripts = []
         self._held = set()
         self._raise_page_errors()
+        self._lock()
+
+    def _lock(self) -> None:
+        """From here on the page runs no script without this session's nonce."""
+        self.page.evaluate(
+            """(nonce) => {
+              const meta = document.createElement('meta');
+              meta.httpEquiv = 'Content-Security-Policy';
+              meta.content = `script-src 'nonce-${nonce}'; object-src 'none'; base-uri 'none'`;
+              document.head.append(meta);
+            }""",
+            self._nonce,
+        )
+        self._locked = True
+
+    def _add_script(self, *, content: str = "", url: str = "") -> None:
+        """Run a script in the page, its text or a file of this session's, to its end."""
+        self.page.evaluate(
+            """([nonce, content, url]) => new Promise((done, fail) => {
+              const script = document.createElement('script');
+              script.nonce = nonce;
+              if (url) {
+                script.onload = () => done();
+                script.onerror = () => fail(new Error('script did not load'));
+                script.src = url;
+              } else {
+                script.textContent = content;
+              }
+              document.head.append(script);
+              if (!url) done();
+            })""",
+            [self._nonce, content, url],
+        )
 
     def _plugin_scripts(self) -> None:
         """Add the plugin JS loaded since this page opened, after the built-ins; a page that
@@ -220,7 +291,7 @@ class Session:
         if plugins.SCRIPTS[: len(self._scripts)] != self._scripts:
             self._navigate()
         for text in plugins.SCRIPTS[len(self._scripts) :]:
-            self.page.add_script_tag(content=text)
+            self._add_script(content=text)
         self._scripts = list(plugins.SCRIPTS)
         self._raise_page_errors()
 
@@ -283,11 +354,11 @@ class Session:
             code = f"(window.reelspecClips ||= {{}})[{json.dumps(key)}] = {json.dumps(frames)};"
             try:
                 if self.inline:  # a set_content page may not open files
-                    self.page.add_script_tag(content=code)
+                    self._add_script(content=code)
                 else:
                     path = Path(self._clips.name) / f"{len(self._held)}.js"
                     path.write_text(code, encoding="utf-8")
-                    self.page.add_script_tag(url=path.resolve().as_uri())
+                    self._add_script(url=path.resolve().as_uri())
                     path.unlink()
             except PlaywrightError as exc:
                 raise PageError(str(exc)) from exc

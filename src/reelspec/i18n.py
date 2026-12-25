@@ -20,7 +20,7 @@ from typing import Any
 import yaml
 
 from reelspec.fonts import FontError, FontMode, fallback
-from reelspec.model import Finding
+from reelspec.model import Finding, within
 from reelspec.vars import PLACEHOLDER, Ptr, finding
 
 DEFAULT = "en"
@@ -144,6 +144,8 @@ def _flat(data: Mapping[str, Any], prefix: str = "") -> dict[str, Any]:
 def strings(base: Path, locale: str) -> tuple[dict[str, Any] | None, str]:
     """The locale file's keys (dotted for nested groups), or None and why."""
     path = base / "i18n" / f"{locale}.yaml"
+    if not within(base, path):
+        return None, f"i18n/{locale}.yaml links outside the storyboard directory"
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except FileNotFoundError:

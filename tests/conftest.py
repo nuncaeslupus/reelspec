@@ -4,3 +4,4 @@
 import os
 
 os.environ.setdefault("REELSPEC_REUSE", "0")
+os.environ.setdefault("REELSPEC_TRUST", "1")  # `test_trust.py` takes it away

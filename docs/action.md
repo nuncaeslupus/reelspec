@@ -26,6 +26,7 @@ preset). `--locale` defaults to `all`.
 | `mode` | `artifact` | `commit`: push changed outputs and the manifest with `[skip ci]`; `artifact`: upload a workflow artifact; `release`: render every board and upload all outputs to the triggering release |
 | `formats` | the preset's | comma list of `gif`, `mp4`, `mov`, `webm` (these two without background) |
 | `manifest` | `.reelspec/manifest.json` | where the manifest lives |
+| `trust-plugins` | `false` | `true` runs the Python plugins your `reelspec.toml` lists; leave it off where you build pull requests from strangers |
 | `token` | `github.token` | for `gh:` resolvers, pushes and release uploads |
 
 Output `changed`: how many files the run rendered.

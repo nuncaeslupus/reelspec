@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fresh_page import fresh_page
 from PIL import Image
 
 from reelspec import timeline
@@ -17,7 +18,7 @@ from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.elements_basic import ICONS
 from reelspec.resolve import resolve
-from reelspec.runtime import RUNTIME_PREFIX, Session
+from reelspec.runtime import Session
 
 BASIC = ("text", "image", "svg", "html", "shape", "icon", "logo", "kbd")
 SIZE = (320, 180)
@@ -155,8 +156,7 @@ def test_every_icon_name_draws(session: Session, base: Path) -> None:
 
 
 def test_basic_names_in_both_registries(session: Session) -> None:
-    page = session.page.context.new_page()
-    page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
+    page = fresh_page(session)
     names = page.evaluate("() => reelspec.registry()")
     page.close()
     assert set(BASIC) <= set(names["elements"]) and set(BASIC) <= set(ELEMENTS)

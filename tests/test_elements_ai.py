@@ -13,12 +13,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fresh_page import fresh_page
 
 from reelspec import canvas, timeline
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.resolve import resolve
-from reelspec.runtime import RUNTIME_PREFIX, Session
+from reelspec.runtime import Session
 
 AI = ("prompt-box", "agent-message", "thinking", "tool-call", "diff", "file-tree")
 DATA = ("counter", "bar")
@@ -200,8 +201,7 @@ def test_ai_examples_are_their_own_type() -> None:
 
 
 def test_python_and_js_registries_list_same_names(session: Session) -> None:
-    page = session.page.context.new_page()
-    page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
+    page = fresh_page(session)
     names = page.evaluate("() => reelspec.registry()")
     page.close()
     assert set(AI) | set(DATA) <= set(ELEMENTS)

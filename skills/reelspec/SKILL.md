@@ -159,6 +159,9 @@ kinds `element`, `action` are plugins: a Python package with `reelspec_plugin(ap
 (`api.element`, `.action`, `.background`, `.transition`, `.resolver`, `.check`, `.preset`) and
 its JS (`window.reelspec.register.element`), listed in `[plugins] paths` or installed under
 the `reelspec.plugins` entry point; nothing else runs. A load error is `E-PLUGIN`.
+Listed plugins run only in a folder the user trusts: `W-TRUST` until `reelspec trust` is run
+there once, one that `reelspec new` wrote too. It lets that project's
+Python run on this computer, so ask the user before you run it.
 
 ## Templates (`reelspec scenes`)
 
@@ -364,6 +367,7 @@ box near an edge or a `W-CROWDED` container shows before any render. Examples:
 | `E-PALETTE` | A palette source colour that does not parse, or a role that cannot reach its contrast on `bg` (for a brand-coloured ground set the palette's `bg`, not `roles.bg`). |
 | `E-PART`, `E-PRESET` | A project preset's `size` over 4096 px a side (`E-PRESET`). An unknown palette, a knob a look part does not take (the message lists those it takes), `surface`/`motion` in a scene's `theme:`, or a project folder problem: a bad `reelspec.toml`, a part file that is not safe YAML, or a name given twice. |
 | `E-PLUGIN` | A code plugin (installed, or listed in `reelspec.toml`) did not load: an error in it, a `reelspec_api` other than 1, a missing JS file, or a name a built-in or another plugin already has; the message gives its path. |
+| `W-TRUST` | The project's `reelspec.toml` lists plugins, which are code, and the user has not trusted the folder: they did not run, so what they add is missing. Ask the user; if they agree, `reelspec trust` there, once. |
 | `E-STYLE` | A `styles:` rule, `style:` mapping or `variant:` is wrong: an unknown selector, variant or style part, a bad value, or a key the element does not take (the message lists those it takes). |
 | `I-SHADOW` | Info: a part in the project folder (`reelspec.toml`'s `[parts] dir`) has the name of a built-in and replaces it. |
 | `I-LOOK` | Info for a look (`theme: {name, palette, tone, ...}`): the theme, its dials and each part with its source. |

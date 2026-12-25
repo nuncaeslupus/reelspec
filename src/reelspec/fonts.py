@@ -30,7 +30,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal
 
-from reelspec.model import Finding
+from reelspec.model import Finding, within
 
 Json = dict[str, Any]
 FontMode = Literal["online", "offline", "update"]
@@ -230,6 +230,11 @@ def _covered(face: Json, cps: set[int]) -> set[int]:
     return {cp for cp in cps if any(lo <= cp <= hi for lo, hi in rng)}
 
 
+def _refuse_link(base: Path, lock_path: Path) -> None:
+    if not within(base, lock_path):
+        raise FontError(f"{LOCK_NAME} links outside the storyboard directory")
+
+
 def fallback(family: str, needed: set[int], base: Path, mode: FontMode) -> list[Json]:
     """@font-face entries (family `reelspec-fallback-<slug>`) of the Google font `family`
     whose unicode-range holds any of `needed`. The lock beside the board keeps every face it
@@ -237,6 +242,7 @@ def fallback(family: str, needed: set[int], base: Path, mode: FontMode) -> list[
     face covers. FontError when they cannot be had."""
     spec = f"fallback:{family}"
     lock_path = base / LOCK_NAME
+    _refuse_link(base, lock_path)
     try:
         lock: Json = json.loads(lock_path.read_text()) if lock_path.is_file() else {}
     except (OSError, json.JSONDecodeError) as exc:
@@ -324,6 +330,7 @@ def embed(
         try:
             if ref.startswith("google:"):
                 if lock is None:
+                    _refuse_link(base, lock_path)
                     lock = json.loads(lock_path.read_text()) if lock_path.is_file() else {}
                 got = google(ref, lock, mode)
                 family = f"reelspec-{role}-{_slug(_parse_google(ref)[0])}"

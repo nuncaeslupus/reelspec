@@ -11,13 +11,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fresh_page import fresh_page
 
 from reelspec import timeline
 from reelspec.actions import ACTIONS
 from reelspec.checks.static import static_checks
 from reelspec.elements import ELEMENTS
 from reelspec.resolve import resolve
-from reelspec.runtime import RUNTIME_PREFIX, Session
+from reelspec.runtime import Session
 
 SIZE = (1280, 720)
 CURSOR_ACTIONS = ("move", "hover", "click", "tap", "swipe", "type", "scroll")
@@ -216,8 +217,7 @@ def test_cursor_accepts_its_actions() -> None:
 
 
 def test_python_and_js_registries_list_same_names(session: Session) -> None:
-    page = session.page.context.new_page()
-    page.goto(RUNTIME_PREFIX + "index.html", wait_until="load")
+    page = fresh_page(session)
     names = page.evaluate("() => reelspec.registry()")
     page.close()
     assert set(CURSOR_ACTIONS) <= set(names["actions"])
