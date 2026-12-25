@@ -224,7 +224,7 @@ function of t.
   scramble, drop, blow away as dust, ride a `wave` or `glitch`; anything can `pixelate`.
 - **Maths**: `math` writes `\frac{1}{x+1}`, `x^2`, `\sqrt{x}` and sums in the text's own font.
 
-Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`, `examples/explainers/charts.yaml`,
+Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`, `examples/explainers/charts.yaml`, `examples/explainers/diagram-pieces.yaml`,
 `examples/explainers/call.yaml`, `examples/explainers/formula.yaml` (curves and motion
 written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
 `examples/explainers/timing.yaml`,
@@ -290,8 +290,9 @@ Presentations: a story told in slides, written without coordinates.
   `media/` (`trim`, `speed`, `loop`, `fit`, `focal`, `kenburns`, `tint`).
 - **Story elements**: `kpi`, `growth`, `timeline`, `quote`, `team`, `logo-wall`,
   `feature-grid`, `before-after` and `cta`, each timing itself and taking the theme's colours.
-- **Diagrams**: a `diagram` scene or element draws a drawspec document and reveals it node
-  by node (`pip install 'reelspec[drawspec]'`); `weight: bold` gives it thick lines and large
+- **Diagrams**: a `diagram` scene or element draws a drawspec document and reveals it piece
+  by piece, traced, grown or drawn by hand; each piece can then move, change colour or leave
+  (`reelspec setup` installs `reelspec[drawspec]`); `weight: bold` gives it thick lines and large
   text for video.
 - **Overlays for a video editor**: `render --format mov` leaves the background out (ProRes 4444
   with alpha, for Premiere and the like); `--format webm` is a small one for a web

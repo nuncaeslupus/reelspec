@@ -7,7 +7,8 @@
 //   reelspec.tween.paint(node, st, owners): after an element's update, draws st.fill,
 //                                st.stroke, st.color (mixed in OKLab), st.size and st.origin
 //                                on its node (owners: every element's node, so a nested
-//                                element keeps its own paint)
+//                                element keeps its own paint); a diagram's open lines
+//                                (data-line) take no fill, its arrow heads (data-head) the stroke's
 //   reelspec.tween.size(v, [w, h]) -> [w, h]: a tweened st.size at this frame, numerically
 //                                (base [w, h]: the element's own size)
 //   reelspec.tween.width(st, base) -> px: an element's line width at this frame, st.width
@@ -138,14 +139,14 @@
     const put = (n, prop, v) => { log.push([n, prop, n.style[prop]]); n.style[prop] = v; };
     const own = (n) => { let o = n; while (!owners.has(o)) o = o.parentElement; return o === node; };
     const under = (sel) => [...node.querySelectorAll(sel)].filter(own);
-    const geo = under(GEOMETRY), box = node.firstElementChild || node;
+    const geo = under(GEOMETRY), drawn = geo.length || 'piece' in node.dataset, inked = geo.filter((n) => !('under' in n.dataset)), filled = geo.filter((n) => !('line' in n.dataset)), box = node.firstElementChild || node;
     const tint = (v, targets) => {
       if (v === undefined) return;
       const css = targets.map(([n, prop]) => value(v, getComputedStyle(n)[prop], colour(node)));
       targets.forEach(([n, prop], i) => put(n, prop, css[i]));
     };
-    tint(st.fill, geo.length ? geo.map((n) => [n, 'fill']) : [[box, 'backgroundColor']]);
-    tint(st.stroke, geo.length ? geo.map((n) => [n, 'stroke']) : [[box, 'borderColor']]);
+    tint(st.fill, drawn ? filled.map((n) => [n, 'fill']) : [[box, 'backgroundColor']]);
+    tint(st.stroke, drawn ? inked.flatMap((n) => ('head' in n.dataset ? [[n, 'stroke'], [n, 'fill']] : [[n, 'stroke']])) : [[box, 'borderColor']]);
     tint(st.color, [node, ...under('*')].filter((n) => n === node || (n.style.color && !('word' in n.dataset))).map((n) => [n, 'color']));
     if (st.size) {
       const [w, h] = value(st.size, [node.offsetWidth, node.offsetHeight], sized);

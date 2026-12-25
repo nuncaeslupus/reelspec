@@ -1,7 +1,9 @@
 """`reelspec setup` and running without an ffmpeg or a browser of one's own."""
 
 import json
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -74,7 +76,11 @@ def test_probe_refuses_what_has_no_picture(tmp_path: Path) -> None:
 def test_setup_ready(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["setup", "--json"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["ok"] and [c["name"] for c in out["checks"]] == ["browser", "ffmpeg"]
+    assert out["ok"] and [c["name"] for c in out["checks"]] == [
+        "browser",
+        "ffmpeg",
+        "diagrams",
+    ]
     assert not any(c["fixed"] for c in out["checks"])
 
 
@@ -249,3 +255,35 @@ def test_setup_skill_tells_a_change_from_a_plain_copy(tmp_path: Path) -> None:
     (source / "SKILL.md").write_text("three")
     assert "left as it is" in skill_install.install(source, tmp_path)[0]
     assert (copy / "SKILL.md").read_text() == "two"
+
+
+def _pip(monkeypatch: pytest.MonkeyPatch, code: int, uv: str | None = None) -> list[list[str]]:
+    calls: list[list[str]] = []
+
+    def run(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        return subprocess.CompletedProcess(command, code, "", "error: no network\n")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(shutil, "which", lambda name: uv if name == "uv" else None)
+    monkeypatch.setattr(setup, "diagrams_ready", lambda: False)
+    monkeypatch.setattr(sys, "version_info", (3, 13))
+    return calls
+
+
+def test_setup_installs_drawspec_beside_reelspec(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _pip(monkeypatch, 0)
+    assert setup.diagrams_check().fixed
+    assert calls == [[sys.executable, "-m", "pip", "install", "drawspec>=0.8.0"]]
+    calls = _pip(monkeypatch, 0, uv="/bin/uv")
+    assert setup.diagrams_check().fixed
+    assert calls == [["/bin/uv", "pip", "install", "--python", sys.executable, "drawspec>=0.8.0"]]
+
+
+def test_setup_goes_on_without_drawspec(monkeypatch: pytest.MonkeyPatch) -> None:
+    _pip(monkeypatch, 1)
+    check = setup.diagrams_check()
+    assert check.ok and not check.fixed
+    assert "Everything works but `diagram`" in check.message and "no network" in check.message
+    monkeypatch.setattr(sys, "version_info", (3, 11))
+    assert "Python 3.12" in setup.diagrams_check().message
