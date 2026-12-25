@@ -95,6 +95,7 @@ V05_EXAMPLES = [
     "examples/explainers/line-width.yaml",
     "examples/explainers/directions.yaml",
     "examples/explainers/text-settings.yaml",
+    "examples/explainers/shapes.yaml",
 ]
 SKILL_MAX_LINES = 400
 README_BOARD = ROOT / "examples" / "readme" / "board.yaml"

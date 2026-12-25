@@ -30,6 +30,7 @@
 import copy
 import functools
 import math
+import re
 import unicodedata
 from dataclasses import replace
 from pathlib import Path
@@ -44,6 +45,7 @@ from reelspec.actions_inplace import set_props
 from reelspec.actions_motion import TO
 from reelspec.canvas_presets.build import Space
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
+from reelspec.elements_basic import KIND_FIELDS
 from reelspec.elements_chart import targets as chart_targets
 from reelspec.elements_connect import endpoint_error, group_errors
 from reelspec.elements_diagram import targets as diagram_targets
@@ -194,7 +196,13 @@ def _draws_line(scene: Json, entries: list[Json], target: Any, kind: str) -> boo
     el: Json = next((e for p, e in elements_of(scene) if target in (e.get("id"), _pointer(p))), {})
     if el.get("type") == "highlight":
         return el.get("kind") not in ("marker", "spotlight")
-    if el.get("type") != "shape" or el.get("hand") or el.get("stroke", "none") != "none":
+    if (
+        el.get("type") != "shape"
+        or el.get("hand")
+        or el.get("kind") == "line"
+        or (el.get("kind") == "arc" and el.get("fill", "none") == "none")
+        or el.get("stroke", "none") != "none"
+    ):
         return True
     mine = (e for e in entries if target in timing.targets_of(e))
     return any(
@@ -284,6 +292,11 @@ def _misfit(
         if bad:
             beside = set(props) - set(entry.get("props", {})) or not props
             return [] if beside else ["props"], f"set fields do not fit {target!r}: {bad}"
+        el: Json = next((e for _, e in elements_of(scene) if e.get("id") == target), {})
+        if el.get("type") == "shape" and props.keys() & {"kind", "hand", *KIND_FIELDS}:
+            if props.get("kind", el.get("kind", "rect")) != el.get("kind", "rect"):
+                return [], "`set` cannot change a shape's `kind`; `morph` with `outline: true` does"
+            return [], _kind_misfit(el | props)[1]
     elif (
         action == "animate"
         and "width" in entry["to"]
@@ -356,6 +369,31 @@ def _said(eid: str | None, own: Any, scene: Json) -> list[Any]:
     return out
 
 
+NUMBER = r"[\s,]*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"
+DRAWS = re.compile(rf"\s*[Mm]{NUMBER}{NUMBER}[^\d]*?[\s,]*(?:[LlHhVvCcSsQqTtAa]{NUMBER}|{NUMBER})")
+
+
+def _kind_misfit(el: Json) -> tuple[Parts, str]:
+    """(field, why) a `shape` has a field its kind does not take, or lacks one it needs."""
+    if el.get("type") != "shape":
+        return [], ""
+    kind = el.get("kind", "rect")
+    for key, kinds in KIND_FIELDS.items():
+        if key in el and kind not in kinds:
+            return [key], f"`{key}` is for `kind: {' or '.join(kinds)}`, not `{kind}`"
+    if kind == "path" and "path" not in el:
+        return ["path"], "`kind: path` needs a `path`, SVG path data such as M0 0L10 5L0 10Z"
+    if "path" in el and not DRAWS.match(el["path"]):
+        return ["path"], "`path` draws nothing; give SVG path data such as M0 0L10 5L0 10Z"
+    if el.get("hand") and kind in ("arc", "path"):
+        return ["hand"], f"`hand` does not draw `kind: {kind}`; `boil` shakes one by hand"
+    for key in ("from", "to"):
+        if key in el and isinstance(el[key], list) is (kind == "arc"):
+            what = "an angle in degrees" if kind == "arc" else "a point [x, y] in parts of the box"
+            return [key], f"`{key}` of `kind: {kind}` is {what}"
+    return [], ""
+
+
 def _scene_checks(i: int, scene: Json) -> list[Finding]:
     out: list[Finding] = []
 
@@ -387,6 +425,9 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         if el["type"] == "group":
             for n, why in group_errors(el.get("id", "a group"), el["items"], set(types), placed):
                 err([*parts, "items", n], "E-TARGET", f"items: {why}")
+        field, why = _kind_misfit(el)
+        if why:
+            err([*parts, *field], "E-ELEMENT", why)
         for word in lost_words(el, _said(el.get("id"), el.get("text"), scene)):
             err([*parts, "words", word], "E-TARGET", LOST_WORD.format(word))
         for rel, why in index_errors(el):

@@ -1,0 +1,38 @@
+# Free shapes, and one outline turning into another (skills/reelspec/references/motion.md).
+version: 1
+title: Free shapes
+preset: youtube
+theme: { palette: { bg: "#101424", ink: "#f4f6ff", accent: "#5b8cff", accent2: "#ffb454" } }
+defaults: { transition: cut, pace: hold }
+scenes:
+  - dur: 4.6
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - { id: star, type: shape, kind: star, fill: accent2, at: [140, 130, 360, 360] }
+        - { id: hexagon, type: shape, kind: polygon, sides: 6, fill: accent, at: [580, 130, 360, 360] }
+        - { id: burst, type: shape, kind: star, points: 14, inner: 0.72, fill: accent, at: [1020, 130, 360, 360] }
+        - { id: heart, type: shape, kind: path, path: "M50 90C-30 35 15-5 50 28C85-5 130 35 50 90Z", fill: accent2, at: [1440, 130, 360, 360] }
+        - { id: line, type: shape, kind: line, from: [0, 1], to: [1, 0], stroke: accent2, width: 16, at: [140, 620, 360, 320] }
+        - { id: ring, type: shape, kind: arc, from: -90, to: 180, stroke: accent, width: 36, at: [600, 620, 320, 320] }
+        - { id: slice, type: shape, kind: arc, from: -60, to: 60, fill: accent2, at: [1040, 620, 320, 320] }
+        - { id: hand, type: shape, kind: star, hand: true, stroke: ink, width: 9, at: [1460, 610, 320, 330] }
+      timeline:
+        - { at: 0.1, target: [star, hexagon, burst, heart], action: pop-in, stagger: 0.2, ease: { bounce: 0.4 } }
+        - { at: 1, target: [line, ring, hand], action: draw, stagger: 0.3, dur: 1.2 }
+        - { at: 1.6, target: slice, action: scale-in, origin: left, dur: 0.6 }
+        - { at: 2.6, target: burst, action: animate, to: { rotate: 25 }, dur: 1.6 }
+  - dur: 6.6
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - { id: star, type: shape, kind: star, fill: accent2, at: [260, 330, 420, 420] }
+        - { id: hexagon, type: shape, kind: polygon, sides: 6, fill: accent, at: [750, 330, 420, 420] }
+        - { id: heart, type: shape, kind: path, path: "M50 90C-30 35 15-5 50 28C85-5 130 35 50 90Z", fill: "#ff5d7a", at: [1240, 330, 420, 420] }
+        - { id: label, type: shape, kind: rect, radius: 70, fill: accent2, at: [420, 400, 1080, 280] }
+        - { id: words, type: text, text: Any shape into any other, color: bg, size: 64, weight: 800, align: center, at: [470, 485, 980, 110] }
+      timeline:
+        - { at: 0.6, target: star, action: morph, to: hexagon, outline: true, dur: 1.1 }
+        - { at: 2.2, target: hexagon, action: morph, to: heart, outline: true, dur: 1.1 }
+        - { at: 3.8, target: heart, action: morph, to: label, outline: true, dur: 1.1 }
+        - { at: 4.7, target: words, action: wipe-in, from: left, soft: 0.5, dur: 0.7 }

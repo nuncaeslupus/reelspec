@@ -3385,8 +3385,70 @@
               "kind": {
                 "enum": [
                   "rect",
-                  "ellipse"
+                  "ellipse",
+                  "line",
+                  "arc",
+                  "polygon",
+                  "star",
+                  "path"
                 ]
+              },
+              "sides": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 60
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 60
+              },
+              "inner": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 1,
+                "description": "How far a star's inner corners stand from its middle; 1: as its points."
+              },
+              "from": {
+                "oneOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  {
+                    "type": "number",
+                    "minimum": -720,
+                    "maximum": 720
+                  }
+                ],
+                "description": "A `line`'s end, [x, y] in parts of the box; an `arc`'s, degrees clockwise from the right."
+              },
+              "to": {
+                "oneOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  {
+                    "type": "number",
+                    "minimum": -720,
+                    "maximum": 720
+                  }
+                ],
+                "description": "A `line`'s end, [x, y] in parts of the box; an `arc`'s, degrees clockwise from the right."
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^\\s*[Mm]",
+                "description": "SVG path data."
               },
               "fill": {
                 "type": "string"
@@ -10291,6 +10353,9 @@
             "properties": {
               "to": {
                 "type": "string"
+              },
+              "outline": {
+                "type": "boolean"
               }
             },
             "required": [

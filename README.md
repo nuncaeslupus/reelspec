@@ -227,8 +227,9 @@ Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
 written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
 `examples/explainers/timing.yaml`,
 `examples/explainers/line-width.yaml`,
-`examples/explainers/directions.yaml` (elements that appear and grow in any direction) and
-`examples/explainers/text-settings.yaml` (letter spacing, outlines, shadows, coloured words).
+`examples/explainers/directions.yaml` (elements that appear and grow in any direction),
+`examples/explainers/text-settings.yaml` (letter spacing, outlines, shadows, coloured words) and
+`examples/explainers/shapes.yaml` (stars, polygons, arcs, your own paths, one turning into another).
 
 ## v0.6
 

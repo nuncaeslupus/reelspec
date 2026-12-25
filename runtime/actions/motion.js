@@ -200,7 +200,7 @@
     apply(st, p, e, ctx) {
       const to = ctx.state(e.to);
       st.opacity = p >= 1 ? 0 : st.opacity;
-      st.warp = p > 0 && p < 1 ? { name: 'morph', p, to: e.to, box: ctx.point(e, 'to').box, tx: to.tx, ty: to.ty } : null;
+      st.warp = p > 0 && p < 1 ? { name: e.outline ? 'outline' : 'morph', p, to: e.to, box: ctx.point(e, 'to').box, tx: to.tx, ty: to.ty, at: to } : null;
     },
   });
   // The painted surface of an element: the first node (itself first) with a fill or a
@@ -209,10 +209,14 @@
     for (const n of [node, ...node.querySelectorAll('*')]) {
       const cs = getComputedStyle(n);
       if (n instanceof SVGGeometryElement && cs.fill !== 'none') return { fill: cs.fill, radius: Number(n.getAttribute('rx')) || 0 };
-      if (!(n instanceof SVGElement) && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') return { fill: cs.backgroundColor, radius: parseFloat(cs.borderTopLeftRadius) || 0 };
+      if (!(n instanceof SVGElement) && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') return { fill: cs.backgroundColor, radius: parseFloat(cs.borderTopLeftRadius) || 0, stroke: cs.borderTopColor, width: parseFloat(cs.borderTopWidth) || 0 };
     }
     return { fill: 'transparent', radius: 0 };
   }
+  R.surfaceOf = (node, size) => {
+    const s = surfaceOf(node), r = getComputedStyle(node.querySelector(':scope > *') || node).borderTopLeftRadius;
+    return r.endsWith('%') ? { ...s, radius: size * Math.min(50, parseFloat(r)) / 100 } : s;
+  };
   const copy = (node, o) => {
     const c = node.cloneNode(true);
     for (const n of [c, ...c.querySelectorAll('[data-el],[data-pointer],[data-tip]')]) {
@@ -232,6 +236,64 @@
       + lerp(S.w, T.w, p) + 'px;height:' + lerp(S.h, T.h, p) + 'px;border-radius:' + lerp(a.radius, b.radius, p) + 'px;'
       + 'background:color-mix(in oklab, ' + a.fill + ' ' + (1 - p) * 100 + '%, ' + b.fill + ')';
     layer.append(copy(node, (1 - p) * Number(node.style.opacity || 1)), copy(other, p));
+    return layer;
+  });
+
+  // As `morph`, along the outline: every point of one goes to its place on the other. What a
+  // plain element holds fades in or out inside it; a shape is all outline.
+  R.warp('outline', (node, S, st) => {
+    const { p, box: B, at } = st.warp, other = document.querySelector('[data-el="' + CSS.escape(st.warp.to) + '"]');
+    const sized = (box, s) => { const [w, h] = s.size ? R.tween.size(s.size, [box.w, box.h]) : [box.w, box.h]; return { ...box, w, h }; };
+    S = sized(S, st);
+    const T = sized({ x: B.x + st.warp.tx, y: B.y + st.warp.ty, w: B.w, h: B.h }, at);
+    const [a, b] = [R.outlines.of(node, S.w, S.h), R.outlines.of(other, T.w, T.h)];
+    // where a point of an element's box is on the canvas, turned and scaled about its origin
+    const placed = (o, n, box, s) => {
+      const q = s.rotate * Math.PI / 180, [ox, oy] = getComputedStyle(n).transformOrigin.split(' ').map(parseFloat);
+      return o.loops.map((l) => ({ ...l, pts: l.pts.map(([x, y]) => {
+        const [dx, dy] = [x - ox, y - oy];
+        return [box.x + ox + s.scale * s.sx * (dx * Math.cos(q) - dy * Math.sin(q)), box.y + oy + s.scale * s.sy * (dx * Math.sin(q) + dy * Math.cos(q))];
+      }) }));
+    };
+    const from = placed(a, node, S, st), to = placed(b, other, T, at), key = JSON.stringify([from, to]);
+    if (!node._way || node._way.key !== key) node._way = { key, go: R.outlines.between(from, to) };
+    const { d, lines } = node._way.go(p), mix = (x, y) => 'color-mix(in oklab, ' + x + ' ' + (1 - p) * 100 + '%, ' + y + ')';
+    const layer = document.createElement('div');
+    layer.dataset.warp = 'outline';
+    layer.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;opacity:' + lerp(st.opacity, at.shown ?? at.opacity, p);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), s = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible';
+    s.setAttribute('d', d);
+    const [i, j] = [a.paint, b.paint], pen = i.width ? i : j, special = [i.fill, j.fill].some((f) => f.startsWith('url'));
+    if (special) { // a gradient mixes with nothing: the new fill comes in over the old one
+      for (const [fill, o] of [[i.fill, j.fill === 'transparent' ? 1 - p : 1], [j.fill, p]]) {
+        const under = svg.appendChild(s.cloneNode());
+        Object.assign(under.style, { fill, fillOpacity: String(o) });
+      }
+    }
+    const [m, n] = [i, j].map((o) => o.dash || []), solid = ([on, off]) => [on + off, 0];
+    const dash = m.length || n.length ? [0, 1].map((x) => lerp((m.length ? m : solid(n))[x], (n.length ? n : solid(m))[x], p)) : [];
+    Object.assign(s.style, { fill: special ? 'none' : mix(i.fill, j.fill),  stroke: 'none' });
+    svg.appendChild(s);
+    if (i.width || j.width) {
+      for (const l of lines.every((x) => x.o === 1) ? [{ d: lines.map((x) => x.d).join(''), o: 1 }] : lines) {
+        const line = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+        line.setAttribute('d', l.d);
+        Object.assign(line.style, { fill: 'none', stroke: mix(i.width ? i.stroke : j.stroke, j.width ? j.stroke : i.stroke), strokeWidth: String(lerp(i.width, j.width, p)), strokeDasharray: dash.join(' '), strokeOpacity: String(l.o), strokeLinejoin: pen.join, strokeLinecap: pen.cap });
+      }
+    }
+    layer.appendChild(svg);
+    if (a.shape && b.shape) return layer;
+    const held = document.createElement('div');
+    held.style.cssText = 'position:absolute;left:0;top:0;clip-path:path("' + d + '")';
+    for (const [o, n, box, k, s] of [[a, node, S, 1 - p, st], [b, other, T, p, at]]) {
+      if (o.shape) continue;
+      const c = held.appendChild(copy(n, k)), all = [n, ...n.querySelectorAll('*')], face = all.findIndex((x) => !(x instanceof SVGElement) && getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)');
+      // the outline is its surface now
+      if (face >= 0) Object.assign([c, ...c.querySelectorAll('*')][face].style, { background: 'none', borderColor: 'transparent', boxShadow: 'none' });
+      Object.assign(c.style, { left: lerp(S.x, T.x, p) + (lerp(S.w, T.w, p) - box.w) / 2 + 'px', top: lerp(S.y, T.y, p) + (lerp(S.h, T.h, p) - box.h) / 2 + 'px', transform: R.scaled(s) + ' rotate(' + s.rotate + 'deg)' });
+    }
+    layer.appendChild(held);
     return layer;
   });
 
