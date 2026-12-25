@@ -2916,6 +2916,80 @@
                     "description": "Line its `edge` up with the same edge of element `to`."
                   }
                 ]
+              },
+              "spacing": {
+                "type": "number",
+                "description": "Px added between letters; negative: closer."
+              },
+              "leading": {
+                "type": "number",
+                "minimum": 0.7,
+                "maximum": 4,
+                "description": "The height of a line, in the text's own size (default 1.25)."
+              },
+              "outline": {
+                "type": "object",
+                "properties": {
+                  "width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "color": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "width"
+                ],
+                "description": "A line around the letters, `width` px outside them, in `color` (default the background's)."
+              },
+              "shadow": {
+                "description": "true, or its `x`, `y` (0, 4) and `blur` (12) px and its `color` (black at 45%).",
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      },
+                      "blur": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "color": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "words": {
+                "type": "object",
+                "minProperties": 1,
+                "description": "Words or phrases of the text, as written there, that look different.",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "color": {
+                      "type": "string"
+                    },
+                    "weight": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 900
+                    }
+                  },
+                  "additionalProperties": false,
+                  "minProperties": 1
+                }
               }
             },
             "required": [

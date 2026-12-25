@@ -38,12 +38,28 @@
   }
 
   // Each word of e as a Range, in document order.
+  // A word that a text's `words` split (a coloured "Free" and its comma) is still one.
   function words(e) {
+    const split = e.querySelector('[data-word]') != null;
+    let open = false; // the text so far ends inside a word
     const out = [], walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       for (const m of n.data.matchAll(/\S+/g)) {
+        if (split && open && m.index === 0) { out[out.length - 1].setEnd(n, m[0].length); continue; }
         const r = new Range(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); out.push(r);
       }
+      if (n.data) open = /\S$/.test(n.data);
+    }
+    return out;
+  }
+  // Each character of a word's range, as [text node, offset].
+  function letters(r) {
+    if (r.startContainer === r.endContainer) return Array.from({ length: r.endOffset - r.startOffset }, (_, c) => [r.startContainer, r.startOffset + c]);
+    const out = [], walk = document.createTreeWalker(r.commonAncestorContainer, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (!r.intersectsNode(n)) continue;
+      const a = n === r.startContainer ? r.startOffset : 0, b = n === r.endContainer ? r.endOffset : n.length;
+      for (let c = a; c < b; c++) out.push([n, c]);
     }
     return out;
   }
@@ -76,8 +92,8 @@
       return out;
     }
     if (mode === 'type') {
-      const chars = ws.flatMap((r) => Array.from({ length: r.endOffset - r.startOffset }, (_, c) => {
-        const u = new Range(); u.setStart(r.startContainer, r.startOffset + c); u.setEnd(r.startContainer, r.startOffset + c + 1);
+      const chars = ws.flatMap((r) => letters(r).map(([n, c]) => {
+        const u = new Range(); u.setStart(n, c); u.setEnd(n, c + 1);
         return u;
       }));
       return chars.map((range, c) => ({ range, at: c / chars.length * ws.length }));
@@ -88,8 +104,25 @@
   // Static ranges: seek() re-attaches the scenes, which would collapse live ones.
   const fixed = (r) => new StaticRange({ startContainer: r.startContainer, startOffset: r.startOffset, endContainer: r.endContainer, endOffset: r.endOffset });
 
+  // Where a place in e stands in its text, and the range from one such count to another: a
+  // `set` that gives a text other `words` swaps its text nodes, not its text.
+  function count(e, node, offset) {
+    const r = document.createRange(); r.setStart(e, 0); r.setEnd(node, offset);
+    return r.toString().length;
+  }
+  function between(e, from, to) {
+    const at = {}, walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    let n = walk.nextNode(), seen = 0;
+    for (; n; seen += n.length, n = walk.nextNode()) {
+      if (!at.startContainer && from < seen + n.length) Object.assign(at, { startContainer: n, startOffset: from - seen });
+      if (to <= seen + n.length) return new StaticRange({ ...at, endContainer: n, endOffset: to - seen });
+    }
+    return null;
+  }
+
   function plan(sc, board) {
     if (paceOf(board, sc.scene) !== 'reveal') return null;
+    now = null;
     const defaults = board.defaults || {}, per = 60 / (defaults.pace_wpm || WPM), mode = modeOf(defaults);
     const els = [...sc.el.querySelectorAll('[data-read]')].filter((e) => !e.parentElement.closest('[data-read]'));
     const until = Math.max(sc.dur, sc.anim), vis = sc.el.style.visibility;
@@ -99,6 +132,10 @@
       .filter((b) => b.ws.length);
     for (const b of blocks) b.nodes = b.ws.map((r) => r.startContainer); // live ranges would follow a swap
     for (const b of blocks) b.lines = b.whole ? 1 : new Set(lineOf(b.ws)).size; // a fraction is no two lines
+    const split = /"words":/.test(JSON.stringify(sc.scene)); // nodes to find again, by count
+    const unitsOf = (b) => units(b.ws, b.e.matches('.pill') ? 'whole' : mode).map(({ range: r, at }) => (split
+      ? { e: b.e, from: count(b.e, r.startContainer, r.startOffset), to: count(b.e, r.endContainer, r.endOffset), at } : { range: r, at }));
+    for (const b of blocks) b.units = split ? unitsOf(b) : null; // before the text nodes change
     let open = blocks;
     for (let k = 0; open.length && k * STEP <= until + 1e-9; k++) {
       const t = k * STEP;
@@ -119,11 +156,11 @@
     }
     sc.el.style.visibility = vis;
     for (const b of blocks) if (b.e.textContent !== b.text) b.typed = true;
-    const read = blocks.filter((b) => !b.typed && !b.lost && b.at != null)
+    const read = blocks.filter((b) => !b.typed && (!b.lost || (split && b.e.dataset.refills != null)) && b.at != null)
       .sort((a, b) => a.at - b.at || a.i - b.i);
     let free = 0, end = 0, nwords = 0, lines = 0;
     const out = read.map((b) => {
-      const start = Math.max(b.at, free), us = units(b.ws, b.e.matches('.pill') ? 'whole' : mode).map((u) => ({ range: fixed(u.range), at: u.at }));
+      const start = Math.max(b.at, free), us = b.units || unitsOf(b).map((u) => ({ range: fixed(u.range), at: u.at }));
       free = start + b.ws.length * per;
       end = Math.max(end, start + us[us.length - 1].at * per);
       nwords += b.ws.length; lines = Math.max(lines, b.lines);
@@ -132,11 +169,31 @@
     return { blocks: out, end, words: nwords, lines };
   }
 
-  const clear = () => hide.clear();
+  let now = null; // unit -> range of those found by count, in the scene being drawn
+  const clear = () => { hide.clear(); now = null; };
 
   function apply(p, t) {
+    now = null;
     if (!p) return;
-    for (const b of p.blocks) for (const u of b.units) if (t < b.start + u.at * b.per) hide.add(u.range);
+    now = new Map();
+    for (const b of p.blocks) {
+      for (const u of b.units) {
+        const range = t < b.start + u.at * b.per && (u.range || between(u.e, u.from, u.to));
+        if (range) hide.add(range);
+        if (range && u.e) now.set(u, range);
+      }
+    }
+  }
+  // The text nodes in x were replaced while its scene is drawn: hide the new ones.
+  function refill(x) {
+    if (!now) return;
+    for (const [u, old] of now) {
+      if (!u.e.contains(x)) continue;
+      hide.delete(old);
+      const range = between(u.e, u.from, u.to);
+      if (range) hide.add(range);
+      now.set(u, range);
+    }
   }
 
   function hidden() {
@@ -147,7 +204,7 @@
     return (node, offset) => spans.some((r) => r.isPointInRange(node, offset) && r.comparePoint(node, offset + 1) <= 0);
   }
 
-  reelspec.reveal = { pace: paceOf, plan, clear, apply, hidden };
+  reelspec.reveal = { pace: paceOf, plan, clear, apply, refill, hidden };
   reelspec.reads = () => reelspec.scenes().map((sc) => {
     const p = sc.plan;
     return p ? { end: p.end, words: p.words, lines: p.lines } : { end: 0, words: 0, lines: 0 };

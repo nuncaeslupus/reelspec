@@ -242,6 +242,11 @@ def substitute(
         if isinstance(node, list):
             return [walk(v, [*path, i]) for i, v in enumerate(node)]
         if isinstance(node, dict):
+            if path[-1:] == ["words"]:  # a text's words, which its keys name
+                node = {
+                    str(text(k, [*path, k])) if isinstance(k, str) else k: v
+                    for k, v in node.items()
+                }
             return {
                 k: v if path == [] and k == "vars" else walk(v, [*path, k]) for k, v in node.items()
             }
@@ -253,7 +258,11 @@ def substitute(
 def _used(node: Any) -> list[str]:
     if isinstance(node, str):
         return PLACEHOLDER.findall(node)
-    items = node.values() if isinstance(node, dict) else node if isinstance(node, list) else []
+    if isinstance(node, dict):
+        words = node.get("words")  # not checked yet, so it may be anything
+        keys = [k for k in words if isinstance(k, str)] if isinstance(words, dict) else []
+        return [name for item in [*node.values(), *keys] for name in _used(item)]
+    items = node if isinstance(node, list) else []
     return [name for item in items for name in _used(item)]
 
 

@@ -1,0 +1,31 @@
+# How a text looks: letter spacing, line height, outline, shadow, and words with their own
+# colour or weight (skills/reelspec/references/motion.md, "Text settings").
+version: 1
+title: Text settings
+preset: youtube
+theme: { palette: { bg: "#101424", ink: "#f4f6ff", accent: "#5b8cff", accent2: "#ffb454" } }
+defaults: { transition: cut, pace: hold }
+scenes:
+  - dur: 6
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - id: say
+          type: text
+          text: Make some words count
+          at: [110, 170, 1700, 190]
+          size: 140
+          weight: 500
+          align: center
+          words: { some words: { color: accent2, weight: 900 } }
+        - { id: wide, type: text, text: SPACED OUT, at: [110, 480, 820, 130], size: 84, weight: 700, spacing: 18, align: center }
+        - { id: tight, type: text, text: "Lines that sit\nclose together", at: [110, 720, 820, 210], size: 92, weight: 700, leading: 0.95, align: center }
+        - { id: line, type: text, text: OUTLINE, at: [990, 460, 820, 170], size: 128, weight: 900, color: bg, outline: { width: 6, color: accent }, align: center }
+        - { id: drop, type: text, text: SHADOW, at: [990, 730, 820, 170], size: 128, weight: 900, shadow: { x: 8, y: 8, blur: 0, color: accent }, align: center }
+      timeline:
+        - { at: 0.1, target: say, action: typewriter, dur: 1.2 }
+        - { at: 1.4, target: wide, action: wipe-in, from: left, soft: 0.5, dur: 0.8 }
+        - { at: 1.8, target: tight, action: wipe-in, from: top, soft: 0.5, dur: 0.8 }
+        - { at: 2.2, target: line, action: scale-in, origin: bottom, from: 0.4, dur: 0.6 }
+        - { at: 2.6, target: drop, action: scatter-in, dur: 1 }
+        - { at: 4.2, target: line, action: wave, dur: 1.4 }

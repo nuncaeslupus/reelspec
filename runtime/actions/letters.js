@@ -45,11 +45,13 @@
         }
         if (n.parentElement.closest('svg')) continue;
         const cs = getComputedStyle(n.parentElement), range = document.createRange();
-        const css = 'font:' + cs.font + ';letter-spacing:0;text-transform:' + cs.textTransform + ';color:' + cs.color + ';' + (parseFloat(cs.webkitTextStrokeWidth) ? '-webkit-text-stroke:' + cs.webkitTextStrokeWidth + ';' : '');
+        const gap = parseFloat(cs.letterSpacing) || 0, under = cs.paintOrder.startsWith('stroke'); // an outline, below the letters
+        const css = 'font:' + cs.font + ';letter-spacing:0;text-transform:' + cs.textTransform + ';color:' + cs.color + ';' + (parseFloat(cs.webkitTextStrokeWidth) ? '-webkit-text-stroke:' + cs.webkitTextStrokeWidth + (under ? ' ' + cs.webkitTextStrokeColor + ';paint-order:stroke fill' : '') + ';' : '');
         for (const [a, b] of pieces(n.data)) {
           if (unread(n, a)) continue; // not read yet (reveal.js): it stays hidden
           range.setStart(n, a); range.setEnd(n, b);
-          add(range.getBoundingClientRect(), { text: n.data.slice(a, b), joined: JOINED.test(n.data), css, font: cs.font, line: parseFloat(cs.webkitTextStrokeWidth) || 0, color: cs.color, em: parseFloat(cs.fontSize) });
+          const r = range.getBoundingClientRect();
+          add(gap ? new DOMRect(r.left, r.top, Math.max(1, r.width - gap * z), r.height) : r, { text: n.data.slice(a, b), joined: JOINED.test(n.data), css, font: cs.font, line: parseFloat(cs.webkitTextStrokeWidth) || 0, edge: under ? cs.webkitTextStrokeColor : null, color: cs.color, em: parseFloat(cs.fontSize) });
         }
       }
       return out;
@@ -172,8 +174,9 @@
       g.font = l.font; g.textBaseline = 'alphabetic'; g.textAlign = 'center';
       const t = g.measureText(l.text), rise = t.fontBoundingBoxAscent, fall = t.fontBoundingBoxDescent;
       const base = [l.text, x + l.w / 2, y + (l.h - rise - fall) / 2 + rise];
+      if (l.line && l.edge) { g.strokeStyle = l.edge; g.lineWidth = l.line; g.lineJoin = 'round'; g.strokeText(...base); }
       g.fillText(...base);
-      if (l.line) { g.lineWidth = l.line; g.strokeText(...base); }
+      if (l.line && !l.edge) { g.lineWidth = l.line; g.strokeText(...base); }
     }
     const cell = Math.max(3, Math.round(em * SHARP / 26)), data = g.getImageData(0, 0, src.width, src.height).data;
     const out = sheet(), d = out.getContext('2d');
@@ -218,6 +221,7 @@
     const layer = document.createElement('div'), whole = fx.find((f) => f.name === 'dust') || fx.find((f) => f.name === 'glitch');
     layer.className = 'fx';
     layer.setAttribute('aria-hidden', 'true');
+    layer.style.filter = node.firstElementChild ? node.firstElementChild.style.filter : ''; // a text's `shadow`
     if (whole) (whole.name === 'dust' ? dust : glitch)(layer, all, whole);
     else for (const l of all) if (l.opacity > 0) put(layer, l);
     node.dataset.fx = fx.some((f) => f.out != null) ? 'pair' : 'emphasis'; // reveal.js reads it

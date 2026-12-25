@@ -483,9 +483,9 @@
           continue;
         }
         for (const n of [it.node, ...it.node.querySelectorAll('*')]) {
-          if (n.dataset.pointer || !texty(n) || ownerOf(n) !== it.node || n.closest('svg, [aria-hidden="true"]')) continue;
+          if (n.dataset.pointer || (!texty(n) && !n.querySelector(':scope > [data-word]')) || ownerOf(n) !== it.node || n.closest('svg, [aria-hidden="true"]')) continue;
           // the element's `text` field when the node shows exactly it, else the element
-          n.dataset.pointer = ctx.scenePtr + it.ptr + (it.el.text != null && n.textContent === String(it.el.text) ? '/text' : '');
+          n.dataset.pointer = ctx.scenePtr + it.ptr + (n.dataset.word != null ? '/words/' + n.dataset.word.replaceAll('~', '~0').replaceAll('/', '~1') : it.el.text != null && n.textContent === String(it.el.text) ? '/text' : '');
           out.set(n, z);
         }
       }

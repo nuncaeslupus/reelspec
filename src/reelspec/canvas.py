@@ -30,6 +30,7 @@
 import copy
 import functools
 import math
+import unicodedata
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -304,6 +305,57 @@ def _misfit(
     return [], ""
 
 
+LOST_WORD = "words: {!r} is no whole word or phrase of its text, case included"
+UNSPACED = (
+    "CJK ",
+    "HIRAGANA ",
+    "KATAKANA",
+    "HALFWIDTH KATAKANA",
+    "THAI ",
+    "LAO ",
+    "KHMER ",
+    "MYANMAR ",
+    "IDEOGRAPHIC ",
+)
+
+
+def _letter(c: str) -> bool:
+    """True for a letter, mark or number of a script that puts spaces between words."""
+    return (c == "_" or unicodedata.category(c)[0] in "LMN") and not unicodedata.name(
+        c, ""
+    ).startswith(UNSPACED)
+
+
+def _holds(text: str, word: str) -> bool:
+    """True when `text` holds `word` whole (runtime/elements/basic.js `spots`)."""
+    at = text.find(word)
+    while at >= 0:
+        end = at + len(word)
+        cut = at > 0 and _letter(word[0]) and _letter(text[at - 1])
+        if not cut and not (end < len(text) and _letter(word[-1]) and _letter(text[end])):
+            return True
+        at = text.find(word, at + 1)
+    return False
+
+
+def lost_words(el: Json, texts: list[Any]) -> list[str]:
+    """The keys of a text's `words` that none of these texts holds."""
+    words = el.get("words") if el.get("type", "text") == "text" else None
+    known = [str(t) for t in texts if t is not None]
+    return [w for w in words or () if not w or not any(_holds(t, w) for t in known)]
+
+
+def _said(eid: str | None, own: Any, scene: Json) -> list[Any]:
+    """The texts an element shows: its own and those that timeline entries on it give."""
+    out = [own]
+    for _, entries in timelines_of(scene):
+        for e in entries:
+            targets = e["target"] if isinstance(e["target"], list) else [e["target"]]
+            if eid is not None and eid in targets:
+                out.append((set_props(e) if e["action"] == "set" else e).get("text"))
+    return out
+
+
 def _scene_checks(i: int, scene: Json) -> list[Finding]:
     out: list[Finding] = []
 
@@ -335,6 +387,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         if el["type"] == "group":
             for n, why in group_errors(el.get("id", "a group"), el["items"], set(types), placed):
                 err([*parts, "items", n], "E-TARGET", f"items: {why}")
+        for word in lost_words(el, _said(el.get("id"), el.get("text"), scene)):
+            err([*parts, "words", word], "E-TARGET", LOST_WORD.format(word))
         for rel, why in index_errors(el):
             err([*parts, *rel], "E-TARGET", why)
         if el["type"] == "modal" and "scope" in el and el["scope"] not in types:
@@ -367,6 +421,13 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                     rel, message = _misfit(scene, entries, j, target, kind, types)
                     if message:
                         err([*at, *rel], "E-ACTION", message)
+                    elif action == "set" and kind == "element:text" and "words" in set_props(entry):
+                        own = next(
+                            e.get("text") for _, e in elements_of(scene) if e.get("id") == target
+                        )
+                        new = {"words": set_props(entry)["words"]}
+                        for word in lost_words(new, _said(target, own, scene)):
+                            err(at, "E-TARGET", LOST_WORD.format(word))
             path = entry.get("path") if action == "along" else None
             if isinstance(path, str) and not _path_ok(path, types):
                 where = "a connector id or <svg id>#<path id>"

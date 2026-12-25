@@ -207,6 +207,10 @@ def apply(raw: Any, base: Path, locale: str, skip: Iterable[str] = ()) -> tuple[
         if isinstance(node, list):
             return [walk(v, [*path, i]) for i, v in enumerate(node)]
         if isinstance(node, dict):
+            if path[-1:] == ["words"]:  # a text's words, which its keys name
+                node = {
+                    text(k, [*path, k]) if isinstance(k, str) else k: v for k, v in node.items()
+                }
             return {
                 k: v if path == [] and k == "vars" else walk(v, [*path, k]) for k, v in node.items()
             }

@@ -100,6 +100,54 @@
     };
   }
 
+  // A text's letter spacing, outline and shadow. The outline is painted under the letters, at
+  // twice its width because half of it falls inside them.
+  function look(x, el) {
+    const o = el.outline, s = el.shadow === true ? {} : el.shadow;
+    Object.assign(x.style, {
+      lineHeight: el.leading || 1.25,
+      letterSpacing: el.spacing ? el.spacing + 'px' : '',
+      webkitTextStroke: o ? 2 * o.width + 'px ' + paint(o.color, 'var(--bg)') : '',
+      paintOrder: o ? 'stroke fill' : '',
+      strokeLinejoin: o ? 'round' : '',
+      // a filter, not text-shadow: text not read yet (reveal.js) and an outline cast theirs right
+      filter: s ? 'drop-shadow(' + (s.x || 0) + 'px ' + (s.y != null ? s.y : 4) + 'px ' + (s.blur != null ? s.blur : 12) / 2 + 'px ' + paint(s.color, 'rgba(0,0,0,.45)') + ')' : '',
+    });
+  }
+  const LOOKS = ['spacing', 'leading', 'outline', 'shadow', 'words'];
+  // Where `words` stand in a text: [start, end, word], whole words only, the longest first
+  // where two overlap. A letter of a script written without spaces (UNSPACED) bounds no word,
+  // on either side. canvas.py `lost_words` finds them by the same rule.
+  const UNSPACED = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Script=Myanmar}ーｰﾞﾟ]';
+  const LETTER = '(?!' + UNSPACED + ')[\\p{L}\\p{M}\\p{N}_]', BOUND = new RegExp('^' + LETTER, 'u');
+  function spots(text, words) {
+    const keys = Object.keys(words).filter(Boolean).sort((a, b) => b.length - a.length);
+    if (!keys.length) return [];
+    const one = (w) => (BOUND.test(w) ? '(?<!' + LETTER + ')' : '') + w.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&') + (BOUND.test([...w].at(-1)) ? '(?!' + LETTER + ')' : '');
+    return [...text.matchAll(new RegExp(keys.map(one).join('|'), 'gu'))].map((m) => [m.index, m.index + m[0].length, m[0]]);
+  }
+  // Writes a text into x, its `words` in spans. A text being typed takes them from the whole
+  // text, so a word has its look from its first letter.
+  function fill(x, text, el, first = el.text) {
+    text = String(text);
+    if (!el.words) { x.textContent = text; return; }
+    const whole = String(first), full = whole.startsWith(text) ? whole : text;
+    let at = 0;
+    const out = [];
+    for (const [a, b, w] of spots(full, el.words)) {
+      if (a >= text.length) break;
+      if (a > at) out.push(text.slice(at, a));
+      const s = document.createElement('span'), { color, weight } = el.words[w];
+      if (color) s.style.color = paint(color);
+      if (weight) s.style.fontWeight = weight;
+      s.dataset.word = w;
+      s.textContent = text.slice(a, b);
+      out.push(s);
+      at = b;
+    }
+    x.replaceChildren(...out, text.slice(at));
+  }
+
   R.element('text', {
     build(node, el) {
       const x = document.createElement('div'), boxed = el.at && el.at.length === 4;
@@ -107,12 +155,25 @@
         + 'font-weight:' + (el.weight || 400) + ';line-height:1.25;text-align:' + (el.align || 'left') + ';'
         + 'white-space:' + (boxed ? 'pre-wrap;height:100%' : el._wrap ? 'pre-wrap;text-wrap:balance' : 'pre');
       x.style.color = paint(el.color, 'var(--ink)');
-      x.textContent = el.text; // real layout box before the first seek; update() overrides
+      look(x, el);
+      fill(x, el.text, el); // real layout box before the first seek; update() overrides
       if (el._wrap) x.dataset.wrap = ''; // a word too wide for its line shrinks (i18n.js)
       x.dataset.read = ''; // revealed as read (reveal.js), unless an action types it
+      x.dataset.refills = ''; // a `set` of its `words` swaps its text nodes, not its text
       node.appendChild(x);
       // set only on change: the text node stays, so reveal.js's ranges on it stay valid
-      return { update(st) { if (x.textContent !== String(st.props.text)) x.textContent = st.props.text; } };
+      const looks = (p) => (LOOKS.some((k) => p[k] != null) ? JSON.stringify(LOOKS.map((k) => p[k])) : '');
+      let drawn = looks(el), words = JSON.stringify(el.words);
+      return {
+        update(st) {
+          const p = st.props, now = looks(p); // `set` may change them
+          if (now !== drawn) look(x, p);
+          const own = JSON.stringify(p.words);
+          // only when it reads otherwise: reveal.js holds on to its text nodes
+          if (own !== words || x.textContent !== String(p.text)) { fill(x, p.text, p, el.text); window.reelspec.reveal.refill(x); }
+          [drawn, words] = [now, own];
+        },
+      };
     },
   });
 
