@@ -591,6 +591,20 @@ def tune_text(board: Json, base: Path, label: str) -> str:
 # --- new --------------------------------------------------------------------------------------
 
 
+def _storyboard(path: Path) -> Json:
+    from reelspec.model import parse
+
+    raw = parse(path)
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path} is not a storyboard")
+    return raw
+
+
+def tune_board(path: Path) -> str:
+    """`tune_text` of a storyboard file."""
+    return tune_text(kits.look(_storyboard(path), path.parent), path.parent, path.name)
+
+
 def _yaml_value(value: Any) -> str:
     return json.dumps(value)  # JSON is YAML, and quotes what needs quoting
 
@@ -870,7 +884,7 @@ def add_parser(sub: Any) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    from reelspec.model import BoardError, parse
+    from reelspec.model import BoardError
 
     base = args.board.parent if args.verb in ("tune", "looks") else Path.cwd()
     if args.verb != "new":
@@ -889,14 +903,9 @@ def run(args: argparse.Namespace) -> int:
                 print(f"wrote {path}", file=sys.stderr)
             print(f"use: {use}")
         else:
-            raw = parse(args.board)
-            if not isinstance(raw, dict):
-                print(f"reelspec: {args.board} is not a storyboard", file=sys.stderr)
-                return 2
-            if args.verb == "tune":
-                sys.stdout.write(tune_text(kits.look(raw, base), base, args.board.name))
-            else:
-                return _looks(args, raw, base)
+            if args.verb == "looks":
+                return _looks(args, _storyboard(args.board), base)
+            sys.stdout.write(tune_board(args.board))
     except (ValueError, OSError) as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2

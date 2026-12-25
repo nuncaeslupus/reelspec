@@ -1,4 +1,4 @@
-"""`reelspec mcp`: every tool wraps a CLI verb and answers with the same text or JSON."""
+"""`reelspec mcp`: every tool does what a CLI verb does and answers with the same text or JSON."""
 
 import base64
 import io
@@ -20,6 +20,7 @@ from PIL import Image  # noqa: E402
 
 from reelspec import mcp_server, runtime  # noqa: E402
 from reelspec.cli import main  # noqa: E402
+from reelspec.model import Finding  # noqa: E402
 
 TOOLS = {
     "list_scenes",
@@ -224,10 +225,10 @@ def test_mcp_wrong_arguments_and_crashes_keep_the_shape(
     assert _refused("list_scenes", kind="nope")["error"] == "InvalidArgument"
     assert _refused("no_such_tool")["error"] == "InvalidArgument"
 
-    def crash(argv: list[str]) -> int:
+    def crash() -> dict[str, Any]:
         raise RuntimeError("boom")
 
-    monkeypatch.setattr("reelspec.cli.main", crash)
+    monkeypatch.setattr("reelspec.templates.build_schema", crash)
     body = _refused("get_schema")
     assert body["error"] == "InternalError" and body["message"] == "RuntimeError: boom"
 
@@ -335,6 +336,71 @@ def test_mcp_render_tools_write_files(tmp_path: Path) -> None:
             failing.append(name)
     print(f"mcp_tools_failing == {len(failing)} (render)")
     assert failing == []
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
+def test_mcp_names_the_files_of_a_second_render(tmp_path: Path) -> None:
+    """Kept frames are told on the command line, never inside a file's name."""
+    args = {"board": str(_board(tmp_path)), "out": str(tmp_path / "v"), "formats": "gif"}
+    answers = [json.loads(_call("render_video", **args)) for _ in range(2)]
+    assert [a["files"] for a in answers] == [[str(tmp_path / "v.gif")]] * 2
+
+
+def test_mcp_tools_do_not_run_the_command_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_: Any, **__: Any) -> None:
+        raise AssertionError("a tool ran the command line or printed findings")
+
+    monkeypatch.setattr("reelspec.cli.main", refuse)
+    monkeypatch.setattr("reelspec.cli.print_findings", refuse)
+    board = str(_board(tmp_path))
+    calls: dict[str, dict[str, Any]] = {
+        "list_scenes": {},
+        "describe_scene": {"name": "title"},
+        "get_example": {},
+        "list_options": {},
+        "tune_board": {"board": board},
+        "validate_storyboard": {"board": board},
+        "render_still": {"board": board, "t": 0},
+        "create_part": {"kind": "palette", "name": "ours", "root": str(tmp_path)},
+        "list_styles": {"root": str(tmp_path)},
+    }
+    for tool, args in calls.items():
+        _call(tool, **args)
+
+
+def test_mcp_create_style_takes_a_comma_list_of_blocks(tmp_path: Path) -> None:
+    root = str(tmp_path)
+    _call("create_style", name="a", root=root, blocks=["title-card, sign-off", " big-word"])
+    shown = _call("list_styles", name="a", root=root)
+    assert all(b in shown for b in ("title-card", "sign-off", "big-word"))
+    assert "boxed-note" not in shown
+
+
+def test_mcp_refusal_says_that_a_plugin_did_not_load(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broken = Finding("", "E-PLUGIN", "error", "plugin bad: boom")
+    monkeypatch.setattr("reelspec.plugins.load", lambda base: [broken])
+    for tool, args in (("describe_scene", {"name": "nope"}), ("list_styles", {"name": "nope"})):
+        body = _refused(tool, **args)
+        assert "nope" in body["message"] and "plugin bad: boom" in body["message"]
+    assert "plugin bad" not in _refused("get_example", name="nope")["message"]
+
+
+def test_mcp_drops_what_the_code_of_a_tool_prints(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A plugin may print; on the server's stdout that would break the protocol."""
+
+    def noisy(base: Path) -> list[Any]:
+        print("noise")
+        return []
+
+    monkeypatch.setattr("reelspec.plugins.load", noisy)
+    assert "noise" not in _call("list_scenes")
+    assert capsys.readouterr().out == ""
 
 
 def test_mcp_stdio_keeps_stdout_for_protocol() -> None:

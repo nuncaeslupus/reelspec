@@ -1,8 +1,8 @@
 """`reelspec mcp`: a stdio MCP server whose tools wrap the CLI verbs (R45).
 
-Each tool runs `cli.main` with the verb's arguments and answers with what the verb
-prints: its stdout, or its stderr when stdout is empty. The drawing tools answer with the
-files written and the findings left, and `render_still` / `render_sheet` add the picture.
+Each tool calls the functions its verb calls and answers with their result, never with
+what a verb printed: the text or JSON the verb puts on stdout. The drawing tools answer with
+the files written and the findings left, and `render_still` / `render_sheet` add the picture.
 A refused call is an error result whose text is always the same JSON, `REFUSAL`. The `mcp`
 package is the optional extra `reelspec[mcp]`; the core install does not need it.
 """
@@ -10,21 +10,27 @@ package is the optional extra `reelspec[mcp]`; the core install does not need it
 import argparse
 import base64
 import contextlib
+import functools
 import inspect
 import io
 import json
-import re
 import sys
 import tempfile
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
     from mcp.types import CallToolResult
 
+    from reelspec.fonts import FontMode
+    from reelspec.model import Finding
+    from reelspec.render import Outcome
+
+P = ParamSpec("P")
+T = TypeVar("T")
 INSTALL = "reelspec: the MCP server needs the extra: pip install 'reelspec[mcp]'"
 INSTRUCTIONS = (
     "reelspec turns a storyboard file (YAML or JSON) into a GIF or MP4. It does not know the "
@@ -48,11 +54,11 @@ REFUSAL = (
 )
 MAX_FINDINGS = 50  # listed in one refusal; its message says how many were left out
 MAX_MESSAGE = 1000  # characters of one message: some quote the value they are about
+_UNLOADED: list[str] = []  # why plugins did not load in the call being answered
 BOARD_SUFFIXES = (".yaml", ".yml", ".json")
 IMAGE_EDGE = 1568  # px, longest side of a picture in a reply; the file keeps its full size
 IMAGE_BYTES = 700_000  # a larger PNG goes as JPEG: some clients refuse replies over 1 MB
-_LINE = re.compile(r"(error|warning|info) ([A-Z]+-\S+) (\S*): (.*)")  # cli.print_findings
-_LOCK = threading.Lock()  # verbs print through sys.stdout/sys.stderr, which are process-wide
+_LOCK = threading.Lock()  # one call at a time: registries and stdout are process-wide
 
 
 def _clip(text: str) -> str:
@@ -84,49 +90,57 @@ class Refused(Exception):
         }
 
 
-def _findings(out: str, err: str) -> list[dict[str, Any]]:
-    """What a verb found: its `--json` stdout, else the `CODE pointer: message` lines."""
-    with contextlib.suppress(ValueError, KeyError, TypeError):
-        return list(json.loads(out)["findings"])
-    found = [m.groups() for m in map(_LINE.fullmatch, err.splitlines()) if m]
-    return [
-        {"pointer": "" if at == "/" else at, "code": code, "severity": severity, "message": text}
-        for severity, code, at, text in found
-    ]
+def _tool(fn: Callable[P, T]) -> Callable[P, T]:
+    """A tool: one runs at a time, what its code prints stays out of the protocol's stdout, and
+    the errors a verb expects become `Refused` (any other is an InternalError)."""
+
+    @functools.wraps(fn)
+    def run(*args: P.args, **kwargs: P.kwargs) -> T:
+        from reelspec.encode import FfmpegFailed, FfmpegMissing
+        from reelspec.kits import KitError
+        from reelspec.model import BoardError
+        from reelspec.render import UsageError
+
+        hush = io.StringIO()
+        with _LOCK, contextlib.redirect_stdout(hush), contextlib.redirect_stderr(hush):
+            _UNLOADED.clear()
+            try:
+                return fn(*args, **kwargs)
+            except BoardError as exc:
+                raise Refused("BoardError", str(exc), _dicts(exc.findings)) from exc
+            except (UsageError, FfmpegMissing, KitError, OSError) as exc:
+                raise Refused("UsageError", _with_plugins(str(exc))) from exc
+            except FfmpegFailed as exc:
+                raise Refused("RenderError", str(exc)) from exc
+
+    return run
 
 
-def _run(argv: list[str], ok: tuple[int, ...] = (0,)) -> tuple[str, str]:
-    """Run one CLI verb: its stdout and stderr, or `Refused` when it exits outside `ok`."""
-    from reelspec.cli import main
+def _load_plugins(base: Path) -> None:
+    """The plugins of the project at `base`; `_with_plugins` tells those that did not load."""
+    from reelspec import plugins
 
-    out, err = io.StringIO(), io.StringIO()
-    with _LOCK, contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        try:
-            code = main(argv)
-        except SystemExit as exc:  # argparse rejects a value; its last line says which
-            message = (err.getvalue().strip().splitlines() or [f"exit {exc.code}"])[-1]
-            raise Refused("InvalidArgument", message.partition("error: ")[2] or message) from exc
-    stdout, stderr = out.getvalue(), err.getvalue()
-    if code not in ok:
-        findings = _findings(stdout, stderr)
-        if any(f["severity"] == "error" for f in findings):
-            raise Refused("BoardError", stderr, findings)
-        message = (stderr.strip() or stdout.strip() or f"exit {code}").removeprefix("reelspec: ")
-        raise Refused("UsageError" if code == 2 else "RenderError", message)
-    return stdout, stderr
+    _UNLOADED[:] = [f"{f.code} {f.message}" for f in plugins.load(base)]
 
 
-def _cli(argv: list[str], ok: tuple[int, ...] = (0,)) -> str:
-    """One CLI verb's printed answer."""
-    out, err = _run(argv, ok)
-    return out or err
+def _with_plugins(message: str) -> str:
+    """A refusal's message; a name may be unknown because its plugin did not load."""
+    return "; ".join([message, *_UNLOADED])
 
 
-def _draw(argv: list[str]) -> dict[str, Any]:
+def _dicts(findings: "list[Finding]") -> list[dict[str, Any]]:
+    from reelspec.model import findings_doc
+
+    return list(findings_doc(findings)["findings"])
+
+
+def _drawn(out: "Outcome") -> dict[str, Any]:
     """A drawing verb's answer: the files it wrote and the findings that did not stop it."""
-    out, err = _run([*argv, "--json"])
-    files = [line[6:] for line in err.splitlines() if line.startswith("wrote ")]
-    return {"ok": True, "files": files, "findings": _findings(out, "")}
+    findings = _dicts(out.findings)
+    if not out.outputs:
+        error = "BoardError" if out.errors else "RenderError"
+        raise Refused(error, "nothing was drawn", findings if out.errors else None)
+    return {"ok": True, "files": [str(p) for p in out.outputs.values()], "findings": findings}
 
 
 def _picture(path: Path) -> tuple[bytes, str]:
@@ -150,13 +164,14 @@ def _picture(path: Path) -> tuple[bytes, str]:
         small.thumbnail((small.width * 3 // 4, small.height * 3 // 4))
 
 
-def _draw_picture(argv: list[str], out: str | None) -> "CallToolResult":
-    """`_draw` plus the picture itself; without `out` the picture is only in the reply."""
+def _draw_picture(draw: "Callable[[Path], Outcome]", out: str | None) -> "CallToolResult":
+    """What `draw` made at the path it is given, with the picture itself; without `out` the
+    picture is only in the reply."""
     from mcp.types import CallToolResult, ImageContent, TextContent
 
     with tempfile.TemporaryDirectory(prefix="reelspec-mcp-") as tmp:
         path = Path(_word(out)) if out else Path(tmp) / "picture.png"
-        body = _draw([*argv, "-o", str(path)])
+        body = _drawn(draw(path))
         data, mime = _picture(path)
     if not out:
         body["files"] = []
@@ -169,36 +184,36 @@ def _draw_picture(argv: list[str], out: str | None) -> "CallToolResult":
     )
 
 
-def _opts(**flags: Any) -> list[str]:
-    """Optional CLI flags from tool arguments: a value adds `--name=value`, True adds `--name`."""
-    argv: list[str] = []
-    for name, value in flags.items():
-        flag = "--" + name.replace("_", "-")
-        if value is True:
-            argv.append(flag)
-        elif value is not None and value is not False:  # 0 is a value (`t=0`)
-            argv.append(f"{flag}={value}")
-    return argv
+def _fonts(offline: bool) -> "FontMode":
+    return "offline" if offline else "online"
 
 
-def _vars(variables: dict[str, str] | None) -> list[str]:
-    return [f"--var={k}={v}" for k, v in (variables or {}).items()]
+def _one_of(what: str, value: str, known: Iterable[str]) -> str:
+    if value not in (names := list(known)):
+        raise Refused("InvalidArgument", f"{what} {value!r} is not one of: {', '.join(names)}")
+    return value
+
+
+def _named(value: str | None) -> str | None:
+    """`_word` of an argument that may be left out."""
+    return value if value is None else _word(value)
 
 
 def _word(value: str) -> str:
-    """A positional CLI argument; one that starts with `-` would be read as an option."""
+    """A name or a path; one that starts with `-` is an option in the wrong place."""
     if value.startswith("-"):
         raise Refused("InvalidArgument", f"{value!r} starts with `-`; write a file as `./{value}`")
     return value
 
 
-def _board(path: str) -> str:
+def _board(path: str) -> Path:
     """A storyboard's path. Only storyboard files: errors quote the text they are about."""
     if Path(path).suffix.lower() not in BOARD_SUFFIXES:
         raise Refused("InvalidArgument", f"{path!r} is not a .yaml, .yml or .json file")
-    return _word(path)
+    return Path(_word(path))
 
 
+@_tool
 def list_scenes(kind: str = "template") -> str:
     """List the names a storyboard can use, one per line with what each is for.
 
@@ -206,9 +221,15 @@ def list_scenes(kind: str = "template") -> str:
     then `describe_scene` one name for its fields. For looks (themes, palettes, backgrounds) prefer
     `list_options`, which also gives their knobs. Local and quick; plain text of 1 to 6 KB.
     Includes parts and plugins of the project in the server's working directory."""
-    return _cli(["scenes", f"--kind={kind}"])
+    from reelspec import canvas
+    from reelspec.cli import CATALOGUED, scenes_text
+
+    _one_of("kind", kind, [*canvas.KINDS, *CATALOGUED[2:]])
+    _load_plugins(Path.cwd())
+    return scenes_text(kind)
 
 
+@_tool
 def describe_scene(name: str) -> str:
     """Get every field of one registered name, with type, whether it is required and its default.
 
@@ -217,9 +238,15 @@ def describe_scene(name: str) -> str:
     `fields: [{name, type, required, default}]` and often an `example` to copy. Elements also
     list `place`, the keys that lay them out without `at`; a name shared by a template and an
     element lists the other under `also`. An unknown name is refused. Local, writes nothing."""
-    return _cli(["describe", _word(name), "--json"])
+    from reelspec.cli import describe_any, unknown
+
+    _load_plugins(Path.cwd())
+    if (info := describe_any(_word(name))) is None:
+        raise Refused("UsageError", _with_plugins(unknown(name)))
+    return json.dumps(info, indent=2) + "\n"
 
 
+@_tool
 def get_schema(part: str | None = None) -> str:
     """Get the JSON Schema of the storyboard format, one part at a time.
 
@@ -229,7 +256,10 @@ def get_schema(part: str | None = None) -> str:
     up to 55 KB, whose `$ref`s name other parts. `all` is the whole schema, about 90 KB, the
     only answer a validator can load. It cannot express every rule (missing vars, text that
     overflows, reading time): `validate_storyboard` checks those. Local, writes nothing."""
-    schema = json.loads(_cli(["schema"]))
+    from reelspec.templates import build_schema
+
+    _load_plugins(Path.cwd())
+    schema = build_schema()
     defs = schema["$defs"]
     if part is None:
         sizes = {name: f"{len(_compact(body))} characters" for name, body in defs.items()}
@@ -245,6 +275,7 @@ def _compact(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
+@_tool
 def get_example(name: str | None = None) -> str:
     """Get a complete storyboard as YAML, ready to save to a file and edit.
 
@@ -252,9 +283,14 @@ def get_example(name: str | None = None) -> str:
     `walkthrough` for a product walkthrough on one canvas, or nothing for the full README
     demo. For the fields the example leaves out, call `describe_scene`. An unknown name is refused.
     Local, writes nothing: saving the text is up to you, since the other tools take a path."""
-    return _cli(["example", *([_word(name)] if name else [])])
+    from reelspec.cli import example_text, unknown
+
+    if (board := example_text(_word(name) if name else None)) is None:
+        raise Refused("UsageError", unknown(str(name)))
+    return board
 
 
+@_tool
 def validate_storyboard(
     board: str,
     preset: str | None = None,
@@ -270,11 +306,19 @@ def validate_storyboard(
     when any severity is `error`, and warnings do not stop a render. A board with errors is an
     answer, not a refusal. Takes seconds. May download the board's fonts and pin them in
     `reelspec.fonts.lock` beside it; `offline` prevents the downloads."""
-    flags = _opts(preset=preset, locale=locale, offline=offline)
-    answer = json.loads(_cli(["check", _board(board), "--json", *flags, *_vars(vars)], ok=(0, 1)))
+    from reelspec.cli import check_board
+    from reelspec.model import BoardError, findings_doc
+
+    path = _board(board)
+    try:
+        found = check_board(path, _named(preset), vars or {}, _fonts(offline), locale).findings
+    except BoardError as exc:
+        found = exc.findings
+    answer = findings_doc(found)
     return json.dumps({**answer, "findings": _clipped(answer["findings"])}, indent=2) + "\n"
 
 
+@_tool
 def render_still(
     board: str,
     t: float,
@@ -291,10 +335,15 @@ def render_still(
     findings}` and a PNG, or a JPEG when large, at most 1568 px on its longest side. Nothing
     is saved unless `out` names a file, which is written full size, replacing any file there.
     A board with errors is refused with its findings, unless `force`. Takes seconds."""
-    flags = _opts(t=t, preset=preset, force=force, offline=offline)
-    return _draw_picture(["still", _board(board), *flags, *_vars(vars)], out)
+    from reelspec.render import still
+
+    path, size = _board(board), _named(preset)
+    return _draw_picture(
+        lambda dest: still(path, t, dest, size, force, vars or {}, _fonts(offline)), out
+    )
 
 
+@_tool
 def render_sheet(
     board: str,
     out: str | None = None,
@@ -310,10 +359,15 @@ def render_sheet(
     JPEG when large, at most 1568 px on its longest side. Nothing is saved unless `out` names a
     file, which is written full size, replacing any file there. A board with errors is refused
     with its findings, unless `force`. Takes seconds."""
-    flags = _opts(preset=preset, force=force, offline=offline)
-    return _draw_picture(["sheet", _board(board), *flags, *_vars(vars)], out)
+    from reelspec.sheet import sheet
+
+    path, size = _board(board), _named(preset)
+    return _draw_picture(
+        lambda dest: sheet(path, dest, size, force, vars or {}, _fonts(offline)), out
+    )
 
 
+@_tool
 def render_video(
     board: str,
     out: str | None = None,
@@ -330,12 +384,16 @@ def render_video(
     answers with JSON `{ok, files, findings}`, the paths but not the video itself. Needs
     the browser, which `reelspec setup` gets. A board with errors is refused with its
     findings, unless `force`."""
-    flags = _opts(format=formats, preset=preset, force=force, offline=offline)
-    return _draw(
-        ["render", _board(board), *(["-o", _word(out)] if out else []), *flags, *_vars(vars)]
+    from reelspec.render import render
+
+    base = Path(_word(out)) if out else None
+    asked = formats.split(",") if formats else None
+    return _drawn(
+        render(_board(board), base, asked, _named(preset), force, vars or {}, _fonts(offline))
     )
 
 
+@_tool
 def render_pictures(
     board: str,
     stores: str | None = None,
@@ -351,12 +409,16 @@ def render_pictures(
     `<out>/<store>/<picture>-<n>.png`, replacing files of that name, and `<out>/sheet.png`, all
     of them on one sheet to look at. Answers with JSON `{ok, files, findings}`. Every size is
     checked; a board with errors is refused with its findings, unless `force`. Takes seconds."""
-    root = _word(out) if out else f"{Path(board).with_suffix('')}-pictures"
-    flags = _opts(store=stores, force=force, offline=offline)
-    sheet = ["-o", root, f"--sheet={Path(root) / 'sheet.png'}"]
-    return _draw(["pictures", _board(board), *sheet, *flags, *_vars(vars)])
+    from reelspec.pictures import pictures
+
+    path = _board(board)
+    root = Path(_word(out)) if out else Path(f"{path.with_suffix('')}-pictures")
+    names = stores.split(",") if stores else None
+    fonts = _fonts(offline)
+    return _drawn(pictures(path, root, names, force, vars or {}, fonts, sheet=root / "sheet.png"))
 
 
+@_tool
 def list_options(part: str | None = None, as_json: bool = False) -> str:
     """List the looks a board can take: themes, palettes, type sets, backgrounds, motion and more.
 
@@ -364,9 +426,18 @@ def list_options(part: str | None = None, as_json: bool = False) -> str:
     board. Without `part`, every part with its entries and the board's layout, media and story
     building blocks (about 10 KB, 80 KB as JSON); with `part`, that part and all its knobs.
     Show the user these choices, and that `create_part` adds their own. Local, writes nothing."""
-    return _cli(["options", *([_word(part)] if part else []), *_opts(json=as_json)])
+    from reelspec import catalog
+
+    if part:
+        _one_of("part", part, catalog.PARTS)
+    _load_plugins(Path.cwd())
+    cat = catalog.catalogue(Path.cwd())
+    if as_json:
+        return json.dumps(catalog.options_json(cat, part or None), indent=1) + "\n"
+    return catalog.options_text(cat, part or None)
 
 
+@_tool
 def tune_board(board: str) -> str:
     """Suggest how to change the look of one storyboard, for when the user dislikes it.
 
@@ -374,9 +445,17 @@ def tune_board(board: str) -> str:
     alternatives and the dial moves with most effect, in the words a board takes. It changes
     nothing: edit the board, then compare with `render_sheet`. For the full catalogue use
     `list_options`. A file that does not parse is refused."""
-    return _cli(["tune", _board(board)])
+    from reelspec import catalog
+
+    path = _board(board)
+    _load_plugins(path.parent)
+    try:
+        return catalog.tune_board(path)
+    except ValueError as exc:
+        raise Refused("UsageError", _with_plugins(str(exc))) from exc
 
 
+@_tool
 def create_part(kind: str, name: str, root: str = ".") -> str:
     """Create a commented skeleton for a look or element of your own in a project folder.
 
@@ -384,9 +463,17 @@ def create_part(kind: str, name: str, root: str = ".") -> str:
     `root` (YAML for theme, palette, background, skin and typeset; Python and JavaScript for
     element and action) plus `reelspec.toml` if missing, and never replaces a file: a name
     that exists or is built in is refused. Answers with one line on how to use the part."""
-    return _cli(["new", _word(kind), _word(name), f"--root={root}"])
+    from reelspec import catalog
+
+    _one_of("kind", kind, catalog.NEW_KINDS)
+    try:
+        _, use = catalog.new(kind, _word(name), Path(root))
+    except ValueError as exc:
+        raise Refused("UsageError", _with_plugins(str(exc))) from exc
+    return f"use: {use}\n"
 
 
+@_tool
 def list_styles(root: str = ".", name: str | None = None) -> str:
     """List the user's saved styles: a look and named blocks to reuse in every video.
 
@@ -394,20 +481,30 @@ def list_styles(root: str = ".", name: str | None = None) -> str:
     style's blocks. Without `name`, a line per style with its blocks; with `name`, when to use
     each block and the blanks it takes. Styles in the project come before those in the user's
     home folder. Local, writes nothing; `render_style` shows the picture."""
-    verb = ["show", _word(name), "--text"] if name else ["list"]
-    return _cli(["kit", *verb, f"--root={root}"])
+    from reelspec import kit_verbs
+
+    _load_plugins(Path(root))
+    if name:
+        return kit_verbs.show_text(_word(name), Path(root))
+    return kit_verbs.list_text(Path(root))
 
 
+@_tool
 def render_style(name: str, root: str = ".", out: str | None = None, offline: bool = False) -> Any:
     """See every block of one saved style, a labelled tile each, in the reply.
 
     Show it to the user after `create_style` and after each change of its `kit.yaml`, so that
     they approve a picture and not a file. The reply is JSON `{ok, files, findings}` and a PNG,
     or a JPEG when large. Nothing is saved unless `out` names a file. Takes seconds."""
-    flags = _opts(root=root, offline=offline)
-    return _draw_picture(["kit", "show", _word(name), *flags], out)
+    from reelspec import kit_verbs
+
+    _load_plugins(Path(root))
+    return _draw_picture(
+        lambda dest: kit_verbs.draw(_word(name), Path(root), dest, _fonts(offline))[0], out
+    )
 
 
+@_tool
 def create_style(
     name: str,
     root: str = ".",
@@ -424,21 +521,28 @@ def create_style(
     `blocks` keeps only those starter blocks. `extends` starts a variation that lists only what
     differs. A style that exists is refused, never replaced. To keep a scene of a finished
     video use `save_block`."""
-    picked = ",".join(map(_word, blocks)) if blocks is not None else None
-    flags = _opts(root=root, extends=extends, home=home, preset=preset, blocks=picked)
-    return _cli(["kit", "new", _word(name), *flags])
+    from reelspec import kit_verbs
+
+    _load_plugins(Path(root))
+    picked = kit_verbs.block_names(",".join(map(_word, blocks))) if blocks is not None else None
+    kit_verbs.new(_word(name), Path(root), home, extends, preset, picked)
+    return kit_verbs.created_text(name)
 
 
+@_tool
 def copy_style(name: str, root: str = ".", home: bool = False, update: bool = False) -> str:
     """Copy a saved style from the user's home folder into the project, or back with `home`.
 
     A project's copy keeps its videos as they are, and goes with the project to other people.
     A copy that exists is refused unless `update`, which replaces it and keeps the old one
     beside it as `NAME.before`. The style it extends is copied with it."""
-    verb = "update" if update else "add"
-    return _cli(["kit", verb, _word(name), *_opts(root=root, home=home)])
+    from reelspec import kit_verbs
+
+    _load_plugins(Path(root))
+    return "\n".join(kit_verbs.copy(_word(name), Path(root), home, update)) + "\n"
 
 
+@_tool
 def save_block(board: str, style: str, scene: int, block: str, home: bool = False) -> str:
     """Save one scene of a storyboard as a block of a style, to use it again in other videos.
 
@@ -446,8 +550,12 @@ def save_block(board: str, style: str, scene: int, block: str, home: bool = Fals
     Adds the block and the files it uses to the style; a style that does not exist is made
     with the video's look. Answers with the scene that draws the same; then mark in the style's
     file what changes from video to video. A block that exists is refused."""
-    argv = ["kit", "save", _board(board), _word(style), f"--scene={scene}", f"--as={block}"]
-    return _cli([*argv, *_opts(home=home)])
+    from reelspec import kit_verbs
+
+    path = _board(board)
+    _load_plugins(path.parent)
+    _, use, notes = kit_verbs.save(path, _word(style), scene, block, home)
+    return kit_verbs.saved_text(style, use, notes)
 
 
 # The tools, each with its title and MCP annotations. Reading tools change nothing; the

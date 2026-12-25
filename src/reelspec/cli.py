@@ -7,7 +7,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from importlib.resources import files
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
@@ -31,9 +31,13 @@ from reelspec import (
 from reelspec.actions import ACTIONS
 from reelspec.autostyle import seeded
 from reelspec.elements import ELEMENTS
-from reelspec.model import BoardError, Finding, parse
+from reelspec.fonts import FontMode
+from reelspec.model import BoardError, Finding, findings_doc, parse
 from reelspec.parts import KINDS, load_project
 from reelspec.templates import EASES, TEMPLATES, TRANSITIONS, Json, Template, build_schema
+
+if TYPE_CHECKING:
+    from reelspec.render import Outcome
 
 EXAMPLE = "readme-demo.yaml"
 BOARDS = {"walkthrough": "walkthrough.yaml"}  # whole example boards, by name
@@ -247,7 +251,7 @@ CODE_KINDS: dict[str, tuple[Mapping[str, Any], Callable[[str], Json]]] = {
 }
 
 
-def _describe_any(name: str) -> Json | None:
+def describe_any(name: str) -> Json | None:
     """`describe` for any registered name, or bg:<type>: a project part of the working
     directory's project first, then the registries, then any other catalogue entry (palette,
     type set, background, preset, ...); None if nothing has it."""
@@ -312,17 +316,18 @@ def _print_source(info: Json) -> None:
         print(f"  from: {info['source']}")
 
 
-def _scenes(kind: str) -> None:
+def scenes_text(kind: str) -> str:
     """One line per name of `kind`; the parts beyond the registries (palettes, type sets,
     backgrounds, presets) and the data kinds come from the catalogue, so the working
     directory's project parts are listed too, each with its source."""
     if kind in CATALOGUED:
         entries = catalog.catalogue(Path.cwd())[kind].entries
         width = max((len(e.name) for e in entries), default=0)
-        for e in entries:
-            source = f"  [{e.source}]" if e.source != plugins.BUILTIN else ""
-            print(f"{e.name:<{width}}  {e.doc or kind}{source}")
-        return
+        sources = [f"  [{e.source}]" if e.source != plugins.BUILTIN else "" for e in entries]
+        return "".join(
+            f"{e.name:<{width}}  {e.doc or kind}{source}\n"
+            for e, source in zip(entries, sources, strict=True)
+        )
     if kind == "template":
         docs = {t.name: t.doc for t in TEMPLATES.values()}
     elif kind == "element":
@@ -332,11 +337,13 @@ def _scenes(kind: str) -> None:
     else:
         docs = {r.name: r.doc for r in resolvers.RESOLVERS.values()}
     width = max(map(len, docs), default=0)
-    for name, doc in docs.items():
-        print(f"{name:<{width}}  {doc}")
+    return "".join(f"{name:<{width}}  {doc}\n" for name, doc in docs.items())
 
 
-def _example(name: str | None) -> str:
+def example_text(name: str | None) -> str | None:
+    """A whole board as YAML: the README demo, or `name`'s; None for an unknown name."""
+    if name is not None and name not in {*TEMPLATES, *BOARDS}:
+        return None
     if name is None or name in BOARDS:
         file = BOARDS[name] if name else EXAMPLE
         return files("reelspec").joinpath("examples", file).read_text(encoding="utf-8")
@@ -354,9 +361,8 @@ def _example_note(example: Any) -> str:
     return ""
 
 
-def _unknown(name: str) -> int:
-    print(f"reelspec: unknown name {name!r}; see `reelspec scenes --kind ...`", file=sys.stderr)
-    return 2
+def unknown(name: str) -> str:
+    return f"unknown name {name!r}; see `reelspec scenes --kind ...`"
 
 
 def _var(text: str) -> tuple[str, str]:
@@ -444,8 +450,7 @@ def print_findings(
         print(f"length: {seconds:.1f} s", file=sys.stderr)
     findings = [f for f in findings if info or f.severity != "info"]
     if as_json:
-        ok = not any(f.severity == "error" for f in findings)
-        doc: dict[str, Any] = {"ok": ok, "findings": [f.to_dict() for f in findings]}
+        doc = findings_doc(findings, info)
         if boxes is not None:
             doc["boxes"] = boxes
         print(json.dumps(doc, indent=2))
@@ -463,22 +468,33 @@ def _has_stores(path: Path) -> bool:
     return isinstance(board, dict) and "stores" in board and "preset" not in board
 
 
+def check_board(
+    path: Path,
+    preset: str | None,
+    variables: dict[str, Any],
+    font_mode: FontMode,
+    locale: str | None,
+    boxes: bool = False,
+) -> "Outcome":
+    """What `check` finds in every locale; a board for stores is checked at their sizes."""
+    from reelspec import render  # Playwright loads only for the verbs that need a page
+
+    loc = locale or "all"
+    if preset is None and not boxes and _has_stores(path):
+        from reelspec import pictures
+
+        return pictures.pictures(path, None, None, False, variables, font_mode, loc, draw=False)
+    return render.check(path, preset, variables, font_mode, loc)
+
+
 def _check(args: argparse.Namespace) -> int:
     """`check`: findings as text or JSON; exit 1 on errors, 2 on usage problems."""
     from reelspec import render  # Playwright loads only for the verbs that need a page
 
     try:
-        if args.preset is None and not args.boxes and _has_stores(args.board):
-            from reelspec import pictures  # a board for stores is checked at their sizes
-
-            out = pictures.pictures(
-                args.board, None, None, False, _variables(args), args.font_mode,
-                args.locale or "all", draw=False,
-            )  # fmt: skip
-        else:
-            out = render.check(
-                args.board, args.preset, _variables(args), args.font_mode, args.locale or "all"
-            )
+        out = check_board(
+            args.board, args.preset, _variables(args), args.font_mode, args.locale, args.boxes
+        )
     except render.UsageError as exc:
         print(f"reelspec: {exc}", file=sys.stderr)
         return 2
@@ -843,11 +859,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         for f in plugins.load(Path.cwd()):
             print(f"reelspec: {f.code} {f.message}", file=sys.stderr)
     if args.verb == "scenes":
-        _scenes(args.kind)
+        sys.stdout.write(scenes_text(args.kind))
     elif args.verb == "describe":
-        info = _describe_any(args.template)
+        info = describe_any(args.template)
         if info is None:
-            return _unknown(args.template)
+            print(f"reelspec: {unknown(args.template)}", file=sys.stderr)
+            return 2
         if args.json:
             print(json.dumps(info, indent=2))
         else:
@@ -855,9 +872,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     elif args.verb == "schema":
         print(json.dumps(build_schema(), indent=2))
     elif args.verb == "example":
-        if args.name is not None and args.name not in {*TEMPLATES, *BOARDS}:
-            return _unknown(args.name)
-        sys.stdout.write(_example(args.name))
+        board = example_text(args.name)
+        if board is None:
+            print(f"reelspec: {unknown(args.name)}", file=sys.stderr)
+            return 2
+        sys.stdout.write(board)
         print(f"reelspec: {GUIDE_HINT}", file=sys.stderr)  # stdout stays a clean board
     elif args.verb == "guide":
         sys.stdout.write((SKILL_DIR / GUIDES[args.topic]).read_text(encoding="utf-8"))
