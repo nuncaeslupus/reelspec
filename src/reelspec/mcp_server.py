@@ -539,7 +539,7 @@ def create_style(
     preset: str | None = None,
     blocks: list[str] | None = None,
 ) -> str:
-    """Create a style for the user's videos: a starter look with 8 blocks, ready to change.
+    """Create a style for the user's videos: a starter look with 10 blocks, ready to change.
 
     Ask for the name and the place first. Writes `reelspec/kits/NAME/kit.yaml` in the project,
     or `~/.reelspec/kits/NAME/kit.yaml` with `home`; edit that file to change the look or the

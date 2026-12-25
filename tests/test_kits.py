@@ -771,3 +771,59 @@ def test_no_odd_value_in_a_style_or_a_board_breaks_the_expansion(here: Path) -> 
             for odd in ODD:
                 _write(here / KIT, _with(kit, spot, odd) | extends)
                 kits.expand(board, here)
+
+
+# --- the blocks every video has ------------------------------------------------------
+
+
+@pytest.mark.parametrize("preset", ["youtube", "youtube-shorts", "readme-gif"])
+def test_ready_blocks_work_without_a_style(tmp_path: Path, preset: str) -> None:
+    names = ("hook", "name-tag", "subscribe")
+    scenes = [{n: kits.example(kits.shipped()[n])} for n in names]
+    path = _write(
+        tmp_path / "board.yaml",
+        {"version": 1, "title": "Ready", "preset": preset, "scenes": scenes},
+    )
+    assert check(path).findings == []
+
+
+def test_a_board_without_blocks_is_left_alone(tmp_path: Path) -> None:
+    board = {"version": 1, "scenes": [{"title": {"text": "Hi"}}, {"overlays": []}]}
+    assert kits.expand(board, tmp_path) == (board, None, [])
+
+
+def test_a_ready_block_keeps_the_boards_own_look(tmp_path: Path) -> None:
+    board = {"version": 1, "scenes": [{"hook": {"text": "Hi"}}], "theme": {"name": "bold"}}
+    out, notes, found = kits.expand(board, tmp_path)
+    assert not found and notes is not None
+    assert out["theme"] == {"name": "bold"} and not {"preset", "defaults"} & set(out)
+    wrong = Finding("/theme/name", "E-THEME", "error", "x")
+    assert kits.source(notes, wrong) == wrong  # no style to blame
+
+
+def test_a_wrong_param_of_a_ready_block_is_told(tmp_path: Path) -> None:
+    board = {"version": 1, "scenes": [{"hook": {"txt": "Hi"}}]}
+    _, _, found = kits.expand(board, tmp_path)
+    assert {(f.pointer, f.code) for f in found} == {
+        ("/scenes/0/hook/txt", "E-BLOCK"),
+        ("/scenes/0/hook/text", "E-BLOCK"),
+    }
+
+
+def test_a_styles_block_goes_before_the_ready_one(here: Path) -> None:
+    board, _, found = kits.expand(parse(_board(here, {"hook": {"text": "Hi"}})), here)
+    assert not found and "unit" in str(board["scenes"][0])  # the sample style has no `hook`
+    one = {"params": {"text": {}}, "elements": [{"id": "mine", "type": "text", "text": "{{text}}"}]}
+    _kit(here, blocks={"hook": one})
+    board, _, found = kits.expand(parse(_board(here, {"hook": {"text": "Hi"}})), here)
+    assert not found and "mine" in str(board["scenes"][0])
+
+
+def test_the_subscribe_block_takes_a_picture(tmp_path: Path) -> None:
+    Image.new("RGB", (300, 300), "purple").save(tmp_path / "me.png")
+    given = {"channel": "Eighteen letters ab", "photo": "me.png"}
+    board = {"version": 1, "title": "t", "preset": "youtube", "scenes": [{"subscribe": given}]}
+    path = _write(tmp_path / "board.yaml", board)
+    assert check(path).findings == []
+    boxes = _boxes(path)
+    assert boxes["n"][0] >= boxes["pic"][0] + boxes["pic"][2]  # beside it, not under it

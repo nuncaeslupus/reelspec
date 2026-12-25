@@ -232,7 +232,8 @@ written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
 `examples/explainers/directions.yaml` (elements that appear and grow in any direction),
 `examples/explainers/text-settings.yaml` (letter spacing, outlines, shadows, coloured words),
 `examples/explainers/shapes.yaml` (stars, polygons, arcs, your own paths, one turning into another) and
-`examples/explainers/text-units.yaml` (text that enters and leaves by word or line).
+`examples/explainers/text-units.yaml` (text that enters and leaves by word or line),
+`examples/explainers/creator-blocks.yaml` (an opening hook, a name tag and a subscribe reminder).
 
 ## v0.6
 
@@ -253,7 +254,7 @@ written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
   board.yaml` suggests alternatives for what a board uses, `reelspec looks board.yaml -o
   looks.png --dial energy=0,1` draws the board across themes and dials. Ask your agent
   "I don't like it": the skill has it offer three concrete changes and one of your own.
-- **Keep a style**: `reelspec kit new my-channel` starts a style with 8 blocks
+- **Keep a style**: `reelspec kit new my-channel` starts a style with 10 blocks
   (title card, boxed note, big number...); `kit: my-channel` uses it in any video.
 - **Add your own**: `reelspec new palette|theme|background|skin|typeset|element|action NAME`
   writes a commented part into a project folder (`reelspec.toml`); elements and actions are

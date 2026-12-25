@@ -99,6 +99,7 @@ V05_EXAMPLES = [
     "examples/explainers/text-settings.yaml",
     "examples/explainers/shapes.yaml",
     "examples/explainers/text-units.yaml",
+    "examples/explainers/creator-blocks.yaml",
 ]
 # What an agent reads before it starts, and per topic after that. Lines alone let it grow: at 400
 # lines the skill went from 37 to 42 KB. A part that needs more room moves to a reference.

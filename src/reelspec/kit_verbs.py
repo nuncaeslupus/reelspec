@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from reelspec.render import Outcome
 
 Json = dict[str, Any]
-STARTER = Path(__file__).parent / "starter" / FILE
+STARTER = kits.STARTER
 PREVIEW = "preview.png"  # in a style's folder: its blocks, drawn by `show`
 BEFORE = ".before"  # after a style's name: the copy that `update` replaced
 

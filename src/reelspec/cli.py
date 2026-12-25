@@ -22,6 +22,7 @@ from reelspec import (
     find,
     framing,
     kit_verbs,
+    kits,
     layout,
     mcp_server,
     palettes,
@@ -276,6 +277,10 @@ def describe_any(name: str) -> Json | None:
     pick, _, bare = name.partition(":")
     if bare and pick in CODE_KINDS:  # `element:quote`: that kind, when a name is shared
         return CODE_KINDS[pick][1](bare) if bare in CODE_KINDS[pick][0] else None
+    if (block := (bare if pick == "block" else name)) in (blocks := kits.shipped()):
+        spec = blocks[block]
+        asks = {k: dict(v) for k, v in spec["params"].items()}
+        return {"block": block, "use": spec["use"], "params": asks, "example": kits.example(spec)}
     kind = canvas.kind_of(name)
     if kind in CODE_KINDS:  # a bare name shared by kinds: the first, and where the others are
         info = CODE_KINDS[kind][1](name)

@@ -18,7 +18,7 @@ from typing import Any
 
 import yaml
 
-from reelspec import catalog
+from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.templates import TEMPLATES
@@ -51,6 +51,16 @@ USES: dict[str, str] = {
     "template:shot": "app store listing picture",
     "template:promo": "store tile banner",
     "template:diagram": "architecture schema system graph sequence flowchart",
+    "block:title-card": "opening intro start chapter section title",
+    "block:hook": "opening intro start first seconds line catch grab attention stop viewer scroll",
+    "block:name-tag": "name caption lower third person talking speaker guest role over footage",
+    "block:subscribe": "subscribe button bell follow channel reminder click youtube creator",
+    "block:big-word": "impact emphasis single word",
+    "block:boxed-note": "idea takeaway conclusion handwritten hand drawn",
+    "block:big-number": "statistic figure count up metric",
+    "block:key-points": "bullets list agenda summary",
+    "block:line-chart": "growth trend graph",
+    "block:sign-off": "ending closing outro goodbye end",
     "element:text": "words title caption heading paragraph subtitle label sentence",
     "element:math": "formula equation fraction",
     "element:image": "photo picture png jpg screenshot",
@@ -152,7 +162,7 @@ USES: dict[str, str] = {
     "background:video": "footage clip behind",
     "background:image": "photo behind",
 }
-KINDS = ("template", "element", "action", "transition", "background", "theme", "motion")
+KINDS = ("template", "block", "element", "action", "transition", "background", "theme", "motion")
 # Words that say nothing of which part is meant.
 STOP_WORDS = """
 a an and any are as ask at be by can do effect for from has have how i in into is it its let
@@ -214,9 +224,10 @@ def _short(doc: str) -> str:
 
 def _pasted(kind: str, name: str, example: Any) -> str:
     """How `name` is written on a board; the command that prints it when it is long."""
-    if kind == "template":
+    if kind in ("template", "block"):
         text = f"- {_flow({name: example})}"
-        return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec example {name}`"
+        verb = "example " if kind == "template" else "describe block:"
+        return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec {verb}{name}`"
     if kind in ("element", "action"):
         text = f"- {_flow(example)}"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec describe {kind}:{name}`"
@@ -237,7 +248,10 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
     }
     listed = catalog.catalogue(root)
     for kind in KINDS:
-        if kind in coded:
+        if kind == "block":
+            for name, block in kits.shipped().items():
+                yield kind, name, f"Ready-made: {block['use']}", (), kits.example(block)
+        elif kind in coded:
             for name, part in coded[kind].items():
                 yield kind, name, part.doc, (), part.example
         else:

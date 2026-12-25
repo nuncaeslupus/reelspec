@@ -46,9 +46,9 @@ def test_new_gives_a_style_whose_blocks_check_clean(
     assert _kit("new", "mine", root=tmp_path) == 0
     assert "kit: mine" in capsys.readouterr().out
     kit = kits.load("mine", tmp_path)
-    assert len(kit.blocks) == 8 and all("use" in b for b in kit.blocks.values())
+    assert len(kit.blocks) == 10 and all("use" in b for b in kit.blocks.values())
     board, left = kit_verbs.show_board("mine", tmp_path)
-    assert not left and len(board["scenes"]) == 8
+    assert not left and len(board["scenes"]) == 10
     path = tmp_path / "b.json"
     path.write_text(json.dumps(board), encoding="utf-8")
     assert [f for f in check_file(path) if f.severity == "error"] == []
@@ -247,7 +247,7 @@ def test_save_adds_to_a_style_and_keeps_its_comments(
     assert _kit("save", path, "mine", "--scene", 0, "--as", "list-page") == 0
     assert "look stays" in capsys.readouterr().out
     text = file.read_text(encoding="utf-8")
-    assert text.startswith(old.rstrip("\n")) and len(kits.load("mine", tmp_path).blocks) == 9
+    assert text.startswith(old.rstrip("\n")) and len(kits.load("mine", tmp_path).blocks) == 11
     file.write_text(
         f"{text}\n# last\nversion: 1\n".replace("version: 1\n", "", 1), encoding="utf-8"
     )
@@ -279,12 +279,12 @@ def test_save_adds_where_the_style_is_and_loses_no_block(
     _kit("new", "mine", "--home", root=tmp_path)
     assert save("mine", "fresh") == 0  # the one at home is the one a video here reads
     assert not (tmp_path / STYLES / "mine").exists()
-    assert len(kits.load("mine", tmp_path).blocks) == 9
+    assert len(kits.load("mine", tmp_path).blocks) == 11
     # the same name in both places: `--home` looks at, and writes, the one at home
     _kit("new", "mine", root=tmp_path)
     assert save("mine", "fresh", "--home") == 2 and save("mine", "other", "--home") == 0
-    assert len(kits.load("mine", tmp_path, at_home=True).blocks) == 10
-    assert len(kits.load("mine", tmp_path).blocks) == 8
+    assert len(kits.load("mine", tmp_path, at_home=True).blocks) == 12
+    assert len(kits.load("mine", tmp_path).blocks) == 10
     _kit("new", "here", root=tmp_path)
     capsys.readouterr()
     assert save("here", "fresh", "--home") == 2 and not (home / "here").exists()
