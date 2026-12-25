@@ -96,14 +96,17 @@
 
   // {p, since}: the entry's eased progress at t and its seconds, within the pass it is in. The
   // last pass ends at 1 and stays there; at `rest` a loop stands at the end of a pass.
+  const easeOf = (e) => R.tween.ease(e.ease || actionOf(e.action).ease || DEFAULT_EASE);
+  // {p: eased progress, n: progress in time, since: s since the pass began}
   function clock(x, t, rest) {
     const n = passes(x.e), { repeats: own, span } = actionOf(x.e.action), pass = span && !own ? span(x.e, baseDur(x.e)) : baseDur(x.e);
     const at = own || n === 1 || t < x.start || pass <= 0 ? 0 : rest && n === Infinity ? Infinity : Math.min(n - 1, Math.floor((t - x.start) / pass + 1e-9));
     const since = at === Infinity ? pass : t - x.start - at * pass, d = n === 1 || own ? x.end - x.start : pass;
     const ended = n === Infinity && !own ? at === Infinity : t >= x.end;
-    if (t < x.start) return { p: 0, since };
-    if (d <= 0 || ended) return { p: 1, since };
-    return { p: R.tween.ease(x.e.ease || actionOf(x.e.action).ease || DEFAULT_EASE)(clamp(since / d)), since };
+    if (t < x.start) return { p: 0, n: 0, since };
+    if (d <= 0 || ended) return { p: 1, n: 1, since };
+    const n1 = clamp(since / d);
+    return { p: easeOf(x.e)(n1), n: n1, since };
   }
 
   // A coordinate: px, or "n%" of the parent's content extent.
@@ -404,7 +407,8 @@
           // an entry after an exit starts from the state before that exit
           if (a.exit && !s.gone) s.gone = { tx: s.tx, ty: s.ty, scale: s.scale, opacity: s.opacity, blur: s.blur, clip: s.clip, mask: s.mask, sx: s.sx, sy: s.sy };
           else if (a.enter && s.gone) { Object.assign(s, s.gone); s.gone = null; }
-          const { p, since } = clock(x, t, update.still || t >= ctx.settle);
+          const { p, n, since } = clock(x, t, update.still || t >= ctx.settle);
+          if (x.e.unit && !onCam && byId[x.key].el.type === 'text') { R.letters.byUnit(s, a, x.e, n, since, easeOf(x.e)); continue; }
           a.apply(s, p, x.e, actxOf(onCam ? null : byId[x.key].sp), since);
         }
       }

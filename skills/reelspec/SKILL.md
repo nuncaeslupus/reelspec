@@ -268,7 +268,7 @@ Actions:
 | Group | Actions |
 |-------|---------|
 | Enter/exit | `fade-in`, `fade-out`, `slide-in`, `slide-out`, `pop-in`, `pop-out`, `scale-in`, `scale-out` (`origin: bottom` or a corner such as `top-left` stays still; `scale-*` also `axis: x\|y`, `fade: false`), `blur-in`, `blur-out`, `genie-in`, `genie-out` (`to`: where it minimises), `flip-in`, `flip-out` (3D turn, `axis: x\|y`), `pixelate-in`, `pixelate-out` (`size` px), `typewriter`, `draw` |
-| Letter by letter (`text`, `math`) | `scatter-in`, `scatter-out`, `explode-in`, `explode-out`, `scramble-in`, `scramble-out`, `drop-in`, `drop-out`, `dust-in`, `dust-out`; emphasis `wave`, `glitch` (`by` px: how far). One or two a video |
+| Letter by letter (`text`, `math`) | `scatter-in`, `scatter-out`, `explode-in`, `explode-out`, `scramble-in`, `scramble-out`, `drop-in`, `drop-out`, `dust-in`, `dust-out`; emphasis `wave`, `glitch` (`by` px: how far). One or two a video. On a `text`, every `-in` and `-out` but `dust` and `genie` takes `unit: word\|line\|letter` (motion.md) |
 | Emphasis | `pulse`, `wiggle`, `glow`, `spotlight`; `boil`: any element shakes between redrawn copies, like a hand-drawn cartoon (`rate: 8` a second, `by: 5` px, `versions: 3`), to the scene's end unless `dur`; runs beside any other action |
 | In place, data | `set`, `insert`, `remove`, `tick`, `show-tooltip`, `stream`, `send`; `flip` (`text: After` turns one word into another); `count`, `grow` |
 | Tween | `animate` (`to`: `at`, `size`, `fill`, `stroke`, `color`, `opacity`, `rotate`, `scale`, `width` (its line, px); colours mix in OKLab; any element; overlapping tweens of one key are `E-TIMELINE`) |
@@ -299,7 +299,7 @@ person on a call), use one `canvas` scene and let actions carry the motion:
    a still shows exactly what the video will.
 
 Generic boards: `examples/explainers/flow.yaml` (dots along a flow), `examples/explainers/formula.yaml` (curves and a race from formulas), `examples/explainers/text-effects.yaml` (words that spin and burst, maths),
-`examples/explainers/timing.yaml` (repeats, staggered starts, bounces), `examples/explainers/line-width.yaml` (`ease` on story elements, line widths), `examples/explainers/directions.yaml` (appearing and growing in any direction), `examples/explainers/text-settings.yaml`, `examples/explainers/shapes.yaml`,
+`examples/explainers/timing.yaml` (repeats, staggered starts, bounces), `examples/explainers/line-width.yaml` (`ease` on story elements, line widths), `examples/explainers/directions.yaml` (appearing and growing in any direction), `examples/explainers/text-settings.yaml`, `examples/explainers/shapes.yaml`, `examples/explainers/text-units.yaml`,
 `examples/explainers/chart.yaml` (a line past a moving target), `examples/explainers/call.yaml`
 (a call with a waveform), and in the same folder `run.yaml` (an agent run), `sessions.yaml`
 (sessions in parallel), `edit-list.yaml` (rules pruned from a file).

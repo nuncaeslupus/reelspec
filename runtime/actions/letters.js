@@ -3,9 +3,11 @@
 // since it started); canvas.js calls R.letters.draw(node, st) once the element is drawn.
 // Its letters (and the bars and roots of a `math` element, [data-part]) are measured where
 // layout put them, copied into one layer inside the node and moved there, and the node's
-// own content is hidden (base.css [data-fx]). Nothing stays after the frame:
-// R.letters.clear(node) before the next. Every number comes from n, s and rnd(letter), so a
-// frame depends on t only.
+// own content is hidden (base.css [data-fx]).
+// With `unit` on the entry (word, line, letter) an entrance or exit runs on each unit in turn:
+// R.letters.byUnit pushes the action itself, applied here to a state of the unit's own.
+// Nothing stays after the frame: R.letters.clear(node) before the next. Every number comes from
+// n, s and rnd(letter), so a frame depends on t only.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -15,27 +17,52 @@
     'Telugu', 'Kannada', 'Malayalam', 'Sinhala', 'Thai', 'Lao', 'Tibetan', 'Myanmar', 'Khmer'].map((s) => '\\p{Script=' + s + '}').join('') + ']', 'u');
   const split = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
-  // Pieces of a text node, [start, end]: its letters, or whole words where letters join.
-  function pieces(text) {
-    if (JOINED.test(text)) return [...text.matchAll(/\S+/g)].map((m) => [m.index, m.index + m[0].length]);
+  // Pieces of a text node, [start, end]: its letters, or whole words where letters join (cut at
+  // `heads` too, the word starts, when given).
+  function pieces(text, heads) {
+    if (JOINED.test(text)) {
+      return [...text.matchAll(/\S+/g)].flatMap((m) => {
+        const end = m.index + m[0].length, cuts = [m.index, ...[...(heads || [])].filter((h) => h > m.index && h < end).sort((a, b) => a - b), end];
+        return cuts.slice(1).map((to, i) => [cuts[i], to]);
+      });
+    }
     return [...split.segment(text)].filter((g) => g.segment.trim()).map((g) => [g.index, g.index + g.segment.length]);
+  }
+
+  // Where a word starts in text: after a space, and where a script written without spaces
+  // (Chinese, Japanese, Thai) starts one.
+  const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+  const words = new Intl.Segmenter(undefined, { granularity: 'word' });
+  function starts(text) {
+    const at = new Set([...text.matchAll(/\s\S/g)].map((m) => m.index + 1));
+    let before = false; // the word before is of such a script
+    if (UNSPACED.test(text)) for (const w of words.segment(text)) {
+      if (!w.isWordLike) continue;
+      const now = UNSPACED.test(w.segment);
+      if (now || before) at.add(w.index);
+      before = now;
+    }
+    return at;
   }
 
   // Runs fn with no transform on node or above it, so rects read as layout px (times the
   // zoom of anything scaled otherwise, given to fn).
-  function flat(node, fn) {
+  // exact: a width that is only rounded is no zoom.
+  function flat(node, fn, exact) {
     const saved = [];
     for (let a = node; a && a !== document.body; a = a.parentElement) {
       saved.push([a, a.style.transform]);
       a.style.transform = 'none';
     }
-    const box = node.getBoundingClientRect(), zoom = node.offsetWidth ? box.width / node.offsetWidth : 1;
+    const box = node.getBoundingClientRect(), zoom = !node.offsetWidth || (exact && Math.abs(box.width - node.offsetWidth) < 1) ? 1 : box.width / node.offsetWidth;
     try { return fn(box, zoom || 1); } finally { for (const [a, v] of saved) a.style.transform = v; }
   }
 
   // [{x, y, w, h, em, text, joined, css, font, line | part}] in node px, in reading order.
-  function measure(node) {
+  // byWord: a word of joined letters is cut where words start, in a script without spaces.
+  function measure(node, byWord, exact) {
     return flat(node, (o, z) => {
+      let word = 0, open = false; // open: the text before ends inside a word
       const out = [], unread = R.reveal.hidden(), walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
       const add = (r, more) => { if (r.width > 0 && r.height > 0) out.push({ x: (r.left - o.left) / z, y: (r.top - o.top) / z, w: r.width / z, h: r.height / z, ...more }); };
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -47,15 +74,19 @@
         const cs = getComputedStyle(n.parentElement), range = document.createRange();
         const gap = parseFloat(cs.letterSpacing) || 0, under = cs.paintOrder.startsWith('stroke'); // an outline, below the letters
         const css = 'font:' + cs.font + ';letter-spacing:0;text-transform:' + cs.textTransform + ';color:' + cs.color + ';' + (parseFloat(cs.webkitTextStrokeWidth) ? '-webkit-text-stroke:' + cs.webkitTextStrokeWidth + (under ? ' ' + cs.webkitTextStrokeColor + ';paint-order:stroke fill' : '') + ';' : '');
-        for (const [a, b] of pieces(n.data)) {
+        const heads = starts(n.data);
+        if (!open || /^\s/.test(n.data)) word += 1;
+        if (n.data) open = /\S$/.test(n.data);
+        for (const [a, b] of pieces(n.data, byWord ? heads : null)) {
+          if (a > 0 && heads.has(a)) word += 1;
           if (unread(n, a)) continue; // not read yet (reveal.js): it stays hidden
           range.setStart(n, a); range.setEnd(n, b);
           const r = range.getBoundingClientRect();
-          add(gap ? new DOMRect(r.left, r.top, Math.max(1, r.width - gap * z), r.height) : r, { text: n.data.slice(a, b), joined: JOINED.test(n.data), css, font: cs.font, line: parseFloat(cs.webkitTextStrokeWidth) || 0, edge: under ? cs.webkitTextStrokeColor : null, color: cs.color, em: parseFloat(cs.fontSize) });
+          add(gap ? new DOMRect(r.left, r.top, Math.max(1, r.width - gap * z), r.height) : r, { text: n.data.slice(a, b), word, at: [n, a, b], gap, joined: JOINED.test(n.data), css, font: cs.font, line: parseFloat(cs.webkitTextStrokeWidth) || 0, edge: under ? cs.webkitTextStrokeColor : null, color: cs.color, em: parseFloat(cs.fontSize) });
         }
       }
       return out;
-    });
+    }, exact);
   }
 
   // How far letter i of n is gone (0 rest .. 1 gone) at gone share q, the last letters first:
@@ -98,7 +129,7 @@
       if (u <= 0) return;
       if (u >= 1) { l.opacity = 0; return; }
       if (l.joined) { l.opacity *= 1 - u; return; } // no one letter stands for a word
-      if (l.text) l.text = other(l.text, rnd(i * 31 + Math.floor(f.s * 16) * 17));
+      if (l.text) l.text = other(l.text, rnd((l.i ?? i) * 31 + Math.floor(f.s * 16) * 17));
     },
     drop(l, i, all, f) {
       const by = f.e.by != null ? f.e.by : 2.5 * l.em;
@@ -122,8 +153,8 @@
   function put(layer, l, color) {
     const n = l.part ? l.part.cloneNode(true) : document.createElement('span');
     if (!l.part) n.textContent = l.text;
-    n.style.cssText += ';' + (l.css || '') + 'position:absolute;margin:0;left:' + l.left + 'px;top:' + l.top + 'px;height:' + l.h + 'px;'
-      + (l.part ? 'width:' + l.w + 'px;font-size:' + l.em + 'px;color:' + l.color + ';' : 'width:' + l.w + 'px;line-height:' + l.h + 'px;white-space:pre;display:flex;justify-content:center;')
+    n.style.cssText += ';' + (l.run || l.css || '') + 'position:absolute;margin:0;left:' + l.left + 'px;top:' + l.top + 'px;height:' + l.h + 'px;'
+      + (l.part ? 'width:' + l.w + 'px;font-size:' + l.em + 'px;color:' + l.color + ';' : 'width:' + l.w + 'px;line-height:' + (l.lead || l.h + 'px') + ';white-space:pre;display:flex;justify-content:' + (l.run ? 'flex-start' : 'center') + ';')
       + 'opacity:' + l.opacity + ';transform:translate(' + l.x + 'px,' + l.y + 'px) rotate(' + l.rotate + 'deg) scale(' + l.scale + ')';
     if (color) n.style.color = color;
     delete n.dataset.part;
@@ -201,6 +232,92 @@
     layer.appendChild(out);
   }
 
+  // The letters in their units, in reading order: {l: letters, left, top, w, h, em, x0, y0} and
+  // a state at rest, as a letter has.
+  function grouped(all, unit) {
+    const out = [];
+    let last = null, line = 0, foot = 0;
+    for (const l of all) {
+      if (last && l.top + l.h / 2 > foot) line += 1;
+      if (!last || l.top + l.h / 2 > foot) foot = l.top + l.h;
+      const key = unit === 'letter' ? out.length : unit === 'line' ? line : l.word + '/' + line;
+      if (!last || last.key !== key) out.push(last = { key, l: [] });
+      last.l.push(l);
+    }
+    return out.map(({ l }) => {
+      const left = Math.min(...l.map((q) => q.left)), top = Math.min(...l.map((q) => q.top));
+      const w = Math.max(...l.map((q) => q.left + q.w)) - left, h = Math.max(...l.map((q) => q.top + q.h)) - top;
+      return { l, left, top, w, h, em: l[0].em, x0: left + w / 2, y0: top + h / 2, x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 };
+    });
+  }
+  // Letters that stand still beside each other, as the runs of text they came from: drawn as one,
+  // each falls on the same px as in the text at rest.
+  const still = (l) => l.at && l.opacity === 1 && !l.x && !l.y && !l.rotate && l.scale === 1 && l.text === l.at[0].data.slice(l.at[1], l.at[2]);
+  function runs(ls) {
+    const out = [], spaced = (l) => l.css.replace('letter-spacing:0', 'letter-spacing:' + l.gap + 'px');
+    for (const l of ls) {
+      const q = out.at(-1);
+      if (q && still(q) && still(l) && q.at[0] === l.at[0] && q.top === l.top && !q.at[0].data.slice(q.at[2], l.at[1]).trim()) {
+        q.at = [q.at[0], q.at[1], l.at[2]];
+        q.text = q.at[0].data.slice(q.at[1], q.at[2]);
+        q.w = l.left + l.w - q.left;
+        if (q.gap) q.run = spaced(q);
+      } else out.push({ ...l, ...(l.gap && l.joined ? { run: spaced(l) } : {}) });
+    }
+    return out;
+  }
+  // Where a script runs right to left, the place of a letter, and the side a bracket or a comma
+  // turns to, come from the whole text. So the letters ls that stand still are shown in a copy
+  // of it, the rest of the copy hidden.
+  const RTL = /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}]/u;
+  function within(node, ls) {
+    const own = node.firstElementChild, copy = own.cloneNode(true), page = document.createElement('div');
+    const nodes = (root) => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), all = []; while (w.nextNode()) all.push(w.currentNode); return all; };
+    const copies = nodes(copy);
+    nodes(own).forEach((n, i) => {
+      const parts = [], hide = (from, to) => { if (to > from) { const h = document.createElement('span'); h.style.visibility = 'hidden'; h.textContent = n.data.slice(from, to); parts.push(h); } };
+      let end = 0;
+      for (const l of ls) if (l.at[0] === n) { hide(end, l.at[1]); parts.push(n.data.slice(l.at[1], l.at[2])); end = l.at[2]; }
+      hide(end, n.data.length);
+      copies[i].replaceWith(...parts);
+    });
+    copy.style.filter = ''; // its `shadow` is on the layer
+    page.style.cssText = 'position:absolute;width:' + node.offsetWidth + 'px;height:' + node.offsetHeight + 'px';
+    page.appendChild(copy);
+    return page;
+  }
+  // How far unit i of n is in its own time, at n0 of the whole: each starts a little after the
+  // one before, and the more there are the less they overlap.
+  const own = (n0, i, n) => { const lag = n > 1 ? 1 - 2.5 / (n + 1.5) : 0; return clamp((n0 - lag * (n > 1 ? i / (n - 1) : 0)) / (1 - lag)); };
+  // Draws the units of `all` as the entries fx leave them.
+  function byGroup(node, layer, all, fx, box) {
+    const rtl = RTL.test(node.textContent);
+    const groups = grouped(all, fx[0].e.unit);
+    groups.forEach((g, i) => {
+      const st = { tx: 0, ty: 0, scale: 1, sx: 1, sy: 1, rotate: 0, opacity: 1, blur: 0, clip: '', mask: null, home: [g.w / 2, g.h / 2], props: {} };
+      const at = { box: () => ({ x: 0, y: 0, w: g.w, h: g.h }), W: g.w, H: g.h };
+      for (const f of fx) {
+        if (f.name === 'scramble') g.l.forEach((l) => LOOKS.scramble(l, i, groups, f));
+        else if (f.name !== 'unit') LOOKS[f.name](g, i, groups, Object.assign(f, { box }));
+        else f.a.apply(st, f.go(own(f.n, i, groups.length)), f.e, at, f.s);
+      }
+      const opacity = g.opacity * st.opacity;
+      if (opacity <= 0) return;
+      const d = layer.appendChild(document.createElement('div'));
+      d.style.cssText = 'position:absolute;left:' + g.left + 'px;top:' + g.top + 'px;width:' + g.w + 'px;height:' + g.h + 'px;opacity:' + opacity
+        + ';transform:translate(' + (g.x + st.tx) + 'px,' + (g.y + st.ty) + 'px) ' + R.scaled(st, g.scale) + ' rotate(' + (g.rotate + st.rotate) + 'deg)'
+        + (st.flip && st.flip.deg ? ' perspective(1400px) rotate' + (st.flip.axis === 'x' ? 'X' : 'Y') + '(' + st.flip.deg + 'deg)' : '')
+        + ';filter:' + ((st.blur ? 'blur(' + st.blur + 'px)' : '') + (st.pixels ? ' ' + R.pixels(st.pixels) : '') || 'none') + ';clip-path:' + (st.clip || 'none');
+      const rest = rtl ? g.l.filter(still) : [];
+      if (rest.length) {
+        const page = d.appendChild(within(node, rest));
+        page.style.left = -g.left + 'px'; page.style.top = -g.top + 'px';
+      }
+      for (const l of runs(rtl ? g.l.filter((q) => !still(q)) : g.l)) if (l.opacity > 0) put(d, { ...l, left: l.left - g.left, top: l.top - g.top, lead: Math.round(l.h) + 'px' });
+      R.mask(d, st.mask);
+    });
+  }
+
   function clear(node) {
     if (node.dataset.fx == null) return;
     delete node.dataset.fx;
@@ -209,34 +326,42 @@
   function draw(node, st) {
     const fx = (st.letters || []).filter((f) => f.k > 0);
     if (!fx.length || st.opacity <= 0) return;
-    const letters = measure(node);
+    const letters = measure(node, fx.some((f) => f.e.unit === 'word'), fx.some((f) => f.e.unit));
     if (!letters.length) return;
     const x = Math.min(...letters.map((l) => l.x)), y = Math.min(...letters.map((l) => l.y));
     const box = { x, y, w: Math.max(...letters.map((l) => l.x + l.w)) - x, h: Math.max(...letters.map((l) => l.y + l.h)) - y };
-    const all = letters.map((l) => ({ ...l, left: l.x, top: l.y, x0: l.x + l.w / 2, y0: l.y + l.h / 2, x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }));
+    const all = letters.map((l, i) => ({ ...l, i, left: l.x, top: l.y, x0: l.x + l.w / 2, y0: l.y + l.h / 2, x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }));
+    const units = fx.filter((f) => f.name === 'unit' || (f.e.unit && f.e.unit !== 'letter'));
     for (const f of fx) {
       Object.assign(f, { q: 1 - f.k, box });
-      all.forEach((l, i) => LOOKS[f.name](l, i, all, f));
+      if (!units.includes(f)) all.forEach((l, i) => LOOKS[f.name](l, i, all, f));
     }
     const layer = document.createElement('div'), whole = fx.find((f) => f.name === 'dust') || fx.find((f) => f.name === 'glitch');
     layer.className = 'fx';
     layer.setAttribute('aria-hidden', 'true');
     layer.style.filter = node.firstElementChild ? node.firstElementChild.style.filter : ''; // a text's `shadow`
+    node.appendChild(layer); // before it is drawn: a mask reads the size of its unit
     if (whole) (whole.name === 'dust' ? dust : glitch)(layer, all, whole);
+    else if (units.length) byGroup(node, layer, all, units, box);
     else for (const l of all) if (l.opacity > 0) put(layer, l);
     node.dataset.fx = fx.some((f) => f.out != null) ? 'pair' : 'emphasis'; // reveal.js reads it
-    node.appendChild(layer);
   }
-  R.letters = { draw, clear };
+  // Entry e of action a, on each unit of a text in turn, at n (0..1) of its time; ease: its own.
+  function byUnit(st, a, e, n, s, ease) {
+    if (a.letters) { a.apply(st, ease(n), e, null, s); return; } // it draws letter by letter, or by unit, itself
+    if (a.enter ? n <= 0 : n >= 1) st.opacity = 0; // gone as a whole, whatever each unit ends as
+    else if (n > 0 && n < 1) (st.letters = st.letters || []).push({ name: 'unit', k: 1, n, e, s, a, go: ease, out: !a.enter });
+  }
+  R.letters = { draw, clear, byUnit };
 
   const push = (st, f) => { (st.letters = st.letters || []).push(f); };
   function pair(name, dur) {
     R.action(name + '-in', {
-      dur, enter: true, ease: 'linear',
+      dur, enter: true, ease: 'linear', letters: true,
       apply(st, p, e, ctx, s) { if (p <= 0) st.opacity = 0; else if (p < 1) push(st, { name, k: p, n: p, e, s, out: false }); },
     });
     R.action(name + '-out', {
-      dur, exit: true, ease: 'linear',
+      dur, exit: true, ease: 'linear', letters: true,
       apply(st, p, e, ctx, s) { if (p >= 1) st.opacity = 0; else if (p > 0) push(st, { name, k: 1 - p, n: p, e, s, out: true }); },
     });
   }

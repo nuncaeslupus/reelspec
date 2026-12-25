@@ -153,8 +153,9 @@
     // every point of both, so that neither end loses a corner
     const us = [...new Set([...marks(a), ...marks(best.l).map((u) => (open ? u : mod(u - best.turn)))])].filter((u) => open || u < 1).sort((x, y) => x - y);
     const ends = us.map((u) => [A(u), best.B(open ? u : mod(u + best.turn))]);
-    const lack = (l, q) => l.gap && q > marks(l).at(-2); // on the side between its last point and its first
-    const sides = us.map((u, i) => { const q = (u + (us[i + 1] ?? 1)) / 2; return [lack(a, q), lack(best.l, open ? q : mod(q + best.turn))]; });
+    const lack = (l) => { const from = l.gap ? marks(l).at(-2) : 1; return (q) => q > from; }; // on the side between its last point and its first
+    const [lackA, lackB] = [lack(a), lack(best.l)];
+    const sides = us.map((u, i) => { const q = (u + (us[i + 1] ?? 1)) / 2; return [lackA(q), lackB(open ? q : mod(q + best.turn))]; });
     return (p) => {
       const pts = ends.map(([s, t]) => [lerp(s[0], t[0], p), lerp(s[1], t[1], p)]), d = R.pathOf(pts, open);
       if (!a.gap && !best.l.gap) return { d, lines: [{ d, o: 1 }] };

@@ -254,6 +254,23 @@ def test_set_of_a_field_of_another_kind_is_an_error(
     assert [f.code for f in canvas_checks(board)] == ["E-ACTION"]
 
 
+@pytest.mark.parametrize(
+    ("look", "tl", "codes"),
+    [
+        ({}, [], []),
+        ({"fill": "accent"}, [], ["E-ACTION"]),
+        ({"fill": "accent"}, [{"at": 0.5, "action": "set", "fill": "none"}], []),
+    ],
+)
+def test_width_of_an_arc_changes_when_it_is_a_line(
+    look: dict[str, Any], tl: list[dict[str, Any]], codes: list[str]
+) -> None:
+    wide = {"at": 1, "action": "animate", "to": {"width": 20}, "dur": 1}
+    entries = [{"target": "a", **e} for e in [*tl, wide]]
+    found = canvas_checks(_board([_shape({"kind": "arc", **look})], *entries))
+    assert [f.code for f in found] == codes
+
+
 def test_frames_do_not_depend_on_seek_order(session: Session) -> None:
     to = {"id": "b", "at": [360, 90, 220, 220], "type": "shape", **KINDS["star"]}
     go = {"at": 1, "target": "a", "action": "morph", "to": "b", "outline": True, "dur": 1}

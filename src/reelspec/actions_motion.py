@@ -30,6 +30,7 @@ morph ends, and the target is hidden from then on.
 from typing import Any
 
 from reelspec.actions import Action
+from reelspec.actions_basic import EACH
 from reelspec.templates import BOOL, NUM, POS, SPAN, STR, XY, Json, obj
 
 BOX = {"type": "array", "items": NUM, "minItems": 4, "maxItems": 4}
@@ -110,7 +111,7 @@ WIPE: dict[str, Json] = {
 
 def _wipe(name: str, doc: str, **kw: Any) -> Action:
     example = {"at": 1, "target": "hero", "action": name, "from": "left"}
-    params = {**obj([], **WIPE), "not": {"required": ["from", "angle"]}}
+    params = {**obj([], unit=EACH, **WIPE), "not": {"required": ["from", "angle"]}}
     return Action(name, doc, params, 0.6, example=example, drives=("clip",), every=True, **kw)
 
 
