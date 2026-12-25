@@ -569,6 +569,10 @@ def add_parser(sub: Any) -> None:
     save_p.add_argument("--home", action="store_true", help=home)
 
 
+def block_names(listed: str) -> list[str]:
+    return [b.strip() for b in listed.split(",") if b.strip()]
+
+
 def created_text(name: str) -> str:
     return f"use: `kit: {name}` in a video; `reelspec kit show {name}` draws it\n"
 
@@ -616,7 +620,7 @@ def run(args: argparse.Namespace) -> int:
         elif args.kit_verb == "new":
             picked = None
             if args.blocks is not None:
-                picked = [b.strip() for b in args.blocks.split(",") if b.strip()]
+                picked = block_names(args.blocks)
             path = new(args.name, root, args.home, args.extends, args.preset, picked)
             print(f"wrote {path}", file=sys.stderr)
             sys.stdout.write(created_text(args.name))

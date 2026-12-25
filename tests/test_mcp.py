@@ -20,6 +20,7 @@ from PIL import Image  # noqa: E402
 
 from reelspec import mcp_server, runtime  # noqa: E402
 from reelspec.cli import main  # noqa: E402
+from reelspec.model import Finding  # noqa: E402
 
 TOOLS = {
     "list_scenes",
@@ -367,6 +368,25 @@ def test_mcp_tools_do_not_run_the_command_line(
     }
     for tool, args in calls.items():
         _call(tool, **args)
+
+
+def test_mcp_create_style_takes_a_comma_list_of_blocks(tmp_path: Path) -> None:
+    root = str(tmp_path)
+    _call("create_style", name="a", root=root, blocks=["title-card, sign-off", " big-word"])
+    shown = _call("list_styles", name="a", root=root)
+    assert all(b in shown for b in ("title-card", "sign-off", "big-word"))
+    assert "boxed-note" not in shown
+
+
+def test_mcp_refusal_says_that_a_plugin_did_not_load(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broken = Finding("", "E-PLUGIN", "error", "plugin bad: boom")
+    monkeypatch.setattr("reelspec.plugins.load", lambda base: [broken])
+    for tool, args in (("describe_scene", {"name": "nope"}), ("list_styles", {"name": "nope"})):
+        body = _refused(tool, **args)
+        assert "nope" in body["message"] and "plugin bad: boom" in body["message"]
+    assert "plugin bad" not in _refused("get_example", name="nope")["message"]
 
 
 def test_mcp_drops_what_the_code_of_a_tool_prints(

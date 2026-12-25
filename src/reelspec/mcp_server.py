@@ -54,6 +54,7 @@ REFUSAL = (
 )
 MAX_FINDINGS = 50  # listed in one refusal; its message says how many were left out
 MAX_MESSAGE = 1000  # characters of one message: some quote the value they are about
+_UNLOADED: list[str] = []  # why plugins did not load in the call being answered
 BOARD_SUFFIXES = (".yaml", ".yml", ".json")
 IMAGE_EDGE = 1568  # px, longest side of a picture in a reply; the file keeps its full size
 IMAGE_BYTES = 700_000  # a larger PNG goes as JPEG: some clients refuse replies over 1 MB
@@ -102,16 +103,29 @@ def _tool(fn: Callable[P, T]) -> Callable[P, T]:
 
         hush = io.StringIO()
         with _LOCK, contextlib.redirect_stdout(hush), contextlib.redirect_stderr(hush):
+            _UNLOADED.clear()
             try:
                 return fn(*args, **kwargs)
             except BoardError as exc:
                 raise Refused("BoardError", str(exc), _dicts(exc.findings)) from exc
             except (UsageError, FfmpegMissing, KitError, OSError) as exc:
-                raise Refused("UsageError", str(exc)) from exc
+                raise Refused("UsageError", _with_plugins(str(exc))) from exc
             except FfmpegFailed as exc:
                 raise Refused("RenderError", str(exc)) from exc
 
     return run
+
+
+def _load_plugins(base: Path) -> None:
+    """The plugins of the project at `base`; `_with_plugins` tells those that did not load."""
+    from reelspec import plugins
+
+    _UNLOADED[:] = [f"{f.code} {f.message}" for f in plugins.load(base)]
+
+
+def _with_plugins(message: str) -> str:
+    """A refusal's message; a name may be unknown because its plugin did not load."""
+    return "; ".join([message, *_UNLOADED])
 
 
 def _dicts(findings: "list[Finding]") -> list[dict[str, Any]]:
@@ -207,11 +221,11 @@ def list_scenes(kind: str = "template") -> str:
     then `describe_scene` one name for its fields. For looks (themes, palettes, backgrounds) prefer
     `list_options`, which also gives their knobs. Local and quick; plain text of 1 to 6 KB.
     Includes parts and plugins of the project in the server's working directory."""
-    from reelspec import canvas, plugins
+    from reelspec import canvas
     from reelspec.cli import CATALOGUED, scenes_text
 
     _one_of("kind", kind, [*canvas.KINDS, *CATALOGUED[2:]])
-    plugins.load(Path.cwd())
+    _load_plugins(Path.cwd())
     return scenes_text(kind)
 
 
@@ -224,12 +238,11 @@ def describe_scene(name: str) -> str:
     `fields: [{name, type, required, default}]` and often an `example` to copy. Elements also
     list `place`, the keys that lay them out without `at`; a name shared by a template and an
     element lists the other under `also`. An unknown name is refused. Local, writes nothing."""
-    from reelspec import plugins
     from reelspec.cli import describe_any, unknown
 
-    plugins.load(Path.cwd())
+    _load_plugins(Path.cwd())
     if (info := describe_any(_word(name))) is None:
-        raise Refused("UsageError", unknown(name))
+        raise Refused("UsageError", _with_plugins(unknown(name)))
     return json.dumps(info, indent=2) + "\n"
 
 
@@ -243,10 +256,9 @@ def get_schema(part: str | None = None) -> str:
     up to 55 KB, whose `$ref`s name other parts. `all` is the whole schema, about 90 KB, the
     only answer a validator can load. It cannot express every rule (missing vars, text that
     overflows, reading time): `validate_storyboard` checks those. Local, writes nothing."""
-    from reelspec import plugins
     from reelspec.templates import build_schema
 
-    plugins.load(Path.cwd())
+    _load_plugins(Path.cwd())
     schema = build_schema()
     defs = schema["$defs"]
     if part is None:
@@ -414,11 +426,11 @@ def list_options(part: str | None = None, as_json: bool = False) -> str:
     board. Without `part`, every part with its entries and the board's layout, media and story
     building blocks (about 10 KB, 80 KB as JSON); with `part`, that part and all its knobs.
     Show the user these choices, and that `create_part` adds their own. Local, writes nothing."""
-    from reelspec import catalog, plugins
+    from reelspec import catalog
 
     if part:
         _one_of("part", part, catalog.PARTS)
-    plugins.load(Path.cwd())
+    _load_plugins(Path.cwd())
     cat = catalog.catalogue(Path.cwd())
     if as_json:
         return json.dumps(catalog.options_json(cat, part or None), indent=1) + "\n"
@@ -433,14 +445,14 @@ def tune_board(board: str) -> str:
     alternatives and the dial moves with most effect, in the words a board takes. It changes
     nothing: edit the board, then compare with `render_sheet`. For the full catalogue use
     `list_options`. A file that does not parse is refused."""
-    from reelspec import catalog, plugins
+    from reelspec import catalog
 
     path = _board(board)
-    plugins.load(path.parent)
+    _load_plugins(path.parent)
     try:
         return catalog.tune_board(path)
     except ValueError as exc:
-        raise Refused("UsageError", str(exc)) from exc
+        raise Refused("UsageError", _with_plugins(str(exc))) from exc
 
 
 @_tool
@@ -457,7 +469,7 @@ def create_part(kind: str, name: str, root: str = ".") -> str:
     try:
         _, use = catalog.new(kind, _word(name), Path(root))
     except ValueError as exc:
-        raise Refused("UsageError", str(exc)) from exc
+        raise Refused("UsageError", _with_plugins(str(exc))) from exc
     return f"use: {use}\n"
 
 
@@ -469,9 +481,9 @@ def list_styles(root: str = ".", name: str | None = None) -> str:
     style's blocks. Without `name`, a line per style with its blocks; with `name`, when to use
     each block and the blanks it takes. Styles in the project come before those in the user's
     home folder. Local, writes nothing; `render_style` shows the picture."""
-    from reelspec import kit_verbs, plugins
+    from reelspec import kit_verbs
 
-    plugins.load(Path(root))
+    _load_plugins(Path(root))
     if name:
         return kit_verbs.show_text(_word(name), Path(root))
     return kit_verbs.list_text(Path(root))
@@ -484,9 +496,9 @@ def render_style(name: str, root: str = ".", out: str | None = None, offline: bo
     Show it to the user after `create_style` and after each change of its `kit.yaml`, so that
     they approve a picture and not a file. The reply is JSON `{ok, files, findings}` and a PNG,
     or a JPEG when large. Nothing is saved unless `out` names a file. Takes seconds."""
-    from reelspec import kit_verbs, plugins
+    from reelspec import kit_verbs
 
-    plugins.load(Path(root))
+    _load_plugins(Path(root))
     return _draw_picture(
         lambda dest: kit_verbs.draw(_word(name), Path(root), dest, _fonts(offline))[0], out
     )
@@ -509,10 +521,11 @@ def create_style(
     `blocks` keeps only those starter blocks. `extends` starts a variation that lists only what
     differs. A style that exists is refused, never replaced. To keep a scene of a finished
     video use `save_block`."""
-    from reelspec import kit_verbs, plugins
+    from reelspec import kit_verbs
 
-    plugins.load(Path(root))
-    kit_verbs.new(_word(name), Path(root), home, extends, preset, blocks)
+    _load_plugins(Path(root))
+    picked = kit_verbs.block_names(",".join(map(_word, blocks))) if blocks is not None else None
+    kit_verbs.new(_word(name), Path(root), home, extends, preset, picked)
     return kit_verbs.created_text(name)
 
 
@@ -523,9 +536,9 @@ def copy_style(name: str, root: str = ".", home: bool = False, update: bool = Fa
     A project's copy keeps its videos as they are, and goes with the project to other people.
     A copy that exists is refused unless `update`, which replaces it and keeps the old one
     beside it as `NAME.before`. The style it extends is copied with it."""
-    from reelspec import kit_verbs, plugins
+    from reelspec import kit_verbs
 
-    plugins.load(Path(root))
+    _load_plugins(Path(root))
     return "\n".join(kit_verbs.copy(_word(name), Path(root), home, update)) + "\n"
 
 
@@ -537,10 +550,10 @@ def save_block(board: str, style: str, scene: int, block: str, home: bool = Fals
     Adds the block and the files it uses to the style; a style that does not exist is made
     with the video's look. Answers with the scene that draws the same; then mark in the style's
     file what changes from video to video. A block that exists is refused."""
-    from reelspec import kit_verbs, plugins
+    from reelspec import kit_verbs
 
     path = _board(board)
-    plugins.load(path.parent)
+    _load_plugins(path.parent)
     _, use, notes = kit_verbs.save(path, _word(style), scene, block, home)
     return kit_verbs.saved_text(style, use, notes)
 
