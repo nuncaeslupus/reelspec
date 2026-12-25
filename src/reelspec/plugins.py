@@ -22,15 +22,19 @@ def reelspec_plugin(api):    # api.version == 1
 - A plugin's registrations apply only when it loads whole: a load error, an `api` version
   other than `API_VERSION`, a missing JS file or a name another source already has (a
   built-in or another plugin) is one `E-PLUGIN` with the plugin's path, and none apply.
-- Each plugin loads once per process; its findings are returned on every later `load`.
+- An installed plugin loads once per process. A listed one stays registered while the boards
+  read belong to its project: `load` for another project, or after a file of the plugin changed,
+  takes its registrations back first, so a board sees only the plugins of its own project.
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib
 import importlib.util
 import sys
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from functools import partial
 from importlib.metadata import entry_points
@@ -62,8 +66,22 @@ class Check:
 
 OWNERS: dict[tuple[str, str], str] = {}  # (kind, name) -> the source that registered it
 CHECKS: dict[str, Check] = {}
-SCRIPTS: list[str] = []  # plugin JS, in load order; the Session injects what it lacks
-LOADED: dict[str, list[Finding]] = {}  # plugin source -> its findings
+SCRIPTS: list[str] = []  # plugin JS, in load order; the Session keeps its page to these
+LOADED: dict[str, list[Finding]] = {}  # installed plugin -> its findings
+
+
+@dataclass(frozen=True)
+class _Listed:
+    """A plugin of the current project: what it was read from, and what loading it gave."""
+
+    path: Path
+    js: tuple[Path, ...]
+    stamp: tuple[Any, ...]  # `_stamp` when it loaded
+    api: Api | None  # None: it did not load, so it registered nothing
+    findings: list[Finding]
+
+
+LISTED: list[_Listed] = []  # the current project's, in the order of its reelspec.toml
 
 
 class PluginError(Exception):
@@ -110,6 +128,19 @@ def _add(kind: str, name: str, entry: Any) -> None:
         FIELDS["type"]["enum"].append(name)
 
 
+def _drop(kind: str, name: str) -> None:
+    """Take back what `_add` did."""
+    reg = _registry(kind)
+    if isinstance(reg, list):
+        reg.remove(name)
+        return
+    del reg[name]
+    if kind == "background":
+        from reelspec.backgrounds import FIELDS
+
+        FIELDS["type"]["enum"].remove(name)
+
+
 class Api:
     """What `reelspec_plugin(api)` registers through; nothing applies until `commit`."""
 
@@ -119,6 +150,7 @@ class Api:
         self.source, self.root = source, root
         self._pending: list[tuple[str, str, Any]] = []
         self._scripts: list[str] = []
+        self.js: list[Path] = []  # the JS files asked for, found or not
 
     def element(self, element: Element, js: str | None = None) -> None:
         self._put("element", element.name, element, js)
@@ -156,6 +188,7 @@ class Api:
         self._pending.append((kind, name, entry))
         if js is not None:
             path = (self.root or Path.cwd()) / js
+            self.js.append(path)
             if not path.is_file():
                 raise PluginError(f"JS file {js} is missing ({path})")
             text = path.read_text(encoding="utf-8")
@@ -168,13 +201,24 @@ class Api:
             _add(kind, name, entry)
         SCRIPTS.extend(self._scripts)
 
+    def undo(self) -> None:
+        for kind, name, _ in self._pending:
+            del OWNERS[(kind, name)]
+            _drop(kind, name)
+        for text in self._scripts:
+            SCRIPTS.remove(text)
+
+
+def _module_name(path: Path) -> str:
+    return "reelspec_plugin_" + hashlib.sha256(str(path).encode()).hexdigest()[:12]
+
 
 def _import_path(path: Path) -> ModuleType:
     """A listed plugin directory (package) or `.py` file, under a name of its own."""
     init = path / "__init__.py" if path.is_dir() else path
     if not init.is_file():
         raise PluginError("no such plugin (a package directory or a .py file)")
-    name = "reelspec_plugin_" + hashlib.sha256(str(path).encode()).hexdigest()[:12]
+    name = _module_name(path)
     dirs = [str(path)] if path.is_dir() else None
     spec = importlib.util.spec_from_file_location(name, init, submodule_search_locations=dirs)
     assert spec is not None and spec.loader is not None
@@ -184,12 +228,14 @@ def _import_path(path: Path) -> ModuleType:
     return module
 
 
-def _run(source: str, get: Callable[[], Any], root: Callable[[Any], Path]) -> list[Finding]:
-    """Load one plugin once: import it, check its api version, register, commit."""
+def _run(
+    source: str, get: Callable[[], Any], js: list[Path] | None = None
+) -> tuple[Api | None, list[Finding]]:
+    """Load one plugin: import it, check its api version, register, commit. The JS files it
+    asked for are added to `js`, also when it does not load."""
     from reelspec.model import Finding
 
-    if source in LOADED:
-        return LOADED[source]
+    api: Api | None = None
     try:
         obj = get()
         module = obj if isinstance(obj, ModuleType) else sys.modules[obj.__module__]
@@ -199,31 +245,75 @@ def _run(source: str, get: Callable[[], Any], root: Callable[[Any], Path]) -> li
                 f"written for plugin api {version} (`reelspec_api`), this reelspec has"
                 f" api {API_VERSION}"
             )
-        api = Api(source, root(module))
+        api = Api(source, _module_dir(module))
         (obj if callable(obj) else module.reelspec_plugin)(api)
         api.commit()
-        LOADED[source] = []
+        return api, []
     except Exception as exc:  # a plugin's own code may raise anything
         why = str(exc) if isinstance(exc, PluginError) else f"{type(exc).__name__}: {exc}"
-        LOADED[source] = [Finding("", "E-PLUGIN", "error", f"plugin {source}: {why}")]
-    return LOADED[source]
+        return None, [Finding("", "E-PLUGIN", "error", f"plugin {source}: {why}")]
+    finally:
+        if js is not None and api is not None:
+            js += api.js
 
 
 def _module_dir(module: Any) -> Path:
     return Path(module.__file__).parent
 
 
+def _stamp(path: Path, js: tuple[Path, ...]) -> tuple[Any, ...]:
+    """What tells an edited plugin from the one that loaded: its files' times and sizes."""
+    own = [p for p in path.rglob("*") if "__pycache__" not in p.parts] if path.is_dir() else [path]
+    out: list[Any] = []
+    for file in sorted({*own, *js}):
+        with suppress(OSError):  # one that is not there has no entry
+            stat = file.stat()
+            out.append((str(file), stat.st_mtime_ns, stat.st_size))
+    return tuple(out)
+
+
+def _unload() -> None:
+    """Take back everything the current project's plugins registered. Their bytecode goes too:
+    Python takes an edit in the same second that keeps a file's size for the old file."""
+    while LISTED:
+        plugin = LISTED.pop()
+        if plugin.api is not None:
+            plugin.api.undo()
+        name = _module_name(plugin.path)
+        for module in [m for m in sys.modules if m == name or m.startswith(name + ".")]:
+            del sys.modules[module]
+        for source in plugin.path.rglob("*.py") if plugin.path.is_dir() else [plugin.path]:
+            with suppress(OSError):
+                Path(importlib.util.cache_from_source(str(source))).unlink()
+
+
+def _load_listed(listed: tuple[Path, ...]) -> list[Finding]:
+    """Make `listed` the plugins of a project that are registered, unless they already are."""
+    paths = list(dict.fromkeys(listed))  # one written twice (`p`, `./p`) is one plugin
+    same = [p.path for p in LISTED] == paths
+    if not same or any(p.stamp != _stamp(p.path, p.js) for p in LISTED):
+        _unload()
+        importlib.invalidate_caches()  # a module the plugin's folder gained since
+        for path in paths:
+            js: list[Path] = []
+            api, found = _run(str(path), partial(_import_path, path), js)
+            LISTED.append(_Listed(path, tuple(js), _stamp(path, tuple(js)), api, found))
+    return [f for p in LISTED for f in p.findings]
+
+
 def load(base: Path) -> list[Finding]:
-    """Load the installed plugins and those the project of a board in `base` lists;
-    `E-PLUGIN` findings for those that did not load."""
+    """Load the installed plugins and those the project of a board in `base` lists, and drop
+    those of any other project; `E-PLUGIN` findings for those that did not load."""
     from reelspec.parts import load_project
 
     found: list[Finding] = []
     for ep in sorted(entry_points(group=GROUP), key=lambda e: e.name):
-        found += _run(f"{ep.name} ({ep.value})", ep.load, _module_dir)
-    for path in load_project(base).plugin_paths:
-        found += _run(str(path), partial(_import_path, path), _module_dir)
-    return found
+        source = f"{ep.name} ({ep.value})"
+        if source not in LOADED:
+            _unload()  # an installed one goes first, whoever else has its names
+            LOADED[source] = _run(source, ep.load)[1]
+        found += LOADED[source]
+    return found + _load_listed(load_project(base).plugin_paths)
 
 
 def run_checks(board: Json) -> list[Finding]:

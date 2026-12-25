@@ -5,6 +5,7 @@ Gate: `fixture_plugin_names_missing == 0`: the fixture plugin (`tests/fixtures/p
 registers one name of every kind and each registry holds it.
 """
 
+import os
 import shutil
 import sys
 from collections.abc import Iterator
@@ -33,7 +34,9 @@ def restore() -> Iterator[None]:
         ELEMENTS, ACTIONS, BACKGROUNDS, resolvers.RESOLVERS, load_presets(),
         plugins.CHECKS, plugins.OWNERS, plugins.LOADED,
     ]  # fmt: skip
-    lists: list[list[Any]] = [TRANSITIONS, plugins.SCRIPTS, backgrounds.FIELDS["type"]["enum"]]
+    lists: list[list[Any]] = [
+        plugins.LISTED, TRANSITIONS, plugins.SCRIPTS, backgrounds.FIELDS["type"]["enum"],
+    ]  # fmt: skip
     saved = [dict(d) for d in dicts], [list(x) for x in lists], set(sys.modules)
     yield
     for d, old in zip(dicts, saved[0], strict=True):
@@ -141,3 +144,88 @@ def test_plugin_api_version_mismatch_gives_e_plugin(tmp_path: Path) -> None:
     assert [f.code for f in found] == ["E-PLUGIN", "E-PLUGIN"], found
     assert "ticket.js" in found[0].message and "gone" in found[1].message
     assert "ticket" not in ELEMENTS  # a plugin that fails registers nothing
+
+
+SOURCE = """reelspec_api = 1
+from reelspec.backgrounds import Background
+from reelspec.resolvers import Resolver
+from . import words
+
+
+def say(arg, base):
+    return words.VALUE
+
+
+def reelspec_plugin(api):
+    api.resolver(Resolver("leak:", "d", "any", "", say))
+    api.background(Background("fog", 0, "d", {"type": "fog"}), js="fog.js")
+"""
+
+
+def _leaky(folder: Path, value: str) -> Path:
+    """A project whose one plugin, `leaky`, answers `leak:` with `value`."""
+    (folder / "leaky").mkdir(parents=True)
+    (folder / "leaky" / "__init__.py").write_text(SOURCE)
+    (folder / "leaky" / "words.py").write_text(f"VALUE = {value!r}\n")
+    (folder / "leaky" / "fog.js").write_text(f"window.fog = {value!r};")
+    (folder / "reelspec.toml").write_text('[plugins]\npaths = ["leaky"]\n')
+    return folder
+
+
+def _said(base: Path) -> Any:
+    raw = {
+        "version": 1,
+        "title": "t",
+        "vars": {"x": {"from": "leak:me", "fallback": "none"}},
+        "scenes": [{"title": {"text": "{{x}}"}}],
+    }
+    return resolve(raw, base).board["scenes"][0]["title"]["text"]
+
+
+def test_a_plugin_of_one_project_does_not_reach_another(tmp_path: Path) -> None:
+    one, two = _leaky(tmp_path / "one", "from one"), _leaky(tmp_path / "two", "from two")
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    before = _registered()
+    with Session((320, 180)) as page:
+
+        def fog() -> Any:
+            page.anims({"version": 1, "title": "t", "scenes": []})
+            return page.page.evaluate("() => window.fog ?? null")
+
+        for base, said in [(plain, "none"), (one, "from one"), (two, "from two"), (plain, "none")]:
+            assert _said(base) == said
+            assert fog() == (None if said == "none" else said)
+            foggy = {"version": 1, "title": "t", "theme": {"background": {"type": "fog"}}}
+            found = resolve({**foggy, "scenes": [{"title": {"text": "a"}}]}, base).findings
+            assert bool(found) == (base == plain), found
+    assert _registered() == before and plugins.SCRIPTS == []
+
+
+def test_an_edited_plugin_loads_again(tmp_path: Path) -> None:
+    base = _leaky(tmp_path, "first")
+    assert _said(base) == "first"
+    module = sys.modules[resolvers.RESOLVERS["leak:"].fetch.__module__]
+    assert _said(base) == "first"
+    assert sys.modules[module.__name__] is module  # nothing changed: it stays as it is
+    words = base / "leaky" / "words.py"
+    was = words.stat()
+    words.write_text("VALUE = 'other'\n")  # as long, and in the same second
+    os.utime(words, ns=(was.st_atime_ns, was.st_mtime_ns // 10**9 * 10**9 + 1))
+    assert _said(base) == "other"
+    words.write_text("VALUE = 'the second'\n")
+    assert _said(base) == "the second"
+    (base / "leaky" / "fog.js").unlink()  # no longer loads whole: nothing of it stays
+    assert [f.code for f in plugins.load(base)] == ["E-PLUGIN"]
+    assert _said(base) == "none"
+    (base / "leaky" / "fog.js").write_text("window.fog = 1;")
+    assert plugins.load(base) == [] and _said(base) == "the second"
+
+
+def test_a_plugin_listed_twice_is_one(tmp_path: Path) -> None:
+    base = _leaky(tmp_path / "one", "from one")
+    (base / "reelspec.toml").write_text('[plugins]\npaths = ["leaky", "./leaky"]\n')
+    before = _registered()
+    assert plugins.load(base) == [] and _said(base) == "from one"
+    assert _said(tmp_path) == "none"
+    assert _registered() == before

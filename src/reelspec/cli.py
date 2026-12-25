@@ -342,7 +342,16 @@ def _example(name: str | None) -> str:
         return files("reelspec").joinpath("examples", file).read_text(encoding="utf-8")
     tpl = TEMPLATES[name]
     board: Any = {"version": 1, "title": f"{name} example", "scenes": [{name: tpl.example}]}
-    return yaml.safe_dump(board, sort_keys=False)
+    return _example_note(tpl.example) + yaml.safe_dump(board, sort_keys=False)
+
+
+def _example_note(example: Any) -> str:
+    """A comment line for an example with pictures: what to put in place of them."""
+    if isinstance(example.get("image"), str):  # a field that takes a file only
+        return f"# Put your own picture beside this file as {example['image']} first.\n"
+    if "'html':" in str(example):
+        return "# Each `html` stands in for a picture: put the path of your own there instead.\n"
+    return ""
 
 
 def _unknown(name: str) -> int:
@@ -361,7 +370,7 @@ def _vars_file(text: str) -> dict[str, Any]:
     """`--vars FILE`: a YAML or JSON mapping of var names to values."""
     try:
         data = yaml.safe_load(Path(text).read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
         raise argparse.ArgumentTypeError(f"cannot read {text}: {exc}") from exc
     if not isinstance(data, dict):
         raise argparse.ArgumentTypeError(f"{text} must hold a mapping of names to values")
