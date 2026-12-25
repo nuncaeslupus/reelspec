@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="arsenal-source-sha256" content="ad90bb612b6d061b7dd6fef3a2adfdbf4fc5b76212bd9ccd015804d2a533cf8a">
-<title>Reelspec app — a window in the browser (annotatable)</title>
+<meta name="arsenal-source-sha256" content="8d0bfc7aa114b9502af4b5a3d38354b4700b12a2260ac6510d3d917bd3843dd9">
+<title>Reelspec app spec — Reelspec app: a window in the browser (annotatable)</title>
 <style>:root{
   --bg:#fbfaf7;--fg:#1d1c1a;--muted:#5f5c56;--line:#e3ded4;
   --card:#ffffff;--accent:#0f766e;--accent2:#9a4a0b;--chip:#e8efed;
@@ -225,18 +225,18 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <body>
 <div class="topbar">
   <div class="wrap">
-    <div class="brand">Reelspec app — a window in the browser<small>annotatable reader · 2026-12-25</small></div>
+    <div class="brand">Reelspec app spec — Reelspec app: a window in the browser<small>annotatable reader · 2026-12-25</small></div>
     <span class="savestate ok" id="savestate">✓ Auto-saving</span>
     <button class="btn" id="btn-import">Import</button>
     <button class="btn primary" id="btn-export">Save / Export</button>
   </div>
 </div>
-<div class="statusbar"><div class="wrap"><span class="count" id="count">0 / 19 notes</span><span class="hint"> · notes save automatically; <strong>Save / Export</strong> keeps a file you can send back</span></div></div>
+<div class="statusbar"><div class="wrap"><span class="count" id="count">0 / 24 notes</span><span class="hint"> · notes save automatically; <strong>Save / Export</strong> keeps a file you can send back</span></div></div>
 <div id="warnbar"><div class="wrap"><strong>Heads up —</strong> this browser isn't storing your notes automatically (private/incognito mode or restricted file view). Tap <strong>Save / Export</strong> regularly.</div></div>
 
 <div class="wrap">
   <div class="hero">
-    <h1>Reelspec app — a window in the browser</h1>
+    <h1>Reelspec app spec — Reelspec app: a window in the browser</h1>
     <p>Read at your own pace and leave a note on any point you want to discuss.</p>
   </div>
   <details class="help">
@@ -272,6 +272,12 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <li class="sub"><a href="#s-spec-risks-to-settle">Risks to settle</a></li>
 <li class="sub"><a href="#s-spec-finding-the-creators">Finding the creators</a></li>
 <li class="sub"><a href="#s-spec-decisions">Decisions</a></li>
+<li><a href="#s-spec-5">§5 Contracts</a></li>
+<li class="sub"><a href="#s-spec-the-local-server">The local server</a></li>
+<li class="sub"><a href="#s-spec-the-video-frame">The video frame</a></li>
+<li class="sub"><a href="#s-spec-files">Files</a></li>
+<li class="sub"><a href="#s-spec-the-agent">The agent</a></li>
+<li><a href="#s-spec-6">§6 Risks &amp; Validation</a></li>
 </ul>
 </details>
   <section class="part">
@@ -280,10 +286,11 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <div class="sec-body"><p><strong>Date</strong>: 2026-12-25<br />
 <strong>Author</strong>: project thread<br />
 <strong>Revision</strong>: 2<br />
-<strong>Status</strong>: draft<br />
+<strong>Status</strong>: approved (2026-12-25, revision 2) — without annotations<br />
 <strong>Revision log</strong>:
 - r1: first draft, after the owner chose "Browser window first" (2026-12-25)
-- r2: the owner's answers to the three open questions (2026-12-25): changes apply at once, footage behind is in, and the creators must be found</p></div>
+- r2: the owner's answers to the three open questions (2026-12-25): changes apply at once, footage behind is in, and the creators must be found
+- r2 addendum, with the plan: sections 5 and 6, and the agent gets only reelspec's tools instead of access to all the project's files</p></div>
 <div class="note" data-for="s-spec-intro"><label class="note-head" for="n-s-spec-intro"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC · intro</span></label><textarea class="note-ta" data-key="s-spec-intro" id="n-s-spec-intro" data-label="Preamble &amp; scope" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
 </article>
 <article class="sec l2" id="s-spec-1" data-ref="SPEC §1" data-label="§1 Problem statement" data-part="Spec App">
@@ -498,7 +505,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <h4 class="sec-h"><span class="chip">▸</span><span class="sec-title">The chat</span></h4>
 <div class="sec-body"><ul>
 <li>It runs the user's own, unmodified Claude Code, signed in by the user on Anthropic's screen. The app never sees a password or a key.</li>
-<li>The agent can read and change files in the project folder and use reelspec's own tools. It can't run commands.</li>
+<li>The agent works only through reelspec's own tools, which read and change storyboards inside the project folder. It can't open other files or run commands.</li>
 <li>With each message the app sends the selected element and the current moment, so "make this bigger" works and costs few tokens.</li>
 <li>Each answer ends with what changed and "Undo this". Changes apply at once; nothing waits for approval.</li>
 <li>"Stop" ends the work in progress and offers to undo what it already changed.</li>
@@ -599,6 +606,175 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <p><strong>Immediate next action</strong>: after approval, write the plan with <code>design</code>, starting with the live window.</p></div>
 <div class="note" data-for="s-spec-decisions"><label class="note-head" for="n-s-spec-decisions"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › Decisions</span></label><textarea class="note-ta" data-key="s-spec-decisions" id="n-s-spec-decisions" data-label="Decisions" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
 </article>
+<article class="sec l2 bare" id="s-spec-5" data-ref="SPEC §5" data-label="§5 Contracts" data-part="Spec App">
+<h3 class="sec-h"><span class="chip">§5</span><span class="sec-title">Contracts</span></h3>
+</article>
+<article class="sec l3" id="s-spec-the-local-server" data-ref="SPEC › The local server" data-label="The local server" data-part="Spec App">
+<h4 class="sec-h"><span class="chip">▸</span><span class="sec-title">The local server</span></h4>
+<div class="sec-body"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Does</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /?key=K</code></td>
+<td>First visit: checks the key and keeps it in a cookie only this address can read</td>
+<td>The window; 403 with a wrong key</td>
+</tr>
+<tr>
+<td><code>GET /events</code></td>
+<td>Open line from the server to the window</td>
+<td><code>board</code>, <code>problem</code>, <code>step</code>, <code>chat</code>, <code>export</code> events, as JSON</td>
+</tr>
+<tr>
+<td><code>POST /edit</code> <code>{"at": "/scenes/0/canvas/elements/2/size", "value": 40}</code></td>
+<td>One hand edit, by JSON pointer. <code>"value": null</code> removes the key</td>
+<td><code>{"step": 12}</code>; 409 when the file changed meanwhile, with the new content on <code>/events</code></td>
+</tr>
+<tr>
+<td><code>POST /undo</code>, <code>/redo</code>, <code>/restore</code> <code>{"step": 9}</code></td>
+<td>Moves through history</td>
+<td><code>{"step": 9}</code></td>
+</tr>
+<tr>
+<td><code>POST /chat</code> <code>{"text": "...", "selected": "/scenes/0/...", "t": 5.7}</code></td>
+<td>Starts an answer</td>
+<td>202; 409 while another one is running</td>
+</tr>
+<tr>
+<td><code>POST /chat/stop</code></td>
+<td>Stops it</td>
+<td>200</td>
+</tr>
+<tr>
+<td><code>POST /export</code> <code>{"format": "mov"}</code></td>
+<td>Starts <code>reelspec render</code> as its own process</td>
+<td>202, then <code>export</code> events with percent, checks and path</td>
+</tr>
+<tr>
+<td><code>POST /export/cancel</code></td>
+<td>Ends that process and removes the half-made file</td>
+<td>200</td>
+</tr>
+</tbody>
+</table>
+<p>Every request needs the cookie, the exact address in <code>Host</code>, and for a <code>POST</code> the same address in <code>Origin</code>. Anything else gets 403 and changes nothing. The server listens on <code>127.0.0.1</code> only.</p></div>
+<div class="note" data-for="s-spec-the-local-server"><label class="note-head" for="n-s-spec-the-local-server"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › The local server</span></label><textarea class="note-ta" data-key="s-spec-the-local-server" id="n-s-spec-the-local-server" data-label="The local server" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
+</article>
+<article class="sec l3" id="s-spec-the-video-frame" data-ref="SPEC › The video frame" data-label="The video frame" data-part="Spec App">
+<h4 class="sec-h"><span class="chip">▸</span><span class="sec-title">The video frame</span></h4>
+<div class="sec-body"><p>The window and the closed frame talk only by messages: <code>load</code> (the resolved board), <code>seek</code>, <code>pick</code> (a point; the frame answers with the element's pointer and box) and <code>error</code>. The frame has no address of its own, no network and no scripts but reelspec's.</p></div>
+<div class="note" data-for="s-spec-the-video-frame"><label class="note-head" for="n-s-spec-the-video-frame"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › The video frame</span></label><textarea class="note-ta" data-key="s-spec-the-video-frame" id="n-s-spec-the-video-frame" data-label="The video frame" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
+</article>
+<article class="sec l3" id="s-spec-files" data-ref="SPEC › Files" data-label="Files" data-part="Spec App">
+<h4 class="sec-h"><span class="chip">▸</span><span class="sec-title">Files</span></h4>
+<div class="sec-body"><table>
+<thead>
+<tr>
+<th>Place</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The storyboard</td>
+<td>The only file the app changes. An edit replaces only the characters of that value</td>
+</tr>
+<tr>
+<td><code>.reelspec/history/&lt;board&gt;/</code></td>
+<td>One whole copy per step and <code>steps.jsonl</code> (<code>n</code>, <code>when</code>, <code>by</code>: hand, chat or outside, <code>what</code>). The last 200 steps. The folder ignores itself in git</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note" data-for="s-spec-files"><label class="note-head" for="n-s-spec-files"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › Files</span></label><textarea class="note-ta" data-key="s-spec-files" id="n-s-spec-files" data-label="Files" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
+</article>
+<article class="sec l3" id="s-spec-the-agent" data-ref="SPEC › The agent" data-label="The agent" data-part="Spec App">
+<h4 class="sec-h"><span class="chip">▸</span><span class="sec-title">The agent</span></h4>
+<div class="sec-body"><ul>
+<li>Started as <code>claude -p</code> with the user's own sign-in, reelspec's own short instructions, <strong>none of Claude Code's own tools</strong>, and only these reelspec tools: <code>find_parts</code>, <code>get_schema</code>, <code>read_board</code>, <code>edit_board</code>, <code>create_board</code>, <code>render_still</code>.</li>
+<li><code>edit_board</code> replaces one exact piece of text, refuses any path outside the project folder, and answers with what <code>check</code> found. So the limits are ours and do not depend on the agent's program.</li>
+<li>Any agent connection gives the window the same five events: <code>text</code>, <code>working</code>, <code>changed</code>, <code>done</code>, <code>failed</code>. The chat panel knows nothing about Claude.</li>
+</ul>
+<p><strong>Backwards compatible</strong>: yes. No storyboard, command or existing MCP tool changes. The chat needs the <code>app</code> extra (<code>mcp</code>).</p></div>
+<div class="note" data-for="s-spec-the-agent"><label class="note-head" for="n-s-spec-the-agent"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC › The agent</span></label><textarea class="note-ta" data-key="s-spec-the-agent" id="n-s-spec-the-agent" data-label="The agent" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
+</article>
+<article class="sec l2" id="s-spec-6" data-ref="SPEC §6" data-label="§6 Risks &amp; Validation" data-part="Spec App">
+<h3 class="sec-h"><span class="chip">§6</span><span class="sec-title">Risks &amp; Validation</span></h3>
+<div class="sec-body"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+<th>Validation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Anthropic says no to apps driving Claude Code with the user's plan</td>
+<td>Medium</td>
+<td>High</td>
+<td>Ask now. Until then only the owner tries the chat. The connection is one replaceable file: ChatGPT plan or API key instead. The window works without a chat</td>
+<td>Their written answer, before T13</td>
+</tr>
+<tr>
+<td>A change to <code>claude -p</code> breaks the chat</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Name every option explicitly. A clear message when the version is not a tested one</td>
+<td>Recorded answers in the tests; one real run per release</td>
+</tr>
+<tr>
+<td>An edit damages a storyboard</td>
+<td>Low</td>
+<td>High</td>
+<td>Replace only that value, read the result back, and refuse if anything else changed. A copy exists before each step</td>
+<td>Every example board in CI</td>
+</tr>
+<tr>
+<td>Another web page reaches the server</td>
+<td>Low</td>
+<td>High</td>
+<td>Key, address checks and closed frame</td>
+<td>Attack tests in CI</td>
+</tr>
+<tr>
+<td>Big boards are slow to update (3 to 5 s in a trial)</td>
+<td>High</td>
+<td>Medium</td>
+<td>Keep the prepared clips and fonts between edits, and send them to the frame once</td>
+<td>The timing gate in T3</td>
+</tr>
+<tr>
+<td>Firefox or Safari draw slightly differently from the export</td>
+<td>Medium</td>
+<td>Low</td>
+<td>Say so in the window and recommend Chrome or Edge</td>
+<td>By hand, once per release</td>
+</tr>
+<tr>
+<td>Creators do not want it</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>The test comes before any installer</td>
+<td>T13</td>
+</tr>
+<tr>
+<td>CI time: about 14 min a run, 12 PRs, two runs each: near 6 hours</td>
+<td>High</td>
+<td>Low</td>
+<td>Local gate before each push, one push per review round</td>
+<td>CI run times</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note" data-for="s-spec-6"><label class="note-head" for="n-s-spec-6"><span class="note-ico" aria-hidden="true"><svg class="bubble" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="note-label">Your note</span><span class="note-ref">SPEC §6</span></label><textarea class="note-ta" data-key="s-spec-6" id="n-s-spec-6" data-label="§6 Risks &amp; Validation" data-part="Spec App" rows="1" placeholder="Add a note on this section…"></textarea></div>
+</article>
 </section>
 </div>
 
@@ -619,7 +795,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>var SPEC_SEED_NOTES={};var SPEC_SEED_PICTURES={};</script>
 <script>(function(){
-  var NS = 'reelspec-app-spec-app-v2:';
+  var NS = 'reelspec-app-spec-spec-app-v2:';
   // A reviewed copy (--bake) shows only the notes it was built with: nothing from
   // this browser's storage, nothing editable.
   var BAKED = false;
@@ -1097,7 +1273,7 @@ body.baked .bn-btn,body.baked #warnbar{display:none!important}
     // Which picture files belong to which note. Its own block, so a reader or
     // seeder from before pictures reads the notes and ignores it.
     if(files.length){lines.push('<!-- SPEC-NOTES-PICTURES');lines.push(JSON.stringify(picmap));lines.push('-->');}
-    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-app-v2',built:'2026-12-25T15:00Z',source:'ad90bb612b6d061b7dd6fef3a2adfdbf4fc5b76212bd9ccd015804d2a533cf8a',items:items}));
+    lines.push(reviewNotesBlock({v:1,page:'reelspec-spec-app-v2',built:'2026-12-25T22:15Z',source:'8d0bfc7aa114b9502af4b5a3d38354b4700b12a2260ac6510d3d917bd3843dd9',items:items}));
     lines.push('<!-- SPEC-NOTES-DATA');
     lines.push(JSON.stringify(data));
     lines.push('-->');

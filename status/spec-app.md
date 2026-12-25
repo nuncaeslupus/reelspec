@@ -3,10 +3,11 @@
 **Date**: 2026-12-25
 **Author**: project thread
 **Revision**: 2
-**Status**: draft
+**Status**: approved (2026-12-25, revision 2) — without annotations
 **Revision log**:
 - r1: first draft, after the owner chose "Browser window first" (2026-12-25)
 - r2: the owner's answers to the three open questions (2026-12-25): changes apply at once, footage behind is in, and the creators must be found
+- r2 addendum, with the plan: sections 5 and 6, and the agent gets only reelspec's tools instead of access to all the project's files
 
 ## 1. Problem statement
 
@@ -103,7 +104,7 @@ Option B, built so that A is finished first and is useful by itself.
 ### The chat
 
 - It runs the user's own, unmodified Claude Code, signed in by the user on Anthropic's screen. The app never sees a password or a key.
-- The agent can read and change files in the project folder and use reelspec's own tools. It can't run commands.
+- The agent works only through reelspec's own tools, which read and change storyboards inside the project folder. It can't open other files or run commands.
 - With each message the app sends the selected element and the current moment, so "make this bigger" works and costs few tokens.
 - Each answer ends with what changed and "Undo this". Changes apply at once; nothing waits for approval.
 - "Stop" ends the work in progress and offers to undo what it already changed.
@@ -162,3 +163,54 @@ The owner knows none yet. We look for small channels that explain things with gr
 **Open questions**: none.
 
 **Immediate next action**: after approval, write the plan with `design`, starting with the live window.
+
+---
+
+## 5. Contracts
+
+### The local server
+
+| Request | Does | Answers |
+|---|---|---|
+| `GET /?key=K` | First visit: checks the key and keeps it in a cookie only this address can read | The window; 403 with a wrong key |
+| `GET /events` | Open line from the server to the window | `board`, `problem`, `step`, `chat`, `export` events, as JSON |
+| `POST /edit` `{"at": "/scenes/0/canvas/elements/2/size", "value": 40}` | One hand edit, by JSON pointer. `"value": null` removes the key | `{"step": 12}`; 409 when the file changed meanwhile, with the new content on `/events` |
+| `POST /undo`, `/redo`, `/restore` `{"step": 9}` | Moves through history | `{"step": 9}` |
+| `POST /chat` `{"text": "...", "selected": "/scenes/0/...", "t": 5.7}` | Starts an answer | 202; 409 while another one is running |
+| `POST /chat/stop` | Stops it | 200 |
+| `POST /export` `{"format": "mov"}` | Starts `reelspec render` as its own process | 202, then `export` events with percent, checks and path |
+| `POST /export/cancel` | Ends that process and removes the half-made file | 200 |
+
+Every request needs the cookie, the exact address in `Host`, and for a `POST` the same address in `Origin`. Anything else gets 403 and changes nothing. The server listens on `127.0.0.1` only.
+
+### The video frame
+
+The window and the closed frame talk only by messages: `load` (the resolved board), `seek`, `pick` (a point; the frame answers with the element's pointer and box) and `error`. The frame has no address of its own, no network and no scripts but reelspec's.
+
+### Files
+
+| Place | Content |
+|---|---|
+| The storyboard | The only file the app changes. An edit replaces only the characters of that value |
+| `.reelspec/history/<board>/` | One whole copy per step and `steps.jsonl` (`n`, `when`, `by`: hand, chat or outside, `what`). The last 200 steps. The folder ignores itself in git |
+
+### The agent
+
+- Started as `claude -p` with the user's own sign-in, reelspec's own short instructions, **none of Claude Code's own tools**, and only these reelspec tools: `find_parts`, `get_schema`, `read_board`, `edit_board`, `create_board`, `render_still`.
+- `edit_board` replaces one exact piece of text, refuses any path outside the project folder, and answers with what `check` found. So the limits are ours and do not depend on the agent's program.
+- Any agent connection gives the window the same five events: `text`, `working`, `changed`, `done`, `failed`. The chat panel knows nothing about Claude.
+
+**Backwards compatible**: yes. No storyboard, command or existing MCP tool changes. The chat needs the `app` extra (`mcp`).
+
+## 6. Risks & Validation
+
+| Risk | Likelihood | Impact | Mitigation | Validation |
+|---|---|---|---|---|
+| Anthropic says no to apps driving Claude Code with the user's plan | Medium | High | Ask now. Until then only the owner tries the chat. The connection is one replaceable file: ChatGPT plan or API key instead. The window works without a chat | Their written answer, before T13 |
+| A change to `claude -p` breaks the chat | Medium | Medium | Name every option explicitly. A clear message when the version is not a tested one | Recorded answers in the tests; one real run per release |
+| An edit damages a storyboard | Low | High | Replace only that value, read the result back, and refuse if anything else changed. A copy exists before each step | Every example board in CI |
+| Another web page reaches the server | Low | High | Key, address checks and closed frame | Attack tests in CI |
+| Big boards are slow to update (3 to 5 s in a trial) | High | Medium | Keep the prepared clips and fonts between edits, and send them to the frame once | The timing gate in T3 |
+| Firefox or Safari draw slightly differently from the export | Medium | Low | Say so in the window and recommend Chrome or Edge | By hand, once per release |
+| Creators do not want it | Medium | Medium | The test comes before any installer | T13 |
+| CI time: about 14 min a run, 12 PRs, two runs each: near 6 hours | High | Low | Local gate before each push, one push per review round | CI run times |
