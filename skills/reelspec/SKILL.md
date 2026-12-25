@@ -35,9 +35,10 @@ No `reelspec` command: `uv tool install reelspec` (or `pipx install reelspec`), 
    message is not enough, `grep CODE` in [references/findings.md](references/findings.md).
 5. **Look**: `reelspec sheet demo.yaml -o sheet.png`, a tile per scene; `reelspec still
    demo.yaml --t 2.5 -o f.png` for one moment. Fix what looks empty, small or crowded, then
-   show the user the tuning menu.
+   show the user the tuning menu. `sheet`, `still` and `render` check first and stop on
+   errors; `--force` draws anyway.
 6. **Render**: `reelspec render demo.yaml -o demo --draft` for a quick look at the motion
-   (half the size, 15 frames a second), then without `--draft` for the final `demo.gif` /
+   (`demo.draft.gif`: half the size, 15 frames a second), then without `--draft` for the final `demo.gif` /
    `demo.mp4`.
 
 ## Board
@@ -151,7 +152,8 @@ dials, backgrounds, fonts, `styles:`, a part of their own.
 with `reelspec scenes --kind preset`. `--format mov,webm` leaves the background out, to lay
 over footage or a page: there use `pace: hold`, a dark panel or `outline` behind the text,
 and `weight: bold` on a `chart`, or thin lines and small numbers get lost. `--scale 2` doubles the
-picture (4K from 1080p); `--fps 60` smooths it.
+picture (4K from 1080p) (a GIF keeps its width);
+`--fps 60` smooths it.
 
 Load [references/verbs.md](references/verbs.md) when a verb or flag is not named here, and
 [references/elements.md](references/elements.md) when `find` and `describe` are not enough.

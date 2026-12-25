@@ -110,7 +110,7 @@ def run_checks(
     The page measures in a default locale, which a finding names only on a board with `locales`.
     With `out`, its `boxes` get where every element landed."""
     board = resolved.board
-    if board.get("preset", DEFAULT_PRESET) != preset.name:  # --preset overrides the board's
+    if of_board(board) != preset:  # --preset or --fps overrides the board's
         board = {**board, "preset": preset.name, OWN: as_entry(preset)}
     anims = [sc.anim for sc in tl.scenes]
     measures = session.measure()
@@ -263,10 +263,13 @@ def render(
     the outputs are keyed `<locale>.<fmt>`. `session` reuses an open browser (batch); `jobs`
     pages draw at once (default: `frames.job_count`); `fresh` draws every frame again;
     `scale` and `fps` make the files larger, smaller or smoother than the preset's, and
-    `draft` is a small, quick one (a shared `session` keeps its own scale)."""
+    `draft` is a small, quick one, `<base>.draft.<fmt>`, so it never takes the place of the
+    finished files or their kept frames (a shared `session` keeps its own scale)."""
     chosen = locales(path, locale)
     multi = len(chosen) > 1
     base = base or path.with_suffix("")
+    if draft and not base.name.endswith(".draft"):
+        base = base.with_name(f"{base.name}.draft")
     if not multi:
         b = i18n.output_base(base, chosen[0], False)
         return render_one(
@@ -332,14 +335,16 @@ def render_one(
     loc = one_locale(path, locale)
     resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
     scale = scale or (DRAFT_SCALE if draft else 1)
-    preset = replace(preset, fps=fps or (min(preset.fps, DRAFT_FPS) if draft else preset.fps))
     chosen = formats_for(preset, formats)
+    # the checks judge the finished video (a draft too), at the rate its GIF would get
+    judged = replace(preset, fps=min(fps, encode.GIF_FPS)) if fps and "gif" in chosen else preset
+    preset = replace(preset, fps=fps or (min(preset.fps, DRAFT_FPS) if draft else preset.fps))
     encode.ffmpeg()  # fail before drawing when ffmpeg is missing
     if _blocked(out.findings, force):
         return out
     base = base or path.with_suffix("")
     with _session(preset, session, scale) as session:
-        if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
+        if not _start(session, resolved, judged, out) or _blocked(out.findings, force):
             return out
         folder = Path(tempfile.mkdtemp(prefix="reelspec-frames-"))
         out.frames_dir = folder

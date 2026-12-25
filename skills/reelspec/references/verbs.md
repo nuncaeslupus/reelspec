@@ -28,8 +28,9 @@ Every command and its options. `reelspec VERB --help` says the same from the ter
 | `reelspec options [PART] [--json]`, `reelspec tune BOARD`, `reelspec new KIND NAME`, `reelspec looks BOARD -o f.png`, `reelspec kit list\|show\|new\|add\|update\|save` | the look catalogue (parts, entries, knobs); a board's choices with 3 alternatives each and dial moves; a commented part or plugin in the project folder; the board across themes and dials. `kit`: saved styles: `new NAME` starts one with 8 blocks, `show NAME` draws them, `save BOARD STYLE --scene N --as BLOCK` keeps a scene (N as on the sheet), `add` / `update` copy one from home (`--home`: to it) |
 | `reelspec mcp` | the same verbs as MCP tools over stdio (extra `reelspec[mcp]`) |
 
-`render` also takes `--draft` (half the size, at most 15 frames a second), `--scale N` (0.25 to 4
-times the preset's size), `--fps N` (1 to 60), `--jobs N` and `--fresh`.
+`render` also takes `--draft` (writes `<out>.draft.<format>`: half the size, at most 15 frames a
+second), `--scale N` (0.25 to 4 times the preset's size; a GIF never grows), `--fps N` (1 to 60; a
+GIF stops at 50), `--jobs N` and `--fresh`.
 
 Common flags: `--var k=v` (fills `{{k}}`, repeatable), `--vars FILE`, `--preset <name>`,
 `--locale X|all`, `--seed N`, `--json`, `--offline` (Google Fonts and network resolver

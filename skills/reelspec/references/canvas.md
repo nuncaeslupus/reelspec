@@ -13,6 +13,7 @@ exact shape matters, such as a logo (`examples/logo/board.yaml`); even there, le
 
 A product walkthrough is one long `canvas` scene: `elements` placed in design-space px and a
 `timeline` of actions, so the camera stays continuous. Run `reelspec example walkthrough`.
+Keep it to 15-20 s with `defaults.loop: true`, and always add a `footnote` that says it is simulated.
 
 **Design space** = `canvas.size`, default the preset's narrowest output in px, shown 1:1
 there: **`readme-gif` and `x`: 800x450** (their GIF is 800 wide); every other preset: its

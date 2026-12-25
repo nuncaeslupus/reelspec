@@ -306,10 +306,16 @@ def text(needs: Iterable[str], root: Path | None = None, top: int = TOP) -> str:
     )
 
 
+def _count(value: str) -> int:
+    if (number := int(value)) < 1:
+        raise argparse.ArgumentTypeError("1 or more")
+    return number
+
+
 def add_parser(sub: Any) -> None:
     p = sub.add_parser("find", help="the parts that fit a need, each ready to paste")
     p.add_argument("need", nargs="+", help='what a scene must do, e.g. "show a number growing"')
-    p.add_argument("-n", type=int, default=TOP, metavar="N", help=f"parts per need ({TOP})")
+    p.add_argument("-n", type=_count, default=TOP, metavar="N", help=f"parts per need ({TOP})")
     p.add_argument("--json", action="store_true", help="machine-readable output")
 
 

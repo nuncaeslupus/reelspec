@@ -800,16 +800,21 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument(
         "--draft",
         action="store_true",
-        help="a quick look: half the size and at most 15 frames a second, same layout and timing",
+        help="a quick look, written to <out>.draft.<format>: half the size and at most 15 frames "
+        "a second, same layout and timing",
     )
     render.add_argument(
         "--scale",
         type=_scale,
         metavar="N",
-        help="picture size, times the preset's: 0.25 to 4 (2 on a 1080p preset gives 4K)",
+        help="picture size, times the preset's: 0.25 to 4 (2 on a 1080p preset gives 4K); "
+        "a GIF never grows",
     )
     render.add_argument(
-        "--fps", type=_fps, metavar="N", help="frames a second, 1 to 60 (default: the preset's)"
+        "--fps",
+        type=_fps,
+        metavar="N",
+        help="frames a second, 1 to 60 (default: the preset's); a GIF stops at 50",
     )
     batch = sub.add_parser("batch", help="one render per row of a CSV/JSON/JSONL/YAML file")
     _board_args(batch)

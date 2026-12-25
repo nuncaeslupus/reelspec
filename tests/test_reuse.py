@@ -145,6 +145,7 @@ def test_a_draft_is_half_the_size_with_the_same_length(tmp_path: Path) -> None:
     path = tmp_path / "board.yaml"
     path.write_text(yaml.safe_dump({**BOARD, "preset": "x"}))
     draft = render.render(path, tmp_path / "draft", ["mp4"], draft=True)
+    assert draft.outputs["mp4"].name == "draft.draft.mp4"  # never in the finished file's place
     seconds, size = probe(draft.outputs["mp4"])
     assert size == (640, 360)
     assert _frames(draft) == pytest.approx(draft.total * 15, abs=1.5)
@@ -153,6 +154,25 @@ def test_a_draft_is_half_the_size_with_the_same_length(tmp_path: Path) -> None:
     small = render.render(path, tmp_path / "draft", ["mp4"], scale=0.25, fps=5, draft=True)
     assert small.reused == 0 and probe(small.outputs["mp4"])[1] == (320, 180)
     assert _frames(small) == pytest.approx(small.total * 5, abs=1.5)
+
+
+def test_a_draft_leaves_the_finished_files_and_their_frames(tmp_path: Path) -> None:
+    path = tmp_path / "board.yaml"
+    path.write_text(yaml.safe_dump(BOARD))
+    full = render.render(path, formats=["gif"]).outputs["gif"]
+    before = full.read_bytes()
+    render.render(path, formats=["gif"], draft=True)
+    assert full.read_bytes() == before
+    again = render.render(path, formats=["gif"])
+    assert again.reused == _frames(again)
+
+
+def test_the_size_budget_counts_the_rate_asked_for(tmp_path: Path) -> None:
+    path = tmp_path / "board.yaml"
+    path.write_text(yaml.safe_dump({**BOARD, "scenes": [{**BOARD["scenes"][0], "dur": 40}]}))
+    asked = {fps: render.render(path, formats=["gif"], fps=fps) for fps in (1, 60)}
+    codes = {fps: [f.code for f in out.findings] for fps, out in asked.items()}
+    assert "E-SIZE-BUDGET" in codes[60] and "E-SIZE-BUDGET" not in codes[1]
 
 
 @pytest.mark.parametrize("wrong", [["--scale", "9"], ["--fps", "0"], ["--fps", "fast"]])
