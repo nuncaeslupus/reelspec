@@ -23,6 +23,7 @@ from reelspec.cli import main  # noqa: E402
 from reelspec.model import Finding  # noqa: E402
 
 TOOLS = {
+    "find_parts",
     "list_scenes",
     "describe_scene",
     "get_schema",

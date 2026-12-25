@@ -26,6 +26,7 @@ from reelspec.templates import TEMPLATES, TRANSITIONS
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "reelspec" / "SKILL.md"
 LLMS = ROOT / "llms.txt"
+REFERENCES = SKILL.parent / "references"
 AGENTS = ROOT / "AGENTS.md"
 README = ROOT / "README.md"
 CODES = [
@@ -98,10 +99,20 @@ V05_EXAMPLES = [
     "examples/explainers/shapes.yaml",
     "examples/explainers/text-units.yaml",
 ]
-SKILL_MAX_LINES = 400
+# What an agent reads before it starts, and per topic after that. Lines alone let it grow: at 400
+# lines the skill went from 37 to 42 KB. A part that needs more room moves to a reference.
+SKILL_MAX_BYTES = 9_000
+REFERENCE_MAX_BYTES = 10_000
 README_BOARD = ROOT / "examples" / "readme" / "board.yaml"
 README_MANIFEST = ROOT / "examples" / "readme" / "manifest.json"
 README_SOURCES = ROOT / "examples" / "readme" / "sources.sha256"
+
+
+def _text(doc: Path) -> str:
+    """`doc`, and for the skill its references too: what an agent can reach from it."""
+    if doc != SKILL:
+        return doc.read_text()
+    return "\n".join(p.read_text() for p in [SKILL, *sorted(REFERENCES.glob("*.md"))])
 
 
 def _strings(node: Any) -> Iterator[str]:
@@ -161,13 +172,13 @@ def test_skill_mentions_every_cli_verb() -> None:
     verbs = _verbs()
     assert len(verbs) >= 8
     for doc in (SKILL, LLMS):
-        text = doc.read_text()
+        text = _text(doc)
         missing = [v for v in verbs if f"reelspec {v}" not in text]
         assert missing == [], f"{doc.name} lacks {missing}"
 
 
 def test_skill_frontmatter_templates_and_codes() -> None:
-    text = SKILL.read_text()
+    text = _text(SKILL)
     front = re.match(r"---\nname: reelspec\ndescription: (.+)\n---\n", text)
     assert front and len(front.group(1)) <= 1024
     assert all(f"`{name}`" in text for name in TEMPLATES)
@@ -186,18 +197,18 @@ def test_agents_and_llms_point_at_real_files() -> None:
 
 def test_docs_name_every_registered_name() -> None:
     names = [n for kind in registry_names().values() for n in kind] + _style_names()
-    skill = SKILL.read_text()
+    skill = _text(SKILL)
     missing = [f"{doc.name}: {n}" for doc in (SKILL, LLMS) for n in names
-               if f"`{n}`" not in doc.read_text()]  # fmt: skip
+               if f"`{n}`" not in _text(doc)]  # fmt: skip
     missing += [f"SKILL.md: {c}" for c in [*V02_CODES, *_finding_codes()] if f"`{c}`" not in skill]
     missing += [f"{doc.name}: {n}" for doc in (SKILL, LLMS, AGENTS, README) for n in V04_NAMES
-                if n not in doc.read_text()]  # fmt: skip
+                if n not in _text(doc)]  # fmt: skip
     missing += [f"{doc.name}: {e}" for doc in (LLMS, AGENTS, README) for e in V04_EXAMPLES
-                if e not in doc.read_text()]  # fmt: skip
+                if e not in _text(doc)]  # fmt: skip
     missing += [f"{doc.name}: {n}" for doc in (SKILL, LLMS) for n in V05_NAMES
-                if n not in doc.read_text()]  # fmt: skip
+                if n not in _text(doc)]  # fmt: skip
     missing += [f"{doc.name}: {e}" for doc in (SKILL, LLMS, README) for e in V05_EXAMPLES
-                if e not in doc.read_text()]  # fmt: skip
+                if e not in _text(doc)]  # fmt: skip
     registered = [n for kind in registry_names().values() for n in kind]
     missing += [f"describe: {n}" for n in registered if not _describes(n)]
     print(f"docs_names_missing == {len(missing)}")
@@ -211,14 +222,14 @@ def test_docs_name_every_registered_name() -> None:
     missing = [c for c in code if not c.startswith(skip) and c not in agents]
     assert missing == [], f"AGENTS.md lacks {missing}"
     for doc in (AGENTS, LLMS):
-        text = doc.read_text()
+        text = _text(doc)
         assert all(f"`{n}`" in text for n in CANVAS_PRESETS), doc.name
     assert "examples/walkthrough.yaml" in LLMS.read_text()
 
 
 def test_docs_name_update_fonts_and_v02_readme() -> None:
     for doc in (SKILL, LLMS):
-        text = doc.read_text()
+        text = _text(doc)
         assert "--offline" in text and "--update-fonts" in text, doc.name
     readme = (ROOT / "README.md").read_text()
     assert "## v0.2" in readme
@@ -344,12 +355,12 @@ def test_docs_every_new_command_named() -> None:
              "`E-PART`"]  # fmt: skip
     names += [f"`{k}`" for k in [*_choices("new"), *LOOK_PARTS, *DIAL_MAP]]
     missing = [f"{doc.name}: {n}" for doc in (SKILL, LLMS) for n in names
-               if n not in doc.read_text()]  # fmt: skip
+               if n not in _text(doc)]  # fmt: skip
     missing += [f"README.md: {v}" for v in verbs if v not in README.read_text()]
     tools = [f"`{t.__name__}`" for t, *_ in TOOLS]
     missing += [f"{doc.name}: {t}" for doc in (LLMS, AGENTS) for t in tools
-                if t not in doc.read_text()]  # fmt: skip
-    skill = SKILL.read_text()
+                if t not in _text(doc)]  # fmt: skip
+    skill = _text(SKILL)
     rules = [
         "**Brand colours first.**",
         "**Tuning menu.**",
@@ -362,8 +373,9 @@ def test_docs_every_new_command_named() -> None:
     # Each AGENTS.md row is one file's place: no file twice in the Path column.
     rows = [r.split("|")[1] for r in AGENTS.read_text().splitlines() if r.startswith("| `")]
     assert len(rows) == len(set(rows)), "AGENTS.md repeats a row"
-    codes = [r.split("|")[1] for r in skill.splitlines() if r.startswith("| `") and "-" in r]
-    assert len(codes) == len(set(codes)), "SKILL.md repeats a findings row"
+    findings = (REFERENCES / "findings.md").read_text()
+    codes = [r.split("|")[1] for r in findings.splitlines() if r.startswith("| `") and "-" in r]
+    assert len(codes) == len(set(codes)), "findings.md repeats a row"
     # v0.7 (spec section 5, "v0.7 contracts" > Discovery and docs): the presentations loop
     # and its rules in the skill; the story examples and `check --boxes` where people look.
     v07 = ["## Presentations", "**containers before `at`**", "**media under `media/`**",
@@ -372,7 +384,7 @@ def test_docs_every_new_command_named() -> None:
     missing = [f"SKILL.md: {r}" for r in v07 if r not in skill]
     missing += [f"{doc.name}: {n}" for doc in (LLMS, AGENTS, README)
                 for n in ("examples/stories/", "--boxes", "reelspec[drawspec]")
-                if n not in doc.read_text()]  # fmt: skip
+                if n not in _text(doc)]  # fmt: skip
     missing += ["README.md: ## v0.7"] * ("## v0.7" not in README.read_text())
     ref = SKILL.parent / "references" / "project-inputs.md"
     missing += [] if ref.exists() else [str(ref)]
@@ -388,7 +400,7 @@ def test_promo_guide_is_where_agents_look() -> None:
     guide = "references/promo-guide.md"
     assert (SKILL.parent / guide).exists()
     for doc in (SKILL, LLMS, README):
-        assert guide in doc.read_text(), doc.name
+        assert guide in _text(doc), doc.name
     assert "`promo-guide.md`" in (SKILL.parent / "references" / "_index.md").read_text()
     assert guide in INSTRUCTIONS
     readme = README.read_text()
@@ -417,11 +429,22 @@ def test_help_and_example_point_to_the_guide(capsys: pytest.CaptureFixture[str])
     assert capsys.readouterr().out.startswith("# Promo guide")
 
 
-def test_skill_md_under_400_lines() -> None:
-    lines = len(SKILL.read_text().splitlines())
-    print(f"skill_md_lines == {lines}")
-    assert lines <= SKILL_MAX_LINES
-    assert "## Explainers" in SKILL.read_text()
+def test_the_skill_stays_small() -> None:
+    size = len(SKILL.read_bytes())
+    print(f"skill_md_bytes == {size}")
+    assert size <= SKILL_MAX_BYTES
+    long = {
+        p.name: n for p in REFERENCES.glob("*.md") if (n := p.stat().st_size) > REFERENCE_MAX_BYTES
+    }
+    assert long == {}
+    index = (REFERENCES / "_index.md").read_text()
+    assert [p.name for p in REFERENCES.glob("[!_]*.md") if f"`{p.name}`" not in index] == []
+
+
+def test_the_skill_links_open() -> None:
+    for doc in [SKILL, *REFERENCES.glob("*.md")]:
+        for link in re.findall(r"\]\(([^)#]+)\)", doc.read_text()):
+            assert link.startswith("http") or (doc.parent / link).is_file(), f"{doc.name}: {link}"
 
 
 def test_v05_examples_check_clean() -> None:

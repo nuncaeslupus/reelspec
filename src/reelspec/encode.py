@@ -18,6 +18,7 @@ from pathlib import Path
 import imageio_ffmpeg
 
 FRAME_PATTERN = "%05d.jpg"
+GIF_FPS = 50  # browsers play a GIF frame shorter than 20 ms in slow motion
 ALPHA_PATTERN = "%05d.png"
 MISSING = "ffmpeg not found; run `reelspec setup` (or `uvx reelspec setup`)"
 PROBE_TIMEOUT_S = 30
@@ -111,8 +112,9 @@ def mp4(frames: Path, fps: int, out: Path) -> None:
 
 def gif(frames: Path, fps: int, width: int, out: Path) -> None:
     """One palette for the whole clip, then dithered frames; loops forever."""
+    rate = f"fps={GIF_FPS}," if fps > GIF_FPS else ""
     graph = (
-        f"scale={width}:-2:flags=lanczos,split[a][b];"
+        f"{rate}scale={width}:-2:flags=lanczos,split[a][b];"
         "[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5"
     )
     _run(_input(frames, fps) + ["-vf", graph, "-loop", "0", str(out)], frames)

@@ -399,9 +399,12 @@ def moved(board: dict[str, Any]) -> frozenset[tuple[int, str]]:
     out = set()
     for i, scene in enumerate(board["scenes"]):
         for entry in (scene.get("canvas") or {}).get("timeline") or []:
-            to = entry.get("to")
-            tween = entry.get("action") == "animate" and isinstance(to, dict)
-            if entry.get("action") == "along" or (tween and to.keys() & {"at", "size", "scale"}):
+            act, new = entry.get("action"), {}
+            if act == "animate" and isinstance(entry.get("to"), dict):
+                new = entry["to"]
+            elif act == "set":  # beside `action`, `at` is the entry's time, not a place
+                new = {k: v for k, v in entry.items() if k != "at"} | (entry.get("props") or {})
+            if act == "along" or new.keys() & {"at", "size", "scale"}:
                 target = entry.get("target")
                 out |= {(i, str(t)) for t in (target if isinstance(target, list) else [target])}
     return frozenset(out)

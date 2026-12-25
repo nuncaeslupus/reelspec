@@ -60,6 +60,7 @@ def keys(
         BROWSER_ARGS,
         "png" if alpha else JPEG_QUALITY,
         session.size,
+        session.scale,
         {k: v for k, v in board.items() if k not in NOT_SHARED},
     )
     scenes = [_sha(s) for s in board["scenes"]]
