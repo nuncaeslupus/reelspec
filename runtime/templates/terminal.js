@@ -20,7 +20,7 @@
       heading(s, el, ctx);
       const { w, h } = reelspec.scale.box(s, ctx, 1000, 470, s.w, s.h);
       const p = reelspec.scale.knob(s, codePanel('', 'sh', s.file || 'terminal', w, h), ctx, w, h); el.appendChild(p);
-      const big = s.fontSize === 'fill';
+      const big = s.fontSize === 'fill', zoom = parseFloat(p.style.zoom) || 1;
       p._pre.style.fontSize = (big ? 24 : s.fontSize || 24) + 'px';
       const q = seq(s);
       const upd = (tt) => {
@@ -40,7 +40,8 @@
         const wide = pre.clientWidth - 2 * parseFloat(cs.paddingLeft), hd = el.querySelector('h2');
         const set = s.h != null || s.height != null;
         const chrome = (pre.getBoundingClientRect().top - p.getBoundingClientRect().top) / k + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-        const high = (set ? p.offsetHeight : reelspec.scale.room(ctx).h - (hd ? 1.5 * hd.offsetHeight : 0)) - chrome;
+        // the room is in the page's px, the window in its own: `zoom` times smaller under `scale`
+        const high = (set ? p.offsetHeight : (reelspec.scale.room(ctx).h - (hd ? 1.5 * hd.offsetHeight : 0)) / zoom) - chrome;
         pre.style.fontSize = 24 * Math.min(3, (wide * k) / t.width, (high * k) / t.height) + 'px';
       }
       // Without a set height, the window grows to its lines, at most to the safe area less
@@ -59,7 +60,7 @@
         const need = p.offsetHeight;
         const hd = el.querySelector('h2'), cs = hd && getComputedStyle(hd);
         const head = hd ? hd.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom) : 0;
-        const most = Math.min(need, room.h - head);
+        const most = Math.min(need, (room.h - head) / (big ? zoom : 1));
         p.style.height = (tall ? most : Math.max(h, most)) + 'px';
       }
       return upd;

@@ -76,7 +76,7 @@ text in the middle of an empty dark frame. Before you render, compare the `sheet
 - **Choose a ground on purpose.** A plain near-black ground is the default of every tool, so it
   says nothing. Use the product's colour (`palette: {primary: ...}` with `bg: primary`), a light
   ground, or a pattern that fits the subject (`{type: waves, level: 0.3, strength: 1}` for
-  something about water). Dark windows stand out on a coloured ground.
+  something about water: keep the text above the waves, `check` does not see them). Dark windows stand out on a coloured ground.
 - **Two weights of attention.** One element per scene is clearly the largest or the brightest.
   Give the accent to what the viewer must remember, and each kind of problem its own colour.
 - **Write marks on the thing itself**: a filled band behind the line of code and a solid label

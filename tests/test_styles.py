@@ -316,6 +316,27 @@ def test_terminal_fill_uses_its_window(session: Session, tmp: Path, height: int 
     assert big["right"] >= 0 and big["below"] >= 0
 
 
+@pytest.mark.parametrize("more", [{}, {"scale": 1.4}, {"scale": 0.7}, {"title": "Ports"}])
+@pytest.mark.parametrize("size", [(1280, 720), (720, 1280), (1920, 1080)])
+def test_terminal_fill_cuts_nothing_off(
+    session: Session, tmp: Path, more: dict[str, Any], size: tuple[int, int]
+) -> None:
+    lines = [{"out": f"row {i} of the output"} for i in range(9)]
+    term = {"lines": lines, "fontSize": "fill", **more}
+    session.reset(size)
+    try:
+        session.load(_board("default", [{"dur": 9, "terminal": term}], tmp))
+        session.seek(8.9)
+        below, frame = session.page.evaluate(
+            "() => { const p = document.querySelector('pre'), r = document.createRange();"
+            " r.selectNodeContents(p); const w = p.parentElement.getBoundingClientRect();"
+            " return [w.bottom - r.getBoundingClientRect().bottom, innerHeight - w.bottom]; }"
+        )
+    finally:
+        session.reset((1280, 720))
+    assert below >= 0 and frame >= 0
+
+
 def test_waves_level_and_strength(session: Session, tmp: Path) -> None:
     def at(y: int, **knobs: Any) -> tuple[int, ...]:
         look = {"background": {"type": "waves", "colors": ["#ffffff", "#0000ff"], **knobs}}
