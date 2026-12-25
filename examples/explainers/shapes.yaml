@@ -30,7 +30,7 @@ scenes:
         - { id: hexagon, type: shape, kind: polygon, sides: 6, fill: accent, at: [750, 330, 420, 420] }
         - { id: heart, type: shape, kind: path, path: "M50 90C-30 35 15-5 50 28C85-5 130 35 50 90Z", fill: "#ff5d7a", at: [1240, 330, 420, 420] }
         - { id: label, type: shape, kind: rect, radius: 70, fill: accent2, at: [420, 400, 1080, 280] }
-        - { id: words, type: text, text: Any shape into any other, color: bg, size: 76, weight: 800, align: center, at: [470, 485, 980, 110] }
+        - { id: words, type: text, text: Any shape into any other, color: bg, size: 64, weight: 800, align: center, at: [470, 485, 980, 110] }
       timeline:
         - { at: 0.6, target: star, action: morph, to: hexagon, outline: true, dur: 1.1 }
         - { at: 2.2, target: hexagon, action: morph, to: heart, outline: true, dur: 1.1 }
