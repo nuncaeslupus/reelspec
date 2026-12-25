@@ -72,7 +72,8 @@ placed by a relation); boards placed by `at` alone are untouched:
   `popup`, a `callout`, a cursor) do not count.
 - `W-CROWDED` (warning): a container's laid-out children reach past its content box (its box less
   `pad`): they need more room than it has, after `fit: shrink` made its text as small as
-  allowed.
+  allowed. Also a text placed by hand (`at`) in a `card` whose letters come closer to the card's
+  side than `CARD_SHARE` of the frame's shorter side, unless the timeline moves either.
 """
 
 from typing import Any
@@ -92,6 +93,7 @@ FRAME_SLACK = 1.0  # px, for subpixel layout
 SPILL_SLACK = 2.0  # px of content past an element's box, for glyph overhang and rounding
 EDGE_SHARE = 0.03  # the least margin to a frame edge, of the frame's shorter side
 EDGE_MIN_PX = 12.0
+CARD_SHARE = 0.014  # the least gap between a card's side and a text placed in it by hand
 
 # Elements that read as broken when the element they are `in` cuts a side off (a picture or a
 # shape may bleed on purpose).
@@ -263,7 +265,10 @@ def _edges(row: dict[str, Any]) -> list[str]:
 
 
 def layout_checks(
-    rows: list[dict[str, Any]], locale: str = DEFAULT_LOCALE, texts: tuple[str, ...] = ()
+    rows: list[dict[str, Any]],
+    locale: str = DEFAULT_LOCALE,
+    texts: tuple[str, ...] = (),
+    moves: frozenset[tuple[int, str]] = frozenset(),
 ) -> list[Finding]:
     """E-OVERFLOW, W-EDGE, W-OVERLAP and W-CROWDED from the element rows of `measure()`
     (module doc); `texts`: pointers of text already `E-OVERFLOW`, whose element's spill is
@@ -319,6 +324,24 @@ def layout_checks(
         if r["pointer"] not in over and r.get("inner") is None and (sides := _edges(r)):
             msg = f"what it draws touches the frame's {', '.join(sides)} edge;"
             add(r, "W-EDGE", msg + " give its container `pad`, or the canvas a padded `stack`")
+    for r in rows:
+        card = by_ptr.get(r["parent"] or "")
+        if r["type"] != "text" or r["laid"] or r["pointer"] in over or not r.get("ink"):
+            continue
+        if card is None or card["type"] != "card":
+            continue
+        if any(t.startswith(r["pointer"] + "/") for t in texts):
+            continue  # cut off by the card: said once, as `E-OVERFLOW`
+        if any((_scene(e["pointer"]), e["element"]) in moves for e in (r, card)):
+            continue  # it does not stay where it was measured
+        (x, y, w, h), (cx, cy, cw, ch) = r["ink"], card["frozen"]
+        gaps = (y - cy, cx + cw - x - w, cy + ch - y - h, x - cx)
+        least = CARD_SHARE * min(r["size"])
+        near = [(g, s) for g, s in zip(gaps, SIDES, strict=True) if g < least]
+        if near:
+            msg = " and ".join(f"{g:.0f} px from the {s}" for g, s in near)
+            msg = f"its letters are {msg} of {_name(card)}; make the card bigger, or put"
+            add(r, "W-CROWDED", msg + " its texts in a `stack`")
     for i, a in enumerate(laid):
         for b in laid[i + 1 :]:
             parent = by_ptr.get(a["parent"] or "")
@@ -370,9 +393,25 @@ def box_lines(rows: list[dict[str, Any]], board: dict[str, Any]) -> list[str]:
     return out
 
 
-def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Finding]:
+def moved(board: dict[str, Any]) -> frozenset[tuple[int, str]]:
+    """The elements, as (scene, id), that the timeline takes to another place or size: where
+    they are measured is not where they stay."""
+    out = set()
+    for i, scene in enumerate(board["scenes"]):
+        for entry in (scene.get("canvas") or {}).get("timeline") or []:
+            to = entry.get("to")
+            tween = entry.get("action") == "animate" and isinstance(to, dict)
+            if entry.get("action") == "along" or (tween and to.keys() & {"at", "size", "scale"}):
+                target = entry.get("target")
+                out |= {(i, str(t)) for t in (target if isinstance(target, list) else [target])}
+    return frozenset(out)
+
+
+def browser_checks(
+    measures: list[dict[str, Any]], preset: Preset, moves: frozenset[tuple[int, str]] = frozenset()
+) -> list[Finding]:
     """E-OVERFLOW, E-FONT-MIN, E-SAFE-AREA and W-CONTRAST per measured text node, in page
-    order, then `layout_checks` on the element rows."""
+    order, then `layout_checks` on the element rows; `moves`: see `moved`."""
     out: list[Finding] = []
     seen: set[tuple[str, str]] = set()
     scale = output_width(preset) / preset.size[0]
@@ -432,4 +471,4 @@ def browser_checks(measures: list[dict[str, Any]], preset: Preset) -> list[Findi
                 out.append(Finding(at, code, sev, msg, locale=locale, scene=_scene(at)))
     locale = next((m["locale"] for m in measures if "locale" in m), DEFAULT_LOCALE)
     texts = tuple(f.pointer for f in out if f.code == "E-OVERFLOW")
-    return out + layout_checks(rows, locale, texts)
+    return out + layout_checks(rows, locale, texts, moves)

@@ -244,14 +244,16 @@
     },
     waves: {
       init: (r) => [0, 1, 2, 3].map((i) => ({ f: 1 + Math.floor(r() * 2), k: i % 2 ? -1 : 1, o: r(), y: 0.58 + 0.1 * i })),
-      draw(g, W, H, ph, C, k) {
+      draw(g, W, H, ph, C, k, img, o) {
         fill(g, W, H, C[0]);
         glow(g, W * 0.5, 0, Math.max(W, H) * 0.7, C[1], 0.12);
+        const s = o.strength || 0, top = (i) => (o.level == null ? k[i].y : 1 - o.level * (1 - 0.24 * i));
         k.forEach((w, i) => {
-          g.fillStyle = css(mix(C[0], C[1 + (i % 2)], 0.1 + 0.06 * i));
+          const c = s ? C[1] : C[1 + (i % 2)], soft = 0.1 + 0.06 * i;
+          g.fillStyle = css(mix(C[0], c, soft + s * (0.4 + 0.2 * i - soft)));
           g.beginPath(); g.moveTo(0, H);
           for (let x = 0; x <= W; x += W / 64) {
-            g.lineTo(x, H * w.y + H * 0.045 * Math.sin(TAU * (w.f * x / W + w.k * ph + w.o)) + H * 0.015 * Math.sin(TAU * (3 * x / W - w.k * ph)));
+            g.lineTo(x, H * top(i) + H * 0.045 * Math.sin(TAU * (w.f * x / W + w.k * ph + w.o)) + H * 0.015 * Math.sin(TAU * (3 * x / W - w.k * ph)));
           }
           g.lineTo(W, H); g.closePath(); g.fill();
         });
