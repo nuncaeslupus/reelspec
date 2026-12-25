@@ -200,11 +200,13 @@ def _draws_line(scene: Json, entries: list[Json], target: Any, kind: str) -> boo
         el.get("type") != "shape"
         or el.get("hand")
         or el.get("kind") == "line"
-        or (el.get("kind") == "arc" and el.get("fill", "none") == "none")
         or el.get("stroke", "none") != "none"
     ):
         return True
-    mine = (e for e in entries if target in timing.targets_of(e))
+    mine = [e for e in entries if target in timing.targets_of(e)]
+    fills = [el.get("fill"), *(set_props(e).get("fill", 0) for e in mine if e["action"] == "set")]
+    if el.get("kind") == "arc" and any(f in (None, "none") for f in fills):
+        return True
     return any(
         e["action"] == "draw" or "stroke" in e.get("to", {}) or "stroke" in set_props(e)
         for e in mine
@@ -286,6 +288,8 @@ def _misfit(
     action = entry["action"]
     if not _accepts(kind, action):
         return ["action"], f"{target!r} does not accept {action!r}"
+    if "unit" in entry and kind != "element:text":
+        return ["unit"], f"`unit` takes a `text` apart; {target!r} is no `text`"
     if action == "set" and kind.startswith("element:"):
         props = set_props(entry)
         bad = _bad_props(kind.removeprefix("element:"), props) if props else "none given"

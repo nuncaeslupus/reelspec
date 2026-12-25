@@ -18,6 +18,10 @@ HOLD: Json = {
     ],
     "description": "The side or corner that stays still (default center).",
 }  # fmt: skip
+EACH: Json = {
+    "enum": ["letter", "word", "line"],
+    "description": "On a `text`: one letter, word or line after another within `dur`.",
+}
 
 
 def _pair(name: str, doc: str, dur: float, drives: tuple[str, ...], **params: Json) -> list[Action]:
@@ -51,12 +55,13 @@ def _emphasis(name: str, doc: str, dur: float, drives: str, **params: Json) -> A
 
 
 BASIC_ACTIONS: list[Action] = [
-    *_pair("fade", "opacity between 0 and 1.", 0.4, ("opacity",)),
+    *_pair("fade", "opacity between 0 and 1.", 0.4, ("opacity",), unit=EACH),
     *_pair(
         "slide",
         "fades while moving `by` px (default 60) from or to side `from`.",
         0.5,
         ("opacity", "position"),
+        unit=EACH,
         **{"from": SIDES, "by": PX},
     ),
     *_pair(
@@ -65,6 +70,7 @@ BASIC_ACTIONS: list[Action] = [
         0.35,
         ("opacity", "scale"),
         origin=HOLD,
+        unit=EACH,
     ),
     *_pair(
         "scale",
@@ -75,10 +81,16 @@ BASIC_ACTIONS: list[Action] = [
         origin=HOLD,
         axis={"enum": ["x", "y"]},
         fade=BOOL,
+        unit=EACH,
         **{"from": NUM},
     ),
     *_pair(
-        "blur", "fades while blurring by `by` px (default 12).", 0.5, ("opacity", "blur"), by=PX
+        "blur",
+        "fades while blurring by `by` px (default 12).",
+        0.5,
+        ("opacity", "blur"),
+        by=PX,
+        unit=EACH,
     ),
     Action(
         "typewriter",

@@ -8997,7 +8997,16 @@
             ]
           },
           "then": {
-            "properties": {}
+            "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              }
+            }
           }
         },
         {
@@ -9012,7 +9021,16 @@
             ]
           },
           "then": {
-            "properties": {}
+            "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              }
+            }
           }
         },
         {
@@ -9028,6 +9046,14 @@
           },
           "then": {
             "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              },
               "from": {
                 "enum": [
                   "left",
@@ -9056,6 +9082,14 @@
           },
           "then": {
             "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              },
               "from": {
                 "enum": [
                   "left",
@@ -9097,6 +9131,14 @@
                   "bottom-right"
                 ],
                 "description": "The side or corner that stays still (default center)."
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -9127,6 +9169,14 @@
                   "bottom-right"
                 ],
                 "description": "The side or corner that stays still (default center)."
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -9166,6 +9216,14 @@
               },
               "fade": {
                 "type": "boolean"
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               },
               "from": {
                 "type": "number"
@@ -9209,6 +9267,14 @@
               "fade": {
                 "type": "boolean"
               },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              },
               "from": {
                 "type": "number"
               }
@@ -9231,6 +9297,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -9251,6 +9325,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10239,6 +10321,14 @@
           },
           "then": {
             "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              },
               "from": {
                 "enum": [
                   "left",
@@ -10282,6 +10372,14 @@
           },
           "then": {
             "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              },
               "from": {
                 "enum": [
                   "left",
@@ -10379,6 +10477,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10399,6 +10505,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10419,6 +10533,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10439,6 +10561,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10455,7 +10585,16 @@
             ]
           },
           "then": {
-            "properties": {}
+            "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              }
+            }
           }
         },
         {
@@ -10470,7 +10609,16 @@
             ]
           },
           "then": {
-            "properties": {}
+            "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              }
+            }
           }
         },
         {
@@ -10489,6 +10637,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10509,6 +10665,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10642,6 +10806,14 @@
                   "x",
                   "y"
                 ]
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10664,6 +10836,14 @@
                   "x",
                   "y"
                 ]
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10709,6 +10889,14 @@
               "size": {
                 "type": "number",
                 "exclusiveMinimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10729,6 +10917,14 @@
               "size": {
                 "type": "number",
                 "exclusiveMinimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }

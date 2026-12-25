@@ -5,7 +5,7 @@ element stands edge on, so one word turns into another."""
 from dataclasses import replace
 
 from reelspec.actions import Action
-from reelspec.actions_basic import _pair
+from reelspec.actions_basic import EACH, _pair
 from reelspec.templates import POS, STR, obj
 
 AXIS = {"enum": ["x", "y"]}
@@ -19,6 +19,7 @@ FLIP_ACTIONS: list[Action] = [
             0.6,
             ("opacity", "flip"),
             axis=AXIS,
+            unit=EACH,
         ),
         Action(
             "flip",
@@ -36,6 +37,7 @@ FLIP_ACTIONS: list[Action] = [
             0.8,
             ("opacity", "pixels"),
             size=POS,
+            unit=EACH,
         ),
     ]
 ]

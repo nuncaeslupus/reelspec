@@ -7,7 +7,7 @@ same board gives the same frames.
 """
 
 from reelspec.actions import Action
-from reelspec.actions_basic import PX, _pair
+from reelspec.actions_basic import EACH, PX, _pair
 from reelspec.templates import obj
 
 _OWN = ("letters", "opacity")
@@ -22,7 +22,14 @@ PAIRS = {
 LETTER_ACTIONS: list[Action] = [
     a
     for name, (doc, dur) in PAIRS.items()
-    for a in _pair(name, f"{doc}.", dur, _OWN, **({} if name == "scramble" else {"by": PX}))
+    for a in _pair(
+        name,
+        f"{doc}.",
+        dur,
+        _OWN,
+        **({} if name == "scramble" else {"by": PX}),
+        **({} if name == "dust" else {"unit": EACH}),
+    )
 ] + [
     Action(
         "wave",

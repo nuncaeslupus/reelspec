@@ -9,6 +9,7 @@ How to time the entries of a canvas `timeline`, and which tool draws which kind 
 - Line width
 - Text settings
 - Appearing in a direction, growing from a side
+- Text by word or line
 - Free shapes, and one turning into another
 - Which tool for which movement
 
@@ -89,6 +90,25 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
 - `axis` squeezes what is inside. When text or round corners have to keep their form, use a
   wipe, or `grow` with `to: [w, h]`, which changes the box itself.
 
+## Text by word or line
+
+- On a `text`, every `…-in` and `…-out` takes `unit: word`, `line` or `letter`: the units go
+  one after another, from the first, and all of them fit in `dur`. Give 0.15 to 0.25 s a word.
+- Each unit moves as the whole text would, about its own box: `pop-in` with `origin: bottom`
+  grows each word from its foot (the text is always hidden before an entrance and after an
+  exit, with `fade: false` too), `wipe-in` with `soft: 0.5` uncovers line after line.
+- `scatter`, `explode`, `scramble` and `drop` go by letter; `unit: word` moves whole words.
+  `dust` and `genie` take the text as one.
+- One such action at a time on a text: a second one, or a `wave` or `glitch` over it, is
+  `E-TIMELINE`.
+- Words shown at the pace of reading are `defaults.reveal`; use `unit` for a title or a
+  phrase that must land at a set time.
+
+```yaml
+- { at: 0.3, target: title, action: slide-in, unit: word, by: 40, dur: 1 }
+- { at: 4, target: title, action: fade-out, unit: line, dur: 0.6 }
+```
+
 ## Free shapes, and one turning into another
 
 - A `shape` takes `kind: polygon` (`sides: 6`), `star` (`points: 5`, `inner: 0.5`) or `path`
@@ -129,4 +149,4 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
 
 `examples/explainers/timing.yaml` shows the timing settings, `line-width.yaml` beside it the
 easing of story elements and line widths, `directions.yaml` the directions,
-`text-settings.yaml` the text settings, `shapes.yaml` the free shapes.
+`text-settings.yaml` the text settings, `shapes.yaml` the free shapes, `text-units.yaml` text by word and line.

@@ -33,7 +33,9 @@ class Action:
     def drives_of(self, entry: Json) -> set[str]:
         """What this entry drives: `animate` only the keys of its `to`; a `set` and a `flip`
         that change the target's `text` share that too, and such a `flip` drives what
-        `typewriter` does."""
+        `typewriter` does. With `unit` it draws the text's letters itself."""
+        if "unit" in entry:
+            return {*self.drives, "letters"}
         if self.name == "animate":
             return animate_drives(entry)
         if self.name == "set" and "text" in set_props(entry):
