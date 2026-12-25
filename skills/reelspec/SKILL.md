@@ -28,7 +28,7 @@ No `reelspec` command: `uv tool install reelspec` (or `pipx install reelspec`), 
 2. **Find the parts**, all the scenes in one call:
    `reelspec find "show a number growing" "point at a button in a screenshot"`.
    Each answer has an example to paste. Ask in English for what is seen, and do not read
-   whole lists to choose. `reelspec describe NAME` gives the other fields of a part.
+   whole lists to choose. Before nested data (`cards`, `lines`), `reelspec describe NAME`.
 3. **Write the board** (below): a template per scene, or a `canvas` with containers.
 4. **Check**: `reelspec check demo.yaml --json` (exit 0 ok, 1 errors, 2 usage). Each finding
    says what is wrong at its `pointer`; fix it and repeat until `ok`. When a

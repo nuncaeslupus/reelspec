@@ -397,10 +397,10 @@ def render_video(
     """Render the finished storyboard to GIF, MP4 and/or transparent MOV or WebM files on disk.
 
     The last step, once `render_sheet` looks right: it draws every frame, so it takes from
-    several seconds to minutes. Writes `<out>.<format>`, replacing files of that name, and
-    answers with JSON `{ok, files, findings}`, the paths but not the video itself. Needs
-    the browser, which `reelspec setup` gets. A board with errors is refused with its
-    findings, unless `force`."""
+    several seconds to minutes. Writes `<out>.<format>` (`<out>.draft.<format>` with `draft`),
+    replacing files of that name, and answers with JSON `{ok, files, findings}`, the
+    paths but not the video itself. Needs the browser, which `reelspec setup` gets. A board
+    with errors is refused with its findings, unless `force`."""
     from reelspec.render import render
 
     base = Path(_word(out)) if out else None

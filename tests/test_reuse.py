@@ -156,8 +156,9 @@ def test_a_draft_is_half_the_size_with_the_same_length(tmp_path: Path) -> None:
     assert _frames(small) == pytest.approx(small.total * 5, abs=1.5)
 
 
-def test_a_draft_leaves_the_finished_files_and_their_frames(tmp_path: Path) -> None:
-    path = tmp_path / "board.yaml"
+@pytest.mark.parametrize("name", ["board", "board.draft"])
+def test_a_draft_leaves_the_finished_files_and_their_frames(tmp_path: Path, name: str) -> None:
+    path = tmp_path / f"{name}.yaml"
     path.write_text(yaml.safe_dump(BOARD))
     full = render.render(path, formats=["gif"]).outputs["gif"]
     before = full.read_bytes()
