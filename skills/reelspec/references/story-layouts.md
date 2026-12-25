@@ -18,8 +18,8 @@ nothing in it needs `at`. On a preset 1080 px wide or more, give the canvas `siz
 
 ## A figure beside a chart
 
-A `split` gives the first child `ratio` of the width; the chart fills the rest (`growth`
-needs 360 px).
+A `split` gives the first child `ratio` of the width; a `chart` with `size: fill`
+takes the rest.
 
 ```yaml
 - dur: 6
@@ -37,7 +37,7 @@ needs 360 px).
             gap: normal
             items:
               - { type: kpi, value: 950, label: Orders in May, trend: up, delta: "+25%", dur: 1.5 }
-              - { type: growth, kind: bar, series: [[April, 760], [May, 950]], start: 0.5, dur: 1.5 }
+              - { type: chart, size: fill, data: [760, 950], labels: [April, May], values: true, reveal: rise, start: 0.5, dur: 1.5 }
 ```
 
 ## A process
@@ -137,9 +137,8 @@ when the labels should line up.
 
 Any number the brief names (a total, a before value, a count) is written out, never left to
 an axis: a `kpi` (`value`, `prefix`/`suffix`, `label`, `from` for the before value), or a
-`growth` bar, which writes each bar's value above it (`prefix`, `suffix`, `format`;
-`values: false` turns them off) and a line's on its last point. A "from X to Y" is one
-`kpi` with `from: X`, or a two-bar `growth`.
+`chart` with `values: true`, which writes each value on its bar, point or share (`prefix`,
+`suffix`, `format`). A "from X to Y" is one `kpi` with `from: X`, or a two-bar `chart`.
 
 ## Edges
 

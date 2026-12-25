@@ -2,6 +2,12 @@
 
 Placing elements and moving them: walkthroughs, explainers, presentations.
 
+## Contents
+
+- Canvas (the `canvas:` scene key)
+- Explainers
+- Presentations
+
 ## Canvas (`canvas:` scene key)
 
 Place elements with containers (`layout: page` + `stack`, `row`, `grid`, `split`), not
@@ -81,7 +87,7 @@ person on a call), use one `canvas` scene and let actions carry the motion:
 Generic boards: `examples/explainers/flow.yaml` (dots along a flow), `examples/explainers/formula.yaml` (curves and a race from formulas), `examples/explainers/text-effects.yaml` (words that spin and burst, maths),
 `examples/explainers/timing.yaml` (repeats, staggered starts, bounces), `examples/explainers/line-width.yaml` (`ease` on story elements, line widths), `examples/explainers/directions.yaml` (appearing and growing in any direction), `examples/explainers/text-settings.yaml`,
 `examples/explainers/shapes.yaml` (free shapes), `examples/explainers/text-units.yaml` (text by word and line),
-`examples/explainers/chart.yaml` (a line past a moving target), `examples/explainers/call.yaml`
+`examples/explainers/chart.yaml` (a line past a moving target), `examples/explainers/charts.yaml` (donut, stacked, scatter), `examples/explainers/call.yaml`
 (a call with a waveform), and in the same folder `run.yaml` (an agent run), `sessions.yaml`
 (sessions in parallel), `edit-list.yaml` (rules pruned from a file).
 
@@ -99,7 +105,7 @@ whatever its energy:
    read at full size. A slow pace
    (`defaults: { pace: hold, transition: fade }`, 5-9 s a scene) and comfortable margins
    (`pad: 72`, `gap: loose`).
-4. Story elements carry the content (`kpi`, `growth`, `timeline`, `quote`, `team`,
+4. Story elements carry the content (`kpi`, `chart`, `timeline`, `quote`, `team`,
    `logo-wall`, `feature-grid`, `before-after`, `cta`); photos and clips go under `media/`;
    a process is a `flow` in a `stack` (or a `diagram`: drawspec `spec:`, `reveal: nodes`;
    install `reelspec[drawspec]`).

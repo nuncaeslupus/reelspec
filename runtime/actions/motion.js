@@ -24,6 +24,10 @@
     apply: (R.animate = (st, p, e, ctx) => {
       const to = e.to;
       for (const k of ['opacity', 'rotate', 'scale']) if (to[k] != null) st[k] = lerp(st[k], to[k], p);
+      if (to.data != null) { // a chart's values (elements/chart.js)
+        st.props._turn = p < 1 ? { from: st.props.data, to: to.data, k: p } : null; // for a pie's names (pie.js)
+        st.props.data = R.mixData(st.props.data, to.data, p);
+      }
       if (to.y != null) st.props.y = lerp(st.props.y, to.y, p); // a chart-ref's value (elements/chart.js)
       for (const k of ['fill', 'stroke', 'color']) if (to[k] != null) st[k] = mix(st[k], R.paint(to[k]), p);
       const box = to.at && ctx.box(e.target); // design space, at rest; null while layout settles (no move then)

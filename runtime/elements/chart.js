@@ -10,6 +10,9 @@
 // A chart with a `domain` draws formulas (formula.py: `data` at even points, null where a
 // curve breaks; `_y` the value axis when the board gives none): numbers along x, and lines
 // cut at the plot's top and bottom.
+// kind pie and donut are drawn by pie.js; scatter has numbers along x too. `stack` puts the
+// series of a category on each other. A chart whose `data` an `animate` changes has the other
+// data in `_states` (elements_chart.py), so its axis holds all of them and stays still.
 'use strict';
 (() => {
   const R = window.reelspec;
@@ -23,6 +26,9 @@
   const PALETTE = ['var(--ac)', 'var(--ac2)', 'var(--ink)', 'var(--dim)'];
   const DIM = 0.3; // opacity of what a highlight leaves out
   const FONT = 18, BOLD = 1.8; // `weight: bold` scales text, lines and dots, to be read over a video
+  const DOT = 7, BUBBLE = 34; // radius of a point, and of the largest one that has a size
+  const VALUE = 20, VALUE_AIR = 8; // a written value's font size, and px between two of them
+  const LEGEND = 38; // height of the row of series names
   let clips = 0; // clipPath ids, unique in the page
 
   // A rounded-up axis end: 1, 2, 2.5 or 5 x 10^k.
@@ -32,6 +38,43 @@
     return [1, 2, 2.5, 5, 10].map((m) => m * e).find((m) => m >= v - 1e-9);
   };
   const seriesOf = (data) => (Array.isArray(data) ? [{ data }] : data.series);
+
+  // Numbers as text, in a locale's digit groups (kpi and growth write theirs so too).
+  const LOCALE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$/;
+  const decimals = (v) => Math.min(6, (String(v).split('.')[1] || '').length);
+  function numberFormat(locale, d, extra) {
+    const opts = { minimumFractionDigits: d, maximumFractionDigits: d, ...extra };
+    try { return new Intl.NumberFormat(LOCALE.test(locale || '') ? locale : 'en-US', opts); } catch (e) { return new Intl.NumberFormat('en-US', opts); }
+  }
+  R.figures = { decimals, numberFormat };
+
+  // The series of another state in the order `mine` has: matched by name when each name is there
+  // once on both sides (`_in_order` in elements_chart.py), else as they come.
+  const inOrder = (mine, other) => {
+    const given = new Map(other.map((s) => [s.name, s]));
+    const fits = given.size === mine.length && other.length === mine.length && mine.every((s) => s.name != null && given.has(s.name));
+    return fits ? mine.map((s) => given.get(s.name)) : other;
+  };
+
+  // Data between two states of the same shape, at share k: every number on its way.
+  R.mixData = function mixData(a, b, k) {
+    if (typeof b === 'number') return k >= 1 || typeof a !== 'number' ? b : a + (b - a) * k;
+    if (Array.isArray(b)) return b.map((v, i) => mixData(a[i], v, k));
+    const to = inOrder(a.series, b.series);
+    return { series: a.series.map((s, i) => ({ ...s, data: mixData(s.data, to[i].data, k) })) };
+  };
+
+  // Round axis ends about [from, to], in four to seven steps of 1, 2, 2.5 or 5 x 10^k.
+  function around(from, to) {
+    const step = nice((to - from) / 4 || Math.abs(to) / 4 || 1), lo = Math.floor(from / step + 1e-9) * step;
+    const hi = Math.max(lo + step, Math.ceil(to / step - 1e-9) * step);
+    return [lo, hi, Math.round((hi - lo) / step)];
+  }
+  // The sums a stack reaches, above and below 0, in each category.
+  const heaps = (series) => Array.from({ length: Math.max(...series.map((s) => s.data.length)) }, (_, i) => i).flatMap((i) => {
+    const vs = series.map((s) => s.data[i] || 0);
+    return [vs.reduce((a, v) => a + Math.max(0, v), 0), vs.reduce((a, v) => a + Math.min(0, v), 0)];
+  });
 
   // The stretches of pts that have a y: a curve is broken where its formula has no value.
   function runs(pts) {
@@ -47,6 +90,11 @@
   // The x axis of a chart of formulas: its labels, else numbers at even steps of the domain.
   const domainLabels = (p, ticks) => p.labels
     || Array.from({ length: ticks + 1 }, (_, i) => brief(p.domain[0] + (p.domain[1] - p.domain[0]) * i / ticks, p.domain[1] - p.domain[0]));
+
+  // The most decimals of any number written, so a value on its way to another keeps its width.
+  const places = (states) => Math.max(0, ...states.flat().flatMap((s) => s.data.flat()).filter((v) => v != null).map(decimals));
+  // Black or white, whichever is read on a fill of this colour.
+  const over = (fill) => 'oklch(from ' + fill + ' clamp(0, (0.62 - l) * 1000, 1) 0 0)';
 
   // The index of the smallest or largest value (the first of equal ones).
   const extreme = (data, end) => {
@@ -79,46 +127,90 @@
           svg.replaceChildren();
           svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
           const kind = p.kind || 'column', flip = kind === 'bar', bars = flip || kind === 'column';
-          const series = seriesOf(p.data), ns = series.length, n = Math.max(...series.map((s) => s.data.length));
+          const series = seriesOf(p.data), n = Math.max(...series.map((s) => s.data.length));
+          const states = p._states ? [el.data, ...p._states].map((d) => inOrder(series, seriesOf(d))) : [series]; // every data it is ever given
+          const said = places(states), dots = kind === 'scatter', stack = p.stack === true && bars, ns = stack ? 1 : series.length;
           const axes = p.axes !== false, ax = (axes && p.axes) || {};
-          const all = series.flatMap((s) => s.data).filter((v) => v != null);
-          const [lo, hi] = ax.y || p._y || [Math.min(0, ...all), nice(Math.max(0, ...all)) || 1];
+          const all = states.flatMap((ss) => (stack ? heaps(ss) : ss.flatMap((s) => (dots ? s.data.map((q) => q[1]) : s.data)))).filter((v) => v != null);
+          const round = kind === 'pie' || kind === 'donut';
+          const worded = p.format != null || p.prefix != null || p.suffix != null;
+          const fresh = stack || p._states || p.values || p.legend || worded; // charts of before keep the axis they had
+          const auto = dots ? around(Math.min(...all), Math.max(...all)) : fresh ? around(Math.min(0, ...all), Math.max(0, ...all)) : [Math.min(0, ...all), nice(Math.max(0, ...all)) || 1];
+          const [lo, hi, steps] = ax.y || p._y || auto;
+          const xs = dots ? states.flatMap((ss) => ss.flatMap((s) => s.data.map((q) => q[0]))) : [];
+          const [xlo, xhi, xsteps] = ax.x || (dots ? around(Math.min(...xs), Math.max(...xs)) : [0, 1]);
           const big = p.weight === 'bold' ? BOLD : 1, px = (v) => v * big;
           const ink = { fill: 'var(--dim-text, var(--dim))', 'font-family': 'var(--font-ui)', 'font-size': px(FONT), ...(big > 1 ? { 'font-weight': 700 } : {}) };
-          const ticks = ax.ticks || 4, tickAt = (i) => lo + (hi - lo) * i / ticks;
-          const tickText = (v) => (el._tick ? el._tick(+v.toFixed(2)) : p.domain ? brief(v, hi - lo) : String(+v.toFixed(2))); // `_tick`: a preset's number format
-          const pad = axes ? (flip ? { l: px(72), r: px(16), t: px(12), b: px(36) } : { l: px(56), r: px(16), t: px(12), b: px(36) }) : { l: 8, r: 8, t: 8, b: 8 };
-          if (axes && (el._tick || p.domain) && !flip) { // formatted or small values run longer: make room for the widest
-            const probe = svgEl(svg, 'text', ink), widths = [];
-            for (let i = 0; i <= ticks; i++) { probe.textContent = tickText(tickAt(i)); widths.push(probe.getComputedTextLength()); }
-            probe.remove();
-            pad.l = Math.max(pad.l, Math.ceil(Math.max(...widths)) + px(14)); // 10 to the plot, 4 to the edge
-          }
-          const plot = { x: pad.l, y: pad.t, w: Math.max(1, w - pad.l - pad.r), h: Math.max(1, h - pad.t - pad.b) };
-          svgEl(svg, 'rect', { 'data-plot': '', x: plot.x, y: plot.y, width: plot.w, height: plot.h, fill: 'none', stroke: 'none' });
-          // value -> px along the value axis (y up, or x right on a bar chart); category -> centre
-          const share = (v) => (v - lo) / (hi - lo);
-          const val = (v) => (flip ? plot.x + plot.w * share(v) : plot.y + plot.h * (1 - share(v)));
-          const band = (flip ? plot.h : plot.w) / n;
-          const cat = (i) => (bars ? (flip ? plot.y : plot.x) + band * (i + 0.5)
-            : plot.x + (n > 1 ? plot.w * i / (n - 1) : plot.w / 2));
-          const base = clamp(0, Math.min(lo, hi), Math.max(lo, hi));
+          const ticks = ax.ticks || steps || 4, tickAt = (i) => lo + (hi - lo) * i / ticks;
+          const number = (v, d) => (p.format != null ? numberFormat(p.format, d).format(v) : v.toFixed(d));
+          const saying = (v) => (p.prefix || '') + number(v, said) + (p.suffix || '');
+          const fine = (v, step) => number(v, decimals(+v.toFixed(decimals(+step.toPrecision(3))))); // as many decimals as its steps need
+          const tickText = (v) => (fresh || dots ? (p.prefix || '') + fine(v, (hi - lo) / ticks) + (p.suffix || '') : el._tick ? el._tick(+v.toFixed(2)) : p.domain ? brief(v, hi - lo) : String(+v.toFixed(2))); // `_tick`: a preset's number format
           const dur = p.dur != null ? p.dur : 1, lag = p.stagger || 0, ease = R.tween.ease(p.ease || 'out');
           const prog = (k) => { // done is exactly 1, whatever the ease rounds to at its end
             if (!p.reveal) return 1;
             const x = dur <= 0 ? +(t >= (p.start || 0) + k * lag) : clamp((t - (p.start || 0) - k * lag) / dur);
             return x >= 1 || dur <= 0 ? x : ease(x);
           };
-          const colour = (s, j) => R.paint(s.color, PALETTE[j % PALETTE.length]);
           const named = typeof p.highlight === 'string' && series.some((s) => s.name === p.highlight);
-          const hl = !named && (p.highlight === 'min' || p.highlight === 'max') ? extreme(series[0].data, p.highlight) : p.highlight;
+          const hl = !named && (p.highlight === 'min' || p.highlight === 'max') ? extreme(series[0].data.map((v) => (dots ? v[1] : v)), p.highlight) : p.highlight;
+          if (round) {
+            const i = typeof hl === 'string' ? (p.labels || []).indexOf(hl) : hl, pulled = i >= 0 ? i : null;
+            const made = R.pie(svg, p, { svgEl, w, h, px, ink, prog, saying, states: states.map((ss) => ss[0].data), hl: pulled, ptr });
+            marks = new Map(made.map((m, k) => [String(k), [m]]));
+            if (made[pulled]) marks.set('highlight', [made[pulled]]);
+            return;
+          }
+          const pad = axes ? (flip ? { l: px(72), r: px(16), t: px(12), b: px(36) } : { l: px(56), r: px(16), t: px(12), b: px(36) }) : { l: 8, r: 8, t: 8, b: 8 };
+          const names = p.legend ? series.filter((s) => s.name != null) : [];
+          const written = { ...ink, 'font-size': px(VALUE), 'font-weight': 700, fill: 'var(--ink)' };
+          const wide = (texts, attrs) => {
+            const probe = svgEl(svg, 'text', attrs), most = Math.max(...texts.map((x) => { probe.textContent = x; return probe.getComputedTextLength(); }));
+            probe.remove();
+            return most;
+          };
+          // room for the values written past the bars and the line
+          const spoken = p.values && !stack ? wide(states.flatMap((ss) => ss.flatMap((s) => s.data.map(saying))), written) : 0;
+          const sunk = p.values && !stack && Math.min(...all) < 0 ? px(VALUE) + 8 : 0;
+          if (spoken) {
+            if (flip) { pad.r += spoken; if (sunk) pad.l += spoken; } else { pad.t += px(VALUE) * (bars ? 1 : 1.1 * ns); pad.b += sunk; } // lines may meet: a row for each
+          }
+          if (axes && (el._tick || p.domain || fresh || dots) && !flip) { // formatted or small values run longer: make room for the widest
+            const probe = svgEl(svg, 'text', ink), widths = [];
+            for (let i = 0; i <= ticks; i++) { probe.textContent = tickText(tickAt(i)); widths.push(probe.getComputedTextLength()); }
+            probe.remove();
+            pad.l = Math.max(pad.l, Math.ceil(Math.max(...widths)) + px(14)); // 10 to the plot, 4 to the edge
+          }
+          // the series' names, in as many rows as they need
+          const keys = [];
+          let row = 0, left = 0;
+          // a name longer than the chart is written smaller, down to where `check` stops it
+          const room = names.length ? (w - pad.l - px(22)) / wide(names.map((s) => s.name), ink) : 1;
+          const small = { ...ink, 'font-size': Math.max(1, parseFloat(ink['font-size']) * Math.min(1, room)) };
+          names.forEach((s) => {
+            const long = px(22) + wide([s.name], small);
+            if (left && pad.l + left + long > w) { row += 1; left = 0; }
+            keys.push({ s, x: left, row });
+            left += long + px(26);
+          });
+          if (keys.length) pad.t += px(LEGEND) + row * px(26);
+          const plot = { x: pad.l, y: pad.t, w: Math.max(1, w - pad.l - pad.r), h: Math.max(1, h - pad.t - pad.b) };
+          svgEl(svg, 'rect', { 'data-plot': '', x: plot.x, y: plot.y, width: plot.w, height: plot.h, fill: 'none', stroke: 'none' });
+          // value -> px along the value axis (y up, or x right on a bar chart); category -> centre
+          const share = (v) => (v - lo) / (hi - lo), along = (v) => plot.x + plot.w * (v - xlo) / (xhi - xlo);
+          const val = (v) => (flip ? plot.x + plot.w * share(v) : plot.y + plot.h * (1 - share(v)));
+          const band = (flip ? plot.h : plot.w) / n;
+          const cat = (i) => (bars ? (flip ? plot.y : plot.x) + band * (i + 0.5)
+            : plot.x + (n > 1 ? plot.w * i / (n - 1) : plot.w / 2));
+          const base = clamp(0, Math.min(lo, hi), Math.max(lo, hi));
+          const colour = (s, j) => R.paint(s.color, PALETTE[j % PALETTE.length]);
           const seriesDim = (s) => (typeof hl === 'string' && s.name !== hl ? DIM : 1);
 
           // where the first series' values stand once drawn, for the elements that point at them
           marks = new Map();
           if (!p.domain) series[0].data.forEach((v, i) => {
             if (v == null) return;
-            const x = cat(i) - (bars ? band * 0.35 - band * 0.35 / ns : 0), q = val(v), r = bars ? 1 : px(8);
+            const x = dots ? along(v[0]) : cat(i) - (bars ? band * 0.35 - band * 0.35 / ns : 0), q = val(dots ? v[1] : v), r = bars ? 1 : px(8);
             const mark = svgEl(svg, 'circle', { cx: flip ? q : x, cy: flip ? x : q, r, fill: 'none', stroke: 'none' });
             marks.set(String(i), [mark]);
             if (hl === i) marks.set('highlight', [mark]);
@@ -133,23 +225,49 @@
                 : { ...ink, x: plot.x - px(10), y: q + px(6), 'text-anchor': 'end' });
               label.textContent = tickText(v);
             }
-            const along = p.domain ? domainLabels(p, ticks) : (p.labels || []).slice(0, n);
-            along.forEach((text, i) => {
-              const x = p.domain ? plot.x + plot.w * (along.length > 1 ? i / (along.length - 1) : 0.5) : cat(i);
-              const label = svgEl(svg, 'text', flip ? { ...ink, x: plot.x - px(10), y: cat(i) + px(6), 'text-anchor': 'end' }
-                : { ...ink, x, y: plot.y + plot.h + px(26), 'text-anchor': 'middle' });
+            const under = p.domain ? domainLabels(p, ticks) : dots ? Array.from({ length: (xsteps || 4) + 1 }, (_, i) => {
+              const step = (xhi - xlo) / (xsteps || 4);
+              return fine(xlo + step * i, step);
+            }) : (p.labels || []).slice(0, n);
+            under.forEach((text, i) => {
+              const x = p.domain || dots ? plot.x + plot.w * (under.length > 1 ? i / (under.length - 1) : 0.5) : cat(i);
+              const label = svgEl(svg, 'text', flip ? { ...ink, x: plot.x - px(10) - (sunk ? spoken : 0), y: cat(i) + px(6), 'text-anchor': 'end' }
+                : { ...ink, x, y: plot.y + plot.h + px(26) + sunk, 'text-anchor': 'middle' });
               label.textContent = text;
-              if (p.labels) label.dataset.pointer = ptr + '/labels/' + i; // measured, like HTML text
+              if (p.labels && !dots) label.dataset.pointer = ptr + '/labels/' + i; // measured, like HTML text
             });
           }
 
           // a formula's line past the axis ends at the plot's edge (`edge`: half a line and a bit spare)
           const edge = big > 1 ? 6 : 3;
           const tall = p.domain ? { y: plot.y - edge, height: plot.h + 2 * edge } : { y: -h, height: 3 * h };
+          const at = Array.isArray(p.data) ? (_, i) => '/data/' + i : (j, i) => '/data/series/' + j + '/data/' + i;
+          keys.forEach(({ s, x, row: k }) => {
+            const j = series.indexOf(s), fill = colour(s, j), y = px(LEGEND) / 2 + k * px(26);
+            svgEl(svg, 'rect', { x: plot.x + x, y: y - px(7), width: px(14), height: px(14), rx: px(3), fill });
+            const label = svgEl(svg, 'text', { ...small, x: plot.x + x + px(22), y: y + px(6) });
+            label.textContent = s.name;
+            label.dataset.pointer = ptr + '/data/series/' + j + '/name';
+          });
+          // one size for all values: the largest that keeps the widest within a bar's or point's pitch
+          const pitch = bars ? band * 0.7 / ns + (ns === 1 ? band * 0.3 : 0) : n > 1 ? plot.w / (n - 1) : plot.w;
+          const saySize = Math.max(1, Math.min(px(VALUE), flip ? pitch : px(VALUE) * (pitch - VALUE_AIR) / (spoken || 1))); // `check` says when that is too small
+          const say = (g, v, x, y, where, more) => {
+            const e = svgEl(g, 'text', { ...written, 'font-size': saySize, 'data-value': '', x, y, 'text-anchor': 'middle', ...more });
+            e.textContent = saying(v);
+            e.dataset.pointer = ptr + where;
+            const half = e.getComputedTextLength() / 2; // kept in the chart's box
+            if (e.getAttribute('text-anchor') === 'middle') e.setAttribute('x', Math.max(half, Math.min(w - half, x)));
+            return e;
+          };
+          const biggest = dots ? Math.max(...states.flatMap((ss) => ss.flatMap((s) => s.data.map((q) => q[2] || 0)))) : 0;
+          const beside = []; // the values of lines, by category: kept apart once all are known
+          const heap = Array.from({ length: n }, () => [0, 0]); // how high each stack stands, above and below 0
+          let shown = 0; // dots before this series, for their stagger
           series.forEach((s, j) => {
             const g = svgEl(svg, 'g', { opacity: seriesDim(s) });
             const fill = colour(s, j);
-            if (p.reveal === 'sweep' && bars) {
+            if (p.reveal === 'sweep' && (bars || dots)) {
               // done: unclipped (line caps and dots past the plot's edges show)
               const k = prog(j), r = k >= 1 ? { x: -w, width: 3 * w } : { x: plot.x, width: plot.w * k };
               svgEl(svgEl(svg, 'clipPath', { id: id + '-' + j }), 'rect', { ...r, ...tall });
@@ -162,12 +280,43 @@
             if (bars) {
               const thick = band * 0.7 / ns;
               s.data.forEach((v, i) => {
-                const now = base + (v - base) * rise(i * ns + j), a = val(base), b = val(now);
-                const off = cat(i) - band * 0.35 + thick * j;
+                const k = rise(stack ? i : i * ns + j), up = +(v < 0), from = stack ? heap[i][up] : base;
+                const now = stack ? from + v * k : base + (v - base) * k, a = val(from), b = val(now);
+                if (stack) heap[i][up] = now;
+                const off = cat(i) - band * 0.35 + thick * (stack ? 0 : j);
                 const r = flip ? { x: Math.min(a, b), y: off, width: Math.abs(b - a), height: thick }
                   : { x: off, y: Math.min(a, b), width: thick, height: Math.abs(b - a) };
                 svgEl(g, 'rect', { 'data-bar': j + '-' + i, ...r, fill, opacity: typeof hl === 'number' && hl !== i ? DIM : 1 });
+                if (!p.values || k <= 0) return;
+                const mid = off + thick / 2, long = Math.abs(b - a), tall = Math.min(px(VALUE), thick * 0.8), even = (y) => y + saySize * 0.36;
+                const opacity = typeof hl === 'number' && hl !== i ? DIM : 1;
+                if (stack) { // in its piece, where it fits
+                  const e = say(g, now - from, flip ? (a + b) / 2 : mid, (flip ? mid : (a + b) / 2) + tall * 0.36, at(j, i), { fill: over(fill), 'font-size': tall });
+                  const wide = e.getComputedTextLength(), fits = !flip && wide > thick ? 0 : clamp((long - (flip ? wide : tall * 0.8)) / 6);
+                  if (fits > 0) e.setAttribute('opacity', opacity * fits); else e.remove();
+                } else if (flip) say(g, now, b + (v < 0 ? -8 : 8), even(mid), at(j, i), { 'text-anchor': v < 0 ? 'end' : 'start', opacity });
+                else say(g, now, mid, v < 0 ? b + saySize + 2 : b - 8, at(j, i), { opacity });
               });
+              return;
+            }
+            if (dots) {
+              const called = [];
+              s.data.forEach(([x, y, size], i) => {
+                const k = rise(shown + i), r = (biggest && size != null ? BUBBLE * Math.sqrt(Math.max(0, size) / biggest) : px(DOT)) * k;
+                const opacity = typeof hl === 'number' && hl !== i ? DIM : 1;
+                svgEl(g, 'circle', { 'data-dot': j + '-' + i, cx: along(x), cy: val(y), r: Math.max(0, r), fill, 'fill-opacity': biggest ? 0.7 : 1, opacity });
+                if (j || !p.labels || p.labels[i] == null || k <= 0) return;
+                const label = svgEl(g, 'text', { ...ink, y: val(y) + px(6), opacity: opacity * Math.min(1, k) });
+                called.push(label);
+                label.textContent = p.labels[i];
+                // at its right, or at its left for good when some state leaves no room there
+                const far = Math.max(...states.map((ss) => along(ss[0].data[i][0]))) + (biggest ? BUBBLE : px(DOT)) + 8 + label.getComputedTextLength() > w;
+                label.setAttribute('x', along(x) + (far ? -r - 8 : r + 8));
+                if (far) label.setAttribute('text-anchor', 'end');
+                label.dataset.pointer = ptr + '/labels/' + i;
+              });
+              g.append(...called); // over every dot
+              shown += s.data.length;
               return;
             }
             const k = rise(j);
@@ -185,6 +334,13 @@
             }
             svgEl(g, 'path', { 'data-series': j, d, fill: 'none', stroke: fill, 'stroke-width': big > 1 ? 10 : 4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
             if (typeof hl === 'number' && swept > 0 && pts[hl] && (swept >= 1 || pts[hl][0] <= edgeX)) svgEl(g, 'circle', { cx: pts[hl][0], cy: pts[hl][1], r: px(8), fill: 'var(--bg)', stroke: fill, 'stroke-width': px(4) });
+            if (p.values) pts.forEach(([x, y], i) => {
+              if (y != null && k > 0 && swept > 0 && x <= edgeX + 1e-6) {
+                // above its point, or below one the line comes down to and leaves up from
+                const valley = i && i < pts.length - 1 ? clamp((y - Math.max(pts[i - 1][1], pts[i + 1][1])) / 16) : 0;
+                (beside[i] = beside[i] || []).push({ v: base + (s.data[i] - base) * k, x, y: y - px(14) + px(42) * valley, where: at(j, i), opacity: seriesDim(s), 'text-anchor': i ? 'middle' : 'start' });
+              }
+            });
             if (!p.tip) return;
             // the tip: at the sweep's edge, else the last point
             const sw = swept;
@@ -198,6 +354,18 @@
             svgEl(tip, 'circle', { cx: x, cy: y, r: px(16), fill, 'fill-opacity': 0.25 });
             svgEl(tip, 'circle', { cx: x, cy: y, r: px(6), fill });
           });
+
+          for (const col of beside.filter(Boolean)) {
+            col.sort((a, b) => b.y - a.y);
+            const own = col.map((q) => q.y), turn = p._turn ? Math.min(p._turn.k, 1 - p._turn.k) : 0;
+            col.forEach((q, i) => {
+              if (i) q.y = Math.min(q.y, col[i - 1].y - saySize * 1.1);
+              // lines that cross while their data changes: values swap places unseen
+              const gap = Math.min(...[i - 1, i + 1].filter((o) => o in own).map((o) => Math.abs(own[o] - own[i])));
+              q.opacity *= Math.max(1 - 10 * Math.max(0, turn), clamp(gap / saySize * 2));
+            });
+            for (const { v, x, y, where, ...more } of col) say(svg, v, x, y, where, more);
+          }
 
           const ref = p.id ? ctx.state(p.id + '.ref') : null;
           const rp = ref ? ref.props : p.ref;

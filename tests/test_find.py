@@ -19,6 +19,7 @@ NEEDS = {
     "show a number growing": {"element:kpi", "element:counter", "action:count"},
     "big statistic with its change": {"element:kpi"},
     "revenue per year as columns": {"element:growth", "element:chart"},
+    "pie with the share of each product": {"element:chart"},
     "compare before and after": {"template:compare", "element:before-after"},
     "a customer testimonial": {"element:quote", "template:quote"},
     "who is in the team": {"element:team"},

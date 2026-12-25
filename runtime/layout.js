@@ -76,7 +76,7 @@
   const box = (v) => Array.isArray(v) && v.length === 2 && v.every((n) => num(n, 0, 4000));
   const sizeOf = (it) => {
     const v = it.el.size;
-    if (!it.def.container) return (box(v) && v) || it.def.size || null; // a frame's own [w, h]
+    if (!it.def.container) return (box(v) && v) || (v === 'fill' && it.el.type === 'chart' && v) || it.def.size || null; // a frame's or chart's own [w, h]
     return box(v) || v === 'fill' || v === 'fit' ? v : it.el.type === 'center' ? 'fill' : 'fit';
   };
   const KINDS = ['below', 'above', 'beside', 'near'];
@@ -110,6 +110,7 @@
       Object.assign(st, { width: size[0] + 'px', maxWidth: '100%', maxHeight: '100%', aspectRatio: size[0] + ' / ' + size[1], flex: '0 1 auto', minWidth: '0', minHeight: '0', alignSelf: it.up && it.up.el.align ? '' : 'center' });
     } else if (Array.isArray(size)) { st.width = size[0] + 'px'; st.height = size[1] + 'px'; }
     else if (size === 'fill') Object.assign(st, { flex: '1 1 0', minWidth: '0', minHeight: '0', alignSelf: 'stretch', justifySelf: 'stretch' });
+    if (size === 'fill' && !it.def.container) Object.assign(st, { minWidth: '240px', minHeight: '200px' }); // a chart: the least it reads at
     if (parentType === 'overlay') st.gridArea = '1 / 1';
   }
 

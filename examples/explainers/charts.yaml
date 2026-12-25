@@ -1,0 +1,48 @@
+version: 1
+title: Charts that change while you watch
+preset: readme-gif
+defaults: { pace: hold, transition: fade }
+scenes:
+  - dur: 6
+    canvas:
+      elements:
+        - { id: head, type: text, text: Where new readers come from, at: [60, 30], size: 30, weight: 700 }
+        - { id: year, type: text, text: "2025", at: [660, 30], size: 30, weight: 700, color: accent }
+        - { id: c, type: chart, kind: donut, at: [100, 100, 600, 310], data: [48, 27, 15, 10], labels: [Search, Friends, Videos, Other], values: percent, weight: normal, reveal: sweep, start: 0.4, dur: 1.4 }
+      timeline:
+        - { at: 0, target: [head, year], action: fade-in }
+        - { at: 3, target: year, action: flip, text: "2026", dur: 0.5 }
+        - { at: 3, target: c, action: animate, to: { data: [22, 26, 41, 11] }, dur: 1.4 }
+  - dur: 6
+    canvas:
+      elements:
+        - { id: head, type: text, text: Sales by quarter, at: [60, 30], size: 30, weight: 700 }
+        - id: s
+          type: chart
+          stack: true
+          legend: true
+          values: true
+          prefix: $
+          format: en-US
+          at: [60, 85, 680, 335]
+          labels: [Spring, Summer, Autumn, Winter]
+          data: { series: [{ name: Books, data: [1200, 1800, 2600, 3100] }, { name: Games, data: [900, 1500, 2100, 2900] }] }
+          reveal: rise
+          stagger: 0.2
+          start: 0.4
+          dur: 0.9
+      timeline:
+        - { at: 0, target: head, action: fade-in }
+        - at: 3.2
+          target: s
+          action: animate
+          dur: 1.2
+          to: { data: { series: [{ name: Books, data: [2400, 2100, 1700, 1500] }, { name: Games, data: [1300, 2400, 3600, 4200] }] } }
+  - dur: 6
+    canvas:
+      elements:
+        - { id: head, type: text, text: Price and speed, at: [60, 30], size: 30, weight: 700 }
+        - { id: p, type: chart, kind: scatter, at: [60, 85, 680, 335], prefix: $, labels: [Bike, Bus, Train, Taxi], data: [[12, 1, 4], [22, 5, 9], [45, 8, 7], [30, 16, 3]], reveal: rise, start: 0.4, dur: 0.6, stagger: 0.25, ease: { spring: 0.5 } }
+      timeline:
+        - { at: 0, target: head, action: fade-in }
+        - { at: 3.2, target: p, action: animate, to: { data: [[17, 2, 8], [31, 3, 9], [52, 7, 10], [24, 18, 2]] }, dur: 1.2 }

@@ -133,7 +133,7 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
 - boxes and arrows: `flow` (laid out automatically, `reveal: grow`), or `connector` + `draw`
 - things travelling: `along` a connector, `pipe.e1` edge, `svg` path or orbit; a list
   `target` with `stagger` and `repeat: loop` for a stream of dots
-- numbers: `chart` with `reveal: sweep|rise`, `animate` on `c.ref`; `count` on `counter`
+- numbers: `chart` with `reveal: sweep|rise`, `animate` on `c.ref` or `to: {data}`; `count` on `counter`
 - shapes changing: `animate` (`to`, `ease`), `grow` (`axis`, `origin`), `set`,
   `wipe-in` (`angle`, `soft`); `fill: none`, `dash`, `fill: shimmer` (a loading bar)
 - people and voice: `person` + `pose`, `talking`; `waveform`, `ripple`;
