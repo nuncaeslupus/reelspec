@@ -20,7 +20,7 @@ from typing import Any
 
 from reelspec import encode, frames, i18n, reuse, timeline
 from reelspec.canvas import to_source
-from reelspec.checks.browser import FONT_MIN_PX, box_lines, browser_checks
+from reelspec.checks.browser import FONT_MIN_PX, box_lines, browser_checks, moved
 from reelspec.checks.motion import fast_checks
 from reelspec.checks.static import static_checks
 from reelspec.fonts import FontMode
@@ -54,6 +54,8 @@ __all__ = [
 
 # Findings that leave no board to draw: --force cannot get past them.
 FATAL = frozenset({"E-SCHEMA", "E-VERSION", "E-ELEMENT", "E-KIT", "E-BLOCK"})
+
+DRAFT_SCALE, DRAFT_FPS = 0.5, 15  # `render --draft`: the layout and timing stay
 
 
 class UsageError(Exception):
@@ -108,13 +110,15 @@ def run_checks(
     The page measures in a default locale, which a finding names only on a board with `locales`.
     With `out`, its `boxes` get where every element landed."""
     board = resolved.board
-    if board.get("preset", DEFAULT_PRESET) != preset.name:  # --preset overrides the board's
+    if of_board(board) != preset:  # --preset or --fps overrides the board's
         board = {**board, "preset": preset.name, OWN: as_entry(preset)}
     anims = [sc.anim for sc in tl.scenes]
     measures = session.measure()
     if out is not None:
         out.boxes = box_lines(measures, board)
-    browser = browser_checks(measures, preset) + fast_checks(session.motion(), preset.size[0])
+    browser = browser_checks(measures, preset, moved(board)) + fast_checks(
+        session.motion(), preset.size[0]
+    )
     if "_locale" not in board:
         browser = [replace(f, locale=None) for f in browser]
     return [
@@ -210,10 +214,10 @@ def check(
 
 
 @contextmanager
-def _session(preset: Preset, shared: Session | None) -> Iterator[Session]:
+def _session(preset: Preset, shared: Session | None, scale: float = 1) -> Iterator[Session]:
     """A new browser session at the preset's size, or `shared` reset to it (batch)."""
     if shared is None:
-        with Session(preset.size) as session:
+        with Session(preset.size, scale=scale) as session:
             yield session
     else:
         shared.reset(preset.size)
@@ -250,14 +254,22 @@ def render(
     session: Session | None = None,
     jobs: int | None = None,
     fresh: bool = False,
+    scale: float | None = None,
+    fps: int | None = None,
+    draft: bool = False,
 ) -> Outcome:
     """Render each chosen locale (`--locale X` or `all`; default: the board's first) with
     `render_one`. With several, each base gets `.<locale>` unless it names `{{locale}}`, and
     the outputs are keyed `<locale>.<fmt>`. `session` reuses an open browser (batch); `jobs`
-    pages draw at once (default: `frames.job_count`); `fresh` draws every frame again."""
+    pages draw at once (default: `frames.job_count`); `fresh` draws every frame again;
+    `scale` and `fps` make the files larger, smaller or smoother than the preset's, and
+    `draft` is a small, quick one, `<base>.draft.<fmt>`, so it never takes the place of the
+    finished files or their kept frames (a shared `session` keeps its own scale)."""
     chosen = locales(path, locale)
     multi = len(chosen) > 1
     base = base or path.with_suffix("")
+    if draft and not base.name.endswith(".draft"):
+        base = base.with_name(f"{base.name}.draft")
     if not multi:
         b = i18n.output_base(base, chosen[0], False)
         return render_one(
@@ -272,6 +284,9 @@ def render(
             session=session,
             jobs=jobs,
             fresh=fresh,
+            scale=scale,
+            fps=fps,
+            draft=draft,
         )
     merged = Outcome()
     for loc in chosen:
@@ -288,6 +303,9 @@ def render(
             session=session,
             jobs=jobs,
             fresh=fresh,
+            scale=scale,
+            fps=fps,
+            draft=draft,
         )
         merged.findings += one.findings
         merged.outputs |= {f"{loc}.{fmt}": p for fmt, p in one.outputs.items()}
@@ -308,18 +326,25 @@ def render_one(
     session: Session | None = None,
     jobs: int | None = None,
     fresh: bool = False,
+    scale: float | None = None,
+    fps: int | None = None,
+    draft: bool = False,
 ) -> Outcome:
     """Render `path` in one locale to `<base>.<fmt>`; outputs stay empty when findings stop
     the render. `session` reuses an open browser (batch); by default it opens its own."""
     loc = one_locale(path, locale)
     resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
+    scale = scale or (DRAFT_SCALE if draft else 1)
     chosen = formats_for(preset, formats)
+    # the checks judge the finished video (a draft too), at the rate its GIF would get
+    judged = replace(preset, fps=min(fps, encode.GIF_FPS)) if fps and "gif" in chosen else preset
+    preset = replace(preset, fps=fps or (min(preset.fps, DRAFT_FPS) if draft else preset.fps))
     encode.ffmpeg()  # fail before drawing when ffmpeg is missing
     if _blocked(out.findings, force):
         return out
     base = base or path.with_suffix("")
-    with _session(preset, session) as session:
-        if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
+    with _session(preset, session, scale) as session:
+        if not _start(session, resolved, judged, out) or _blocked(out.findings, force):
             return out
         folder = Path(tempfile.mkdtemp(prefix="reelspec-frames-"))
         out.frames_dir = folder
@@ -333,7 +358,8 @@ def render_one(
             if home:
                 reuse.prune(home, used)
             targets = {fmt: base.with_name(f"{base.name}.{fmt}") for fmt in chosen}
-            encode.encode(folder, preset.fps, preset.gif_width, targets)
+            gif_width = round(preset.gif_width * min(scale, 1))
+            encode.encode(folder, preset.fps, gif_width, targets)
             out.outputs = targets
             out.page_requests = len(session.requests) + asked
         except PageError as exc:

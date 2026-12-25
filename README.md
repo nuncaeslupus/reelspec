@@ -117,6 +117,7 @@ Verbs: `setup`, `guide` (how to plan a good video), `scenes`, `describe <templat
 ```bash
 reelspec guide                        # read first: from your project to an agreed outline
 reelspec example > demo.yaml          # a full board to start from
+reelspec find "show a number growing" # the parts that fit, ready to paste
 reelspec scenes                       # templates; `reelspec describe terminal` for fields
 reelspec check demo.yaml --json       # findings with pointer and code; exit 1 on errors
 reelspec sheet demo.yaml -o sheet.png # one tile per scene, to look at
@@ -209,8 +210,9 @@ function of t.
   their targets); `along` moves dots along a connector, an `svg` path or an orbit, with
   `stagger`, `repeat`, `trail` and `rotate: auto`.
 - **Flowcharts and charts**: `flow` lays nodes and edges out automatically (`E-LAYOUT` when
-  they collide) and reveals them with `reveal: grow`; `chart` draws bar, column, line and
-  area charts with `reveal: sweep|rise` and a movable `ref` line.
+  they collide) and reveals them with `reveal: grow`; `chart` draws bars (stacked too),
+  lines, areas, pies, donuts and scatter plots with `reveal: sweep|rise`, written values, a
+  movable `ref` line, and numbers that change while the chart is on screen.
 - **Masks and groups**: `wipe-in`/`wipe-out` (at any `angle`, with a sharp or `soft` edge), containers that clip, `group` and `marquee`.
 - **People, voice, UI**: `person` with poses and `talking`, an illustrated `hand`, about 40
   Lucide icons; `waveform`, `ripple`, a call screen, `morph`; `table`, `stepper`, `search`.
@@ -222,13 +224,15 @@ function of t.
   scramble, drop, blow away as dust, ride a `wave` or `glitch`; anything can `pixelate`.
 - **Maths**: `math` writes `\frac{1}{x+1}`, `x^2`, `\sqrt{x}` and sums in the text's own font.
 
-Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`,
+Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`, `examples/explainers/charts.yaml`,
 `examples/explainers/call.yaml`, `examples/explainers/formula.yaml` (curves and motion
 written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
 `examples/explainers/timing.yaml`,
 `examples/explainers/line-width.yaml`,
-`examples/explainers/directions.yaml` (elements that appear and grow in any direction) and
-`examples/explainers/text-settings.yaml` (letter spacing, outlines, shadows, coloured words).
+`examples/explainers/directions.yaml` (elements that appear and grow in any direction),
+`examples/explainers/text-settings.yaml` (letter spacing, outlines, shadows, coloured words),
+`examples/explainers/shapes.yaml` (stars, polygons, arcs, your own paths, one turning into another) and
+`examples/explainers/text-units.yaml` (text that enters and leaves by word or line).
 
 ## v0.6
 

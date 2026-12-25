@@ -15,23 +15,45 @@ A series may give `fn`, a formula of x, instead of `data`, drawn over the chart'
 past `axes.y` is cut at the plot's edge. `weight: bold` draws thicker lines and larger
 numbers, to be read over a video.
 
+`kind: scatter` takes `[x, y]` or `[x, y, size]` points, `labels` naming those of the first
+series; `pie` and `donut` one list of numbers, a share each (`runtime/elements/pie.js`), `labels`
+naming them. `stack: true` puts the series of bars on each other, `legend: true` writes the series'
+names above, `values: true` each value (`percent` on a pie), as `prefix`, `suffix` and the digit
+groups of `format` say, the axis too. `animate` with `to: {data}` takes the values to others of the
+same shape, series matched by name: `prepare` lists every state in the chart's `_states`, so
+that its axis holds them all; `misfit` and `data_misfit` say what does not fit.
+
 A chart with an `id` and a `ref` line gets a `chart-ref` element `<id>.ref` at resolve
 (`chart_refs`), so the line is a timeline target: `animate` with `to: {y}` moves it.
 """
 
-from reelspec.elements import Element, elements_of
+from typing import Any
+
+from reelspec import timing
+from reelspec.elements import Element, Parts, elements_of, timelines_of
 from reelspec.elements_basic import COMMON
 from reelspec.elements_connect import DASH
-from reelspec.templates import BOOL, EASE, NUM, SPAN, STR, Json, obj
+from reelspec.templates import BOOL, EASE, NUM, POS, SPAN, STR, Json, obj
 
 FORMULA: Json = {
     **STR,
     "description": "A formula of x: 2^x - 1, 3*sin(2*x), log2(x), ln, sqrt, abs, exp, pi.",
 }
 NUMS: Json = {"type": "array", "items": NUM, "minItems": 1}
+POINTS: Json = {
+    "type": "array",
+    "items": {"type": "array", "items": NUM, "minItems": 2, "maxItems": 3},
+    "minItems": 1,
+}
+LOCALE: Json = {
+    "type": "string",
+    "pattern": r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+    "description": "A BCP 47 locale for digit grouping and decimals, e.g. en-US, de-DE.",
+}
+VALUES: Json = {"anyOf": [NUMS, POINTS]}
 SECONDS: Json = {"type": "number", "minimum": 0}
 SERIES = {
-    **obj([], name=STR, data=NUMS, fn=FORMULA, color=STR),
+    **obj([], name=STR, data=VALUES, fn=FORMULA, color=STR),
     "oneOf": [{"required": ["data"]}, {"required": ["fn"]}],
 }
 REF_FIELDS: Json = {"dash": DASH, "label": STR, "color": STR}
@@ -41,31 +63,69 @@ AXES: Json = {
         obj(
             [],
             y={"type": "array", "items": NUM, "minItems": 2, "maxItems": 2},
+            x={"type": "array", "items": NUM, "minItems": 2, "maxItems": 2},
             ticks={"type": "integer", "minimum": 1, "maximum": 10},
         ),
     ]
+}
+DATA: Json = {
+    "anyOf": [
+        NUMS,
+        POINTS,
+        obj(["series"], series={"type": "array", "items": SERIES, "minItems": 1}),
+    ]
+}
+ROUND = ("pie", "donut")
+# the kinds each of these fields is for
+KIND_FIELDS = {
+    "stack": ("bar", "column"),
+    "hole": ("donut",),
+    "colors": ROUND,
+    "legend": ("bar", "column", "line", "area", "scatter"),
+    "values": ("bar", "column", "line", "area", *ROUND),
+}
+# fields the newer kinds have no place for (the older ones let some pass unread)
+NOT_ON = {
+    **dict.fromkeys(ROUND, ("axes", "ref", "tip", "domain")),
+    "scatter": ("tip", "domain"),
 }
 
 CHART_ELEMENTS: list[Element] = [
     Element(
         "chart",
-        "A chart: `kind` bar, column (default), line or area; `data` [numbers] or {series:"
-        " [{name, data, color}]}, or a formula per series, {series: [{name, fn: 2^x - 1}]}, over"
-        " `domain: [from, to]`; `labels`, `axes: {y: [lo, hi], ticks}` or false; `ref: {y,"
-        " dash, label}` a reference line, moved as `<id>.ref` (`animate` `to: {y}`); `tip`"
-        " a dot with a halo at a line's end; `highlight` a category index, a series name, `min` or"
-        " `max`; an arrow or callout points at one value with `<id>#<index>` or `<id>#highlight`;"
-        " `weight: bold` thick lines and large numbers, to lay over a video;"
+        "A chart: `kind` bar, column (default), line, area, pie, donut or scatter; `data` [numbers]"
+        " ([[x, y], ...] or [x, y, size] on a scatter) or {series: [{name, data, color}]};"
+        " `stack: true` bars on each other, `legend: true` the series' names, `values: true` each"
+        " value written (`percent` on a pie), with `prefix`, `suffix` and the digit groups of"
+        " `format` (en-US, de-DE), on the axis too; `colors` of a pie's shares, `hole` of a donut;"
+        " `animate` `to: {data: [...]}` changes the values. Or a formula per"
+        " series, {series: [{name, fn: 2^x - 1}]}, over"
+        " `domain: [from, to]`; `labels`, `axes: {y: [lo, hi], ticks}` or false;"
+        " `ref: {y, dash, label}` a reference line, moved as `<id>.ref` (`animate` `to: {y}`);"
+        " `tip` a dot with a halo at a line's end; `highlight` a category index, a series name,"
+        " `min` or `max`; an arrow or callout points at one value with `<id>#<index>` or"
+        " `<id>#highlight`; `size: fill` takes its cell in a container; `weight: bold` thick"
+        " lines and large numbers, to lay over a video;"
         " `reveal: sweep|rise` from `start` over `dur` s, `stagger` s per series or bar.",
         obj(
             ["data"],
-            kind={"enum": ["bar", "column", "line", "area"]},
-            data={
+            kind={"enum": ["bar", "column", "line", "area", "pie", "donut", "scatter"]},
+            data=DATA,
+            size={
                 "anyOf": [
-                    NUMS,
-                    obj(["series"], series={"type": "array", "items": SERIES, "minItems": 1}),
-                ]
+                    {"const": "fill"},
+                    {"type": "array", "items": POS, "minItems": 2, "maxItems": 2},
+                ],
+                "description": "In a container: the cell it is in, or [w, h] (640 x 400).",
             },
+            stack=BOOL,
+            legend=BOOL,
+            values={"anyOf": [BOOL, {"const": "percent"}]},
+            format=LOCALE,
+            prefix=STR,
+            suffix=STR,
+            colors={"type": "array", "items": STR, "minItems": 1},
+            hole={"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
             labels={"type": "array", "items": STR},
             axes=AXES,
             domain={**SPAN, "description": "The values of x that each `fn` is drawn over."},
@@ -104,10 +164,127 @@ def targets(scene: Json) -> dict[str, str]:
         series = [{"data": data}] if isinstance(data, list) else data["series"]
         values = series[0].get("data", [])
         out |= {f"{el['id']}#{i}": "chart" for i, v in enumerate(values) if v is not None}
+        named = el.get("kind") in ROUND and mark in el.get("labels", ())
         found = f"{el['id']}#{mark}" in out if isinstance(mark, int) else mark in ("min", "max")
-        if found and all(s.get("name") != mark for s in series):
+        if named or found and all(s.get("name") != mark for s in series):
             out[f"{el['id']}#highlight"] = "chart"
     return out
+
+
+def _series(data: Any) -> list[Json]:
+    return [{"data": data}] if isinstance(data, list) else list(data["series"])
+
+
+def _shape(data: Json) -> list[Json]:
+    """What two states of a chart must share: each series' name and what each value is."""
+    return [
+        {
+            "name": s.get("name"),
+            "data": [len(v) if isinstance(v, list) else 0 for v in s.get("data", ())],
+        }
+        for s in _series(data)
+    ]
+
+
+def misfit(el: Json, data: Any = None) -> tuple[Parts, str]:
+    """(field, why) a `chart` has a field or data its kind does not take. `data`: checked in
+    place of the chart's own (what an `animate` turns it into)."""
+    kind = el.get("kind", "column")
+    if data is None:
+        for key, kinds in KIND_FIELDS.items():
+            if el.get(key) and kind not in kinds:
+                return [key], f"`{key}` is for `kind: {' or '.join(kinds)}`, not `{kind}`"
+        for key in NOT_ON.get(kind, ()):
+            if el.get(key):
+                return [key], f"a `{kind}` chart has no `{key}`"
+        if isinstance(el.get("axes"), dict) and "x" in el["axes"] and kind != "scatter":
+            return ["axes", "x"], "`axes: {x}` is for `kind: scatter`; others name x by `labels`"
+        if el.get("values") == "percent" and kind not in ROUND:
+            return ["values"], "`values: percent` is for a pie or a donut"
+        if "domain" in el and el.get("values"):
+            return ["values"], "a formula has no values to write; use `data`"
+        if el.get("legend") and not any("name" in s for s in _series(el["data"])):
+            return ["legend"], "`legend` writes the series' names; give `data: {series: [{name}]}`"
+        if "size" in el and "at" in el:
+            return ["size"], "`size` is for a chart in a container; at `at`, give [x, y, w, h]"
+        if el.get("stack") and isinstance(el.get("axes"), dict) and "y" in el["axes"]:
+            lo, hi = sorted(el["axes"]["y"])
+            if lo > 0 or hi < 0:
+                return ["axes", "y"], "a stack stands on 0: `axes: {y}` must hold it"
+        data = el["data"]
+        if kind in NOT_ON and "highlight" in el and isinstance(data, list):
+            mark, many = el["highlight"], len(data)
+            if isinstance(mark, int) and mark >= many:
+                return ["highlight"], f"there are {many} values, 0 to {many - 1}"
+            known = mark in ("min", "max") or (kind in ROUND and mark in el.get("labels", ()))
+            if isinstance(mark, str) and not known:
+                return ["highlight"], f"{mark!r} is no label here; use one, an index, min or max"
+    if kind in ROUND and isinstance(data, dict):
+        return ["data"], f"a `{kind}` takes one list of numbers, a share each"
+    for j, s in enumerate(_series(data)):
+        at: Parts = ["data"] if isinstance(data, list) else ["data", "series", j, "data"]
+        values = s.get("data", [])
+        points = [isinstance(v, list) for v in values]
+        if "fn" not in s and any(p is not (kind == "scatter") for p in points):
+            what = "[x, y] points" if kind == "scatter" else "numbers"
+            return at, f"`kind: {kind}` takes {what}"
+        if kind in ROUND and (min(values) < 0 or not any(values)):
+            return at, f"the shares of a `{kind}` are 0 or more, and not all 0"
+        if kind == "scatter" and any(len(v) == 3 and v[2] < 0 for v in values):
+            return at, "a point's size is 0 or more"
+    return [], ""
+
+
+def _in_order(el: Json, data: Json) -> Json:
+    """`data` with its series in the order the chart has them, when names say which is which."""
+    names = [s.get("name") for s in _series(el["data"])]
+    if isinstance(data, list) or None in names or len(set(names)) < len(names):
+        return data
+    given = {s.get("name"): s for s in data["series"]}
+    return (
+        {"series": [given[n] for n in names]}
+        if set(given) == set(names) and len(data["series"]) == len(names)
+        else data
+    )
+
+
+def data_misfit(el: Json, data: Json) -> str:
+    """Why an `animate` cannot take the chart `el` to `data`, or ""."""
+    if el.get("type") != "chart":
+        return "`data` is a chart's"
+    if any("fn" in s for s in [*_series(el["data"]), *_series(data)]):
+        return "a formula's curve has no data to change"
+    why = misfit(el, data)[1]
+    if why:
+        return why
+    if isinstance(data, list) is not isinstance(el["data"], list):
+        return "give `data` in the chart's own form: a list, or `{series: [...]}`"
+    was, now = _shape(el["data"]), _shape(_in_order(el, data))
+    if len(was) != len(now) or any(
+        a["data"] != b["data"] or b["name"] not in (None, a["name"])
+        for a, b in zip(was, now, strict=True)
+    ):
+        return "`data` needs the same series, and as many values in each, as the chart has"
+    return ""
+
+
+def prepare(board: Json) -> None:
+    """Give each chart whose data an `animate` changes its `_states`.
+    Changes `board` in place (resolve's own copy); what does not fit is left to `check`."""
+    for scene in board["scenes"]:
+        charts: dict[str, Json] = {}
+        for parts, el in elements_of(scene):
+            if el.get("type") == "chart":
+                charts |= {
+                    key: el for key in (el.get("id"), "".join(f"/{p}" for p in parts)) if key
+                }
+        for _, entries in timelines_of(scene):
+            for entry in entries:
+                changed = entry.get("to", {}) if entry.get("action") == "animate" else {}
+                named = [t for t in timing.targets_of(entry) if isinstance(t, str) and t in charts]
+                for el in [charts[t] for t in named]:
+                    if "data" in changed and not data_misfit(el, changed["data"]):
+                        el.setdefault("_states", []).append(changed["data"])
 
 
 def chart_refs(board: Json) -> None:

@@ -1,0 +1,329 @@
+"""`reelspec find "show a number growing"`: the parts that fit a need, each ready to paste.
+
+An agent that knows what a scene must do, but not what reelspec calls it, asks here instead of
+reading whole lists. Everything a board can name is ranked on the words of the need: a part's
+name, the words people use for it (`USES`), its tags and its docs line, rarer words counting
+more. Local, no network, no model: the same words always give the same answer, and a need that
+nothing fits says so.
+"""
+
+import argparse
+import json
+import math
+import re
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from reelspec import catalog
+from reelspec.actions import ACTIONS
+from reelspec.elements import ELEMENTS
+from reelspec.templates import TEMPLATES
+
+TOP = 5
+DOC_CHARS = 170
+EXAMPLE_CHARS = 330
+WEIGHTS = {"name": 3.0, "uses": 2.5, "tags": 1.5, "doc": 1.0}
+LEAST = 0.25  # of the need's weight that the best part must cover, else nothing fits
+CLOSE = 0.4  # of the best part's score: below it a part is not worth listing
+
+# What people call a part, or want it for, beyond its own docs line. A key is `kind:name`.
+USES: dict[str, str] = {
+    "template:title": "opening intro start headline hook name of the project",
+    "template:outro": "ending closing end card install command url link call to action",
+    "template:chat": "conversation ask ai assistant question answer prompt",
+    "template:split": "code beside its result source output",
+    "template:terminal": "command line shell console cli commands output install",
+    "template:stack": "cards pile",
+    "template:gallery": "several pictures photos images grid collage",
+    "template:window": "screenshots of an app slideshow",
+    "template:zoom": "compare detail quality magnify close up",
+    "template:compare": "before after versus difference old new slider",
+    "template:numbers": "bar chart ranking statistics compare values",
+    "template:board": "kanban tasks columns cards move workflow",
+    "template:steps": "how to instructions process numbered tutorial",
+    "template:features": "benefits list icons what it does",
+    "template:device": "phone mobile app tablet laptop screenshot",
+    "template:quote": "testimonial review customer says",
+    "template:shot": "app store listing picture",
+    "template:promo": "store tile banner",
+    "template:diagram": "architecture schema system graph sequence flowchart",
+    "element:text": "words title caption heading paragraph subtitle label sentence",
+    "element:math": "formula equation fraction",
+    "element:image": "photo picture png jpg screenshot",
+    "element:video": "clip footage recording mp4",
+    "element:shape": "rectangle circle box line arc triangle hexagon star background panel",
+    "element:icon": "symbol pictogram",
+    "element:kbd": "keyboard shortcut key press hotkey",
+    "element:arrow": "point pointing at direct attention screenshot",
+    "element:callout": "point pointing at screenshot label annotate explain part of the screen",
+    "element:balloon": "speech bubble comic says",
+    "element:highlight": "mark circle underline attention marker important",
+    "element:badge": "new tag notification count",
+    "element:footnote": "disclaimer source small print",
+    "element:cursor": "mouse pointer click",
+    "element:frame-window": "desktop app window",
+    "element:frame-browser": "website web page url site",
+    "element:frame-device": "phone mobile tablet laptop call",
+    "element:frame-terminal": "command line shell console",
+    "element:bubble": "chat message sms conversation comment",
+    "element:button": "subscribe follow press click",
+    "element:card": "panel box name caption lower third",
+    "element:list": "bullet points items rows",
+    "element:modal": "dialog window confirm",
+    "element:toast": "notification alert message saved",
+    "element:checklist": "to do tasks done tick",
+    "element:table": "rows columns data compare plans pricing",
+    "element:stepper": "progress steps chapters stages",
+    "element:tooltip": "hint label",
+    "element:diff": "code change lines added removed git",
+    "element:file-tree": "folders files project structure",
+    "element:counter": "count up number growing stars followers rolling",
+    "element:bar": "progress loading percent",
+    "element:qr": "scan code link phone",
+    "element:sparkle": "celebrate magic stars success",
+    "element:sticker": "label fun tag",
+    "element:connector": "join link two boxes line arrow between",
+    "element:group": "move several together",
+    "element:flow": "process flowchart pipeline boxes arrows how it works steps",
+    "element:waveform": "audio voice sound podcast speaking",
+    "element:ripple": "pulse signal broadcast",
+    "element:chart": "graph columns year plot data line bars trend growth statistics pie"
+    " donut slices share percent scatter points stacked sales revenue",
+    "element:person": "character people speaker human talking",
+    "element:run": "agent work progress branches",
+    "element:row": "side by side columns",
+    "element:split": "two halves side by side versus",
+    "element:grid": "cards columns",
+    "element:kpi": "big number statistic revenue metric growing count up show percent",
+    "element:growth": "older chart year month growing trend line up",
+    "element:timeline": "history roadmap dates milestones years",
+    "element:quote": "testimonial review customer says",
+    "element:team": "people members photos speakers",
+    "element:logo-wall": "customers sponsors partners brands trusted by",
+    "element:feature-grid": "benefits icons what it does",
+    "element:before-after": "compare versus old new slider wipe difference",
+    "element:cta": "call to action subscribe button ending link",
+    "element:diagram": "architecture system schema sequence graph how it works",
+    "action:fade-in": "appear show softly one word or line at a time",
+    "action:fade-out": "disappear hide leave",
+    "action:slide-in": "appear enter from side bottom",
+    "action:pop-in": "appear bounce",
+    "action:typewriter": "type text letter by letter writing",
+    "action:draw": "trace line handwriting sketch",
+    "action:pulse": "attention beat",
+    "action:spotlight": "focus attention dim everything else",
+    "action:set": "change text state value update",
+    "action:tick": "check done complete task",
+    "action:stream": "ai answer text appears generate",
+    "action:count": "number growing roll increase",
+    "action:grow": "progress bar fill increase",
+    "action:move": "mouse pointer goes to",
+    "action:click": "press button mouse subscribe",
+    "action:type": "write keyboard input fill form",
+    "action:scroll": "page down long list",
+    "action:zoom-to": "camera close up focus detail magnify",
+    "action:pan": "camera travel move across",
+    "action:follow": "camera track",
+    "action:shake": "impact earthquake",
+    "action:animate": "move resize change colour rotate tween position",
+    "action:along": "move on a path orbit curve trajectory follow route",
+    "action:marquee": "ticker scrolling logos text news loop",
+    "action:morph": "transform turn into become shape change",
+    "action:scramble-in": "decode hacker matrix random letters",
+    "action:explode-out": "destroy break",
+    "action:dust-out": "disintegrate sand",
+    "action:glitch": "digital error distortion",
+    "action:boil": "hand drawn cartoon wobble alive",
+    "action:flip": "card turn over replace word",
+    "transition:cut": "instant no effect",
+    "transition:fade": "crossfade dissolve soft",
+    "transition:fade-through": "calm text heavy scenes",
+    "transition:wave": "water sea liquid",
+    "transition:zoom-blur": "fast energetic whip",
+    "background:waves": "sea water ocean moving",
+    "background:particles": "network dots floating tech",
+    "background:grid": "technical blueprint lines",
+    "background:aurora": "northern lights soft colour",
+    "background:bokeh": "lights blur",
+    "background:video": "footage clip behind",
+    "background:image": "photo behind",
+}
+KINDS = ("template", "element", "action", "transition", "background", "theme", "motion")
+# Words that say nothing of which part is meant.
+STOP_WORDS = """
+a an and any are as ask at be by can do effect for from has have how i in into is it its let
+like make me my need of on one or our over per please scene screen show some something that the
+their them then this to up us use using video want wants we when which with you your
+"""
+STOP = frozenset(STOP_WORDS.split())
+SAME = {
+    "colour": "color", "colours": "color", "grey": "gray", "photo": "picture",
+    "image": "picture", "pic": "picture", "figure": "number", "stat": "statistic",
+    "graph": "chart", "plot": "chart", "website": "web", "site": "web", "mouse": "cursor",
+    "pointer": "cursor", "smartphone": "phone", "mobile": "phone", "appear": "enter",
+    "disappear": "exit", "leave": "exit", "ocean": "sea", "vs": "versus", "animated": "animate",
+}  # fmt: skip
+
+
+def _stem(word: str) -> str:
+    for end in ("ing", "ed", "es", "s"):
+        if word.endswith(end) and len(word) - len(end) >= 3 and not word.endswith("ss"):
+            word = word[: -len(end)]
+            break
+    if len(word) > 3 and word[-1] == word[-2] and word[-1] not in "aeiousl":
+        word = word[:-1]  # running, run
+    return word.removesuffix("e") if len(word) > 3 else word
+
+
+def words(text: str) -> list[str]:
+    """The words of `text` that can tell parts apart, each in its plain form."""
+    raw = re.findall(r"[^\W_]+", text.lower())
+    return [_stem(SAME.get(w, SAME.get(w.removesuffix("s"), w))) for w in raw if w not in STOP]
+
+
+@dataclass(frozen=True)
+class Found:
+    kind: str
+    name: str
+    doc: str
+    example: str
+    score: float
+
+    def text(self) -> str:
+        return f"{self.kind} {self.name}: {self.doc}\n    {self.example}"
+
+
+def _flow(value: Any) -> str:
+    dumped = yaml.safe_dump(
+        value, default_flow_style=True, width=math.inf, sort_keys=False, allow_unicode=True
+    )
+    return dumped.removesuffix("\n").removesuffix("\n...")
+
+
+def _short(doc: str) -> str:
+    """The docs line up to a sentence's end within `DOC_CHARS`, else cut at a word."""
+    if len(doc) <= DOC_CHARS:
+        return doc
+    ends = [m.end() for m in re.finditer(r"[.;](?= )", doc[: DOC_CHARS + 1])]
+    return doc[: ends[-1]].rstrip(";") if ends else doc[:DOC_CHARS].rsplit(" ", 1)[0] + " ..."
+
+
+def _pasted(kind: str, name: str, example: Any) -> str:
+    """How `name` is written on a board; the command that prints it when it is long."""
+    if kind == "template":
+        text = f"- {_flow({name: example})}"
+        return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec example {name}`"
+    if kind in ("element", "action"):
+        text = f"- {_flow(example)}"
+        return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec describe {kind}:{name}`"
+    return {
+        "transition": f"transition: {name}",
+        "background": f"bg: {{type: {name}}}",
+        "theme": f"theme: {{name: {name}}}",
+        "motion": f"theme: {{motion: {{profile: {name}}}}}",
+    }[kind]
+
+
+def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
+    """Every part as (kind, name, doc, tags, example), the project's and plugins' own too."""
+    coded: Mapping[str, Mapping[str, Any]] = {
+        "template": TEMPLATES,
+        "element": ELEMENTS,
+        "action": ACTIONS,
+    }
+    listed = catalog.catalogue(root)
+    for kind in KINDS:
+        if kind in coded:
+            for name, part in coded[kind].items():
+                yield kind, name, part.doc, (), part.example
+        else:
+            for entry in listed[kind].entries:
+                yield kind, entry.name, entry.doc, entry.tags, None
+
+
+def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
+    """The parts that fit `need`, best first; none when nothing covers enough of its words."""
+    wanted = list(dict.fromkeys(words(need)))
+    rows = []
+    for kind, name, doc, tags, example in _parts(root or Path.cwd()):
+        fields = {
+            "name": words(name.replace("-", " ")),
+            "uses": words(USES.get(f"{kind}:{name}", "")),
+            "tags": words(" ".join((*tags, kind))),
+            "doc": words(doc),
+        }
+        rows.append((kind, name, doc, example, fields))
+    holds = {w: sum(any(w in f for f in row[4].values()) for row in rows) for w in wanted}
+    # a word that no part has still counts: the need is then covered less
+    rare = {w: math.log(1 + len(rows) / (1 + n)) for w, n in holds.items()}
+    whole = sum(rare.values()) * WEIGHTS["uses"]
+    found = []
+    for kind, name, doc, example, fields in rows:
+        score = 0.0
+        for w in wanted:
+            best = max((WEIGHTS[f] for f, has in fields.items() if w in has), default=0.0)
+            score += best * rare[w]
+        if score:
+            # of two parts that match alike, the one with less else to it fits better
+            score /= 1 + 0.004 * sum(map(len, fields.values()))
+            found.append(Found(kind, name, _short(doc), _pasted(kind, name, example), score))
+    found.sort(key=lambda f: -f.score)
+    if not found or found[0].score < LEAST * whole:
+        return []
+    return [f for f in found[:top] if f.score >= CLOSE * found[0].score]
+
+
+def unknown_words(need: str, root: Path | None = None) -> list[str]:
+    """The words of `need` that no part has anything to do with (`music`, `map`)."""
+    known = {
+        w
+        for kind, name, doc, tags, _ in _parts(root or Path.cwd())
+        for w in words(" ".join((name.replace("-", " "), kind, doc, *tags)))
+        + words(USES.get(f"{kind}:{name}", ""))
+    }
+    return [w for w in re.findall(r"[^\W_]+", need) if (own := words(w)) and own[0] not in known]
+
+
+def text(needs: Iterable[str], root: Path | None = None, top: int = TOP) -> str:
+    out = []
+    for need in needs:
+        found = find(need, root, top)
+        lines = [f"# {need}"] + [f.text() for f in found]
+        if lost := unknown_words(need, root):
+            lines.append(f"no part knows: {', '.join(lost)}")
+        if not found:
+            lines.append(
+                "nothing fits these words. Say what is seen (English), or build it from `text`, "
+                "`shape` and `image` with `animate`; `reelspec new element NAME` makes your own"
+            )
+        out.append("\n".join(lines))
+    return (
+        "\n\n".join(out)
+        + "\n\nall the fields: `reelspec describe element:NAME` (or template:, action:, bg:TYPE)\n"
+    )
+
+
+def _count(value: str) -> int:
+    if (number := int(value)) < 1:
+        raise argparse.ArgumentTypeError("1 or more")
+    return number
+
+
+def add_parser(sub: Any) -> None:
+    p = sub.add_parser("find", help="the parts that fit a need, each ready to paste")
+    p.add_argument("need", nargs="+", help='what a scene must do, e.g. "show a number growing"')
+    p.add_argument("-n", type=_count, default=TOP, metavar="N", help=f"parts per need ({TOP})")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+
+
+def run(args: argparse.Namespace) -> int:
+    if args.json:
+        doc = {need: [vars(f) for f in find(need, top=args.n)] for need in args.need}
+        print(json.dumps(doc, indent=2))
+    else:
+        print(text(args.need, top=args.n), end="")
+    return 0

@@ -184,3 +184,32 @@ def test_overlap_only_between_siblings_of_one_scene() -> None:
 
     assert [f.code for f in layout_checks([row(0), row(1)])] == []
     assert [f.code for f in layout_checks([row(0), row(0) | {"element": "b"}])] == ["W-OVERLAP"]
+
+
+def test_text_against_the_side_of_its_card_is_crowded(session: Session, tmp_path: Path) -> None:
+    def found(height: int, timeline: str = "[]") -> set[tuple[str, str]]:
+        path = tmp_path / f"{height}.yaml"
+        path.write_text(f"""
+version: 1
+title: t
+description: t
+scenes:
+  - dur: 3
+    canvas:
+      size: [800, 450]
+      elements:
+        - {{ id: a, type: card, at: [70, 90, 660, {height}] }}
+        - {{ type: text, in: a, at: [28, 12, 610, 38], text: Backups, size: 28 }}
+        - {{ type: text, in: a, at: [28, 56, 610, 32], text: only what changed, size: 22, id: b }}
+      timeline: {timeline}
+""")
+        return _layout(_check(session, path).findings)
+
+    assert found(94) == {("W-CROWDED", "/scenes/0/canvas/elements/2")}
+    assert found(130) == set()
+    # a text on its way to another place, or in a card that grows, is not judged where it began
+    for target, to in (("b", "at: [28, 40]"), ("a", "size: [660, 200]")):
+        move = f"[{{ at: 0.5, target: {target}, action: animate, to: {{ {to} }} }}]"
+        assert ("W-CROWDED", "/scenes/0/canvas/elements/2") not in found(94, move)
+        put = f"[{{ at: 0.5, target: {target}, action: set, props: {{ {to} }} }}]"
+        assert ("W-CROWDED", "/scenes/0/canvas/elements/2") not in found(94, put)

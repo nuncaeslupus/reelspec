@@ -273,6 +273,20 @@
   // Which form a hand line takes: another in each video, scene and element, and with `seed`.
   R.handName = (el, ctx, ptr) => [ctx.title, String(ptr).split('/')[2], el.id || ptr, el.seed || 0].join('|');
   // A path that follows its box: call the result with the node on each update.
+  // Straight sides through corners as pen lines: each bows a little and meets the next one a
+  // little off its corner; the last runs past the first of a closed form.
+  R.handSides = (corners, open, name) => {
+    let k = [...String(name)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
+    const off = (r) => (R.util.rnd(k++) * 2 - 1) * r, P = (x, y) => Math.round(x * 100) / 100 + ' ' + Math.round(y * 100) / 100;
+    const pts = open ? corners : [...corners, corners[0]];
+    const long = pts.slice(1).map(([x, y], i) => Math.hypot(x - pts[i][0], y - pts[i][1])), j = Math.max(1.5, Math.min(10, Math.min(...long) * 0.06));
+    const c = pts.map(([x, y]) => [x + off(j), y + off(j)]);
+    if (!open) { const n = c.length - 1, [dx, dy] = [c[n][0] - c[n - 1][0], c[n][1] - c[n - 1][1]], l = Math.hypot(dx, dy) || 1; c[n] = [c[n][0] + dx / l * j, c[n][1] + dy / l * j]; }
+    return 'M' + P(...c[0]) + c.slice(1).map(([x, y], i) => {
+      const [px, py] = c[i], l = Math.hypot(x - px, y - py) || 1, [nx, ny] = [(y - py) / l, (px - x) / l], b = Math.min(10, l * 0.045), [m, n] = [off(b), off(b)];
+      return 'C' + [P(px + (x - px) / 3 + nx * m, py + (y - py) / 3 + ny * m), P(px + (x - px) * 2 / 3 + nx * n, py + (y - py) * 2 / 3 + ny * n), P(x, y)].join(' ');
+    }).join('');
+  };
   R.handLine = (kind, name) => {
     const s = svgEl('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
     let size = '';
@@ -284,26 +298,46 @@
     build(node, el, ctx, ptr) {
       const g = svgEl('svg', { width: '100%', height: '100%' });
       g.style.cssText = FILL + ';overflow:visible';
-      const [line0, follow] = el.hand ? R.handLine(el.kind, R.handName(el, ctx, ptr)) : [];
-      const s = line0 || (el.kind === 'ellipse'
+      const free = el.kind != null && el.kind !== 'rect' && el.kind !== 'ellipse';
+      const [line0, follow] = el.hand && !free ? R.handLine(el.kind, R.handName(el, ctx, ptr)) : [];
+      const s = line0 || (free ? svgEl('path', el.hand ? { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } : {}) : null) || (el.kind === 'ellipse'
         ? svgEl('ellipse', { cx: '50%', cy: '50%', rx: '50%', ry: '50%' })
         : svgEl('rect', { width: '100%', height: '100%', rx: el.radius || 0 }));
+      s.dataset.outline = ''; // what a morph with `outline` follows (outlines.js)
       g.appendChild(s); node.appendChild(g);
+      let form = null, k = 1; // k: a path's own units to px
+      function shaped(p, w, h) { // a free kind, drawn again only when it changes
+        const key = JSON.stringify([w, h, p.from, p.to, p.sides, p.points, p.inner, p.path, p.fill === 'none' || p.fill == null]);
+        if (key === form || !(w > 0 && h > 0)) return;
+        form = key;
+        const o = R.outline(el.kind, p, w, h);
+        if (o) {
+          s.setAttribute('d', o.d || (el.hand ? R.handSides(o.corners, o.open, R.handName(el, ctx, ptr)) : R.pathOf(o.corners, o.open)));
+          s._outline = el.hand ? null : o;
+          return;
+        }
+        s.setAttribute('d', p.path || '');
+        const b = s.getBBox(), fit = Math.min(b.width ? w / b.width : Infinity, b.height ? h / b.height : Infinity);
+        k = Number.isFinite(fit) ? fit : 1;
+        s._outline = { k, x: w / 2 - (b.x + b.width / 2) * k, y: h / 2 - (b.y + b.height / 2) * k };
+        s.setAttribute('transform', 'translate(' + s._outline.x + ' ' + s._outline.y + ') scale(' + k + ')');
+      }
       let glint = null; // the shimmer gradient, made when the fill first is `shimmer`
       return {
         update(st, t) {
-          if (follow) {
-            const own = [node.offsetWidth, node.offsetHeight];
-            follow(...(st.size ? R.tween.size(st.size, own) : own)); // `animate` sizes the node after this
+          if (follow || free) {
+            const own = [node.offsetWidth, node.offsetHeight], box = st.size ? R.tween.size(st.size, own) : own; // `animate` sizes the node after this
+            if (free) shaped(st.props, ...box); else follow(...box);
           }
-          const { fill: f = el.hand ? 'none' : undefined, draw: d, dash } = st.props, width = st.props['stroke-width'] ?? st.props.width;
+          const pen = el.hand || el.kind === 'line' || (el.kind === 'arc' && (st.props.fill ?? 'none') === 'none'); // a line of its own, and no fill
+          const { fill: f = pen ? 'none' : undefined, draw: d, dash } = st.props, width = st.props['stroke-width'] ?? st.props.width;
           const fill = f === 'shimmer' ? (glint ||= shimmer(g))(t) : paint(f, 'var(--ac)');
-          const stroke = paint(st.props.stroke, el.hand ? 'var(--ac)' : null), line = stroke || (d != null ? fill : null);
+          const stroke = paint(st.props.stroke, pen ? 'var(--ac)' : null), line = stroke || (d != null ? fill : null);
           s.style.fill = fill;
           s.style.stroke = line || 'none';
-          s.style.strokeWidth = line ? String(R.tween.width(st, width != null ? width : el.hand ? 6 : 2)) : '';
+          s.style.strokeWidth = line ? String(R.tween.width(st, width != null ? width : pen ? 6 : 2) / k) : '';
           drawn(g, d, [s]);
-          dashed([s], dash, d);
+          dashed([s], k === 1 ? dash : dash && dash.map((v) => v / k), d);
         },
       };
     },

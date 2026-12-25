@@ -10,6 +10,9 @@
 - drawspec's validation errors are `E-DIAGRAM` under the element's pointer (`.../spec/nodes/0
   /text`; for a `src:` file at `src`, the file's pointer in the message); its theme, fit and
   emit refusals are `E-DIAGRAM` at the element.
+- A diagram still being drawn after `TIME_LIMIT` s (both tries of a bold one together) is
+  `E-DIAGRAM` at the element, so no document can hold a build or the MCP server; needs
+  drawspec 0.8 (`_within`), an older one draws with no limit.
 - The SVG goes inline into the page, so it is untrusted until it passes drawspec's
   embedding-safety check (`check_embedding_safety`): a violation is `E-DIAGRAM`, nothing inlined.
 - Theme: the scene's resolved flat theme (over the board's, over `default`) as a drawspec
@@ -43,6 +46,7 @@ import html
 import re
 import warnings
 from collections.abc import Callable, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +64,7 @@ REVEALS = ("all", "nodes", "edges", "steps")
 SUFFIXES = (".json", ".yaml", ".yml")
 WEIGHTS = ("normal", "bold")
 BOLD_LINE, BOLD_TEXT = 2.4, 1.6
+TIME_LIMIT = 30.0  # s to draw one diagram; far above any real one, also on a slow machine
 STEP = 0.6  # s a reveal step when no `dur` is given
 SIZE = (960.0, 560.0)  # the most a diagram takes when its box is not given
 GROUP = re.compile(r'<[a-z]+ data-id="([^"]*)"')
@@ -120,6 +125,15 @@ def _drawspec() -> tuple[Any, str]:
     if version < MIN_VERSION:
         return None, f"drawspec {drawspec.__version__} has no data-id groups; {HINT}"
     return drawspec, ""
+
+
+def _within(seconds: float) -> AbstractContextManager[None]:
+    """drawspec's time limit on the drawing in this block; none before drawspec 0.8."""
+    try:
+        from drawspec.deadline import within
+    except ImportError:
+        return nullcontext()
+    return within(seconds)
 
 
 def _family(spec: str) -> str | None:
@@ -297,7 +311,7 @@ def _render(
     """drawspec's SVG, or None after an E-DIAGRAM."""
     theme = drawspec_theme(flat)
     try:
-        with warnings.catch_warnings():
+        with _within(TIME_LIMIT), warnings.catch_warnings():
             warnings.simplefilter("ignore")  # a family not installed is measured as DejaVu
             theme = _bold(ds, theme) if bold else theme
             items = doc.get("kind") == "venn"  # a venn's regions are known only by these tags

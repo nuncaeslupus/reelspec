@@ -141,7 +141,9 @@
             "blinds",
             "flip",
             "zoom-blur",
-            "pixelate"
+            "pixelate",
+            "fade-through",
+            "wave"
           ]
         },
         "pace_wpm": {
@@ -247,7 +249,9 @@
             "blinds",
             "flip",
             "zoom-blur",
-            "pixelate"
+            "pixelate",
+            "fade-through",
+            "wave"
           ],
           "description": "defaults.transition unless set."
         },
@@ -437,7 +441,9 @@
                     "blinds",
                     "flip",
                     "zoom-blur",
-                    "pixelate"
+                    "pixelate",
+                    "fade-through",
+                    "wave"
                   ],
                   "description": "defaults.transition unless set."
                 }
@@ -1025,6 +1031,19 @@
               "description": "conic: times the colours go round.",
               "default": 1
             },
+            "level": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "How high the bands reach, as a share of the frame (0.42)."
+            },
+            "strength": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Colour of the bands: 0 a tint of the ground, 1 the full colour.",
+              "default": 0
+            },
             "softness": {
               "type": "number",
               "minimum": 0,
@@ -1387,8 +1406,16 @@
               "exclusiveMinimum": 0
             },
             "fontSize": {
-              "type": "number",
-              "exclusiveMinimum": 0
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "const": "fill"
+                }
+              ],
+              "description": "Pixels, or `fill`: as large as the window allows."
             },
             "cps": {
               "type": "number",
@@ -2474,7 +2501,9 @@
             "blinds",
             "flip",
             "zoom-blur",
-            "pixelate"
+            "pixelate",
+            "fade-through",
+            "wave"
           ]
         },
         "id": {
@@ -3385,8 +3414,70 @@
               "kind": {
                 "enum": [
                   "rect",
-                  "ellipse"
+                  "ellipse",
+                  "line",
+                  "arc",
+                  "polygon",
+                  "star",
+                  "path"
                 ]
+              },
+              "sides": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 60
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 60
+              },
+              "inner": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 1,
+                "description": "How far a star's inner corners stand from its middle; 1: as its points."
+              },
+              "from": {
+                "oneOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  {
+                    "type": "number",
+                    "minimum": -720,
+                    "maximum": 720
+                  }
+                ],
+                "description": "A `line`'s end, [x, y] in parts of the box; an `arc`'s, degrees clockwise from the right."
+              },
+              "to": {
+                "oneOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  {
+                    "type": "number",
+                    "minimum": -720,
+                    "maximum": 720
+                  }
+                ],
+                "description": "A `line`'s end, [x, y] in parts of the box; an `arc`'s, degrees clockwise from the right."
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^\\s*[Mm]",
+                "description": "SVG path data."
               },
               "fill": {
                 "type": "string"
@@ -5576,7 +5667,10 @@
                   "bar",
                   "column",
                   "line",
-                  "area"
+                  "area",
+                  "pie",
+                  "donut",
+                  "scatter"
                 ]
               },
               "data": {
@@ -5585,6 +5679,18 @@
                     "type": "array",
                     "items": {
                       "type": "number"
+                    },
+                    "minItems": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 3
                     },
                     "minItems": 1
                   },
@@ -5600,11 +5706,27 @@
                               "type": "string"
                             },
                             "data": {
-                              "type": "array",
-                              "items": {
-                                "type": "number"
-                              },
-                              "minItems": 1
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 1
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    },
+                                    "minItems": 2,
+                                    "maxItems": 3
+                                  },
+                                  "minItems": 1
+                                }
+                              ]
                             },
                             "fn": {
                               "type": "string",
@@ -5638,6 +5760,62 @@
                   }
                 ]
               },
+              "size": {
+                "anyOf": [
+                  {
+                    "const": "fill"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                ],
+                "description": "In a container: the cell it is in, or [w, h] (640 x 400)."
+              },
+              "stack": {
+                "type": "boolean"
+              },
+              "legend": {
+                "type": "boolean"
+              },
+              "values": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "const": "percent"
+                  }
+                ]
+              },
+              "format": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+                "description": "A BCP 47 locale for digit grouping and decimals, e.g. en-US, de-DE."
+              },
+              "prefix": {
+                "type": "string"
+              },
+              "suffix": {
+                "type": "string"
+              },
+              "colors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "hole": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "exclusiveMaximum": 1
+              },
               "labels": {
                 "type": "array",
                 "items": {
@@ -5653,6 +5831,14 @@
                     "type": "object",
                     "properties": {
                       "y": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "x": {
                         "type": "array",
                         "items": {
                           "type": "number"
@@ -8935,7 +9121,16 @@
             ]
           },
           "then": {
-            "properties": {}
+            "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              }
+            }
           }
         },
         {
@@ -8950,7 +9145,16 @@
             ]
           },
           "then": {
-            "properties": {}
+            "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              }
+            }
           }
         },
         {
@@ -8966,6 +9170,14 @@
           },
           "then": {
             "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              },
               "from": {
                 "enum": [
                   "left",
@@ -8994,6 +9206,14 @@
           },
           "then": {
             "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              },
               "from": {
                 "enum": [
                   "left",
@@ -9035,6 +9255,14 @@
                   "bottom-right"
                 ],
                 "description": "The side or corner that stays still (default center)."
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -9065,6 +9293,14 @@
                   "bottom-right"
                 ],
                 "description": "The side or corner that stays still (default center)."
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -9104,6 +9340,14 @@
               },
               "fade": {
                 "type": "boolean"
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               },
               "from": {
                 "type": "number"
@@ -9147,6 +9391,14 @@
               "fade": {
                 "type": "boolean"
               },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              },
               "from": {
                 "type": "number"
               }
@@ -9169,6 +9421,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -9189,6 +9449,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10016,6 +10284,94 @@
                     "minimum": 0,
                     "description": "Its line's width in px."
                   },
+                  "data": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 1
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 2,
+                          "maxItems": 3
+                        },
+                        "minItems": 1
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "series": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "data": {
+                                  "anyOf": [
+                                    {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 1
+                                    },
+                                    {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 3
+                                      },
+                                      "minItems": 1
+                                    }
+                                  ]
+                                },
+                                "fn": {
+                                  "type": "string",
+                                  "description": "A formula of x: 2^x - 1, 3*sin(2*x), log2(x), ln, sqrt, abs, exp, pi."
+                                },
+                                "color": {
+                                  "type": "string"
+                                }
+                              },
+                              "additionalProperties": false,
+                              "oneOf": [
+                                {
+                                  "required": [
+                                    "data"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "fn"
+                                  ]
+                                }
+                              ]
+                            },
+                            "minItems": 1
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "series"
+                        ]
+                      }
+                    ],
+                    "description": "A chart's new values, as many as it has; `series` match by name."
+                  },
                   "y": {
                     "type": "number",
                     "description": "A chart ref line's value (on `<chart id>.ref`)."
@@ -10177,6 +10533,14 @@
           },
           "then": {
             "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              },
               "from": {
                 "enum": [
                   "left",
@@ -10220,6 +10584,14 @@
           },
           "then": {
             "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              },
               "from": {
                 "enum": [
                   "left",
@@ -10291,6 +10663,9 @@
             "properties": {
               "to": {
                 "type": "string"
+              },
+              "outline": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -10314,6 +10689,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10334,6 +10717,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10354,6 +10745,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10374,6 +10773,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10390,7 +10797,16 @@
             ]
           },
           "then": {
-            "properties": {}
+            "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              }
+            }
           }
         },
         {
@@ -10405,7 +10821,16 @@
             ]
           },
           "then": {
-            "properties": {}
+            "properties": {
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
+              }
+            }
           }
         },
         {
@@ -10424,6 +10849,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10444,6 +10877,14 @@
               "by": {
                 "type": "number",
                 "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10577,6 +11018,14 @@
                   "x",
                   "y"
                 ]
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10599,6 +11048,14 @@
                   "x",
                   "y"
                 ]
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10644,6 +11101,14 @@
               "size": {
                 "type": "number",
                 "exclusiveMinimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }
@@ -10664,6 +11129,14 @@
               "size": {
                 "type": "number",
                 "exclusiveMinimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "letter",
+                  "word",
+                  "line"
+                ],
+                "description": "On a `text`: one letter, word or line after another within `dur`."
               }
             }
           }

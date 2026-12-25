@@ -180,8 +180,11 @@ def _no_socket(ws: WebSocketRoute) -> None:
 class Session:
     """One browser page holding the runtime; `inline=True` uses set_content instead of file://."""
 
-    def __init__(self, size: tuple[int, int] = (1280, 720), *, inline: bool = False) -> None:
+    def __init__(
+        self, size: tuple[int, int] = (1280, 720), *, inline: bool = False, scale: float = 1
+    ) -> None:
         self.size = size
+        self.scale = scale  # picture px per page px: the layout stays, the frames grow or shrink
         self.inline = inline
         self.errors: list[str] = []
         self.requests: list[str] = []  # URLs the page asked for beyond its own runtime files
@@ -224,7 +227,9 @@ class Session:
         self._pw = sync_playwright().start()
         self._browser = launch(self._pw, args=OFFLINE_ARGS)
         width, height = self.size
-        self._context = self._browser.new_context(viewport={"width": width, "height": height})
+        self._context = self._browser.new_context(
+            viewport={"width": width, "height": height}, device_scale_factor=self.scale
+        )
         own = Path(self._clips.name).resolve().as_uri() + "/"
         fine = (*ALLOWED, own)
 

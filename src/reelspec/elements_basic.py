@@ -41,6 +41,36 @@ RADIUS = {"type": "number", "minimum": 0}
 DASH = {"type": "array", "items": {**NUM, "minimum": 0}, "minItems": 2, "maxItems": 2}
 STROKE = {"stroke": STR, "stroke-width": RADIUS, "dash": DASH}
 GROW = (*COMMON, "grow")
+PLACE: dict[str, Any] = {
+    "oneOf": [
+        {"type": "array", "items": NUM, "minItems": 2, "maxItems": 2},
+        {"type": "number", "minimum": -720, "maximum": 720},
+    ],
+    "description": "A `line`'s end, [x, y] in parts of the box; an `arc`'s, degrees clockwise"
+    " from the right.",
+}
+FREE: dict[str, Any] = {
+    "sides": {"type": "integer", "minimum": 3, "maximum": 60},
+    "points": {"type": "integer", "minimum": 3, "maximum": 60},
+    "inner": {
+        "type": "number",
+        "minimum": 0.05,
+        "maximum": 1,
+        "description": "How far a star's inner corners stand from its middle; 1: as its points.",
+    },
+    "from": PLACE,
+    "to": PLACE,
+    "path": {"type": "string", "pattern": "^\\s*[Mm]", "description": "SVG path data."},
+}
+# the fields of `shape` that only some kinds have
+KIND_FIELDS = {
+    "sides": ("polygon",),
+    "points": ("star",),
+    "inner": ("star",),
+    "from": ("line", "arc"),
+    "to": ("line", "arc"),
+    "path": ("path",),
+}
 
 TEXT_LOOK: dict[str, Any] = {
     "spacing": {"type": "number", "description": "Px added between letters; negative: closer."},
@@ -153,14 +183,19 @@ BASIC_ELEMENTS: list[Element] = [
     ),
     Element(
         "shape",
-        "A rectangle or ellipse with a `fill` (default accent; `none`, or `shimmer`: a moving"
-        " loading gradient) and an optional `stroke` (`stroke-width` or `width`, `dash`)."
+        "A rectangle, ellipse or free shape with a `fill` (default accent; `none`, or `shimmer`:"
+        " a moving loading gradient) and an optional `stroke` (`stroke-width` or `width`, `dash`)."
+        " `kind: polygon` (`sides`), `star` (`points`, `inner`) and `path` (your own SVG `path`)"
+        " keep their proportions inside the box; `line` goes `from` a point `to` another, in parts"
+        " of the box ([0, 0.5] to [1, 0.5]); `arc` from an angle to another (180 to 360; a `fill`"
+        " makes it a slice)."
         " `hand: true`: one pen line by hand (default no fill, accent, 6 px; no `radius`; `seed`:"
         " another form);"
         " `draw` draws it.",
         obj(
             [],
-            kind={"enum": ["rect", "ellipse"]},
+            kind={"enum": ["rect", "ellipse", "line", "arc", "polygon", "star", "path"]},
+            **FREE,
             fill=STR,
             width={"type": "number", "minimum": 0},
             radius=RADIUS,

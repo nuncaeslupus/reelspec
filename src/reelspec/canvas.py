@@ -30,6 +30,7 @@
 import copy
 import functools
 import math
+import re
 import unicodedata
 from dataclasses import replace
 from pathlib import Path
@@ -44,6 +45,9 @@ from reelspec.actions_inplace import set_props
 from reelspec.actions_motion import TO
 from reelspec.canvas_presets.build import Space
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
+from reelspec.elements_basic import KIND_FIELDS
+from reelspec.elements_chart import data_misfit
+from reelspec.elements_chart import misfit as chart_misfit
 from reelspec.elements_chart import targets as chart_targets
 from reelspec.elements_connect import endpoint_error, group_errors
 from reelspec.elements_diagram import targets as diagram_targets
@@ -194,9 +198,17 @@ def _draws_line(scene: Json, entries: list[Json], target: Any, kind: str) -> boo
     el: Json = next((e for p, e in elements_of(scene) if target in (e.get("id"), _pointer(p))), {})
     if el.get("type") == "highlight":
         return el.get("kind") not in ("marker", "spotlight")
-    if el.get("type") != "shape" or el.get("hand") or el.get("stroke", "none") != "none":
+    if (
+        el.get("type") != "shape"
+        or el.get("hand")
+        or el.get("kind") == "line"
+        or el.get("stroke", "none") != "none"
+    ):
         return True
-    mine = (e for e in entries if target in timing.targets_of(e))
+    mine = [e for e in entries if target in timing.targets_of(e)]
+    fills = [el.get("fill"), *(set_props(e).get("fill", 0) for e in mine if e["action"] == "set")]
+    if el.get("kind") == "arc" and any(f in (None, "none") for f in fills):
+        return True
     return any(
         e["action"] == "draw" or "stroke" in e.get("to", {}) or "stroke" in set_props(e)
         for e in mine
@@ -278,12 +290,25 @@ def _misfit(
     action = entry["action"]
     if not _accepts(kind, action):
         return ["action"], f"{target!r} does not accept {action!r}"
+    if "unit" in entry and kind != "element:text":
+        return ["unit"], f"`unit` takes a `text` apart; {target!r} is no `text`"
     if action == "set" and kind.startswith("element:"):
         props = set_props(entry)
         bad = _bad_props(kind.removeprefix("element:"), props) if props else "none given"
         if bad:
             beside = set(props) - set(entry.get("props", {})) or not props
             return [] if beside else ["props"], f"set fields do not fit {target!r}: {bad}"
+        el: Json = next((e for _, e in elements_of(scene) if e.get("id") == target), {})
+        if el.get("type") == "shape" and props.keys() & {"kind", "hand", *KIND_FIELDS}:
+            if props.get("kind", el.get("kind", "rect")) != el.get("kind", "rect"):
+                return [], "`set` cannot change a shape's `kind`; `morph` with `outline: true` does"
+            return [], _kind_misfit(el | props)[1]
+    elif action == "animate" and "data" in entry["to"]:
+        el = next((e for p, e in elements_of(scene) if target in (e.get("id"), _pointer(p))), {})
+        why = data_misfit(el, entry["to"]["data"])
+        if why or "width" not in entry["to"]:
+            return ["to", "data"], why
+        return ["to", "width"], NO_LINE.format(target)
     elif (
         action == "animate"
         and "width" in entry["to"]
@@ -292,7 +317,7 @@ def _misfit(
         return [
             "to",
             "width",
-        ], f"{target!r} has no line whose width can change (a shape needs a `stroke`)"
+        ], NO_LINE.format(target)
     elif action == "flip" and "text" in entry and not _redraws_text(kind):
         return ["text"], f"{target!r} has no `text` that a flip can change"
     elif (
@@ -305,6 +330,7 @@ def _misfit(
     return [], ""
 
 
+NO_LINE = "{!r} has no line whose width can change (a shape needs a `stroke`)"
 LOST_WORD = "words: {!r} is no whole word or phrase of its text, case included"
 UNSPACED = (
     "CJK ",
@@ -356,6 +382,31 @@ def _said(eid: str | None, own: Any, scene: Json) -> list[Any]:
     return out
 
 
+NUMBER = r"[\s,]*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"
+DRAWS = re.compile(rf"\s*[Mm]{NUMBER}{NUMBER}[^\d]*?[\s,]*(?:[LlHhVvCcSsQqTtAa]{NUMBER}|{NUMBER})")
+
+
+def _kind_misfit(el: Json) -> tuple[Parts, str]:
+    """(field, why) a `shape` has a field its kind does not take, or lacks one it needs."""
+    if el.get("type") != "shape":
+        return [], ""
+    kind = el.get("kind", "rect")
+    for key, kinds in KIND_FIELDS.items():
+        if key in el and kind not in kinds:
+            return [key], f"`{key}` is for `kind: {' or '.join(kinds)}`, not `{kind}`"
+    if kind == "path" and "path" not in el:
+        return ["path"], "`kind: path` needs a `path`, SVG path data such as M0 0L10 5L0 10Z"
+    if "path" in el and not DRAWS.match(el["path"]):
+        return ["path"], "`path` draws nothing; give SVG path data such as M0 0L10 5L0 10Z"
+    if el.get("hand") and kind in ("arc", "path"):
+        return ["hand"], f"`hand` does not draw `kind: {kind}`; `boil` shakes one by hand"
+    for key in ("from", "to"):
+        if key in el and isinstance(el[key], list) is (kind == "arc"):
+            what = "an angle in degrees" if kind == "arc" else "a point [x, y] in parts of the box"
+            return [key], f"`{key}` of `kind: {kind}` is {what}"
+    return [], ""
+
+
 def _scene_checks(i: int, scene: Json) -> list[Finding]:
     out: list[Finding] = []
 
@@ -387,6 +438,9 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         if el["type"] == "group":
             for n, why in group_errors(el.get("id", "a group"), el["items"], set(types), placed):
                 err([*parts, "items", n], "E-TARGET", f"items: {why}")
+        field, why = chart_misfit(el) if el["type"] == "chart" else _kind_misfit(el)
+        if why:
+            err([*parts, *field], "E-ELEMENT", why)
         for word in lost_words(el, _said(el.get("id"), el.get("text"), scene)):
             err([*parts, "words", word], "E-TARGET", LOST_WORD.format(word))
         for rel, why in index_errors(el):

@@ -30,7 +30,9 @@ morph ends, and the target is hidden from then on.
 from typing import Any
 
 from reelspec.actions import Action
-from reelspec.templates import NUM, POS, SPAN, STR, XY, Json, obj
+from reelspec.actions_basic import EACH
+from reelspec.elements_chart import DATA
+from reelspec.templates import BOOL, NUM, POS, SPAN, STR, XY, Json, obj
 
 BOX = {"type": "array", "items": NUM, "minItems": 4, "maxItems": 4}
 MOTION_DRIVES = {
@@ -45,6 +47,7 @@ MOTION_DRIVES = {
     "level": "level",
     "width": "width",
     "y": "value",
+    "data": "data",
 }
 TO = obj(
     [],
@@ -58,6 +61,10 @@ TO = obj(
     scale={"type": "number", "minimum": 0},
     level={"type": "number", "minimum": 0, "maximum": 1},
     width={"type": "number", "minimum": 0, "description": "Its line's width in px."},
+    data={
+        **DATA,
+        "description": "A chart's new values, as many as it has; `series` match by name.",
+    },
     y={**NUM, "description": "A chart ref line's value (on `<chart id>.ref`)."},
 )
 
@@ -110,7 +117,7 @@ WIPE: dict[str, Json] = {
 
 def _wipe(name: str, doc: str, **kw: Any) -> Action:
     example = {"at": 1, "target": "hero", "action": name, "from": "left"}
-    params = {**obj([], **WIPE), "not": {"required": ["from", "angle"]}}
+    params = {**obj([], unit=EACH, **WIPE), "not": {"required": ["from", "angle"]}}
     return Action(name, doc, params, 0.6, example=example, drives=("clip",), every=True, **kw)
 
 
@@ -118,8 +125,9 @@ MOTION_ACTIONS: list[Action] = [
     Action(
         "animate",
         "Tween: the keys of `to` (`at`, `size`, `fill`, `stroke`, `color`, `opacity`,"
-        " `rotate`, `scale`, `level`; `y` on a chart's `<id>.ref`) from their value at its"
-        " start; colours mix in OKLab; `rotate` turns about `origin` (default center).",
+        " `rotate`, `scale`, `level`; `y` on a chart's `<id>.ref`, `data` on a chart) from their"
+        " value at its start; colours mix in OKLab; `rotate` turns about"
+        " `origin` (default center).",
         obj(["to"], to={**TO, "minProperties": 1}, origin=ORIGIN),
         0.4,
         example={"at": 1, "target": "box", "action": "animate", "to": {"rotate": 30}},
@@ -168,8 +176,9 @@ MOTION_ACTIONS: list[Action] = [
     Action(
         "morph",
         "Turns the element into `to` (an element id): box, corner radius and fill tween"
-        " while the contents crossfade; `to` stays hidden until the morph ends.",
-        obj(["to"], to=STR),
+        " while the contents crossfade; `to` stays hidden until the morph ends. `outline: true`:"
+        " along the outline, so a star turns into a polygon.",
+        obj(["to"], to=STR, outline=BOOL),
         0.5,
         ease="in-out",
         example={"at": 1, "target": "pop", "action": "morph", "to": "consent", "dur": 0.5},

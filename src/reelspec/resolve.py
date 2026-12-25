@@ -22,6 +22,7 @@ from reelspec.boxes import resolve_boxes
 from reelspec.canvas import expand_board, to_source
 from reelspec.elements import elements_of
 from reelspec.elements_chart import chart_refs
+from reelspec.elements_chart import prepare as prepare_charts
 from reelspec.elements_diagram import resolve_diagrams
 from reelspec.elements_extra import qr_matrices
 from reelspec.elements_flow import expand_flows
@@ -372,6 +373,7 @@ def resolve(
     data, flow_findings = expand_flows(data)
     flow_findings = layout_findings + flow_findings
     chart_refs(data)
+    prepare_charts(data)
     apply_style(data)
     flow_findings += apply_styles(data, base)
     apply_motion(data)

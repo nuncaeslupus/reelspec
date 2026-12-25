@@ -1,0 +1,111 @@
+"""`reelspec find`: a need in plain words gives the parts that do it."""
+
+import functools
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+from reelspec import catalog
+from reelspec.actions import ACTIONS
+from reelspec.cli import main
+from reelspec.elements import ELEMENTS
+from reelspec.find import KINDS, TOP, USES, find, text
+from reelspec.templates import TEMPLATES
+
+# What a person asks for: the parts of which one must be among the answers.
+NEEDS = {
+    "show a number growing": {"element:kpi", "element:counter", "action:count"},
+    "big statistic with its change": {"element:kpi"},
+    "revenue per year as columns": {"element:growth", "element:chart"},
+    "pie with the share of each product": {"element:chart"},
+    "compare before and after": {"template:compare", "element:before-after"},
+    "a customer testimonial": {"element:quote", "template:quote"},
+    "who is in the team": {"element:team"},
+    "logos of our customers": {"element:logo-wall"},
+    "roadmap with dates": {"element:timeline"},
+    "explain the architecture of a system": {"element:diagram", "template:diagram"},
+    "a process with boxes and arrows": {"element:flow"},
+    "type a command in a terminal": {"template:terminal", "element:frame-terminal"},
+    "code changes with added and removed lines": {"element:diff"},
+    "point at a button in a screenshot": {"element:callout", "element:arrow"},
+    "circle the important word": {"element:highlight"},
+    "zoom the camera into a detail": {"action:zoom-to"},
+    "mouse clicks on a button": {"action:click", "element:cursor"},
+    "text appears letter by letter": {"action:typewriter"},
+    "chat with an assistant": {"template:chat", "element:agent-message"},
+    "conversation in message bubbles": {"element:bubble"},
+    "notification that something was saved": {"element:toast"},
+    "phone showing my app": {"element:frame-device", "template:device"},
+    "website in a browser": {"element:frame-browser"},
+    "a list where tasks get ticked": {"element:checklist", "action:tick"},
+    "ask people to subscribe": {"element:cta", "element:button"},
+    "closing card with the install command": {"template:outro"},
+    "opening title": {"template:title"},
+    "sea with moving water": {"background:waves"},
+    "calm change between scenes full of text": {"transition:fade-through"},
+    "keyboard shortcut": {"element:kbd"},
+    "code people can scan": {"element:qr"},
+    "scrolling ticker of news": {"action:marquee"},
+    "one shape turns into another": {"action:morph"},
+    "ball follows a curved path": {"action:along"},
+    "sound wave of a voice": {"element:waveform"},
+    "percentage bar filling up": {"element:bar", "action:grow"},
+    "folder structure of the project": {"element:file-tree"},
+    "mathematical formula": {"element:math"},
+    "play a clip I recorded": {"element:video", "background:video"},
+    "hand drawn cartoon look": {"action:boil"},
+    "dim everything but one thing": {"action:spotlight", "element:highlight"},
+    "three columns of benefits with icons": {"element:feature-grid", "template:features"},
+}
+
+
+@functools.cache
+def _names(need: str) -> list[str]:
+    return [f"{f.kind}:{f.name}" for f in find(need)]
+
+
+def test_a_need_finds_its_part() -> None:
+    missed = {n: _names(n) for n, parts in NEEDS.items() if not parts & set(_names(n))}
+    first = sum(_names(n)[:1] != [] and _names(n)[0] in parts for n, parts in NEEDS.items())
+    print(f"find_missed == {len(missed)}; first answer right in {first} of {len(NEEDS)}")
+    assert missed == {}
+    assert first >= 0.75 * len(NEEDS)
+
+
+@pytest.mark.parametrize("need", ["qwerty zxcvb", "", "the of and", "bake sourdough bread"])
+def test_a_need_that_nothing_fits_says_so(need: str) -> None:
+    assert find(need) == []
+    assert "nothing fits" in text([need])
+
+
+def test_every_use_names_a_real_part() -> None:
+    known = {f"template:{n}" for n in TEMPLATES} | {f"element:{n}" for n in ELEMENTS}
+    known |= {f"action:{n}" for n in ACTIONS}
+    parts = catalog.catalogue(Path.cwd())
+    known |= {f"{k}:{e.name}" for k in KINDS[3:] for e in parts[k].entries}
+    assert set(USES) - known == set()
+
+
+def test_an_answer_is_short_and_its_example_is_yaml(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["find", *NEEDS]) == 0
+    out = capsys.readouterr().out
+    print(f"find_chars_per_need == {len(out) // len(NEEDS)}")
+    assert len(out) / len(NEEDS) < 1600
+    for need in list(NEEDS)[::4]:
+        found = find(need)
+        assert len(found) <= TOP
+        for f in found:
+            assert f.example.startswith("run `reelspec ") or yaml.safe_load(f.example)
+
+
+def test_find_as_json(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["find", "keyboard shortcut", "-n", "1", "--json"]) == 0
+    (found,) = json.loads(capsys.readouterr().out)["keyboard shortcut"]
+    assert (found["kind"], found["name"]) == ("element", "kbd")
+
+
+def test_a_word_no_part_knows_is_named() -> None:
+    assert "no part knows: music" in text(["background music"])
+    assert "no part knows" not in text(["a process with boxes and arrows"])

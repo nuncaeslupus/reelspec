@@ -108,6 +108,21 @@ SURFACE_DOCS = {
     "outline": "Drafting lines, no shadows.",
     "pop": "Rounded, chunky, coloured drop shadows.",
 }
+TRANSITION_DOCS = {
+    "cut": "The next scene at once.",
+    "fade": "One scene shows through the other; texts in the same place mix.",
+    "slide": "The next scene slides in over the last.",
+    "zoom": "The next scene grows in from the middle.",
+    "wipe": "An edge crosses the frame and uncovers the next scene.",
+    "push": "The next scene pushes the last one out.",
+    "iris": "A circle opens on the next scene.",
+    "blinds": "Strips open like blinds.",
+    "flip": "The frame turns over in 3D.",
+    "zoom-blur": "A fast zoom with blur, energetic.",
+    "pixelate": "Both scenes break into blocks.",
+    "fade-through": "One scene leaves before the next comes; for scenes full of text.",
+    "wave": "The next scene rises like water.",
+}
 DIAL_DOCS = {
     "tone": "The palette's light or dark roles.",
     "contrast": "Panel stroke and pattern strength.",
@@ -380,7 +395,10 @@ def catalogue(base: Path) -> dict[str, Part]:
         Part(
             "transition",
             HOW["transition"],
-            entries=[Entry(t, source=_source("transition", t)) for t in TRANSITIONS],
+            entries=[
+                Entry(t, TRANSITION_DOCS.get(t, ""), source=_source("transition", t))
+                for t in TRANSITIONS
+            ],
         ),
         Part(
             "element",

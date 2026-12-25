@@ -25,7 +25,7 @@ from reelspec.presets import preset
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
 from reelspec.sheet import GAP, LABEL_H, grid
-from reelspec.styles import MOTION_PROFILES, NEW_TRANSITIONS, SURFACES
+from reelspec.styles import LATER_TRANSITIONS, MOTION_PROFILES, NEW_TRANSITIONS, SURFACES
 from reelspec.styles_sheet import styles_sheet, tile
 from reelspec.templates import TRANSITIONS
 
@@ -216,7 +216,7 @@ def test_new_transitions_reverse_seek(session: Session, tmp: Path) -> None:
     fade = _frames(session, _board("default", [SHOW[0], {**SHOW[1], "transition": "fade"}], tmp),
                    times)  # fmt: skip
     failing = {}
-    for kind in NEW_TRANSITIONS:
+    for kind in [*NEW_TRANSITIONS, *LATER_TRANSITIONS]:
         board = _board("default", [SHOW[0], {**SHOW[1], "transition": kind}], tmp)
         forward = _frames(session, board, times)
         session.seek(5.0)
@@ -274,3 +274,80 @@ def test_styles_sheet_auto_tiles_keep_theme_look(tmp: Path) -> None:
         assert board["scenes"][0]["title"]["layout"] == chosen.layouts["title"]
         looks.add((json.dumps(bg, sort_keys=True), transition))
     assert len(looks) >= 10
+
+
+def test_fade_through_never_shows_two_scenes(session: Session, tmp: Path) -> None:
+    session.load(_board("default", [SHOW[0], {**SHOW[1], "transition": "fade-through"}], tmp))
+    for t in (1.95, 2.05, 2.15, 2.25, 2.35):  # scene 2 starts at 1.9 and overlaps 0.5 s
+        session.seek(t)
+        shown = session.page.evaluate(
+            "() => [...document.querySelectorAll('.scene')].filter((e) => {"
+            " const s = getComputedStyle(e); return s.visibility !== 'hidden' && +s.opacity > 0;"
+            "}).length"
+        )
+        assert shown <= 1, t
+
+
+def test_style_auto_keeps_its_picks() -> None:
+    from reelspec.autostyle import AUTO_TRANSITIONS
+
+    assert not set(LATER_TRANSITIONS) & set(AUTO_TRANSITIONS)
+
+
+@pytest.mark.parametrize("height", [None, 200])
+def test_terminal_fill_uses_its_window(session: Session, tmp: Path, height: int | None) -> None:
+    def text(**more: Any) -> dict[str, float]:
+        term = {"lines": [{"cmd": "portly 3000"}, {"out": "3000  48213  node"}], **more}
+        if height:
+            term["height"] = height
+        session.load(_board("default", [{"dur": 5, "terminal": term}], tmp))
+        session.seek(4)
+        box: dict[str, float] = session.page.evaluate(
+            "() => { const p = document.querySelector('pre'), r = document.createRange();"
+            " r.selectNodeContents(p); const t = r.getBoundingClientRect(),"
+            " w = p.parentElement.getBoundingClientRect();"
+            " return {size: parseFloat(p.style.fontSize), right: w.right - t.right,"
+            " below: w.bottom - t.bottom}; }"
+        )
+        return box
+
+    big = text(fontSize="fill")
+    assert big["size"] > text()["size"] * 1.2
+    assert big["right"] >= 0 and big["below"] >= 0
+
+
+@pytest.mark.parametrize("more", [{}, {"scale": 1.4}, {"scale": 0.7}, {"title": "Ports"}])
+@pytest.mark.parametrize("size", [(1280, 720), (720, 1280), (1920, 1080)])
+def test_terminal_fill_cuts_nothing_off(
+    session: Session, tmp: Path, more: dict[str, Any], size: tuple[int, int]
+) -> None:
+    lines = [{"out": f"row {i} of the output"} for i in range(9)]
+    term = {"lines": lines, "fontSize": "fill", **more}
+    session.reset(size)
+    try:
+        session.load(_board("default", [{"dur": 9, "terminal": term}], tmp))
+        session.seek(8.9)
+        below, frame = session.page.evaluate(
+            "() => { const p = document.querySelector('pre'), r = document.createRange();"
+            " r.selectNodeContents(p); const w = p.parentElement.getBoundingClientRect();"
+            " return [w.bottom - r.getBoundingClientRect().bottom, innerHeight - w.bottom]; }"
+        )
+    finally:
+        session.reset((1280, 720))
+    assert below >= 0 and frame >= 0
+
+
+def test_waves_level_and_strength(session: Session, tmp: Path) -> None:
+    def at(y: int, **knobs: Any) -> tuple[int, ...]:
+        look = {"background": {"type": "waves", "colors": ["#ffffff", "#0000ff"], **knobs}}
+        raw = {"version": 1, "title": "t", "theme": look, "scenes": [SHOW[0]]}
+        session.load(resolve(raw, tmp).board)
+        session.seek(1)
+        img = Image.open(io.BytesIO(session.screenshot("png"))).convert("RGB")
+        px = img.getpixel((img.width // 2, int(img.height * y / 100)))
+        assert isinstance(px, tuple)
+        return px
+
+    assert at(98, level=0.3, strength=1) == (0, 0, 255)
+    assert min(at(98)) > 100  # a tint without strength, as before
+    assert at(40, level=0.8, strength=1) != at(40, level=0.2, strength=1)

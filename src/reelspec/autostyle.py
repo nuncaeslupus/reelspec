@@ -19,13 +19,15 @@ from reelspec.backgrounds import BACKGROUNDS
 from reelspec.canvas import registry_names
 from reelspec.layouts import LAYOUTS
 from reelspec.model import Finding
+from reelspec.styles import LATER_TRANSITIONS
 from reelspec.templates import TEMPLATES, TRANSITIONS, scene_kind
 
 Json = dict[str, Any]
 _SEED: ContextVar[int | None] = ContextVar("reelspec_style_seed", default=None)
 # `image` and `video` need a file, `solid` is the plain look auto is meant to avoid; `cut` too
 BG_TYPES = [name for name in BACKGROUNDS if name not in ("image", "video", "solid")]
-AUTO_TRANSITIONS = [name for name in TRANSITIONS if name != "cut"]
+# Later ones stay out: they would change what a seed picks in the videos already made.
+AUTO_TRANSITIONS = [n for n in TRANSITIONS if n not in ("cut", *LATER_TRANSITIONS)]
 
 
 @dataclass(frozen=True)
