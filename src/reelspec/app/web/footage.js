@@ -15,22 +15,14 @@ export class Footage extends EventTarget {
   open(file) {
     this.close();
     const moves = !file.type.startsWith('image/');
-    const address = URL.createObjectURL(file); // `blob:` always, whatever the file is called
-    let el; // a video or a picture: neither runs what is in the file
-    if (moves) {
-      el = document.createElement('video');
-      el.preload = 'auto';
-      el.playsInline = true;
-      el.src = address;
-    } else {
-      el = document.createElement('img');
-      el.src = address;
-    }
+    const el = document.createElement(moves ? 'video' : 'img');
+    if (moves) { el.preload = 'auto'; el.playsInline = true; }
     el.onerror = () => {
       this.close();
       this.dispatchEvent(new CustomEvent('trouble', { detail: `This browser can't show ${file.name}. An MP4 or a WebM works in all of them.` }));
     };
     if (moves) el.onloadeddata = () => this.follow();
+    el.src = encodeURI(URL.createObjectURL(file)); // a `blob:` address, which this leaves as it is
     this.el = el;
     this.player.box.prepend(el);
     this.player.bare(true);
