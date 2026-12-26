@@ -590,7 +590,8 @@ _READS = {"read_only_hint": True, "idempotent_hint": True, "open_world_hint": Fa
 _CHECKS = {**_READS, "read_only_hint": False, "destructive_hint": False, "open_world_hint": True}
 _WRITES = {**_CHECKS, "destructive_hint": True}
 _CREATES = {"read_only_hint": False, "destructive_hint": False, "open_world_hint": False}
-TOOLS: tuple[tuple[Callable[..., Any], str, dict[str, bool]], ...] = (
+Tools = tuple[tuple[Callable[..., Any], str, dict[str, bool]], ...]
+TOOLS: Tools = (
     (find_parts, "Find the parts for a need", _READS),
     (list_scenes, "List scenes and parts", _READS),
     (describe_scene, "Describe one name", _READS),
@@ -743,7 +744,12 @@ def _refusal(exc: Exception) -> Refused:
     return Refused("InvalidArgument", str(exc))
 
 
-def server() -> "MCPServer":
+def server(
+    tools: "Tools" = TOOLS,
+    instructions: str = INSTRUCTIONS,
+    arguments: dict[str, dict[str, Any]] | None = None,
+) -> "MCPServer":
+    """The server of `tools`; `arguments` go before what `_arguments` says of theirs."""
     from mcp.server.mcpserver import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError
     from mcp.types import CallToolResult, TextContent, Tool, ToolAnnotations
@@ -753,12 +759,12 @@ def server() -> "MCPServer":
     class Server(MCPServer):
         async def list_tools(self) -> list[Tool]:
             """The tools, their arguments described (pydantic, which could, is an extra)."""
-            tools = await super().list_tools()
-            known = _arguments()
-            for tool in tools:
+            listed = await super().list_tools()
+            known = {**_arguments(), **(arguments or {})}
+            for tool in listed:
                 for name, schema in tool.input_schema["properties"].items():
                     schema |= known.get(f"{tool.name}.{name}") or known[name]
-            return tools
+            return listed
 
         async def call_tool(self, *args: Any, **kwargs: Any) -> Any:
             """The tool's answer; a failure is an error result in the `REFUSAL` shape."""
@@ -769,9 +775,9 @@ def server() -> "MCPServer":
                 return CallToolResult(content=[TextContent(type="text", text=text)], is_error=True)
 
     mcp = Server(
-        "reelspec", title="reelspec", version=__version__, instructions=INSTRUCTIONS + REFUSAL
+        "reelspec", title="reelspec", version=__version__, instructions=instructions + REFUSAL
     )
-    for fn, title, hints in TOOLS:
+    for fn, title, hints in tools:
         text = inspect.cleandoc(fn.__doc__ or "")
         mcp.add_tool(
             fn, title=title, description=text, annotations=ToolAnnotations.model_validate(hints)

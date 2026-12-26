@@ -148,6 +148,13 @@ One pull request per task, in the order of the table.
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
+| T1 | `boards_damaged == 0` | 0 (8 of 8 parts) | `pytest tests/test_app_edit.py -k every_value` | PR 328 | cloud | 2026-12-26 |
+| T6 | `undo_bytes_changed == 0` | 0 | `pytest tests/test_app_history.py` | branch | cloud | 2026-12-26 |
+| T7 | `half_made_files_after_cancel == 0` | 0 | `pytest -s tests/test_app_export.py` | branch | cloud | 2026-12-26 |
+| T8 | `footage_bytes_sent_to_server == 0` | 0 | `pytest -s tests/test_app_footage.py` | branch | cloud | 2026-12-26 |
+| T9 | `writes_outside_project == 0` | 0 | `pytest -s tests/test_app_tools.py` | branch | cloud | 2026-12-26 |
+| T10 | `fixed_tokens_per_message <= 10000` | 3,190 (estimate, on the safe side) | `pytest -s tests/test_app_claude.py` | branch | cloud, pretend model | 2026-12-26 |
+| T11 | `chat_parts_naming_an_agent == 0` | 0 | `pytest -s tests/test_app_chat.py` | branch | cloud | 2026-12-26 |
 
 ## Sign-off
 

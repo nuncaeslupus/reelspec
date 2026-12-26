@@ -50,6 +50,17 @@ def ask(
     return out
 
 
+def test_an_example_is_a_new_file_that_can_be_drawn(tmp_path: Path) -> None:
+    from reelspec import model
+
+    (tmp_path / "my-video.yaml").write_text("mine")
+    app = server.App(tmp_path)
+    app.post("example", {})
+    assert app.board == (tmp_path / "my-video-2.yaml").resolve()
+    assert (tmp_path / "my-video.yaml").read_text() == "mine"
+    assert model.validate(model.parse(app.board)) == []
+
+
 def test_requests_with_everything_right_are_answered(served: server.Server) -> None:
     status, _, body = ask(served, "/api/boards")
     assert status == 200

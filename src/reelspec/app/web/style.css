@@ -1,9 +1,7 @@
 /* An editing room: neutral greys, so that the video's colours are judged without a tint, square
    parts packed close, and one colour, the brand's coral, for the playhead and nothing decorative. */
-@font-face { font-family: Plate; src: url(/web/fonts/ui-400-ext.woff2); font-weight: 400; unicode-range: U+100-2BA, U+1E00-1EFF, U+20A0-20CF }
-@font-face { font-family: Plate; src: url(/web/fonts/ui-400.woff2); font-weight: 400; unicode-range: U+0-FF, U+131, U+152-153, U+2000-206F, U+20AC, U+2122 }
-@font-face { font-family: Plate; src: url(/web/fonts/ui-600-ext.woff2); font-weight: 600; unicode-range: U+100-2BA, U+1E00-1EFF, U+20A0-20CF }
-@font-face { font-family: Plate; src: url(/web/fonts/ui-600.woff2); font-weight: 600; unicode-range: U+0-FF, U+131, U+152-153, U+2000-206F, U+20AC, U+2122 }
+@font-face { font-family: Plate; src: url(/web/fonts/ui-ext.woff2); font-weight: 400 700; unicode-range: U+100-2BA, U+1E00-1EFF, U+20A0-20AB, U+20AD-20CF }
+@font-face { font-family: Plate; src: url(/web/fonts/ui.woff2); font-weight: 400 700; unicode-range: U+0-FF, U+131, U+152-153, U+2000-206F, U+20AC, U+2122 }
 
 :root {
   --stage: #191919; --panel: #303030; --part: #454545; --part-on: #6a6a6a; --line: #1c1c1c;
@@ -14,9 +12,9 @@
 [hidden] { display: none !important }
 html, body { height: 100% }
 body {
-  display: grid; grid-template: "top" 44px "notice" auto "stage" minmax(0, 1fr) "transport" auto / minmax(0, 1fr);
-  min-width: 720px; background: var(--panel); color: var(--ink);
-  font: 400 16px/1.35 Plate, "Arial Narrow", system-ui, sans-serif; user-select: none; overflow: hidden;
+  display: grid; grid-template: "top top" 44px "notice notice" auto "stage right" minmax(0, 1fr) "transport right" auto / minmax(0, 1fr) 340px;
+  min-width: 860px; background: var(--panel); color: var(--ink);
+  font: 400 14px/1.35 Plate, system-ui, sans-serif; user-select: none; overflow: hidden;
 }
 button { font: inherit; color: inherit; background: none; border: 0; border-radius: 2px; cursor: pointer }
 button svg { display: block; fill: currentColor }
@@ -26,9 +24,17 @@ button:active { background: var(--part-on) }
 .gap { flex: 1 }
 
 .top { grid-area: top; display: flex; align-items: center; gap: 4px; padding: 0 8px; border-bottom: 1px solid var(--line) }
-.name { display: flex; align-items: center; gap: 8px; max-width: 50%; height: 32px; padding: 0 10px; font-weight: 600; font-size: 17px }
+.name { display: flex; align-items: center; gap: 8px; max-width: 50%; height: 32px; padding: 0 10px; font-weight: 600; font-size: 15px }
 .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .name svg { width: 10px; flex: none; fill: var(--dim) }
+
+.tool { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px }
+.tool svg { width: 14px; height: 14px }
+.tool:disabled { color: #777; background: none; cursor: default }
+.tool.main { margin-left: 8px; padding: 0 16px; background: var(--ink); color: #1c1c1c; font-weight: 600; font-variant-numeric: tabular-nums }
+.tool.main:hover { background: #fff }
+.tool.main:disabled { background: var(--part); color: #999 }
+.menu.over { left: auto; right: 8px; width: 340px }
 
 .menu {
   position: absolute; z-index: 5; top: 42px; left: 8px; width: 380px; max-height: calc(100vh - 60px); overflow: auto;
@@ -36,8 +42,22 @@ button:active { background: var(--part-on) }
 }
 .item { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 7px 10px; text-align: left }
 .item b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
-.item small { margin-left: auto; flex: none; color: var(--dim); font-size: 14px }
+.item small { margin-left: auto; flex: none; color: var(--dim); font-size: 12px }
 .item[aria-current=true] { background: var(--part) }
+.item.kind { display: block }
+.item.kind small { display: block; margin: 1px 0 0 }
+.about { padding: 10px }
+.about p { margin-bottom: 10px; user-select: text; overflow-wrap: anywhere }
+.about p.small { color: var(--dim) }
+.about progress { display: block; width: 100%; height: 8px; margin-bottom: 12px; appearance: none; border: 0; background: var(--stage) }
+.about progress::-webkit-progress-bar { background: var(--stage) }
+.about progress::-webkit-progress-value { background: var(--ink) }
+.about progress::-moz-progress-bar { background: var(--ink) }
+.about .found { display: block; padding: 6px 8px; margin: 0 -8px 4px; width: calc(100% + 16px) }
+.about .found::after { content: " ›"; color: var(--dim) }
+.about .found + .do { margin-top: 8px }
+.about .do { height: 34px; padding: 0 14px; margin-right: 6px; background: var(--part) }
+.about .do:hover { background: var(--part-on) }
 .menu .last { position: sticky; bottom: -4px; margin: 4px -4px -4px; padding: 4px; background: var(--panel); border-top: 1px solid var(--line) }
 
 .notice { grid-area: notice; padding: 7px 18px; background: var(--warn); color: #1c1c1c; font-weight: 600; user-select: text }
@@ -46,12 +66,83 @@ button:active { background: var(--part-on) }
 
 .stage { grid-area: stage; display: grid; place-items: center; min-height: 0; margin: 12px; background: var(--stage); box-shadow: 0 0 0 12px var(--stage) }
 .picture { position: relative; overflow: hidden }
-.picture iframe { position: absolute; inset: 0 auto auto 0; border: 0; transform-origin: 0 0; opacity: 0; pointer-events: none }
+.picture iframe { color-scheme: light; position: absolute; inset: 0 auto auto 0; border: 0; transform-origin: 0 0; opacity: 0; pointer-events: none }
 .picture iframe.shown { opacity: 1 }
+.picture :is(video, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000 }
+
+.mark { position: absolute; pointer-events: none; border: 1px solid #fff; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000 }
+.mark.chosen { border-width: 2px }
+.playing .mark { display: none }
+
+.right { grid-area: right; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line) }
+.side:empty { display: none }
+.side { flex: 0 1 auto; min-height: 46px; max-height: 58%; overflow: auto; padding: 0 14px 14px }
+
+.chat { flex: 1 1 0; display: flex; flex-direction: column; min-height: 190px; border-top: 1px solid var(--line); background: #292929 }
+.talk { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px 4px; user-select: text; line-height: 1.4 }
+.talk > * { margin-bottom: 10px; overflow-wrap: anywhere; white-space: pre-wrap }
+.talk .mine { width: fit-content; max-width: 92%; margin-left: auto; padding: 6px 10px; background: var(--part); border-radius: 3px }
+.talk .doing { color: var(--dim) }
+.talk .doing::after { content: ""; animation: dots 1.2s infinite }
+@keyframes dots { 0% { content: "" } 25% { content: "." } 50% { content: ".." } 75% { content: "..." } }
+.talk .trouble { padding-left: 10px; border-left: 3px solid var(--warn) }
+.talk .again { display: block; margin-top: -4px; height: 28px; padding: 0 10px; background: var(--part); font-size: 13px }
+.talk .again:hover { background: var(--part-on) }
+.talk .hint { color: var(--dim) }
+.talk a { color: var(--ink) }
+.write { margin: 6px 12px 12px; background: var(--stage); border: 1px solid #555; border-radius: 3px }
+.write:focus-within { border-color: var(--ink) }
+.write .on { display: flex; align-items: center; margin: 6px 6px 0; width: fit-content; max-width: 95%; padding-left: 8px; background: var(--part); border-radius: 2px; font-size: 13px }
+.write .on button { width: 26px; height: 26px; display: grid; place-items: center }
+.write .on .icon { width: 9px; height: 9px }
+.write textarea { display: block; width: 100%; max-height: 130px; padding: 8px 10px 4px; font: inherit; color: var(--ink); background: none; border: 0; outline: 0; resize: none; user-select: text }
+.write textarea::placeholder { color: #999 }
+.write .foot { display: flex; align-items: center; gap: 4px; padding: 2px 4px 4px }
+.write select { height: 30px; max-width: 170px; font: inherit; font-size: 13px; color: var(--dim); background: var(--stage); border: 0 }
+.write .foot button { height: 30px; padding: 0 12px }
+.write .go { background: var(--ink); color: #1c1c1c; font-weight: 600 }
+.write .go:hover { background: #fff }
+.write .go:disabled { background: var(--part); color: #999 }
+.side header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 2px; height: 46px; margin: 0 -6px 4px 0; background: var(--panel) }
+.side h2 { flex: 1; font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.side header button { width: 32px; height: 32px; display: grid; place-items: center }
+.icon { width: 14px; height: 14px; background: currentColor; mask: center / contain no-repeat }
+.side h3 { margin: 16px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600 }
+.hint { color: var(--dim); margin-bottom: 14px }
+.row { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 40px }
+.row label { color: var(--dim); line-height: 1.2 }
+.row.text { display: block; margin: 2px 0 8px }
+.row.text label { display: block; margin-bottom: 4px }
+.side input[type=number], .side textarea, .side select {
+  width: 100%; padding: 5px 8px; font: inherit; color: var(--ink); background: var(--stage); border: 1px solid #555; border-radius: 2px;
+}
+.side textarea { display: block; resize: none; overflow: hidden; user-select: text }
+.side :is(input, textarea, select):focus { outline: 2px solid var(--ink); outline-offset: 0; border-color: transparent }
+.amount { display: flex; align-items: center; gap: 8px }
+.amount input[type=range] { flex: 1; min-width: 0; height: 24px; accent-color: var(--ink) }
+.side .amount input[type=number] { flex: none; width: 62px; text-align: right; font-variant-numeric: tabular-nums; appearance: textfield }
+.amount > input:only-child { margin-left: auto }
+.side ::-webkit-inner-spin-button { display: none }
+.unit { color: var(--dim); margin-left: -4px }
+.wells { display: flex; flex-wrap: wrap; align-items: center; gap: 5px }
+.wells input { width: 44px; height: 30px; padding: 0; border: 1px solid #000; border-radius: 2px; background: none; cursor: pointer }
+.wells input::-webkit-color-swatch-wrapper { padding: 0 }
+.wells input::-webkit-color-swatch { border: 0; border-radius: 1px }
+.wells input::-moz-color-swatch { border: 0 }
+.wells .unset { opacity: .45 }
+.chip { width: 20px; height: 20px; border: 1px solid #0008; box-shadow: 0 0 0 1px #fff3 }
+.side input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--ink) }
+.side details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px }
+.side summary { height: 34px; display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer }
+.side summary::before { content: ""; border: 5px solid transparent; border-left: 7px solid var(--dim); border-right: 0 }
+.side [open] > summary::before { rotate: 90deg }
 
 .transport { grid-area: transport; border-top: 1px solid var(--line); padding: 6px 12px 12px }
 .buttons { display: flex; align-items: center; gap: 2px; height: 40px }
 .buttons button { width: 36px; height: 34px; display: grid; place-items: center }
+.buttons .words { width: auto; padding: 0 12px }
+.shift { color: var(--dim); margin-right: 6px }
+.shift input { width: 62px; height: 30px; margin-left: 4px; font: inherit; text-align: right; color: var(--ink); background: var(--stage); border: 1px solid #555; border-radius: 2px; padding: 0 8px }
 .buttons svg { width: 15px; height: 15px }
 .buttons .play { width: 52px; background: var(--part) }
 .buttons .play:hover { background: var(--part-on) }
@@ -59,25 +150,27 @@ button:active { background: var(--part-on) }
 .play .halt, .playing .play .go { display: none }
 .playing .play .halt { display: inline }
 button[aria-pressed=true] { background: var(--ink); color: var(--panel) }
-.time { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 12px }
+.time { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 12px }
 .time.all { color: var(--dim); font-weight: 400; margin-left: 10px }
 
 .strip { position: relative; height: 62px; cursor: pointer; touch-action: none }
-.ruler { position: relative; height: 18px; font-size: 13px; line-height: 15px; font-variant-numeric: tabular-nums; color: var(--dim); overflow: hidden }
+.ruler { position: relative; height: 18px; font-size: 12px; line-height: 15px; font-variant-numeric: tabular-nums; color: var(--dim); overflow: hidden }
 .ruler i { position: absolute; top: 0; bottom: 0; padding-left: 4px; border-left: 1px solid #777; font-style: normal }
 .scenes { position: absolute; inset: 18px 0 0 }
 .scenes div {
   position: absolute; top: 0; bottom: 0; padding: 5px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  background: var(--part); border-right: 2px solid var(--panel); font-size: 15px; color: var(--dim);
+  background: var(--part); border-right: 2px solid var(--panel); font-size: 13px; color: var(--dim);
 }
 .scenes div.on { background: var(--part-on); color: #fff }
 .scenes b { margin-right: 6px; font-weight: 600 }
 .head { position: absolute; top: 2px; bottom: 0; left: 0; width: 2px; margin-left: -1px; background: var(--coral); pointer-events: none }
 .head::before { content: ""; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top: 9px solid var(--coral); border-bottom: 0 }
 
-.start { grid-area: stage; z-index: 1; display: none; align-content: center; justify-content: center; overflow: auto; background: var(--stage); padding: 24px }
+.start { grid-area: 3 / 1 / 5 / 2; z-index: 1; display: none; align-content: center; justify-content: center; overflow: auto; background: var(--stage); padding: 24px }
 .start > div { width: min(560px, 90vw) }
-.start h1 { font-size: 26px; font-weight: 600; margin-bottom: 14px }
+.start h1 { font-size: 23px; font-weight: 600; margin-bottom: 14px }
+.start .big { height: 40px; margin-top: 18px; padding: 0 18px; background: var(--part) }
+.start .big:hover { background: var(--part-on) }
 .start p { color: var(--dim); max-width: 60ch }
 [data-view=wait] .start, [data-view=pick] .start { display: grid }
 [data-view=wait] .transport, [data-view=pick] .transport { visibility: hidden }

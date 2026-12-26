@@ -48,11 +48,24 @@ export class Player extends EventTarget {
   constructor(stage) {
     super();
     this.stage = stage;
+    this.chosen = ''; // the place, in the board as drawn, of what the user clicked
+    this.trials = new Map(); // changes not saved yet, or saved and not drawn yet, by place
+    this.unsent = false; // some of them are not saved yet
+    this.saved = null; // the version of the last save, until its video comes
+    this.kept = true; // since the last video, no save moved the places of things
+    this.old = new Set(); // the versions before it: a video of one of them comes too late
+    this.latest = null; // the last video of the file told of, shown or not
     this.box = document.createElement('div');
     this.box.className = 'picture';
+    this.marks = ['under', 'chosen'].map((name) => { const m = document.createElement('div'); m.className = 'mark ' + name; m.hidden = true; return m; });
     stage.append(this.box);
-    this.frames = [0, 1].map(() => new Frame((data) => this.dispatchEvent(new CustomEvent('said', { detail: data }))));
+    this.frames = [0, 1].map(() => {
+      // a click just before the frames change places is answered by the one it was made on
+      const frame = new Frame((data) => { if (frame === this.front || data.kind === 'picked') this.dispatchEvent(new CustomEvent('said', { detail: data })); });
+      return frame;
+    });
     for (const f of this.frames) { this.box.append(f.el); f.start(); }
+    this.box.append(...this.marks);
     this.front = null;
     this.texts = new Map(); // long strings of the board, by id
     this.t = 0;
@@ -71,8 +84,10 @@ export class Player extends EventTarget {
   /** Forget the video: another storyboard comes. */
   reset() {
     this.age++;
-    this.next = null;
+    this.next = this.latest = null;
     this.pause();
+    this.caughtUp();
+    this.chosen = '';
     this.t = 0;
     this.front = null;
     this.now = null;
@@ -81,6 +96,12 @@ export class Player extends EventTarget {
 
   /** Show `event` (see live.py) as soon as it is drawn; the last one asked for wins. */
   async show(event) {
+    if (!event.solo && !event.again) {
+      this.latest = event;
+      // while something is being changed, only a video that has every change in it counts
+      if (this.unsent || this.old.has(event.version)) return;
+      this.caughtUp();
+    }
     this.next = event;
     if (this.busy) return;
     this.busy = true;
@@ -107,6 +128,7 @@ export class Player extends EventTarget {
       this.texts.set(id, await text('asset/' + id));
     }));
     this.size(back, event.size);
+    const solo = event.solo || { scene: 0, start: 0 };
     const id = ++this.serial;
     const fresh = !this.front;
     if (fresh || this.poster !== null) this.poster = event.poster;
@@ -114,7 +136,8 @@ export class Player extends EventTarget {
     back.say({
       do: 'load', id, board: event.board, assets: event.assets, scripts: event.scripts, clear: this.clear,
       texts: event.assets.filter((a) => !back.held.has(a)).map((a) => [a, this.texts.get(a)]),
-      t: this.poster ?? Math.min(this.t, event.total),
+      t: Math.max(0, (this.poster ?? Math.min(this.t, event.total)) - solo.start),
+      scene: solo.scene, place: this.chosen,
     });
     back.held = new Set(event.assets);
     let said;
@@ -123,7 +146,8 @@ export class Player extends EventTarget {
     if (age !== this.age) return; // another storyboard was opened meanwhile
     for (const name of this.texts.keys()) if (!this.frames.some((f) => f.held.has(name))) this.texts.delete(name);
     this.front = back;
-    this.now = event;
+    back.start_ = solo.start;
+    if (!event.solo) this.now = event;
     this.total = event.total;
     this.t = Math.min(this.t, this.total);
     for (const f of this.frames) f.el.classList.toggle('shown', f === back);
@@ -146,10 +170,11 @@ export class Player extends EventTarget {
     this.box.style.width = Math.floor(w * this.scale) + 'px';
     this.box.style.height = Math.floor(h * this.scale) + 'px';
     for (const f of this.frames) f.el.style.transform = `scale(${this.scale})`;
+    this.marks.forEach((m, i) => this.outline(i, m.at));
   }
 
   paint() {
-    if (this.front) this.front.say({ do: 'seek', t: this.poster ?? this.t });
+    if (this.front) this.front.say({ do: 'seek', t: Math.max(0, (this.poster ?? this.t) - this.front.start_) });
     this.tell('time');
   }
 
@@ -160,8 +185,97 @@ export class Player extends EventTarget {
     this.paint();
   }
 
+  /** See the graphics alone, over whatever is behind, or with their background. */
+  bare(on) {
+    this.clear = on;
+    for (const f of this.frames) f.say({ do: 'clear', on });
+  }
+
+  /** What is at a point of the stage: the frame answers with `picked`, or `under`. */
+  pick(x, y, hover = false) {
+    if (!this.front) return;
+    const r = this.box.getBoundingClientRect();
+    this.front.say({ do: 'pick', x: (x - r.left) / this.scale, y: (y - r.top) / this.scale, hover });
+  }
+
+  /** The outline of what is under the pointer (0) or chosen (1); its box is in the video's px. */
+  outline(which, box) {
+    const m = this.marks[which];
+    m.at = box;
+    m.hidden = !box;
+    if (!box) return;
+    const [x, y, w, h] = box.map((v) => v * this.scale);
+    Object.assign(m.style, { left: x - 3 + 'px', top: y - 3 + 'px', width: w + 6 + 'px', height: h + 6 + 'px' });
+  }
+
+  choose(place) {
+    if (!place) this.outline(1, null);
+    this.chosen = place;
+    for (const f of this.frames) f.say({ do: 'choose', place });
+  }
+
+  /** Show `value` at `place` at once, before the file has it: only that scene is drawn. */
+  tryOut(place, value) {
+    const scene = Number(place.split('/')[2]);
+    if (!this.now || !this.now.scenes[scene]) return;
+    this.trials.set(place, value);
+    this.unsent = true;
+    const board = { ...this.now.board, scenes: [structuredClone(this.now.board.scenes[scene])] };
+    board.defaults = { ...board.defaults, loop: false };
+    for (const [at, now] of this.trials) {
+      const keys = at.split('/').slice(1).map((k) => k.replaceAll('~1', '/').replaceAll('~0', '~'));
+      if (Number(keys[1]) !== scene) continue;
+      const last = keys.pop();
+      const home = keys.slice(2).reduce((o, k) => (o == null ? o : o[k]), board.scenes[0]);
+      if (home == null) continue;
+      if (now === undefined) delete home[last]; else home[last] = now;
+    }
+    this.show({ ...this.now, board, solo: { scene, start: this.now.scenes[scene].start } });
+  }
+
+  /** Nothing is on its way to the file, nor from it. */
+  caughtUp() {
+    this.trials.clear();
+    this.old.clear();
+    this.unsent = false;
+    this.saved = null;
+    this.kept = true;
+  }
+
+  /** The file was saved as `version`: with `all` the changes made so far, or while others still
+   *  wait; `kept` when every thing is still at its place. */
+  settle(version, { all = true, kept = false } = {}) {
+    for (const before of [this.saved, this.latest?.version]) if (before) this.old.add(before);
+    this.old.delete(version);
+    this.saved = version;
+    this.kept &&= kept;
+    if (!all) return;
+    this.unsent = false;
+    // the video of the save, or of what another program saved after it, may be here already; and
+    // a change that ends where it began brings none
+    const here = this.latest && !this.old.has(this.latest.version);
+    if (here && (this.trials.size || this.latest !== this.now)) this.show(this.latest);
+    else if (here) this.caughtUp();
+  }
+
+  /** The file can't be drawn as it is now: the last good video stays. What is known of the saves
+   *  stays too, for the controls go on from the file, not from that video. */
+  stuck() {
+    if (this.unsent) return; // the user is still changing something
+    const tried = this.trials.size;
+    this.trials.clear();
+    if (tried && this.now) this.show({ ...this.now, again: true });
+  }
+
+  /** The changes tried out did not hold: back to the video of the file. */
+  forget() {
+    this.caughtUp();
+    if (this.latest) this.show(this.latest);
+  }
+
   play() {
     if (this.playing || !this.front) return;
+    if (this.front.start_) this.show(this.now); // the whole video again
     this.playing = true;
     this.seek(this.t >= this.total - 0.01 ? 0 : this.t);
     const step = (now) => {
