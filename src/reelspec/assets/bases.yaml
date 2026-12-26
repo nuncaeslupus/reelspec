@@ -43,3 +43,34 @@ gait:
   zombie: { limp: 0.8, energy: 0.2, arms: 1, stiff: 0.35, bent: 0.25 }
   heavy: { weight: 1, energy: 0.4 }
   hurried: { energy: 1 }
+# A drawn `person`: what it looks like (figures.yaml has each piece), and the `gait` it walks with.
+# `build` 0 thin, 0.5 as drawn, 1 stout; `young` 0 an adult, 1 a baby.
+figure:
+  man: { hair: side, ears: round, nose: small, build: 0.6 }
+  woman: { hair: long, eyes: lashes, nose: small, build: 0.35 }
+  boy: { young: 0.55, hair: spiky, ears: round, clothes: stripes, colors: { shirt: "#3f8efc", trim: "#ffffff", hair: "#7a4a24" } }
+  girl: { young: 0.55, hair: braids, eyes: lashes, clothes: dress, colors: { shirt: "#ff7aa2", trim: "#ffffff", hair: "#7a3b1e" } }
+  baby: { young: 1, hair: none, ears: round, eyes: round, build: 0.6, gait: { energy: 0.1, limp: 0.3 }, colors: { shirt: "#a9d6ff", legs: "#a9d6ff" } }
+  grandpa: { hair: balding, beard: moustache, ears: round, nose: small, glasses: round, hold: cane, gait: old, colors: { hair: "#d9dce1", shirt: "#7c6a54", legs: "#4a4f57" } }
+  grandma: { hair: bun, nose: small, glasses: round, clothes: gown, hold: cane, gait: old, colors: { hair: "#d9dce1", shirt: "#8a5a9e", trim: "#e9d8f2" } }
+  executive: { hair: side, ears: round, nose: small, clothes: suit, hold: bag, colors: { shirt: "#2b3a55", legs: "#2b3a55", trim: "#b3392f" } }
+  doctor: { hair: short, nose: small, glasses: square, clothes: coat, colors: { shirt: "#f4f7fa", trim: "#5bb5c9", legs: "#3f6f8f" } }
+  chef: { hair: short, beard: moustache, hat: chef, nose: small, build: 0.75, clothes: apron, colors: { shirt: "#c8443a" } }
+  builder: { hair: short, beard: stubble, hat: hard-hat, nose: small, clothes: vest, build: 0.65, colors: { hat: "#ffc21a", shirt: "#4a5a70", trim: "#ff8a1f", legs: "#33415c" } }
+  farmer: { hair: short, beard: full, hat: straw, nose: small, clothes: overalls, colors: { shirt: "#c8443a", legs: "#3b5f91", hair: "#8a5a2b", trim: "#7a3b1e" } }
+  police: { hair: short, hat: peaked, nose: small, clothes: uniform, colors: { shirt: "#27406b", legs: "#1c2c4a", hat: "#1c2c4a", trim: "#f4c430" } }
+  soldier: { hair: none, hat: peaked, nose: small, clothes: uniform, gait: soldier, colors: { shirt: "#5a6b3a", legs: "#4a5930", hat: "#4a5930", trim: "#c9b458" } }
+  king: { hair: short, beard: full, hat: crown, nose: small, clothes: cape, build: 0.7, colors: { hair: "#8a5a2b", shirt: "#7a2f8f", trim: "#c22f3b", legs: "#4b2360" } }
+  queen: { hair: long, eyes: lashes, hat: crown, nose: small, clothes: gown, colors: { shirt: "#7a2f8f", trim: "#f4c430", hair: "#a5522a" } }
+  wizard: { hair: long, beard: long, hat: pointed, nose: small, clothes: robe, hold: wand, gait: old, colors: { hair: "#e6e8ec", shirt: "#3a46a8", hat: "#3a46a8", trim: "#f4c430" } }
+  witch: { hair: long, eyes: lashes, hat: pointed, nose: long, clothes: robe, hold: broom, colors: { skin: "#a9c97a", hair: "#2a2433", shirt: "#3b2b52", hat: "#3b2b52", trim: "#e07a1f" } }
+  pirate: { hair: long, beard: full, hat: tricorn, glasses: patch, nose: small, clothes: stripes, hold: sword, colors: { shirt: "#f4f7fa", trim: "#b3392f", hat: "#20242c", hair: "#2b1d1a", legs: "#3a2f28" } }
+  hero: { hair: side, clothes: cape, nose: small, build: 0.6, colors: { shirt: "#1f5fd0", trim: "#e5383b", legs: "#1f5fd0" } }
+  astronaut: { hair: short, hat: helmet, nose: small, clothes: panel, build: 0.8, gait: { weight: 0.7, energy: 0.3 }, colors: { shirt: "#eef2f6", legs: "#dfe5ec", trim: "#9fb3c8", eyes: "#ff8a1f" } }
+  clown: { hair: curly, nose: clown, eyes: round, clothes: stripes, colors: { hair: "#ff7a1a", shirt: "#ffd23f", trim: "#3fb6ff", legs: "#e5383b", skin: "#fff1e6" } }
+  robot: { head: square, hair: none, eyes: glowing, hat: antenna, clothes: panel, gait: robot, colors: { skin: "#b9c4d0", shirt: "#8b99a8", legs: "#66727f", trim: "#2f3944", eyes: "#35e0ff", face: "#2f3944" } }
+  monster: { head: jaw, hair: none, eyes: one, hat: horns, build: 0.95, clothes: rags, gait: monster, colors: { skin: "#7fbf5a", shirt: "#5a4a7a", legs: "#7fbf5a", trim: "#f1e3c0" } }
+  zombie: { head: jaw, hair: spiky, eyes: round, ears: round, clothes: rags, build: 0.3, gait: zombie, colors: { skin: "#9db58a", hair: "#39402f", shirt: "#6b6257", legs: "#474c55" } }
+  alien: { head: long, hair: none, eyes: big, hat: antenna, build: 0.1, colors: { skin: "#8fe388", shirt: "#4b3fa7", legs: "#4b3fa7", trim: "#8fe388", eyes: "#ffe14d" } }
+  cat: { hair: none, ears: cat, nose: animal, eyes: round, young: 0.4, colors: { skin: "#f0a04b", hair: "#d9822b", shirt: "#4fa3a5" } }
+  bear: { hair: none, ears: bear, nose: animal, build: 0.9, gait: heavy, colors: { skin: "#9a6a42", hair: "#7d5230", shirt: "#c8443a", legs: "#9a6a42" } }

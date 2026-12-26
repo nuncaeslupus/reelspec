@@ -93,6 +93,9 @@ def show_text(name: str, root: Path) -> str:
             if "options" in param:
                 bits.append("one of " + ", ".join(map(str, param["options"])))
             lines.append(f"  {key} ({', '.join(bits)}) {param.get('use', '')}".rstrip())
+    for base, own in kit.data.get("variants", {}).items():
+        for name, said in own.items():
+            lines.append(f"{base} {name}: {said.get('use', '')}".rstrip(": "))
     return "\n".join(lines) + "\n"
 
 

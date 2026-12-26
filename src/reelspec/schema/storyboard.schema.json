@@ -126,6 +126,730 @@
         ]
       }
     },
+    "variants": {
+      "type": "object",
+      "properties": {
+        "figure": {
+          "type": "object",
+          "description": "Your own kinds of `figure` by name: settings over a `kind`.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "head": {
+                "enum": [
+                  "round",
+                  "long",
+                  "square",
+                  "jaw"
+                ]
+              },
+              "hair": {
+                "enum": [
+                  "short",
+                  "none",
+                  "side",
+                  "long",
+                  "bob",
+                  "bun",
+                  "ponytail",
+                  "braids",
+                  "curly",
+                  "spiky",
+                  "mohawk",
+                  "balding"
+                ]
+              },
+              "beard": {
+                "enum": [
+                  "none",
+                  "stubble",
+                  "full",
+                  "long",
+                  "moustache",
+                  "goatee"
+                ]
+              },
+              "ears": {
+                "enum": [
+                  "none",
+                  "round",
+                  "pointed",
+                  "cat",
+                  "bear"
+                ]
+              },
+              "nose": {
+                "enum": [
+                  "none",
+                  "small",
+                  "long",
+                  "clown",
+                  "animal"
+                ]
+              },
+              "eyes": {
+                "enum": [
+                  "dots",
+                  "round",
+                  "lashes",
+                  "big",
+                  "one",
+                  "glowing"
+                ]
+              },
+              "glasses": {
+                "enum": [
+                  "none",
+                  "round",
+                  "square",
+                  "sun",
+                  "patch"
+                ]
+              },
+              "hat": {
+                "enum": [
+                  "none",
+                  "cap",
+                  "beanie",
+                  "top-hat",
+                  "crown",
+                  "hard-hat",
+                  "chef",
+                  "pointed",
+                  "straw",
+                  "peaked",
+                  "tricorn",
+                  "headscarf",
+                  "helmet",
+                  "headband",
+                  "bow",
+                  "horns",
+                  "antenna"
+                ]
+              },
+              "clothes": {
+                "enum": [
+                  "shirt",
+                  "stripes",
+                  "uniform",
+                  "suit",
+                  "dress",
+                  "gown",
+                  "skirt",
+                  "coat",
+                  "robe",
+                  "apron",
+                  "overalls",
+                  "vest",
+                  "cape",
+                  "panel",
+                  "rags"
+                ]
+              },
+              "hold": {
+                "enum": [
+                  "none",
+                  "cane",
+                  "bag",
+                  "balloon",
+                  "flower",
+                  "umbrella",
+                  "sword",
+                  "wand",
+                  "broom",
+                  "book",
+                  "flag"
+                ]
+              },
+              "build": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "young": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "colors": {
+                "type": "object",
+                "properties": {
+                  "skin": {
+                    "type": "string"
+                  },
+                  "hair": {
+                    "type": "string"
+                  },
+                  "shirt": {
+                    "type": "string"
+                  },
+                  "legs": {
+                    "type": "string"
+                  },
+                  "hat": {
+                    "type": "string"
+                  },
+                  "trim": {
+                    "type": "string"
+                  },
+                  "eyes": {
+                    "type": "string"
+                  },
+                  "face": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "gait": {
+                "type": [
+                  "string",
+                  "object"
+                ]
+              },
+              "kind": {
+                "type": "string"
+              },
+              "use": {
+                "type": "string",
+                "description": "What it is and when to use it, in the words `find` looks for."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "gait": {
+          "type": "object",
+          "description": "Your own kinds of `gait` by name: settings over a `kind`.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "energy": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "stiff": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "bent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "limp": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "arms": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "use": {
+                "type": "string",
+                "description": "What it is and when to use it, in the words `find` looks for."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "texture": {
+          "type": "object",
+          "description": "Your own kinds of `texture` by name: settings over a `kind`.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "grain": {
+                "type": "object",
+                "properties": {
+                  "size": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "stretch": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Specks: `size` [from, to] px, how many, how long."
+              },
+              "lines": {
+                "type": "object",
+                "properties": {
+                  "gap": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "wave": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "broken": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "cross": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Long lines `gap` px apart; `broken` into pieces, `cross`ed."
+              },
+              "shine": {
+                "type": "object",
+                "properties": {
+                  "size": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "twinkle": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "stretch": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "color": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Glints: `size` [from, to] px, how many, how much each goes out, how long it lies."
+              },
+              "angle": {
+                "type": "number"
+              },
+              "drift": {
+                "type": "number",
+                "description": "Px a second it moves by itself."
+              },
+              "scale": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 20
+              },
+              "strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "use": {
+                "type": "string",
+                "description": "What it is and when to use it, in the words `find` looks for."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "relief": {
+          "type": "object",
+          "description": "Your own kinds of `relief` by name: settings over a `kind`.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "colors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "maxItems": 6
+              },
+              "layers": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "length": {
+                "type": "number",
+                "minimum": 20
+              },
+              "horizon": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "sharp": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              },
+              "lean": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              },
+              "rough": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "vary": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "steps": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "shade": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "swell": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "depth": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "drift": {
+                "type": "number"
+              },
+              "crest": {
+                "type": "object",
+                "properties": {
+                  "color": {
+                    "type": "string"
+                  },
+                  "width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "cap": {
+                "type": "object",
+                "properties": {
+                  "color": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "haze": {
+                "type": "object",
+                "properties": {
+                  "color": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "light": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "enum": [
+                      "left",
+                      "right"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "texture": {
+                "type": [
+                  "string",
+                  "object"
+                ]
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "use": {
+                "type": "string",
+                "description": "What it is and when to use it, in the words `find` looks for."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "light": {
+          "type": "object",
+          "description": "Your own kinds of `light` by name: settings over a `kind`.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "place": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "to": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "color": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "reach": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "disc": {
+                "type": "number",
+                "minimum": 0
+              },
+              "rays": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 60
+              },
+              "phase": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "soft": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "flicker": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "angle": {
+                "type": "number"
+              },
+              "spread": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 360
+              },
+              "turn": {
+                "type": "number"
+              },
+              "panes": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "dark": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "night": {
+                "type": "string"
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "use": {
+                "type": "string",
+                "description": "What it is and when to use it, in the words `find` looks for."
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Your own kinds, used by name wherever a built-in one is: `{figure: {luis: {kind: boy, hair: curly}}, gait: {proud: {energy: 0.8}}}`."
+    },
     "data": {
       "description": "The video's figures: a CSV or JSON file whose columns become lists (price, hour), or {name: file or list}, then name.column. {{price}} fills a chart's data; {{= max(price) | fixed:2}} works a value out in any text.",
       "anyOf": [
@@ -7168,6 +7892,317 @@
                   "surprised",
                   "sleepy"
                 ]
+              },
+              "figure": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "man",
+                      "woman",
+                      "boy",
+                      "girl",
+                      "baby",
+                      "grandpa",
+                      "grandma",
+                      "executive",
+                      "doctor",
+                      "chef",
+                      "builder",
+                      "farmer",
+                      "police",
+                      "soldier",
+                      "king",
+                      "queen",
+                      "wizard",
+                      "witch",
+                      "pirate",
+                      "hero",
+                      "astronaut",
+                      "clown",
+                      "robot",
+                      "monster",
+                      "zombie",
+                      "alien",
+                      "cat",
+                      "bear"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "man",
+                          "woman",
+                          "boy",
+                          "girl",
+                          "baby",
+                          "grandpa",
+                          "grandma",
+                          "executive",
+                          "doctor",
+                          "chef",
+                          "builder",
+                          "farmer",
+                          "police",
+                          "soldier",
+                          "king",
+                          "queen",
+                          "wizard",
+                          "witch",
+                          "pirate",
+                          "hero",
+                          "astronaut",
+                          "clown",
+                          "robot",
+                          "monster",
+                          "zombie",
+                          "alien",
+                          "cat",
+                          "bear"
+                        ]
+                      },
+                      "head": {
+                        "enum": [
+                          "round",
+                          "long",
+                          "square",
+                          "jaw"
+                        ]
+                      },
+                      "hair": {
+                        "enum": [
+                          "short",
+                          "none",
+                          "side",
+                          "long",
+                          "bob",
+                          "bun",
+                          "ponytail",
+                          "braids",
+                          "curly",
+                          "spiky",
+                          "mohawk",
+                          "balding"
+                        ]
+                      },
+                      "beard": {
+                        "enum": [
+                          "none",
+                          "stubble",
+                          "full",
+                          "long",
+                          "moustache",
+                          "goatee"
+                        ]
+                      },
+                      "ears": {
+                        "enum": [
+                          "none",
+                          "round",
+                          "pointed",
+                          "cat",
+                          "bear"
+                        ]
+                      },
+                      "nose": {
+                        "enum": [
+                          "none",
+                          "small",
+                          "long",
+                          "clown",
+                          "animal"
+                        ]
+                      },
+                      "eyes": {
+                        "enum": [
+                          "dots",
+                          "round",
+                          "lashes",
+                          "big",
+                          "one",
+                          "glowing"
+                        ]
+                      },
+                      "glasses": {
+                        "enum": [
+                          "none",
+                          "round",
+                          "square",
+                          "sun",
+                          "patch"
+                        ]
+                      },
+                      "hat": {
+                        "enum": [
+                          "none",
+                          "cap",
+                          "beanie",
+                          "top-hat",
+                          "crown",
+                          "hard-hat",
+                          "chef",
+                          "pointed",
+                          "straw",
+                          "peaked",
+                          "tricorn",
+                          "headscarf",
+                          "helmet",
+                          "headband",
+                          "bow",
+                          "horns",
+                          "antenna"
+                        ]
+                      },
+                      "clothes": {
+                        "enum": [
+                          "shirt",
+                          "stripes",
+                          "uniform",
+                          "suit",
+                          "dress",
+                          "gown",
+                          "skirt",
+                          "coat",
+                          "robe",
+                          "apron",
+                          "overalls",
+                          "vest",
+                          "cape",
+                          "panel",
+                          "rags"
+                        ]
+                      },
+                      "hold": {
+                        "enum": [
+                          "none",
+                          "cane",
+                          "bag",
+                          "balloon",
+                          "flower",
+                          "umbrella",
+                          "sword",
+                          "wand",
+                          "broom",
+                          "book",
+                          "flag"
+                        ]
+                      },
+                      "build": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "young": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "colors": {
+                        "type": "object",
+                        "properties": {
+                          "skin": {
+                            "type": "string"
+                          },
+                          "hair": {
+                            "type": "string"
+                          },
+                          "shirt": {
+                            "type": "string"
+                          },
+                          "legs": {
+                            "type": "string"
+                          },
+                          "hat": {
+                            "type": "string"
+                          },
+                          "trim": {
+                            "type": "string"
+                          },
+                          "eyes": {
+                            "type": "string"
+                          },
+                          "face": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "gait": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "walk",
+                              "run",
+                              "sneak",
+                              "old",
+                              "tired",
+                              "limping",
+                              "robot",
+                              "soldier",
+                              "monster",
+                              "zombie",
+                              "heavy",
+                              "hurried"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "old",
+                                  "tired",
+                                  "limping",
+                                  "robot",
+                                  "soldier",
+                                  "monster",
+                                  "zombie",
+                                  "heavy",
+                                  "hurried"
+                                ]
+                              },
+                              "energy": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              "weight": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              "stiff": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              "bent": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              "limp": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              "arms": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        ],
+                        "description": "walk, run, sneak, old, tired, limping, robot, soldier, monster, zombie, heavy, hurried; or `{kind, energy, weight, stiff, bent, limp, arms}`, each 0 to 1 and over the `kind` if there is one: energy long quick steps, weight heavy ones that sway, arms held out to the sides."
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "What a drawn person looks like: man, woman, boy, girl, baby, grandpa, grandma, executive, doctor, chef, builder, farmer, police, soldier, king, queen, wizard, witch, pirate, hero, astronaut, clown, robot, monster, zombie, alien, cat, bear; or settings over a `kind` or alone: `head` round, long, square, jaw; `hair` short, none, side, long, bob, bun, ponytail, braids, curly, spiky, mohawk, balding; `beard` none, stubble, full, long, moustache, goatee; `ears` none, round, pointed, cat, bear; `nose` none, small, long, clown, animal; `eyes` dots, round, lashes, big, one, glowing; `glasses` none, round, square, sun, patch; `hat` none, cap, beanie, top-hat, crown, hard-hat, chef, pointed, straw, peaked, tricorn, headscarf, helmet, headband, bow, horns, antenna; `clothes` shirt, stripes, uniform, suit, dress, gown, skirt, coat, robe, apron, overalls, vest, cape, panel, rags; `hold` none, cane, bag, balloon, flower, umbrella, sword, wand, broom, book, flag; `build` 0 thin to 1 stout; `young` 0 adult to 1 baby; `gait` how it walks when a `walk` says nothing; `colors: {skin, hair, shirt, legs, hat, trim, eyes, face}`."
               },
               "talking": {
                 "type": "boolean"

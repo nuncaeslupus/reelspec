@@ -106,6 +106,7 @@ V05_EXAMPLES = [
     "examples/explainers/colours.yaml",
     "examples/explainers/maps.yaml",
     "examples/explainers/characters.yaml",
+    "examples/explainers/figures.yaml",
     "examples/explainers/text-units.yaml",
     "examples/explainers/creator-blocks.yaml",
 ]

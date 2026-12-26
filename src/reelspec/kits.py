@@ -55,6 +55,7 @@ from reelspec.templates import (
     obj,
 )
 from reelspec.timing import targets_of
+from reelspec.variants import VARIANTS, use_variants
 from reelspec.vars import PLACEHOLDER, _as_number, _typed
 
 Json = dict[str, Any]
@@ -64,7 +65,7 @@ FILE = "kit.yaml"
 KEY = "_kit"
 STARTER = Path(__file__).parent / "starter" / FILE
 MADE_FOR = "_preset"  # on a shipped block: the preset its `size` and `at` are px of
-LOOK = ("preset", "theme", "defaults", "styles")
+LOOK = ("preset", "theme", "defaults", "styles", "variants")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 OWN_DIR = re.compile(r"(\./)?(media|fonts)/.+\.\w+")
 A_FILE = re.compile(  # a path to something reelspec reads, and no url
@@ -133,6 +134,7 @@ KIT_SCHEMA: Json = obj(
     theme={"type": ["object", "string"]},
     defaults={"type": "object"},
     styles={"type": ["object", "string"]},
+    variants=VARIANTS,
     lead={"type": "number", "minimum": 0},
     blocks={
         "type": "object",
@@ -933,6 +935,15 @@ def _timeline(sc: _Scene, entries: list[Any], path: str, uses: dict[str, _Use]) 
 
 
 def expand(board: Any, base: Path) -> tuple[Any, Json | None, list[Finding]]:
+    """`_expand`, then its `variants` and the style's (variants.py) put where they are named."""
+    out, notes, findings = _expand(board, base)
+    if any(f.code in ("E-KIT", "E-BLOCK") for f in findings):
+        return out, notes, findings
+    out, more = use_variants(out)
+    return out, notes, findings + [source(notes, f) for f in more]
+
+
+def _expand(board: Any, base: Path) -> tuple[Any, Json | None, list[Finding]]:
     """The board without blocks, over its style's look; what `source` needs to point findings
     back (attach it as `board[KEY]`), None for a board without `kit` or blocks; and the findings."""
     if not isinstance(board, dict):

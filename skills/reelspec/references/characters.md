@@ -2,7 +2,8 @@
 
 Load when a person, a robot, an animal or a mascot stands, moves or talks in a video.
 
-Example: `examples/explainers/characters.yaml` (with `robot.svg` and `monster.svg`).
+Examples: `examples/explainers/figures.yaml` (kinds of people) and
+`examples/explainers/characters.yaml` (with `robot.svg` and `monster.svg`).
 
 - `{ id: ana, type: person, at: [200, 260, 250, 300], idle: true }` is a drawn person, 200 wide
   to 240 high. `palette: [skin, hair, shirt]`; `flip: true` faces left; `idle: true` breathes and
@@ -12,6 +13,21 @@ Example: `examples/explainers/characters.yaml` (with `robot.svg` and `monster.sv
 - `pose` (field, and an action that turns into it): `stand`, `phone-call`, `laptop`, `point`,
   `wave`, `cheer`, `shrug`, `think`, `hips`, `sit`, `crouch`, `bow`, `lie`. A list in the action goes
   through them over its `dur`. `mood`: `neutral`, `happy`, `sad`, `angry`, `surprised`, `sleepy`.
+
+## Who it is
+
+`figure: grandma`: a drawn person of a kind, who walks its own way. `reelspec find "old lady with
+a cane"` gives the one that fits, with all its settings.
+
+- Kinds: man, woman, boy, girl, baby, grandpa, grandma, executive, doctor, chef, builder, farmer,
+  police, soldier, king, queen, wizard, witch, pirate, hero, astronaut, clown, robot, monster,
+  zombie, alien, cat, bear.
+- Anybody else is a kind with what differs: `figure: { kind: woman, hair: curly, glasses: round,
+  clothes: suit, hold: bag, build: 0.7, colors: { skin: "#8d5a3b", hair: "#1b1412" } }`. The rest:
+  `head`, `eyes`, `nose`, `ears`, `beard`, `hat`, `young` (0 to 1: a child), `gait`.
+- Used more than once, or in more videos: name it once under `variants` and write the name
+  (guide `styles`): `variants: { figure: { luis: { kind: boy, hair: curly } } }`, then `figure: luis`.
+- A child is already smaller than an adult in a box of the same size: give all the same `h`.
 
 ## Moves
 
