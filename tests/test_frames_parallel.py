@@ -101,6 +101,26 @@ def test_words_that_appear_one_by_one_are_no_still_moment(
     assert taken < len(every)
 
 
+def test_a_text_that_comes_back_while_it_is_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its words are hidden again on new nodes: the frame is not the one with all of them read."""
+    text = "Every word counts here too"
+    words = {"Every": {"weight": 900}}  # its nodes are swapped, so its words are found by count
+    title = {"type": "text", "id": "t", "at": [40, 40, 1200, 300], "text": text, "words": words}
+    swaps = [
+        {"at": 2, "action": "set", "target": "t", "text": "Something else entirely"},
+        {"at": 2.5, "action": "set", "target": "t", "text": text},
+    ]
+    board = tmp_path / "back.json"
+    scene = {"id": "a", "dur": 6, "canvas": {"elements": [title], "timeline": swaps}}
+    defaults = {"pace": "reveal", "pace_wpm": 60}
+    board.write_text(json.dumps({**STILL, "defaults": defaults, "scenes": [scene]}))
+    every, _ = shots(board, monkeypatch, names=False)
+    once, _ = shots(board, monkeypatch)
+    assert differences(every, once) == []
+
+
 def test_a_background_that_moves_is_drawn_every_time(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
