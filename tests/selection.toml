@@ -13,6 +13,13 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
   "tests/test_app_edit.py",
   "tests/test_app_server.py",
   "tests/test_app_live.py",
+  "tests/test_app_controls.py",
+  "tests/test_app_history.py",
+  "tests/test_app_export.py",
+  "tests/test_app_footage.py",
+  "tests/test_app_tools.py",
+  "tests/test_app_claude.py",
+  "tests/test_app_chat.py",
 ]
 "runtime/canvas.js" = [
   "tests/test_kits.py",

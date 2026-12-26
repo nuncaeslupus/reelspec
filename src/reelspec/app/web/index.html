@@ -12,10 +12,20 @@
 <header class="top">
   <button id="boards" class="name" aria-haspopup="true" aria-expanded="false" title="Open another video"><span id="name">reelspec</span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0h10L5 6z"/></svg></button>
   <div class="gap"></div>
+  <button id="undo" class="tool" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 16 16"><path d="M6 1v3h3.500a5 5 0 0 1 0 10H4v-2h5.500a3 3 0 0 0 0-6H6v3L1 5z"/></svg>Undo</button>
+  <button id="redo" class="tool" title="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 16 16"><path d="M10 1v3H6.500a5 5 0 0 0 0 10H12v-2H6.500a3 3 0 0 1 0-6H10v3l5-4z"/></svg>Redo</button>
+  <button id="past" class="tool" aria-haspopup="true" aria-expanded="false" title="Everything done, to go back to any moment" disabled>History</button>
+  <button id="export" class="tool main" aria-haspopup="true" aria-expanded="false" title="Make the video file" disabled>Export</button>
 </header>
 <div id="menu" class="menu" hidden></div>
+<div id="steps" class="menu over" hidden></div>
+<div id="files" class="menu over" hidden></div>
 <p id="notice" class="notice" role="status" hidden></p>
 <main class="stage" id="stage"></main>
+<div class="right">
+  <aside class="side" id="side" aria-label="What you can change"></aside>
+  <section class="chat" id="chat" aria-label="Chat"></section>
+</div>
 <section class="start" id="start"></section>
 <footer class="transport">
   <div class="buttons">
@@ -24,6 +34,9 @@
     <button id="ahead" title="Next scene (Down)" aria-label="Next scene"><svg viewBox="0 0 16 16"><path d="M12 2h2v12h-2zM2 2v12l9-6z"/></svg></button>
     <output id="time" class="time">0:00.0</output><span class="time all" id="total">0:00.0</span>
     <div class="gap"></div>
+    <label id="shift" class="shift" title="The moment of your footage where this video starts" hidden>from <input id="shift-at" value="0:00" inputmode="numeric" size="6" aria-label="The moment of your footage where this video starts"></label>
+    <button id="footage" class="words" title="See the graphics over your own video or picture. It stays in this window: it is never exported." aria-pressed="false">My footage</button>
+    <input id="footage-file" type="file" accept="video/*,image/*" hidden>
     <button id="loop" title="Play again and again (L)" aria-label="Play again and again" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M11 0l4 3.5L11 7V4.5H4.5V9h-2V2.5H11zM5 16l-4-3.5L5 9v2.500h6.500V7h2v6.500H5z"/></svg></button>
     <button id="full" title="Fill the screen (F)" aria-label="Fill the screen"><svg viewBox="0 0 16 16"><path d="M1 1h5v2H3v3H1zM10 1h5v5h-2V3h-3zM1 10h2v3h3v2H1zM13 10h2v5h-5v-2h3z"/></svg></button>
   </div>

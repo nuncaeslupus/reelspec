@@ -245,6 +245,15 @@ def test_a_variable_may_be_a_whole_folder(tmp_path: Path) -> None:
     assert tmp_path / "img" / "set" / "2.svg" in live.used_files(board, tmp_path)
 
 
+def test_a_crowded_folder_does_not_hide_the_others(tmp_path: Path) -> None:
+    for i in range(live.MOST_FOLDERS + 20):
+        (tmp_path / "a" / str(i) / "deep").mkdir(parents=True)
+    (tmp_path / "src").mkdir()
+    found = live.used_files({"text": "{{count:**/*.py}}"}, tmp_path)
+    assert tmp_path / "src" in found
+    assert tmp_path / "a" not in live.used_files({"text": "**{{who}}** has v1.5"}, tmp_path)
+
+
 def test_a_text_full_of_patterns_takes_no_time(tmp_path: Path) -> None:
     (tmp_path / ("a" * 60 + ".txt")).write_text("")
     texts = ["*a" * 14 + " z", "{{x}}a" * 14 + "z.png", "{{x}}a" * 14 + ".txt"]
@@ -374,7 +383,8 @@ def test_known_scenes_change_no_finding(monkeypatch: pytest.MonkeyPatch) -> None
 def seen(message: ConsoleMessage, errors: list[str]) -> None:
     # what the closed frame was denied, as it must be; the window's own rules name 'self'
     denied = "Content Security Policy" in message.text and "'self'" not in message.text
-    if message.type == "error" and not denied:
+    refused = "409 (Conflict)" in message.text  # an answer the window knows and tells the user
+    if message.type == "error" and not denied and not refused:
         errors.append(message.text)
 
 

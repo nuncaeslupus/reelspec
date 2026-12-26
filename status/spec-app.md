@@ -173,15 +173,16 @@ The owner knows none yet. We look for small channels that explain things with gr
 | Request | Does | Answers |
 |---|---|---|
 | `GET /`, `/web/...`, `/frame` | The window's own program; nothing of the user's. The address opens as `/#K`: browsers never send what follows `#`, and the window keeps the key for its tab | Pages, with their limits in the headers |
-| `GET /api/events` | Open line from the server to the window | `opened`, `board`, `problem`, `step`, `chat`, `export` events, one JSON object a line |
+| `GET /api/events` | Open line from the server to the window | `opened`, `board`, `problem`, `history`, `chat`, `export` events, one JSON object a line |
 | `GET /api/boards`, `/api/asset/<id>` | The storyboards of the folder; a long string of the board | JSON; text |
 | `POST /api/open` `{"path": "a.yaml"}` | Shows another storyboard of the folder | 403 outside the folder |
-| `POST /api/edit` `{"at": "/scenes/0/canvas/elements/2/size", "value": 40}` | One hand edit, by JSON pointer. `"value": null` removes the key | `{"step": 12}`; 409 when the file changed meanwhile, with the new content on `/api/events` |
-| `POST /api/undo`, `/api/redo`, `/api/restore` `{"step": 9}` | Moves through history | `{"step": 9}` |
+| `GET /api/controls?<place>` | What can be changed of the thing clicked, whose place is a JSON pointer | `{"name", "at", "fields", "remove", "version"}` |
+| `POST /api/edit` `{"version": "ab12", "edits": [{"at": "/scenes/0/canvas/elements/2/size", "value": 40}], "what": "Size"}` | One hand edit: every change of the list or none. `"drop": true` in place of the value removes the key | `{"version": "cd34"}`; 409 when the file is not that version, 422 when it can't be done |
+| `POST /api/undo`, `/api/redo`, `/api/restore` `{"step": 9}` | Moves through history | `{"version": "ab12"}`, and a `history` event |
 | `POST /api/chat` `{"text": "...", "selected": "/scenes/0/...", "t": 5.7}` | Starts an answer | 202; 409 while another one is running |
 | `POST /api/chat/stop` | Stops it | 200 |
-| `POST /api/export` `{"format": "mov"}` | Starts `reelspec render` as its own process | 202, then `export` events with percent, checks and path |
-| `POST /api/export/cancel` | Ends that process and removes the half-made file | 200 |
+| `POST /api/export` `{"format": "mov", "force": false}` | Starts `reelspec render` as its own process; the file goes to `exports/` beside the storyboard | 200, then `export` events with the part done, what the checks found and the file |
+| `POST /api/export/cancel`, `/api/export/show` | Ends that process and removes the half-made file; opens the folder | 200 |
 
 Every `/api/` request needs the key in the header `X-Reelspec-Key` (a cookie would go to every program of this computer that serves pages, whatever its port), the exact address in `Host`, and the same one in `Origin` when the browser sends it. Anything else gets 403 and changes nothing. The server listens on `127.0.0.1` only.
 
@@ -194,11 +195,11 @@ The window and the closed frame talk only by messages: `load` (the resolved boar
 | Place | Content |
 |---|---|
 | The storyboard | The only file the app changes. An edit replaces only the characters of that value |
-| `.reelspec/history/<board>/` | One whole copy per step and `steps.jsonl` (`n`, `when`, `by`: hand, chat or outside, `what`). The last 200 steps. The folder ignores itself in git |
+| `.reelspec/history/<board>-<hash>/` | One whole copy per step and `steps.json` (`n`, `when`, `by`: hand, chat or outside, `what`). The last 200 steps. The folder ignores itself in git |
 
 ### The agent
 
-- Started as `claude -p` with the user's own sign-in, reelspec's own short instructions, **none of Claude Code's own tools**, and only these reelspec tools: `find_parts`, `get_schema`, `read_board`, `edit_board`, `create_board`, `render_still`.
+- Started as `claude -p` with the user's own sign-in, reelspec's own short instructions, **none of Claude Code's own tools**, and only these reelspec tools: `find_parts`, `describe_scene` (shorter than `get_schema`), `read_board`, `edit_board`, `create_board`, `render_still`.
 - `edit_board` replaces one exact piece of text, refuses any path outside the project folder, and answers with what `check` found. So the limits are ours and do not depend on the agent's program.
 - Any agent connection gives the window the same five events: `text`, `working`, `changed`, `done`, `failed`. The chat panel knows nothing about Claude.
 

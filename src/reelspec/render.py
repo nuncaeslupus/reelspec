@@ -9,10 +9,11 @@ pages at once, see frames.py), JPEG (`mov`, `webm`: a PNG without background) in
 """
 
 import hashlib
+import itertools
 import math
 import shutil
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -55,6 +56,8 @@ __all__ = [
 
 # Findings that leave no board to draw: --force cannot get past them.
 FATAL = frozenset({"E-SCHEMA", "E-VERSION", "E-ELEMENT", "E-KIT", "E-BLOCK"})
+
+Progress = Callable[[int, int], None]
 
 DRAFT_SCALE, DRAFT_FPS = 0.5, 15  # `render --draft`: the layout and timing stay
 
@@ -259,6 +262,7 @@ def render(
     scale: float | None = None,
     fps: int | None = None,
     draft: bool = False,
+    progress: Progress | None = None,
 ) -> Outcome:
     """Render each chosen locale (`--locale X` or `all`; default: the board's first) with
     `render_one`. With several, each base gets `.<locale>` unless it names `{{locale}}`, and
@@ -266,7 +270,8 @@ def render(
     pages draw at once (default: `frames.job_count`); `fresh` draws every frame again;
     `scale` and `fps` make the files larger, smaller or smoother than the preset's, and
     `draft` is a small, quick one, `<base>.draft.<fmt>`, so it never takes the place of the
-    finished files or their kept frames (a shared `session` keeps its own scale)."""
+    finished files or their kept frames (a shared `session` keeps its own scale). `progress`
+    gets the frames ready and how many there are, for each set of them."""
     chosen = locales(path, locale)
     multi = len(chosen) > 1
     base = base or path.with_suffix("")
@@ -289,6 +294,7 @@ def render(
             scale=scale,
             fps=fps,
             draft=draft,
+            progress=progress,
         )
     merged = Outcome()
     for loc in chosen:
@@ -308,6 +314,7 @@ def render(
             scale=scale,
             fps=fps,
             draft=draft,
+            progress=progress,
         )
         merged.findings += one.findings
         merged.outputs |= {f"{loc}.{fmt}": p for fmt, p in one.outputs.items()}
@@ -331,6 +338,7 @@ def render_one(
     scale: float | None = None,
     fps: int | None = None,
     draft: bool = False,
+    progress: Progress | None = None,
 ) -> Outcome:
     """Render `path` in one locale to `<base>.<fmt>`; outputs stay empty when findings stop
     the render. `session` reuses an open browser (batch); by default it opens its own."""
@@ -356,7 +364,9 @@ def render_one(
             asked = 0
             # with a background (gif, mp4) and without (mov, webm): two sets of frames
             for alpha in sorted({fmt in encode.ALPHA for fmt in chosen}):
-                asked += _draw_frames(session, preset, out, folder, home, used, jobs, alpha)
+                asked += _draw_frames(
+                    session, preset, out, folder, home, used, jobs, alpha, progress
+                )
             if home:
                 reuse.prune(home, used)
             targets = {fmt: base.with_name(f"{base.name}.{fmt}") for fmt in chosen}
@@ -381,6 +391,7 @@ def _draw_frames(
     used: set[str],
     jobs: int | None,
     alpha: bool,
+    progress: Progress | None = None,
 ) -> int:
     """Every frame of the loaded board into `folder`, JPEG or (`alpha`) PNG without background,
     from the frames kept in `home` where they are; adds their hashes and reuse to `out` and
@@ -388,10 +399,13 @@ def _draw_frames(
     count = math.floor(out.total * preset.fps + 1e-9) + 1
     pattern = encode.ALPHA_PATTERN if alpha else encode.FRAME_PATTERN
     hashes = [""] * count
+    ready = itertools.count(1)
 
     def save(i: int, image: bytes) -> None:
         (folder / (pattern % (i + 1))).write_bytes(image)
         hashes[i] = hashlib.sha256(image).hexdigest()
+        if progress:
+            progress(next(ready), count)
 
     def draw(j: int, image: bytes) -> None:
         save(todo[j], image)

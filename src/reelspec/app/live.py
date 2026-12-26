@@ -8,6 +8,7 @@ Long strings (pictures, fonts, the frames of clips) would make every edit slow, 
 out with a short mark in the place of each, and the window asks once for the ones it lacks.
 """
 
+import copy
 import hashlib
 import json
 import os
@@ -15,15 +16,17 @@ import re
 import threading
 import time
 import tomllib
+from collections import deque
 from collections.abc import Callable, Iterator
 from contextlib import suppress
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from playwright.sync_api import Error as PlaywrightError
 
 from reelspec import kits, model, plugins, timeline, trust
+from reelspec.app import controls
 from reelspec.model import BoardError, Finding
 from reelspec.parts import CONFIG, climb, find_config, folder_of
 from reelspec.render import UsageError, page_board, pick_preset
@@ -100,7 +103,7 @@ def _names(text: str, folder: Path, sure: bool) -> Iterator[str]:
         name = re.sub(r"^\w{2,}:", "", one).partition("#")[0].strip()
         if not 0 < len(name) <= 250 or name.startswith("//"):  # an address
             continue
-        there = sure
+        there = sure or one.startswith("json:")
         with suppress(OSError, ValueError):
             there = there or (_FILE.fullmatch(name) is None and (folder / name).is_file())
         if there or _FILE.fullmatch(name):
@@ -108,29 +111,32 @@ def _names(text: str, folder: Path, sure: bool) -> Iterator[str]:
 
 
 def _below(folder: Path, deep: int | None) -> Iterator[tuple[Path, list[str]]]:
-    """The folders under `folder`, itself first, with their files: `deep` levels, None for all."""
-    for n, (home, folders, files) in enumerate(os.walk(folder)):
-        level = len(Path(home).relative_to(folder).parts)
-        folders[:] = sorted(f for f in folders if not f.startswith("."))
-        if deep is not None and level >= deep:
-            folders.clear()
-        yield Path(home), files
-        if n >= MOST_FOLDERS:
+    """The folders under `folder`, itself first and the deepest last, with their files: `deep`
+    levels, None for all."""
+    todo = deque([(folder, 0)])
+    for _ in range(MOST_FOLDERS):
+        if not todo:
             return
+        home, level = todo.popleft()
+        folders, files = next(((f, n) for _, f, n in os.walk(home)), ([], []))
+        yield home, files
+        if deep is None or level < deep:
+            own = (f for f in sorted(folders) if not f.startswith(".") and f != "node_modules")
+            todo.extend((home / f, level + 1) for f in own)
 
 
-def _fixed(name: str) -> tuple[str, int | None]:
+def _fixed(name: str) -> tuple[str, int]:
     """The folders of a pattern before its first `*` or `{{who}}`, and the levels after them."""
     known = re.split(r"[*?\[]|\{\{", name, maxsplit=1)[0]
     known = known[: known.rfind("/") + 1]
-    return known, None if "**" in name else name.count("/", len(known))
+    return known, name.count("/", len(known))
 
 
 def _counted(folder: Path, pattern: str) -> set[Path]:
     """The folders that change when a file that `count:` counts comes or goes."""
     fixed, deep = _fixed(pattern)
     home = folder / fixed
-    return {home} | {f for f, _ in _below(home, deep)}
+    return {home} | {f for f, _ in _below(home, None if "**" in pattern else deep)}
 
 
 def _those_that_fit(folder: Path, name: str) -> set[Path]:
@@ -227,12 +233,37 @@ def _stamp(files: set[Path]) -> list[tuple[str, int, int]]:
     return out
 
 
+@dataclass(frozen=True)
+class Drawn:
+    """A video sent to the window: its storyboard as written and as resolved. Nobody changes
+    either, so another thread may read them."""
+
+    turn: int
+    version: str
+    raw: Json
+    board: Json
+
+
+def version_of(text: str) -> str:
+    """What tells one state of a storyboard file from another."""
+    return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()[:16]
+
+
+def _text(path: Path) -> str:
+    try:
+        return path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError as exc:
+        words = f"cannot read {path.name}: {model.NOT_UTF8}"
+        raise BoardError([Finding("", "E-SCHEMA", "error", words)]) from exc
+
+
 class Live(threading.Thread):
     """`tell(kind, data)` gets `board` for each new video and `problem` when there is none."""
 
     def __init__(self, tell: Callable[[str, Json], None]) -> None:
         super().__init__(name="reelspec-live", daemon=True)
         self.tell, self.assets = tell, Assets()
+        self.drawn: Drawn | None = None  # the last video sent
         # the storyboard shown, and a number that grows with each: news of another one is old
         self._now: tuple[Path | None, int] = (None, 0)
         self._wake, self._stop_now = threading.Event(), False
@@ -324,7 +355,9 @@ class Live(threading.Thread):
 
     def _ready(self, path: Path, turn: int) -> None:
         base = path.parent
-        raw = model.parse(path)
+        text = _text(path)
+        raw = model.parse_text(text, path.name)
+        written = copy.deepcopy(raw)  # `resolve` changes the one it is given
         self._files = used_files(raw, base)
         # a file already looked at keeps its stamp of before it was read: it may have changed since
         known = {s[0]: s for s in self._seen}
@@ -343,6 +376,7 @@ class Live(threading.Thread):
         times = timeline.load(page, board)
         ready = timeline.with_durs({k: v for k, v in board.items() if k not in _HEAVY}, times)
         ready |= {k: board[k] for k in _HEAVY if k in board}
+        self.drawn = Drawn(turn, version_of(text), written, resolved.board)
         used: set[str] = set()
         light = self.assets.out(ready, used)
         self.assets.keep(used | self._last)  # the window may still be asking for the last ones
@@ -352,6 +386,8 @@ class Live(threading.Thread):
             {
                 "path": path.name,
                 "turn": turn,
+                "version": self.drawn.version,
+                "swatches": controls.swatches(resolved.board),
                 "board": light,
                 "assets": sorted(used),
                 "scripts": list(plugins.SCRIPTS),
