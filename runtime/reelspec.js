@@ -367,7 +367,7 @@
     window.reelspec.plugged = plugged;
     if (!(window.crypto && crypto.subtle) || views([state.t])[0].clock) return '';
     const root = document.getElementById('root'), seen = [document.documentElement.cloneNode(false), document.body.cloneNode(false)];
-    for (const e of document.body.children) {
+    for (const e of root.parentElement.children) { // the body, or shot.js's page
       if (e === root) seen.push(...[...root.children].filter((sc) => sc.style.visibility !== 'hidden'));
       else if (e.tagName !== 'SCRIPT') seen.push(e);
     }

@@ -271,6 +271,10 @@ def test_the_land_ends_with_the_box(page: Session) -> None:
     _load(page, {"area": "europe", "edge": "cut"})
     page.seek(1)
     assert not any(page.page.evaluate(masks))
+    # nothing to fade where all of it ends before the edge
+    _load(page, {"area": ["ES"], "around": False, "at": [40, 20, 1380, 870]})
+    page.seek(1)
+    assert not any(page.page.evaluate(masks))
 
 
 def test_a_scene_lasts_as_long_as_its_map() -> None:

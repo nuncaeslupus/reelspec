@@ -5,7 +5,8 @@ defaults, page size), the scenes on screen with the clock of each, and, under a 
 moves, the video's own clock. `keys` hashes exactly that per frame, so a scene that only starts
 earlier or later keeps its frames. Kept frames live in `~/.cache/reelspec/frames/<output>/`
 (`$XDG_CACHE_HOME` honoured): one folder per output, holding its last render's frames only, with
-the pieces of its MP4 (encode.py); the longest unused folders go when all of them pass LIMIT.
+the pieces of its MP4 (encode.py, film.py); the longest unused folders go when all of them pass
+LIMIT.
 """
 
 import hashlib
@@ -95,6 +96,27 @@ def save(home: Path, key: str, jpeg: bytes) -> None:
     except OSError:
         with suppress(OSError):
             part.unlink(missing_ok=True)
+
+
+def keep(part: Path, kept: Path) -> None:
+    """A copy of a piece of the video, best effort as `save`."""
+    draft = kept.with_suffix(f".{os.getpid()}.part")
+    try:
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(part, draft)
+        draft.replace(kept)
+    except OSError:
+        with suppress(OSError):
+            draft.unlink(missing_ok=True)
+
+
+def fetch(kept: Path, part: Path) -> bool:
+    """`keep`'s copy, back as `part`; False when there is none."""
+    try:
+        shutil.copyfile(kept, part)
+    except OSError:
+        return False
+    return True
 
 
 def prune(home: Path, used: set[str], limit: int = LIMIT) -> None:

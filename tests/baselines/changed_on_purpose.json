@@ -12,6 +12,7 @@
  "examples/defects/motion/cut-heavy.yaml": "at a cut only one scene shows; the frame at 3.2 s had two, one over the other",
  "examples/explainers/chart.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
  "examples/explainers/formula.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
+ "examples/explainers/maps.yaml": "a map that ends before its edge has no fade there, which is faster; its colours differ by 7 of 255 at most",
  "examples/explainers/text-effects.yaml": "formulas: their signs are measured with the loaded font, so they sit a little differently and no longer flicker",
  "examples/showcase/showcase.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
  "examples/showcase/thirsty-looks.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
