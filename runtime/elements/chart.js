@@ -24,6 +24,7 @@
     return parent.appendChild(e);
   };
   const PALETTE = ['var(--ac)', 'var(--ac2)', 'var(--ink)', 'var(--dim)'];
+  const PICK = 0.4; // seconds a picked value takes to its colour
   const DIM = 0.3; // opacity of what a highlight leaves out
   const FONT = 18, BOLD = 1.8; // `weight: bold` scales text, lines and dots, to be read over a video
   const DOT = 7, BUBBLE = 34; // radius of a point, and of the largest one that has a size
@@ -158,6 +159,7 @@
             const i = typeof hl === 'string' ? (p.labels || []).indexOf(hl) : hl, pulled = i >= 0 ? i : null;
             const made = R.pie(svg, p, { svgEl, w, h, px, ink, prog, saying, states: states.map((ss) => ss[0].data), hl: pulled, ptr });
             marks = new Map(made.map((m, k) => [String(k), [m]]));
+            for (const end of ['min', 'max']) marks.set(end, [made[extreme(series[0].data, end)]]);
             if (made[pulled]) marks.set('highlight', [made[pulled]]);
             return;
           }
@@ -215,6 +217,13 @@
             marks.set(String(i), [mark]);
             if (hl === i) marks.set('highlight', [mark]);
           });
+          const ends = p.domain ? {} : Object.fromEntries(['min', 'max'].map((end) => [end, extreme(series[0].data.map((v) => (dots ? v[1] : v)), end)]));
+          for (const [end, i] of Object.entries(ends)) if (marks.has(String(i))) marks.set(end, marks.get(String(i)));
+          // `highlight: {max: red}`: picked values of the first series, each in its own colour from its own time
+          const picks = new Map(Object.entries(hl && typeof hl === 'object' ? hl : {}).map(([key, v]) => {
+            const { color, at: from } = typeof v === 'object' ? v : { color: v };
+            return [key in ends ? ends[key] : +key, { fill: R.paint(color, 'var(--ac)'), k: from == null ? 1 : clamp((t - from) / PICK) }];
+          }));
 
           if (axes) {
             for (let i = 0; i <= ticks; i++) {
@@ -287,6 +296,8 @@
                 const r = flip ? { x: Math.min(a, b), y: off, width: Math.abs(b - a), height: thick }
                   : { x: off, y: Math.min(a, b), width: thick, height: Math.abs(b - a) };
                 svgEl(g, 'rect', { 'data-bar': j + '-' + i, ...r, fill, opacity: typeof hl === 'number' && hl !== i ? DIM : 1 });
+                const pick = j ? null : picks.get(i);
+                if (pick && pick.k > 0) svgEl(g, 'rect', { 'data-pick': i, ...r, fill: pick.fill, opacity: pick.k });
                 if (!p.values || k <= 0) return;
                 const mid = off + thick / 2, long = Math.abs(b - a), tall = Math.min(px(VALUE), thick * 0.8), even = (y) => y + saySize * 0.36;
                 const opacity = typeof hl === 'number' && hl !== i ? DIM : 1;

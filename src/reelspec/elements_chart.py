@@ -8,7 +8,7 @@ series (`sweep`, and `rise` on lines) or bar (`rise` on bars) `stagger` s after 
 `tip: true` puts a dot with a halo at each line's current end; `highlight` is a category index or a
 series name, and dims the rest; `min` or `max` finds the category of the first series' smallest or
 largest value. An arrow, a callout or a highlight may point at one value of the first series:
-`<id>#<category index>`, or `<id>#highlight` (`targets`).
+`<id>#<category index>`, `<id>#min`, `<id>#max` or `<id>#highlight` (`targets`).
 
 A series may give `fn`, a formula of x, instead of `data`, drawn over the chart's `domain`
 (see `formula`): the x axis then shows numbers (or `labels`, spread evenly), and what runs
@@ -50,6 +50,13 @@ SECONDS: Json = {"type": "number", "minimum": 0}
 SERIES = {
     **obj([], name=STR, data=VALUES, fn=FORMULA, color=STR),
     "oneOf": [{"required": ["data"]}, {"required": ["fn"]}],
+}
+PICKS: Json = {
+    "type": "object",
+    "patternProperties": {"^(min|max|[0-9]+)$": {"anyOf": [STR, obj([], color=STR, at=SECONDS)]}},
+    "additionalProperties": False,
+    "minProperties": 1,
+    "description": "Bars in their own colour, the rest as they are; `at`: from that second on.",
 }
 REF_FIELDS: Json = {"dash": DASH, "label": STR, "color": STR}
 AXES: Json = {
@@ -98,8 +105,10 @@ CHART_ELEMENTS: list[Element] = [
         " `domain: [from, to]`; `labels`, `axes: {y: [lo, hi], ticks}` or false;"
         " `ref: {y, dash, label}` a reference line, moved as `<id>.ref` (`animate` `to: {y}`);"
         " `tip` a dot with a halo at a line's end; `highlight` a category index, a series name,"
-        " `min` or `max`; an arrow or callout points at one value with `<id>#<index>` or"
-        " `<id>#highlight`; `text_size` its labels' px (18); `size: fill` takes its cell in"
+        " `min` or `max`, the rest dimmed, or bars each in a colour, from a time on:"
+        " `{min: green, max: {color: red, at: 5}}`; an arrow or callout points at one value with"
+        " `<id>#<index>`, `<id>#min`, `<id>#max` or `<id>#highlight`;"
+        " `text_size` its labels' px (18); `size: fill` takes its cell in"
         " a container; `weight: bold` thick"
         " lines and large numbers, to lay over a video;"
         " `reveal: sweep|rise` from `start` over `dur` s, `stagger` s per series or bar.",
@@ -129,7 +138,7 @@ CHART_ELEMENTS: list[Element] = [
             tip=BOOL,
             weight={"enum": ["normal", "bold"]},
             text_size={**POS, "description": "The size of its labels in px (18)."},
-            highlight={"anyOf": [{"type": "integer", "minimum": 0}, STR]},
+            highlight={"anyOf": [{"type": "integer", "minimum": 0}, STR, PICKS]},
             reveal={"enum": ["sweep", "rise"]},
             start=SECONDS,
             dur=SECONDS,
@@ -161,6 +170,10 @@ def targets(scene: Json) -> dict[str, str]:
         series = [{"data": data}] if isinstance(data, list) else data["series"]
         values = series[0].get("data", [])
         out |= {f"{el['id']}#{i}": "chart" for i, v in enumerate(values) if v is not None}
+        if any(v is not None for v in values):
+            out |= {f"{el['id']}#{end}": "chart" for end in ("min", "max")}
+        if isinstance(mark, dict):
+            continue
         named = el.get("kind") in ROUND and mark in el.get("labels", ())
         found = f"{el['id']}#{mark}" in out if isinstance(mark, int) else mark in ("min", "max")
         if named or found and all(s.get("name") != mark for s in series):
@@ -209,7 +222,16 @@ def misfit(el: Json, data: Any = None) -> tuple[Parts, str]:
             if lo > 0 or hi < 0:
                 return ["axes", "y"], "a stack stands on 0: `axes: {y}` must hold it"
         data = el["data"]
-        if kind in NOT_ON and "highlight" in el and isinstance(data, list):
+        if isinstance(picks := el.get("highlight"), dict):
+            if kind not in ("column", "bar") or el.get("stack") or len(_series(data)) > 1:
+                return [
+                    "highlight"
+                ], "colours for single bars are for a `column` or `bar` of one list"
+            many = len(_series(data)[0].get("data", ()))
+            for key in picks:
+                if key.isdigit() and int(key) >= many:
+                    return ["highlight", key], f"there are {many} values, 0 to {many - 1}"
+        elif kind in NOT_ON and "highlight" in el and isinstance(data, list):
             mark, many = el["highlight"], len(data)
             if isinstance(mark, int) and mark >= many:
                 return ["highlight"], f"there are {many} values, 0 to {many - 1}"
