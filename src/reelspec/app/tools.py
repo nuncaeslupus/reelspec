@@ -21,7 +21,7 @@ from typing import Any
 import yaml
 
 from reelspec import mcp_server as base
-from reelspec.app.edit import _COMPOSER
+from reelspec.app.edit import EditError, _compose
 from reelspec.app.history import write
 from reelspec.mcp_server import Refused
 
@@ -68,16 +68,17 @@ def _board_text(path: Path) -> str:
 
 def _scenes(text: str) -> list[tuple[int, int]]:
     """Where the text of each scene starts and ends."""
+    mark = text.startswith("\ufeff")  # some Windows editors put one first; it is not counted
     try:
-        root = yaml.compose(text, _COMPOSER)
-    except (yaml.YAMLError, ValueError, RecursionError):
+        root = _compose(text[mark:], "")
+    except (EditError, AssertionError, RecursionError):
         return []
     pairs = root.value if isinstance(root, yaml.MappingNode) else []
     items: Any = next((v.value for k, v in pairs if k.value == "scenes"), [])
     if not isinstance(items, list) or not all(isinstance(i, yaml.Node) for i in items):
         return []
-    starts = [text.rfind("\n", 0, i.start_mark.index) + 1 for i in items]
-    return [(s, max(s, i.end_mark.index)) for s, i in zip(starts, items, strict=True)]
+    starts = [text.rfind("\n", 0, i.start_mark.index + mark) + 1 for i in items]
+    return [(s, max(s, i.end_mark.index + mark)) for s, i in zip(starts, items, strict=True)]
 
 
 @base._tool

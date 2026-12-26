@@ -247,9 +247,13 @@ def test_what_is_drawn_from_a_file_does_not_open_its_source(
 
 
 def test_a_scene_is_read_whatever_reads_the_file(folder: Path) -> None:
-    """The two readers of YAML differ: a `?` without quotes stops the slow one."""
-    (folder / "one.yaml").write_text(BOARD.replace("text: Hello", "text: Hello 🍳?"))
-    assert tools.read_board("one.yaml", 1).strip() == "- {title: {text: Bye}, dur: 2}"
+    """The two readers of YAML differ: a `?` without quotes stops one, an emoji written as in
+    JSON the other. And the mark that some Windows editors put first moves nothing."""
+    path = folder / "one.yaml"
+    for hello in ("Hello 🍳?", '"\\ud83c\\udf73"'):
+        for first in ("", "\ufeff"):
+            path.write_text(first + BOARD.replace("text: Hello", f"text: {hello}").rstrip())
+            assert tools.read_board("one.yaml", 1).strip() == "- {title: {text: Bye}, dur: 2}"
 
 
 def test_the_example_of_the_design_guide_is_a_good_video(folder: Path) -> None:

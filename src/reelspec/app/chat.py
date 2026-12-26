@@ -65,8 +65,8 @@ brings it in. Quote text that has `,` `:` or `#`. Graphics to lay over their own
 `pace: hold` on the scene, a dark panel or an outline behind the words, thick lines.
 
 For a whole new video, or when they want it to look better, call `design_guide` first and do as \
-it says: one idea in each scene, as many scenes as their length needs, and at the end look at all of it \
-once and fix what you see.
+it says: one idea in each scene, as many scenes as their length needs, and at the end look at \
+all of it once and fix what you see.
 """
 
 
