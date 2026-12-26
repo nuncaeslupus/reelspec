@@ -654,6 +654,10 @@ def _more_tools(mcp: "MCPServer", tools: "Tools") -> Callable[..., Any]:
         files, which their description says."""
         from mcp.types import CallToolResult, TextContent
 
+        if tool is None and arguments:
+            raise Refused(
+                "InvalidArgument", "`arguments` needs `tool`, the name of the tool to run"
+            )
         if tool is None:
             body = "\n".join(f"{name}: {title}" for name, title in others.items()) + "\n"
         else:

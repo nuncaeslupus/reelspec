@@ -344,7 +344,8 @@ def substitute(
             return value
         s = sums.SUM.sub(lambda m: str(worked_out(m, path, False)), s)
         if sums.OPEN in sums.SUM.sub("", s):
-            findings.append(finding("E-VAR", path, f"a sum in {s!r} is not closed with }}}}"))
+            why = "is too long" if "}}" in s.partition(sums.OPEN)[2] else "is not closed with }}"
+            findings.append(finding("E-VAR", path, f"a sum in {s!r} {why}"))
         match = PLACEHOLDER.fullmatch(s.strip())
         for name in dict.fromkeys(PLACEHOLDER.findall(s)):
             if _holds_sum(values.get(name)):

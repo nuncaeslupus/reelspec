@@ -153,6 +153,8 @@ USES: dict[str, str] = {
     "element:chart": "graph columns year plot data line bars trend growth statistics pie"
     " donut slices share percent scatter points stacked sales revenue prices hours values bar"
     " picked highlighted csv file figures",
+    "element:periods": "strip band 24 hour hours of the day schedule time ranges slots zones shifts"
+    " tariff phases seasons coloured segments stretches periods",
     "element:person": "people speaker human character mascot robot animal cartoon"
     " talking conversation office phone call",
     "element:svg": "own drawing character animal scenery cartoon illustration vector",
@@ -171,7 +173,8 @@ USES: dict[str, str] = {
     "element:cta": "call to action subscribe button ending link",
     "element:diagram": "architecture system schema sequence graph how it works draws itself",
     "element:map": "world country countries continent europe geography place city location"
-    " where travel trip route flight journey offices customers",
+    " where travel trip route flight journey offices customers sunset night dark daylight sun"
+    " dusk gets darkness falls",
     "element:diagram-piece": "one node box arrow part of a diagram colour move highlight step",
     "action:fade-in": "appear show softly one word or line at a time",
     "action:fade-out": "disappear hide leave",
@@ -267,7 +270,8 @@ def _stem(word: str) -> str:
 def words(text: str) -> list[str]:
     """The words of `text` that can tell parts apart, each in its plain form."""
     raw = re.findall(r"[^\W_]+", text.lower())
-    return [_stem(SAME.get(w, SAME.get(w.removesuffix("s"), w))) for w in raw if w not in STOP]
+    telling = [w for w in raw if w not in STOP] or [w for w in raw if w == "video"]
+    return [_stem(SAME.get(w, SAME.get(w.removesuffix("s"), w))) for w in telling]
 
 
 @dataclass(frozen=True)
@@ -424,7 +428,9 @@ def _more(part: Found) -> str:
         fields.append(f"{name}: {kind}{must}")
     lines = [f"{part.kind} {part.name}: {info.get('doc', part.doc)}", f"    {part.example}"]
     if part.kind == "action":  # what it moves, when that is one element's own action
-        on = next((n for n in re.findall(r"`([a-z-]+)`", lines[0]) if n in ELEMENTS), "")
+        own = {f["name"] for f in info.get("fields", [])}  # `text` that `type` types is its field
+        told = re.findall(r"`([a-z-]+)`", lines[0])
+        on = next((n for n in told if n in ELEMENTS and n not in own), "")
         if on:
             lines.append(f"    on: {_pasted('element', on, ELEMENTS[on].example)}")
     if fields:
@@ -449,9 +455,15 @@ def group_text(name: str) -> str:
 
 
 def _first(doc: str) -> str:
-    """The first clause of a docs line."""
-    clause = re.split(r"[.;:](?= |$)|,? \(", doc, maxsplit=1)[0]
-    return clause if len(clause) <= CLAUSE_CHARS else clause[:CLAUSE_CHARS].rsplit(" ", 1)[0]
+    """The first clause of a docs line; what stands in backticks stays whole."""
+    ends = re.finditer(r"`[^`]*`|[.;:](?= |$)|,? \(", doc)
+    clause = doc[: next((m.start() for m in ends if m[0][0] != "`"), len(doc))]
+    if len(clause) > CLAUSE_CHARS:
+        clause = clause[:CLAUSE_CHARS].rsplit(" ", 1)[0]
+        if clause.count("`") % 2:
+            whole = doc.find("`", len(clause)) + 1
+            clause = clause.rpartition("`")[0].rstrip() or doc[:whole]
+    return clause
 
 
 def text(needs: Iterable[str], root: Path | None = None, top: int = TOP) -> str:

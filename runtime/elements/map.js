@@ -8,9 +8,10 @@
   const R = window.reelspec;
   const { clamp } = R.util;
   const FADE = 0.4; // s
+  const NIGHT = '#0a1030', DEEP = 0.36; // each of its steps of dusk lets this much less through
 
   R.element('map', {
-    span: (el) => (+el.start || 0) + (+el.dur || 0),
+    span: (el) => Math.max((+el.start || 0) + (+el.dur || 0), el._night ? el._night.at + el._night.dur : 0),
     build(node, el) {
       const root = node.appendChild(document.createElement('div'));
       const boxed = el.at && el.at.length === 4, [w, h] = el._size || [960, 540];
@@ -22,6 +23,8 @@
       const made = R.pieces.drawing(root, el, (svg, groups) => {
         borders.push(...svg.querySelectorAll('path[stroke=border]'));
         svg.style.overflow = 'hidden'; // each layer too: the land goes on past the box
+        for (const n of svg.querySelectorAll('[data-water]')) n.style.fill = R.paint(el.water);
+        for (const n of svg.querySelectorAll('[data-night]')) { n.style.fill = R.paint((el.night || {}).color, NIGHT); n.style.fillOpacity = DEEP; }
         for (const n of svg.querySelectorAll('path[fill=land]')) n.style.cssText = 'fill:' + land + ';stroke:' + border;
         for (const [id, own] of Object.entries(el._paint)) {
           for (const n of groups.get(id)[0].children) {
@@ -50,10 +53,19 @@
         const g = groups.get(id)[0], dot = g.querySelector('circle');
         return { g, route: !!el._paint[id].stroke, at: dot && [[+dot.getAttribute('cx'), +dot.getAttribute('cy')]] };
       });
+      const night = el._night && { ...el._night, drawn: [...root.querySelectorAll('[data-night]')] };
+      const whens = Object.entries(el._when || {}).filter(([id]) => groups.has(id)).map(([id, at]) => ({ g: groups.get(id)[0], at }));
+      const darken = (t) => {
+        const q = clamp((t - night.at) / night.dur), [from, to] = night.suns;
+        const high = R.night.heights(night, from.map((v, k) => v + (to[k] - v) * q));
+        night.drawn.forEach((n, k) => n.setAttribute('d', R.night.path(night, high, night.dusk[k % night.dusk.length])));
+      };
       const whole = steps.reduce((n, s) => n + 1 + s.route, 0);
       return {
         parts: () => groups,
         update(st, t) {
+          if (night) darken(t);
+          for (const { g, at } of whens) g.style.opacity = String(clamp((t - at) / FADE));
           for (const n of borders) n.style.strokeWidth = R.tween.width(st, width);
           const unit = whole ? (+el.dur || 0) / whole : 0, ease = R.tween.ease(el.ease ?? 'in-out');
           let a = +el.start || 0;

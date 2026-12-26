@@ -13,7 +13,18 @@ from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.cli import GUIDES, describe_any, main
 from reelspec.elements import ELEMENTS
-from reelspec.find import FIELDS, ICON_USES, KINDS, TOP, USES, find, text
+from reelspec.find import (
+    FIELDS,
+    ICON_USES,
+    KINDS,
+    TOP,
+    USES,
+    Found,
+    _more,
+    find,
+    group_text,
+    text,
+)
 from reelspec.groups import GROUPS, MADE
 from reelspec.icons import lucide
 from reelspec.icons import names as icon_names
@@ -87,6 +98,9 @@ NEEDS = {
     "dim everything but one thing": {"action:spotlight", "element:highlight"},
     "a house": {"icon:house"},
     "robot": {"icon:bot"},
+    "night falls over a map with sunset times": {"element:map"},
+    "24 hour strip with coloured periods": {"element:periods"},
+    "the opening hours of a day": {"element:periods"},
     "three columns of benefits with icons": {"element:feature-grid", "template:features"},
 }
 
@@ -179,11 +193,23 @@ def test_a_group_s_name_lists_its_parts() -> None:
         assert len(told) < 3000
 
 
+def test_a_group_line_keeps_its_code_whole() -> None:
+    for name in GROUPS:
+        for line in group_text(name).splitlines():
+            assert line.count("`") % 2 == 0, line
+
+
+def test_the_word_video_alone_finds_it() -> None:
+    assert "video" in [f.name for f in find("video")]
+
+
 def test_the_best_part_comes_ready_to_use() -> None:
     told = text(["an old man walking"])
     for needed in ("action: walk", "type: person", "gait: walk|run|sneak", "guide characters"):
         assert needed in told
     assert "data: list[number]" in text(["sales as a donut"])
+    for name in ("type", "stream", "flip", "show-tooltip"):  # `text` is a field of theirs
+        assert "    on: " not in _more(Found("action", name, "", "", 1.0))
     (part,) = find("steps", top=1)
     inside = [
         f["name"]

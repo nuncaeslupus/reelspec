@@ -224,7 +224,15 @@ def self_span(el: Json) -> float:
         ends = [float(e["at"]) + EDIT_OP.get(e["op"], 0.5) for e in el.get("edits", [])]
         return max(ends, default=0.0)
     if el.get("type") in ("diagram", "map"):  # its reveal (`dur` is set as it is drawn)
-        return float(el.get("start", 0)) + float(el.get("dur", 0))
+        night = el.get("_night", {"at": 0, "dur": 0})
+        shown = float(el.get("start", 0)) + float(el.get("dur", 0))
+        return max(shown, float(night["at"]) + float(night["dur"]))
+    if el.get("type") == "periods":
+        grown = float(el.get("start", 0)) + float(el.get("dur", 1))
+        return max(grown, float(el.get("highlight_at", 0)) + 0.4 if "highlight" in el else 0.0)
+    if el.get("type") == "chart" and isinstance(el.get("highlight"), dict):  # bars picked in turn
+        times = [v.get("at") for v in el["highlight"].values() if isinstance(v, dict)]
+        return max((float(t) + 0.4 for t in times if t is not None), default=0.0)
     if el.get("type") == "countdown":
         return float(el.get("start", 0)) + float(el["dur"] if "dur" in el else el["from"])
     if el.get("type") == "frame-terminal" and "cps" in el:
