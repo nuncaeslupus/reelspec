@@ -5,7 +5,8 @@ check: resolve.load_board -> timeline.load -> run_checks (static, timeline, brow
 render: resolve.load_board -> timeline.load -> run_checks (stop on errors unless force) ->
 seek(i / fps) for every frame the last render of this output did not keep (reuse.py; on `jobs`
 pages at once, see frames.py), JPEG (`mov`, `webm`: a PNG without background) into a temp dir
--> encode once -> temp dir removed.
+-> encode once -> temp dir removed. An MP4 alone is drawn and encoded inside the pages where
+the browser can (film.py).
 """
 
 import hashlib
@@ -13,13 +14,14 @@ import itertools
 import math
 import shutil
 import tempfile
+import threading
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from reelspec import encode, frames, i18n, reuse, timeline
+from reelspec import encode, film, frames, i18n, reuse, timeline
 from reelspec.canvas import to_source
 from reelspec.checks.browser import FONT_MIN_PX, box_lines, browser_checks, moved
 from reelspec.checks.cutout import mask_checks
@@ -362,15 +364,20 @@ def render_one(
             home = reuse.folder(base) if reuse.enabled() and not fresh else None
             used: set[str] = set()
             asked = 0
-            # with a background (gif, mp4) and without (mov, webm): two sets of frames
-            for alpha in sorted({fmt in encode.ALPHA for fmt in chosen}):
-                asked += _draw_frames(
-                    session, preset, out, folder, home, used, jobs, alpha, progress
-                )
             targets = {fmt: base.with_name(f"{base.name}.{fmt}") for fmt in chosen}
-            gif_width = round(preset.gif_width * min(scale, 1))
             cuts = [math.ceil(sc.start * preset.fps - 1e-9) for sc in out.scenes]
-            used |= encode.encode(folder, preset.fps, gif_width, targets, cuts, home)
+            if chosen == ("mp4",) and film.can(session, preset.fps):
+                asked = _film(
+                    session, preset, out, folder, home, used, jobs, cuts, targets["mp4"], progress
+                )
+            else:
+                # with a background (gif, mp4) and without (mov, webm): two sets of frames
+                for alpha in sorted({fmt in encode.ALPHA for fmt in chosen}):
+                    asked += _draw_frames(
+                        session, preset, out, folder, home, used, jobs, alpha, progress
+                    )
+                gif_width = round(preset.gif_width * min(scale, 1))
+                used |= encode.encode(folder, preset.fps, gif_width, targets, cuts, home)
             if home:
                 reuse.prune(home, used)
             out.outputs = targets
@@ -381,6 +388,47 @@ def render_one(
         finally:
             shutil.rmtree(folder, ignore_errors=True)
     return out
+
+
+def _times(out: Outcome, fps: int) -> list[float]:
+    """The moment of each frame of the loaded board."""
+    return [min(i / fps, out.total) for i in range(math.floor(out.total * fps + 1e-9) + 1)]
+
+
+def _film(
+    session: Session,
+    preset: Preset,
+    out: Outcome,
+    folder: Path,
+    home: Path | None,
+    used: set[str],
+    jobs: int | None,
+    cuts: list[int],
+    target: Path,
+    progress: Progress | None = None,
+) -> int:
+    """The loaded board as an MP4 that the browser encodes itself (film.py), but for the pieces
+    kept in `home`; the rest as `_draw_frames`. No picture is kept, so a frame's hash is the key
+    of what it depends on."""
+    times = _times(out, preset.fps)
+    keys = reuse.keys(session, out.page, times)
+    done = 0
+    lock = threading.Lock()
+
+    def ready(n: int) -> None:
+        nonlocal done
+        with lock:
+            done += n
+            if progress:
+                progress(done, len(times))
+
+    runs = encode.pieces(len(times), cuts)
+    made = film.shoot(session, out.page, times, keys, runs, preset.fps, folder, home, jobs, ready)
+    encode.join(made.files, preset.fps, len(times), target)
+    used |= made.names
+    out.reused += made.reused
+    out.frame_hashes += keys
+    return made.requests
 
 
 def _draw_frames(
@@ -397,7 +445,8 @@ def _draw_frames(
     """Every frame of the loaded board into `folder`, JPEG or (`alpha`) PNG without background,
     from the frames kept in `home` where they are; adds their hashes and reuse to `out` and
     their keys to `used`. Returns the requests the helper pages made."""
-    count = math.floor(out.total * preset.fps + 1e-9) + 1
+    times = _times(out, preset.fps)
+    count = len(times)
     pattern = encode.ALPHA_PATTERN if alpha else encode.FRAME_PATTERN
     hashes = [""] * count
     ready = itertools.count(1)
@@ -413,7 +462,6 @@ def _draw_frames(
         if home:
             reuse.save(home, keys[todo[j]], image)
 
-    times = [min(i / preset.fps, out.total) for i in range(count)]
     keys = reuse.keys(session, out.page, times, alpha) if home else []
     used |= set(keys)
     todo = []

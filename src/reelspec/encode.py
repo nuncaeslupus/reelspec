@@ -12,7 +12,6 @@ ffmpeg is the one on PATH when it can write H.264 and VP9, else the one that com
 (`imageio-ffmpeg`). That package has no ffprobe, so `probe` reads clips with ffmpeg itself.
 """
 
-import contextlib
 import functools
 import hashlib
 import os
@@ -25,6 +24,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import imageio_ffmpeg
+
+from reelspec import reuse
 
 FRAME_PATTERN = "%05d.jpg"
 GIF_FPS = 50  # browsers play a GIF frame shorter than 20 ms in slow motion
@@ -89,9 +90,10 @@ def ffmpeg() -> str:
         raise FfmpegMissing from None
 
 
-def _run(args: list[str], frames: Path) -> None:
-    """Run ffmpeg on the files in `frames`, for as long as their number may take."""
-    limit = ENCODE_TIMEOUT_S + ENCODE_TIMEOUT_PER_FRAME_S * sum(1 for _ in frames.iterdir())
+def _run(args: list[str], frames: Path | int) -> None:
+    """Run ffmpeg on the files in `frames`, or on so many, for as long as they may take."""
+    count = frames if isinstance(frames, int) else sum(1 for _ in frames.iterdir())
+    limit = ENCODE_TIMEOUT_S + ENCODE_TIMEOUT_PER_FRAME_S * count
     try:
         proc = subprocess.run(args, capture_output=True, text=True, check=False, timeout=limit)
     except subprocess.TimeoutExpired as exc:
@@ -156,16 +158,13 @@ def mp4(
                 key = _piece_key(files[first : first + n], fps, exe)
                 names.add(key)
                 kept = keep / f"{key}.mp4"
-                try:
-                    shutil.copyfile(kept, part)
+                if reuse.fetch(kept, part):
                     return part
-                except OSError:
-                    pass
             source = _input(frames, fps)
             source[source.index("-i") : source.index("-i")] = ["-start_number", str(first + 1)]
             _run([*source, "-frames:v", str(n), *X264, str(part)], frames)
             if kept:
-                _keep(part, kept)
+                reuse.keep(part, kept)
             return part
 
         with ThreadPoolExecutor(AT_ONCE) as pool:
@@ -177,16 +176,16 @@ def mp4(
     return names
 
 
-def _keep(part: Path, kept: Path) -> None:
-    """Best effort, as in reuse.py: a full disk costs the next render time, never this one."""
-    draft = kept.with_suffix(f".{os.getpid()}.part")
-    try:
-        kept.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(part, draft)
-        draft.replace(kept)
-    except OSError:
-        with contextlib.suppress(OSError):
-            draft.unlink(missing_ok=True)
+def join(parts: Sequence[Path], fps: int, count: int, out: Path) -> None:
+    """film.py's pieces, H.264 without a container, as one MP4 of `count` frames at `fps`."""
+    whole = parts[0].with_name("film.h264")
+    with whole.open("wb") as f:
+        for part in parts:
+            f.write(part.read_bytes())
+    # raw H.264 has no clock: every frame gets its own time, and none is out of order
+    clock = f"setts=ts=N/({fps}*TB):duration=1/({fps}*TB)"
+    source = [ffmpeg(), "-y", "-v", "error", "-f", "h264", "-framerate", str(fps), "-i", str(whole)]
+    _run([*source, "-c", "copy", "-bsf:v", clock, "-movflags", "+faststart", str(out)], count)
 
 
 def gif(frames: Path, fps: int, width: int, out: Path) -> None:

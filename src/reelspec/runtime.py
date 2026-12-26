@@ -13,6 +13,7 @@ Loaded plugins' JS (`plugins.SCRIPTS`) is added inline after the built-in script
 Chromium runs in its own sandbox wherever this computer lets it.
 """
 
+import base64
 import contextlib
 import io
 import json
@@ -120,6 +121,9 @@ OFFLINE_ARGS = (
     "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
     "--host-resolver-rules=MAP * ~NOTFOUND",
     "--no-proxy-server",  # the system's would find hosts by itself
+    # a film's frames need not wait for a screen's
+    "--disable-frame-rate-limit",
+    "--disable-gpu-vsync",
 )
 _sandbox = True  # until this computer refuses it: root, most containers, some Linux systems
 
@@ -422,6 +426,20 @@ class Session:
     def measure(self) -> list[dict[str, Any]]:
         result: list[dict[str, Any]] = self._call("() => reelspec.measure()")
         return result
+
+    def film_start(self) -> None:
+        """The loaded page goes into a canvas, for `film` alone, until `film_stop`."""
+        self._call("() => reelspec.shot.start()")
+
+    def film(self, times: Sequence[float], settings: tuple[list[int], str, int, int]) -> bytes:
+        """The frames at `times` as H.264 (Annex B), the first a key frame; `settings`: film.py."""
+        call = "([ts, how, plugged]) => reelspec.shot.film(ts, ...how, plugged)"
+        coded: str = self._call(call, [list(times), list(settings), bool(plugins.SCRIPTS)])
+        return base64.b64decode(coded)
+
+    def film_stop(self) -> None:
+        with contextlib.suppress(PlaywrightError):  # a page that crashed has nothing to undo
+            self.page.evaluate("() => reelspec.shot.stop()")
 
     def screenshot(self, fmt: Literal["jpeg", "png"] = "jpeg", quality: int = 92) -> bytes:
         if fmt == "png":

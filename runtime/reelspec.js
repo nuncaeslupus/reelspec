@@ -367,7 +367,9 @@
     window.reelspec.plugged = plugged;
     if (!(window.crypto && crypto.subtle) || views([state.t])[0].clock) return '';
     const root = document.getElementById('root'), seen = [document.documentElement.cloneNode(false), document.body.cloneNode(false)];
-    for (const e of document.body.children) {
+    // shot.js puts what the body held in a page in it; filters made since then are still outside
+    const page = root.parentElement, all = page === document.body ? page.children : [...page.children, ...[...document.body.children].filter((e) => !e.contains(page))];
+    for (const e of all) {
       if (e === root) seen.push(...[...root.children].filter((sc) => sc.style.visibility !== 'hidden'));
       else if (e.tagName !== 'SCRIPT') seen.push(e);
     }

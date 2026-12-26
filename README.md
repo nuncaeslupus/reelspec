@@ -116,7 +116,9 @@ Your agent can run both for you. `setup` downloads the browser that draws the fr
 the Chrome or Edge you have when it can't); ffmpeg comes with reelspec, and one already on PATH
 is used first. `render` draws frames on several browser pages at once, one per CPU core up to 4; `--jobs N` or `REELSPEC_JOBS` changes that.
 Rendering a board again draws only the frames that changed since the last render of the same
-output; `--fresh` (or `REELSPEC_REUSE=0`) draws them all.
+output; `--fresh` (or `REELSPEC_REUSE=0`) draws them all. An MP4 alone is encoded by the browser as it
+draws, which is about three times faster; `REELSPEC_FILM=0` takes screenshots and runs x264, for a
+file about half the size.
 
 Verbs: `setup`, `guide` (how to plan a good video), `scenes`, `describe <template>`, `schema`, `example [template]`,
 `check <board> [--json]`, `still <board> --t <s> -o f.png`, `sheet <board> -o f.png`,

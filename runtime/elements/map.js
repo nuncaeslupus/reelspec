@@ -37,7 +37,13 @@
       for (const layers of cuts.values()) for (const own of layers) own.style.overflow = 'visible'; // it may leave the map
       if (el.edge !== 'cut') {
         const fade = (to) => 'linear-gradient(to ' + to + ', transparent, #000 5%, #000 95%, transparent)';
-        for (const layer of root.querySelectorAll('svg')) if (layer.style.overflow === 'hidden') Object.assign(layer.style, { maskImage: fade('right') + ', ' + fade('bottom'), maskComposite: 'intersect' });
+        // Two masks over a whole map are slow to draw, and do nothing to one that ends before the edge.
+        const [, , w, h] = root.querySelector('svg').getAttribute('viewBox').split(' ').map(Number);
+        const inside = (layer) => [...layer.querySelectorAll('path, circle, text')].every((n) => {
+          const b = n.getBBox(), m = 12; // its line and halo too
+          return b.x - m > w * 0.05 && b.y - m > h * 0.05 && b.x + b.width + m < w * 0.95 && b.y + b.height + m < h * 0.95;
+        });
+        for (const layer of root.querySelectorAll('svg')) if (layer.style.overflow === 'hidden' && !inside(layer)) Object.assign(layer.style, { maskImage: fade('right') + ', ' + fade('bottom'), maskComposite: 'intersect' });
       }
       node.cuts = new Map([...cuts].map(([id, layers]) => [id, [layers]]));
       const steps = (el._steps || []).filter((s) => s.length).map(([id]) => {
