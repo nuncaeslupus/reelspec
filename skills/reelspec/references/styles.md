@@ -1,6 +1,6 @@
 # Saved styles
 
-For a user who makes videos of one kind again and again, or who likes a video enough to keep
+Load for a user who makes videos of one kind again and again, or who likes a video enough to keep
 its look. A style is a look (colours, fonts, background, timing) plus blocks: named groups of elements
 with blanks, such as a title card or a boxed note. The user makes it once and every video uses
 it. Say "style" to the user; in a board the line is `kit: NAME`.

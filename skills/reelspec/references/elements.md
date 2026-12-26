@@ -1,6 +1,6 @@
 # Elements and actions
 
-Everything a canvas can hold. To choose one part, `reelspec find "what it must do"` is shorter than this file.
+Load when `find` and `describe` are not enough: everything a canvas can hold, side by side. To choose one part, `reelspec find "what it must do"` is shorter than this file.
 
 ## Elements and actions
 

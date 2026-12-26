@@ -1,6 +1,6 @@
 # Charts
 
-The kinds of `chart`, its numbers, and how it moves. The canvas element that draws them all.
+Load when a chart is a pie, a scatter or stacked, or its numbers change: the kinds of `chart`, its numbers, and how it moves. The canvas element that draws them all.
 
 ```yaml
 - { id: c, type: chart, kind: donut, at: [60, 90, 680, 320], data: [48, 27, 25], labels: [Search, Friends, Other], values: percent, reveal: sweep }

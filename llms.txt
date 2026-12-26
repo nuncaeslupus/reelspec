@@ -40,6 +40,7 @@ Verbs: `reelspec setup` (gets ffmpeg and the browser ready; run it first), `reel
 - [Skill](skills/reelspec/SKILL.md): the write → check → sheet → render loop, verbs, vars, batch, i18n, look (tuning menu, own parts and plugins), templates, canvas, finding codes with fixes, presets
 - [Promo guide](skills/reelspec/references/promo-guide.md): read before a promo or a repo demo; from reading the product to an agreed outline, and what makes the video clear
 - [Motion](skills/reelspec/references/motion.md): repeats, staggered starts, eases, and which tool draws which movement
+- [Drawn stories](skills/reelspec/references/drawings.md): tales and cartoons with characters and scenery drawn as SVG, and how to move them
 - [Store pictures](skills/reelspec/references/store-pictures.md): screenshots, tiles and banners for a store listing, from a board
 - [AGENTS.md](AGENTS.md): repository layout, commands, tests and rules for contributors
 - [README](README.md): overview and install

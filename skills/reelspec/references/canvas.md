@@ -1,19 +1,20 @@
 # Canvas
 
-Placing elements and moving them: walkthroughs, explainers, presentations.
+Load before an explainer, an app walkthrough, or any scene with a cursor, the camera or
+hand-placed elements. Slides: `story-layouts.md`. Own drawings: `drawings.md`.
 
 ## Contents
 
 - Canvas (the `canvas:` scene key)
+- An explainer that works
 - Explainers
-- Presentations
+- Masks (an element inside a shape or a text)
 
 ## Canvas (`canvas:` scene key)
 
 Place elements with containers (`layout: page` + `stack`, `row`, `grid`, `split`), not
 coordinates: a scene of text, numbers, cards, a process or one app window needs no `at`, and
-hand-placed boxes drift, clip and break on another preset. Follow Presentations below for
-these. Keep `at` for a cursor, a loose decoration, the long walkthrough here, or artwork whose
+hand-placed boxes drift, clip and break on another preset. Keep `at` for a cursor, a loose decoration, the long walkthrough here, or artwork whose
 exact shape matters, such as a logo (`examples/logo/board.yaml`); even there, let actions
 (`slide-in`, `animate` with `scale`) do the moving.
 
@@ -52,9 +53,18 @@ whole canvas in the GIF: UI kit text then fails `E-FONT-MIN`.
 - `ease`: `linear`, `in`, `out`, `in-out`, `soft`, `spring`, `bounce`, `elastic` (with a strength:
   `{ bounce: 0.4 }`), CSS's `ease`, `ease-in`, `ease-out`, `ease-in-out`, `[0.2, 0, 0, 1]` or
   `steps(4)`; without `ease`/`dur`, the theme's `motion`.
-- Every action takes `repeat: 3` (or `loop`: to the scene's end) and a list
+- Most actions take `repeat: 3` (or `loop`: to the scene's end) and a list
   `target: [one, two]`, each `stagger` seconds after the last. Before they repeat,
   stagger or ease, read `references/motion.md`: which tool draws what.
+- `at: [x, y]` is the top-left corner, also in `animate` `to: { at: … }`; `along` moves the
+  element's centre. What travels between two boxes, a word or an icon, goes `along` their
+  `connector`: `{ target: msg, action: along, path: wire }`. Until it moves it waits at its
+  `at`, so give it an enter action at the same second.
+- `pace: hold` on the scene keeps labels from appearing word by word.
+- Every element takes `id`, `at`, `in` (the element it sits in) and `skin`, and in a container
+  `slot`, `below`, `above`, `beside`, `near`, `align: { to, edge }` or `gap` instead of `at`;
+  every action takes `at` and `target`, and most `repeat` and `stagger`. `describe` leaves these
+  out and names the exceptions.
 - Targets: an element id, `camera`, a field pointer (`/title/text`), `[x, y]` or `[x, y, w, h]`.
 - `set` changes the target's own fields from its start: write them beside `action`
   (`{ at: 2, target: tool, action: set, status: done, result: patched 1 file }`) or under
@@ -70,21 +80,54 @@ The templates `steps`, `features`, `device`, `quote`, `shot`, `promo` and `diagr
 `title`, `tour: [node ids]`, `weight: bold` for thick lines and large text) expand to a canvas
 scene; findings point at their fields.
 
+## An explainer that works
+
+Boxes, a wire between them, a message that travels it and a line of text that keeps up:
+
+```yaml
+version: 1
+title: How a page reaches you
+preset: youtube
+theme: clean
+defaults: { transition: fade, pace: hold }
+scenes:
+  - dur: 6
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: say, type: text, text: The browser asks for the page, at: [40, 30, 720, 44], size: 30, weight: 700, align: center }
+        - { id: pc, type: card, title: Browser, at: [60, 170, 200, 110] }
+        - { id: srv, type: card, title: Server, at: [540, 170, 200, 110] }
+        - { type: icon, name: globe, in: pc, at: [66, 14, 40, 40] }
+        - { type: icon, name: server, in: srv, at: [66, 14, 40, 40] }
+        - { id: wire, type: connector, from: pc.right, to: srv.left, arrow: end }
+        - { id: ask, type: button, text: "GET /home", at: [260, 205, 110, 40] }
+        - { id: page, type: icon, name: file, color: accent2, at: [510, 205, 40, 40] }
+      timeline:
+        - { at: 0.4, target: wire, action: draw, dur: 0.6 }
+        - { at: 1.2, target: ask, action: fade-in, dur: 0.2 }
+        - { at: 1.2, target: ask, action: along, path: wire, dur: 1.4, ease: in-out }
+        - { at: 2.8, target: ask, action: fade-out, dur: 0.2 }
+        - { at: 3, target: say, action: flip, text: The server sends it back }
+        - { at: 3.4, target: page, action: pop-in, dur: 0.3 }
+        - { at: 3.8, target: page, action: animate, to: { at: [250, 205] }, dur: 1.4 }
+```
+
 ## Explainers
 
 For a diagram, chart or scene that moves (data through a pipeline, a number growing, a
 person on a call), use one `canvas` scene and let actions carry the motion:
 
 1. Name what moves and what it explains, in one line per beat.
-2. When choosing the tool per beat, read `references/motion.md`; never fake
-   motion with stepping copies, one element per frame or a scene per step.
+2. Choose one tool per beat with `reelspec find`; read `references/motion.md` when a move
+   repeats, bounces, is staggered or follows a formula. Never fake motion with stepping copies, one element per frame or a scene per step.
    A shape also takes `fill: none`, `dash` and `fill: shimmer` (a loading bar); `run`,
    `sessions` and `edit-list` time themselves, so give them no timeline entries.
-3. `reelspec describe <name>` before writing each element or action not used before.
+3. Get the fields of every part not used before in one `reelspec describe A B C`.
 4. `check`, then `still --t` at the middle of each beat: frames are a function of t, so
    a still shows exactly what the video will.
 
-Generic boards: `examples/explainers/flow.yaml` (dots along a flow), `examples/explainers/formula.yaml` (curves and a race from formulas), `examples/explainers/text-effects.yaml` (words that spin and burst, maths),
+More boards, in the reelspec repository only (not needed for a first draft): `examples/explainers/flow.yaml` (dots along a flow), `examples/explainers/formula.yaml` (curves and a race from formulas), `examples/explainers/text-effects.yaml` (words that spin and burst, maths),
 `examples/explainers/timing.yaml` (repeats, staggered starts, bounces), `examples/explainers/line-width.yaml` (`ease` on story elements, line widths), `examples/explainers/directions.yaml` (appearing and growing in any direction), `examples/explainers/text-settings.yaml`,
 `examples/explainers/creator-blocks.yaml` (ready-made blocks), `examples/explainers/shapes.yaml` (free shapes), `examples/explainers/text-units.yaml` (text by word and line),
 `examples/explainers/chart.yaml` (a line past a moving target), `examples/explainers/charts.yaml` (donut, stacked, scatter), `examples/explainers/diagram-pieces.yaml` (a diagram moved piece by piece), `examples/explainers/call.yaml`
@@ -104,34 +147,3 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow), `examples/e
 - All of it hidden is `E-MASK`. What is drawn around the element (a glow, a shadow) is cut away too.
 
 Example: `examples/explainers/masks.yaml`.
-
-## Presentations
-
-A story told in slides (a growth story, a launch, a promo or event, a team intro, an update),
-whatever its energy:
-
-1. **Brief**: who watches, the one thing they should remember, 4-8 scenes.
-2. **Outline**: one line per scene, one idea each; show it to the user before any YAML.
-3. **Board with layout, no coordinates**: each scene a `canvas` with `layout: page`; place
-   by containers (`stack`, `row`, `grid`, `split`, `overlay`, `center`; `slot:` top, main,
-   aside, bottom) and relations (`below`, `beside`, `near`, `align`). On a preset 1080 px
-   wide or more set `canvas.size` (`[800, 450]`; square `[540, 540]`), so default text sizes
-   read at full size. A slow pace
-   (`defaults: { pace: hold, transition: fade }`, 5-9 s a scene) and comfortable margins
-   (`pad: 72`, `gap: loose`).
-4. Story elements carry the content (`kpi`, `chart`, `timeline`, `quote`, `team`,
-   `logo-wall`, `feature-grid`, `before-after`, `cta`); photos and clips go under `media/`;
-   a process is a `flow` in a `stack` (or a `diagram`: drawspec `spec:`, `reveal: nodes`;
-   install `reelspec[drawspec]`).
-5. `check`, then `check --boxes`, then `sheet`: look at each still for anything touching an
-   edge. Load `references/story-layouts.md` before writing a
-   scene with several numbers, a number and a chart, a process, an app window or big type:
-   it has each one laid out without `at`.
-
-Rules: **containers before `at`** (`at` only for what no container or relation can place);
-**media under `media/`**: pictures and clips resolve beside the board, else in
-`<project>/media/` (the folder holding `reelspec.toml`), never outside those folders; a file
-in neither is `E-MEDIA` for a video, `E-ASSET` for a picture; **run
-`check --boxes` after the first `check`**: it prints `scene/id x y w h` per element, so a
-box near an edge or a `W-CROWDED` container shows before any render. Examples:
-`examples/stories/` (growth story, product launch, team intro, investor update).

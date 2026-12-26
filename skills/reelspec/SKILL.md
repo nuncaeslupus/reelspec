@@ -5,41 +5,68 @@ description: Writes, checks and renders promo videos (GIF/MP4) and store listing
 
 # reelspec
 
-A storyboard is a list of scenes; `reelspec` checks it (text fit, timing, budgets) and
-renders it. Every frame is a pure function of time, so the same board gives the same video.
+A storyboard (YAML) goes in, a checked video comes out. `reelspec check` finds text that does
+not fit, timing and size problems before anything is drawn, and the same board always gives
+the same frames.
 
 CANARY: reelspec-loaded-2026-12-22-4c1b9b80716af447
 
-Load the guide for the job before writing the board:
+## How it works
 
-- before a promo, a repo demo, a launch or release video: [references/promo-guide.md](references/promo-guide.md)
-  (what to show, the outline to agree, and how to make it look good);
-- slides, an explainer, a walkthrough of an app: [references/canvas.md](references/canvas.md);
-- store listing pictures: [references/store-pictures.md](references/store-pictures.md);
-- a style to use again: [references/styles.md](references/styles.md). Run `reelspec kit list`
-  before a video and propose a saved style that fits; offer once to save one the user likes.
+- A **board** is a list of scenes, with a look (`theme`) and a target (`preset`).
+- A scene is a **template** or ready-made block (fill in its fields; it lays out and times
+  itself) or a **canvas**: `elements`, the things seen, and a `timeline` of actions on them.
+- Take a template when one says what the scene must say and a canvas for the rest. A board
+  mixes both.
+- Look names up instead of learning them: `reelspec find "what it must do"` gives parts to paste.
+
+## Pick the guide
+
+Read the row that fits the video, then write. One guide is normally enough.
+
+| Load | Guide | The video is made with |
+|------|-------|------------------------|
+| before a promo, a README demo, a launch or release video | [promo-guide.md](references/promo-guide.md) | templates |
+| before slides with numbers, a process or an app window | [story-layouts.md](references/story-layouts.md) | canvas, containers |
+| before an explainer, an app walkthrough, a cursor or camera | [canvas.md](references/canvas.md) | one long canvas |
+| before a tale, a cartoon, own characters or scenery | [drawings.md](references/drawings.md) | canvas, SVG drawings |
+| before store listing pictures | [store-pictures.md](references/store-pictures.md) | `reelspec pictures` |
+| when more videos will share one style | [styles.md](references/styles.md) | a saved style |
+
+Open these only when the question comes up ([the index](references/_index.md) says more on each):
+
+- [motion.md](references/motion.md): repeats, staggered starts, bounces, paths, text by word
+  or line, a faster or slower reading pace
+- [canvas.md](references/canvas.md), its section Masks: a picture inside a word or a shape
+- [charts.md](references/charts.md): a pie, a scatter, stacked bars, numbers that change
+- [diagrams.md](references/diagrams.md): a diagram that draws itself or moves piece by piece
+- [effects.md](references/effects.md): confetti, snow, smoke, a shine, a "Bang!", a countdown
+- [look.md](references/look.md): dials, backgrounds, fonts, `styles:`, a plugin
+- [project-inputs.md](references/project-inputs.md): live numbers, screenshots of a real UI,
+  brand kits, many outputs or languages
+- [verbs.md](references/verbs.md): a verb, flag or preset not named here
+- [findings.md](references/findings.md): `grep CODE` in it when a check message is not enough
+- [elements.md](references/elements.md): every part side by side, when `find` is not enough
 
 No `reelspec` command: `uv tool install reelspec` (or `pipx install reelspec`), then
 `reelspec setup`, which gets ffmpeg and the browser.
 
 ## Loop
 
-1. **Outline**: one line per scene, saying what it must show. Agree it with the user.
+1. **Outline**: one line per scene, saying what it must show. Agree it with the user, and
+   propose a saved style that fits (`reelspec kit list`).
 2. **Find the parts**, all the scenes in one call:
    `reelspec find "show a number growing" "point at a button in a screenshot"`.
-   Each answer has an example to paste. Ask in English for what is seen, and do not read
-   whole lists to choose. Before nested data (`cards`, `lines`), `reelspec describe NAME`.
-3. **Write the board** (below): a template or block per scene, or a `canvas`.
+   Ask in English for what is seen. Then get the fields of the chosen parts, also in one
+   call: `reelspec describe element:kpi element:callout`.
+3. **Write the board** (below).
 4. **Check**: `reelspec check demo.yaml --json` (exit 0 ok, 1 errors, 2 usage). Each finding
-   says what is wrong at its `pointer`; fix it and repeat until `ok`. When a
-   message is not enough, `grep CODE` in [references/findings.md](references/findings.md).
+   says what is wrong at its `pointer`; fix it and repeat until `ok`.
 5. **Look**: `reelspec sheet demo.yaml -o sheet.png`, a tile per scene; `reelspec still
    demo.yaml --t 2.5 -o f.png` for one moment. Fix what looks empty, small or crowded, then
-   show the user the tuning menu. `sheet`, `still` and `render` check first and stop on
-   errors; `--force` draws anyway.
+   show the user the tuning menu. These verbs and `render` stop on errors; `--force` draws anyway.
 6. **Render**: `reelspec render demo.yaml -o demo --draft` to see the motion
-   (`demo.draft.gif`: half the size, 15 frames a second), then without `--draft` for the final `demo.gif` /
-   `demo.mp4`.
+   (`demo.draft.gif`, half the size), then without `--draft` for `demo.gif` / `demo.mp4`.
 
 ## Board
 
@@ -55,52 +82,32 @@ scenes:
   - outro: { text: Try it, cmd: pipx install tidyup, url: github.com/owner/tidyup }
 ```
 
-Scene = `{<template>: {...}, dur?, transition?, id?, pace?, fit?, bg?}`. Omit `dur`: it is
-computed from animation, reading and hold time. Asset paths are relative to the board file.
-In flow style (`{ ... }`) quote text that holds `,` `:` or `#`, or use block style.
+Scene = `{<template>: {...}, dur?, transition?, id?, pace?, fit?, bg?}`. Asset paths are
+relative to the board file. In flow style (`{ ... }`) quote text that holds `,` `:` `#` or `?`.
 
-| Pacing | Values |
-|--------|--------|
-| `defaults.pace` (or scene `pace`) | `reveal` (default: text shows as it is read, at `pace_wpm` 220), `hold` (v0.2: all text at once, 180 wpm) |
-| `defaults.reveal` | `words` (default), `lines`, `type`; else the theme's motion profile picks |
-| `defaults.hold` | seconds held after the last word (default 1.0, plus 0.15 s a line, at most 2 s); with `pace: hold`, the least after the animation, if set |
+- Leave `dur` out: it is computed from animation, reading and hold time.
+- Text shows word by word at reading pace (`pace: reveal`). `pace: hold`, on a scene or under
+  `defaults`, shows it at once: use it for labels, and when the timeline brings text in.
+- `defaults.hold` is the seconds held after the last word. Over 2.5 s with nothing moving is
+  `W-STATIC-HOLD`.
+- `{{name}}` takes a value from `vars:` or `--var name=value`.
 
-A fixed `dur` keeps reveal; over 2.5 s with nothing moving is `W-STATIC-HOLD`.
+## Templates
 
-`{{name}}` takes a value from `vars:` or `--var name=value`. Load
-[references/project-inputs.md](references/project-inputs.md) when a board takes live numbers,
-screenshots of a real UI or a brand kit, or makes many outputs or locales.
+`reelspec describe NAME` gives the fields, `reelspec example NAME` a whole board.
 
-## Templates (`reelspec scenes`)
-
-| Template | Shows | Required |
-|----------|-------|----------|
-| `title` | big heading, optional subtitle | `text` |
-| `outro` | closing card: text, install command, URL | `text` |
-| `chat` | a question to an assistant, its answer, the result | `user`, `agent` |
-| `split` | code typed on the left, its result on the right | `code`, `result` |
-| `terminal` | a short shell session in large type; `fontSize: fill` makes it as large as fits | `lines` |
-| `stack` | code and result cards piling up, tilted | `items` |
-| `gallery` | a grid of results popping in | `items` |
-| `layers` | sheets stacking, each with a tab label | `items` |
-| `window` | screenshots in turn, slowly drifting | `items` |
-| `zoom` | two renderings side by side, zooming into one point | `a`, `b` |
-| `compare` | before/after, a divider sweeps across | `from`, `to` |
-| `numbers` | horizontal bars growing in turn | `items` |
-| `board` | task board, cards move between columns | `data` |
-| `steps` | numbered steps appearing one after another | `items` |
-| `features` | a grid of feature cards, each with an optional icon | `items` |
-| `device` | a screenshot in a phone, tablet or laptop shell, with text | `screen` |
-| `quote` | a large quotation, then its author and role | `text` |
-| `shot` | a store screenshot: headline and framed screenshot, fitted to any size | `image` |
-| `promo` | a store tile or banner: logo, name, tagline, optional screenshot | `text` |
-| `diagram` | an architecture, a sequence, a flow: a drawspec document, revealed part by part (needs `reelspec[drawspec]`) | `spec` or `src` |
-
-More on one: `reelspec describe NAME`, `reelspec example NAME`.
+- opening and closing: `title`, `outro` (text, install command, URL), `quote`
+- code and agents: `terminal`, `split` (code and its result), `chat` (question, answer, result)
+- a product on screen: `window` (screenshots in turn), `device` (phone, tablet, laptop),
+  `zoom` (one detail), `compare` (before and after), `gallery`, `stack` and `layers` (piles)
+- ideas and data: `steps`, `features`, `numbers` (bars), `board` (cards between columns),
+  `diagram` (needs `reelspec[drawspec]`)
+- store images: `shot`, `promo`
+- ready-made blocks: `hook` (an opening line), `name-tag`, `subscribe`; the others with
+  `reelspec scenes --kind block`
 
 ## Canvas
 
-For anything a template does not show: `elements` and a `timeline` of actions on them.
 Containers place the elements, so nothing needs coordinates or drifts on another preset:
 
 ```yaml
@@ -121,11 +128,10 @@ Containers place the elements, so nothing needs coordinates or drifts on another
       - { at: "+1.5", target: n, action: pulse }
 ```
 
-An element shows from the start unless its first action is an enter one. Load
-[references/canvas.md](references/canvas.md) before a cursor, the camera or `at`, and
-[references/motion.md](references/motion.md) before repeats, staggered starts or a path;
-`references/charts.md` for charts, `references/diagrams.md` for diagrams, `references/effects.md`
-for effects; for numbers, a process or an app window, `references/story-layouts.md`.
+- An element shows from the start unless its first action is an enter one (`fade-in`, `pop-in`).
+- Units are px of the preset's narrowest output: 800x450 on `readme-gif`, 1920x1080 on
+  `youtube`. There, set `canvas: { size: [800, 450] }` to keep the text sizes above.
+- Hand-placed `at: [x, y, w, h]` is for a cursor, artwork and drawn scenes.
 
 ## Look
 
@@ -135,34 +141,25 @@ theme: { name: clean, tone: light, palette: ocean, background: { type: waves } }
 
 - **Brand colours first.** Ask for them (a logo, a site) before choosing a palette; with
   them, `reelspec palette from "#0b5fff,#ff8a00" -o palettes/acme.yaml` and `palette: acme`.
-- **Tuning menu.** After the first preview always show a short menu from `reelspec tune
-  BOARD`: each part, its alternatives and the top dial moves. The look is never fixed.
+- **Tuning menu.** After the first preview show a short menu from `reelspec tune BOARD`: each
+  part, its alternatives and the top dial moves, so the user knows the look can change.
 - **"I don't like it"**: offer 3 concrete changes from `reelspec tune BOARD`, compare them
   with `reelspec looks BOARD -o looks.png`, apply the pick, repeat.
 
 Moods to start from: `clean`, `calm`, `bold`, `elegant`, `playful`, `technical`,
-`cinematic`; the others with `reelspec options theme`. Load
-[references/look.md](references/look.md) when the user wants more than a theme and a palette:
-dials, backgrounds, fonts, `styles:`, a part of their own.
+`cinematic`; the others with `reelspec options theme`.
 
 ## Output
 
 `preset:` sets size, rate and limits: `readme-gif` (default), `readme-mp4`, `youtube`,
 `youtube-shorts`, `instagram-reels`, `tiktok`, `x`, `linkedin`, `product-hunt`; all of them
-with `reelspec scenes --kind preset`. `--format mov,webm` leaves the background out, to lay
-over footage or a page: there use `pace: hold`, a dark panel or `outline` behind the text,
-and `weight: bold` on a `chart`, or thin lines and small numbers get lost. `--scale 2` doubles the
-picture (4K from 1080p) (a GIF keeps its width);
-`--fps 60` smooths it.
+with `reelspec scenes --kind preset`. `--scale 2` doubles the picture, `--fps 60` smooths it.
 
-Load [references/verbs.md](references/verbs.md) when a verb or flag is not named here, and
-[references/elements.md](references/elements.md) when `find` and `describe` are not enough.
-[The index](references/_index.md) says when to load each guide.
+`--format mov,webm` leaves the background out, to lay over footage: there use `pace: hold`, a
+dark panel or `outline` behind the text and `weight: bold` on a `chart`, or thin lines get lost.
 
 ## Tips
 
-- 4-6 scenes, 15-30 s, one idea each, `title` first, `outro` last; leave `dur` out.
+- 4-6 scenes, 15-30 s, one idea each, `title` first, `outro` last.
 - Show real output (files the build made), no mock-ups.
 - `W-TRUST`: the project has plugins, which are code. Ask the user before `reelspec trust`.
-- For a real UI, `capture` it with boxes and point callouts, cursor and camera at `box:`
-  targets; for a company's look, `brand import` its tokens into a kit.

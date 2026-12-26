@@ -1,6 +1,6 @@
 # Store pictures
 
-`reelspec pictures` turns a board into the pictures of a store listing: one scene is one
+Load before making the pictures of a store listing. `reelspec pictures` turns a board into the pictures of a store listing: one scene is one
 picture, drawn and checked at every size the chosen stores ask for.
 
 ## Steps

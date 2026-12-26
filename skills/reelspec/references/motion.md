@@ -1,17 +1,37 @@
 # Motion
 
-How to time the entries of a canvas `timeline`, and which tool draws which kind of movement.
+Load when things move in a canvas: which tool draws which movement, then how to time it.
 
 ## Contents
 
+- Which tool for which movement
 - Repeats, staggered starts, several targets
 - Eases
 - Line width
 - Text settings
 - Appearing in a direction, growing from a side
+- Reading pace
 - Text by word or line
 - Free shapes, and one turning into another
-- Which tool for which movement
+
+## Which tool for which movement
+
+- boxes and arrows: `flow` (laid out automatically, `reveal: grow`), or `connector` + `draw`
+- things travelling: `along` a connector, `pipe.e1` edge, `svg` path or orbit; a list
+  `target` with `stagger` and `repeat: loop` for a stream of dots
+- numbers: `chart` with `reveal: sweep|rise`, `animate` on `c.ref` or `to: {data}`; `count` on `counter`
+- shapes changing: `animate` (`to`, `ease`), `grow` (`axis`, `origin`), `set`,
+  `wipe-in` (`angle`, `soft`); `fill: none`, `dash`, `fill: shimmer` (a loading bar)
+- people and voice: `person` + `pose`, `talking`; `waveform`, `ripple`;
+  `frame-device` `screen: call`; a popup turning into a dialog: `morph`;
+  a star turning into a heart: `morph` with `outline: true`
+- many items as one: `group` (`marquee` for a looping strip, `clip: true`)
+- an agent run: `run` (`stops` with `outcome: allow|ask|block|pass|fail`, `detour`,
+  `reroute`, ghosted `ends`); it times itself, so give it no timeline entries
+- sessions or PRs in parallel: `sessions` (`slots`, `events` with `status`; a `label`
+  reuses a slot); it times itself too
+- a file edited as a diff: `edit-list` (`lines`, `edits` that `strike`, `remove`,
+  `reword` or `add` a line); it times itself too
 
 ## Repeats, staggered starts, several targets
 
@@ -90,6 +110,16 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
 - `axis` squeezes what is inside. When text or round corners have to keep their form, use a
   wipe, or `grow` with `to: [w, h]`, which changes the box itself.
 
+## Reading pace
+
+| Pacing | Values |
+|--------|--------|
+| `defaults.pace` (or scene `pace`) | `reveal` (default: text shows as it is read, at `pace_wpm` 220), `hold` (all text at once, 180 wpm) |
+| `defaults.reveal` | `words` (default), `lines`, `type`; else the theme's motion profile picks |
+| `defaults.hold` | seconds held after the last word (default 1.0, plus 0.15 s a line, at most 2 s); with `pace: hold`, the least after the animation, if set |
+
+A fixed `dur` keeps reveal; over 2.5 s with nothing moving is `W-STATIC-HOLD`.
+
 ## Text by word or line
 
 - On a `text`, every `…-in` and `…-out` takes `unit: word`, `line` or `letter`: the units go
@@ -127,25 +157,6 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
 # in the timeline
 - { at: 1, target: star, action: morph, to: heart, outline: true, dur: 1 }
 ```
-
-## Which tool for which movement
-
-- boxes and arrows: `flow` (laid out automatically, `reveal: grow`), or `connector` + `draw`
-- things travelling: `along` a connector, `pipe.e1` edge, `svg` path or orbit; a list
-  `target` with `stagger` and `repeat: loop` for a stream of dots
-- numbers: `chart` with `reveal: sweep|rise`, `animate` on `c.ref` or `to: {data}`; `count` on `counter`
-- shapes changing: `animate` (`to`, `ease`), `grow` (`axis`, `origin`), `set`,
-  `wipe-in` (`angle`, `soft`); `fill: none`, `dash`, `fill: shimmer` (a loading bar)
-- people and voice: `person` + `pose`, `talking`; `waveform`, `ripple`;
-  `frame-device` `screen: call`; a popup turning into a dialog: `morph`;
-  a star turning into a heart: `morph` with `outline: true`
-- many items as one: `group` (`marquee` for a looping strip, `clip: true`)
-- an agent run: `run` (`stops` with `outcome: allow|ask|block|pass|fail`, `detour`,
-  `reroute`, ghosted `ends`); it times itself, so give it no timeline entries
-- sessions or PRs in parallel: `sessions` (`slots`, `events` with `status`; a `label`
-  reuses a slot); it times itself too
-- a file edited as a diff: `edit-list` (`lines`, `edits` that `strike`, `remove`,
-  `reword` or `add` a line); it times itself too
 
 `examples/explainers/timing.yaml` shows the timing settings, `line-width.yaml` beside it the
 easing of story elements and line widths, `directions.yaml` the directions,

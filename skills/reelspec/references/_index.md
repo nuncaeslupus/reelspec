@@ -17,9 +17,11 @@ Load one when its line matches the task.
   its look, or when reelspec lacks something they need.
 - `store-pictures.md`: load this when the user wants pictures for a store listing (browser
   extension, snap, app store, social preview) made from screenshots, not a video.
-- `story-layouts.md`: load this when a presentation scene holds several numbers, a number and
+- `drawings.md`: load this for a tale, a cartoon or a joke, or when the video needs its own
+  characters, scenery or props: drawn as SVG and moved by actions.
+- `story-layouts.md`: load this for a story in slides, or when a scene holds several numbers, a number and
   a chart, a process, an app window or big type, or `check` reports `W-EDGE` or a story `E-OVERFLOW`.
-- `canvas.md`: load this before a slide story, an explainer or an app walkthrough, or when a
+- `canvas.md`: load this before an explainer or an app walkthrough, or when a
   board needs `at`, a cursor or the camera.
 - `elements.md`: load this when `reelspec find` and `reelspec describe` are not enough and you
   need every element and action side by side.
