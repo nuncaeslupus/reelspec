@@ -49,11 +49,11 @@ from reelspec.fonts import FontMode
 from reelspec.model import Finding, parse, validate
 from reelspec.presets import Preset, load_presets, preset
 from reelspec.render import FATAL, Outcome, Session, UsageError, _blocked, _start, locales
-from reelspec.resolve import resolve
+from reelspec.resolve import coerce, resolve
 from reelspec.runtime import PageError
 from reelspec.sheet import BG, FG, tile_times
 from reelspec.timeline import SceneTime
-from reelspec.vars import resolve_vars
+from reelspec.vars import numbers_locale, resolve_vars
 
 Json = dict[str, Any]
 KINDS = ("screenshot", "tile", "banner")
@@ -352,7 +352,8 @@ def pictures(
         return out
     drawn_scenes = {i for _, scenes in jobs for i in scenes}  # the rest are only validated
     with resolvers.session(path.parent, font_mode == "offline", resolvers.ttl_of(raw)):
-        filled = resolve_vars(raw, variables)[0]
+        filled, _, whole = resolve_vars(raw, variables)
+    filled = coerce(filled, whole, numbers_locale(raw))
     for f in wrong(filled):
         parts = f.pointer.split("/")
         if parts[1:2] == ["scenes"] and parts[2:] and int(parts[2]) not in drawn_scenes:

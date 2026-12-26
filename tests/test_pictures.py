@@ -430,7 +430,7 @@ def test_a_canvas_without_words_or_motion_is_its_own_picture(tmp_path: Path) -> 
 
 def test_a_data_file_fills_the_scenes_no_store_draws(tmp_path: Path) -> None:
     (tmp_path / "n.csv").write_text("n\n2\n", encoding="utf-8")
-    tile = {**PROMO, "for": "tile", "dur": "{{= n[0]}}"}
+    tile = {"promo": {"text": "{{= n[0]}}"}, "for": "tile", "dur": "{{= n[0]}}"}
     path = _board(tmp_path, [SHOT, tile], (1080, 2400), stores=["google-play"], data="n.csv")
     out = pictures.pictures(path, draw=False)
     assert "E-SCHEMA" not in _codes(out.findings)

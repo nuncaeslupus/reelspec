@@ -90,7 +90,7 @@ def number_fields(data: Any, kinds: tuple[str, ...] = ("number", "integer")) -> 
     return wanted
 
 
-def _coerce(data: Any, whole: list[Ptr], locale: str = "en") -> Any:
+def coerce(data: Any, whole: list[Ptr], locale: str = "en") -> Any:
     """A whole-placeholder string where the schema wants a number becomes that number, and a
     number where it wants text becomes text as `locale` writes it, also inside a list."""
     if not whole:
@@ -362,7 +362,7 @@ def resolve(
         data, var_findings, whole = resolve_vars(raw, variables)
     var_findings = plugin_findings + i18n_findings + var_findings
     locale = numbers_locale(raw)
-    data = _coerce(data, whole, locale)
+    data = coerce(data, whole, locale)
     data, kit_notes, kit_findings = kits.expand(data, base)
     var_findings += kit_findings
     if any(f.code in ("E-KIT", "E-BLOCK") for f in kit_findings):
@@ -371,7 +371,7 @@ def resolve(
         var_findings += [kits.source(kit_notes, f) for f in left_over(data)]
     schema_findings = validate(data)
     if schema_findings and kit_notes is not None:  # a param in a number field, as a var there
-        data = _coerce(data, kits.filled(kit_notes), locale)
+        data = coerce(data, kits.filled(kit_notes), locale)
         schema_findings = validate(data)
     schema_findings = schema_findings or media.tint_checks(data)
     if schema_findings:
