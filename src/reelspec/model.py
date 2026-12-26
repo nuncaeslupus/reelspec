@@ -210,6 +210,21 @@ def _knob_parts(board: Any) -> list[Parts]:
     ]
 
 
+# Scenes that passed the schema, by their text, for a program that reads one board again after
+# every edit (`reelspec app` sets it to {}): the schema takes most of the time of a long board.
+VALID_SCENES: dict[str, Any] | None = None
+
+
+def _known_scenes(board: Any) -> Any:
+    """`board` with the shortest valid scene in the place of every scene known to be valid (the
+    others keep their number, for the findings); None when there is none."""
+    scenes = board.get("scenes") if isinstance(board, dict) else None
+    if not VALID_SCENES or not isinstance(scenes, list):
+        return None
+    short = VALID_SCENES[min(VALID_SCENES, key=len)]
+    return {**board, "scenes": [short if repr(s) in VALID_SCENES else s for s in scenes]}
+
+
 def validate(board: Any) -> list[Finding]:
     """Version check, then schema and E-ELEMENT findings sorted by pointer. Empty means valid."""
     if isinstance(board, dict) and "version" in board:
@@ -225,9 +240,13 @@ def validate(board: Any) -> list[Finding]:
             ]
     unknown, muted = _unregistered(board)
     muted += _knob_parts(board)
-    errors = [n for e in _validator().iter_errors(board) for n in _narrow(e)]
+    known = _known_scenes(board)
+    errors = [n for e in _validator().iter_errors(known or board) for n in _narrow(e)]
     errors = [e for e in errors if not any(list(e.absolute_path)[: len(m)] == m for m in muted)]
     findings = {f for f in map(_schema_finding, errors) if f} | set(unknown)
+    if VALID_SCENES is not None and not findings and not muted and isinstance(board, dict):
+        VALID_SCENES.clear()  # those of this board are enough: the next one is the same, edited
+        VALID_SCENES.update((repr(s), s) for s in board["scenes"])
     return sorted(findings, key=lambda f: (f.pointer, f.message))
 
 
@@ -238,7 +257,10 @@ class _Plus(str):
     """A plain YAML scalar such as `+0.2`, kept as text while the board is read."""
 
 
-class _Loader(yaml.SafeLoader):
+_Base: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)  # the same YAML, ten times faster
+
+
+class _Loader(_Base):  # type: ignore[misc]
     """SafeLoader that reads plain `+s` scalars as text, so a timeline `at: +0.2` means
     "0.2 s after the previous entry" (YAML would read a number); `_settle` turns every
     other one back into the number YAML would give."""

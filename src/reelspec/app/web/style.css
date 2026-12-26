@@ -1,0 +1,81 @@
+/* An editing room: neutral greys, so that the video's colours are judged without a tint, square
+   parts packed close, and one colour, the brand's coral, for the playhead and nothing decorative. */
+@font-face { font-family: Plate; src: url(/web/fonts/ui-400-ext.woff2); font-weight: 400; unicode-range: U+100-2BA, U+1E00-1EFF, U+20A0-20CF }
+@font-face { font-family: Plate; src: url(/web/fonts/ui-400.woff2); font-weight: 400; unicode-range: U+0-FF, U+131, U+152-153, U+2000-206F, U+20AC, U+2122 }
+@font-face { font-family: Plate; src: url(/web/fonts/ui-600-ext.woff2); font-weight: 600; unicode-range: U+100-2BA, U+1E00-1EFF, U+20A0-20CF }
+@font-face { font-family: Plate; src: url(/web/fonts/ui-600.woff2); font-weight: 600; unicode-range: U+0-FF, U+131, U+152-153, U+2000-206F, U+20AC, U+2122 }
+
+:root {
+  --stage: #191919; --panel: #303030; --part: #454545; --part-on: #6a6a6a; --line: #1c1c1c;
+  --ink: #ececec; --dim: #b4b4b4; --coral: #ff6b5b; --warn: #f2c14e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+html, body { height: 100% }
+body {
+  display: grid; grid-template: "top" 44px "notice" auto "stage" minmax(0, 1fr) "transport" auto / minmax(0, 1fr);
+  min-width: 720px; background: var(--panel); color: var(--ink);
+  font: 400 16px/1.35 Plate, "Arial Narrow", system-ui, sans-serif; user-select: none; overflow: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: 0; border-radius: 2px; cursor: pointer }
+button svg { display: block; fill: currentColor }
+button:hover { background: var(--part) }
+button:active { background: var(--part-on) }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px }
+.gap { flex: 1 }
+
+.top { grid-area: top; display: flex; align-items: center; gap: 4px; padding: 0 8px; border-bottom: 1px solid var(--line) }
+.name { display: flex; align-items: center; gap: 8px; max-width: 50%; height: 32px; padding: 0 10px; font-weight: 600; font-size: 17px }
+.name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.name svg { width: 10px; flex: none; fill: var(--dim) }
+
+.menu {
+  position: absolute; z-index: 5; top: 42px; left: 8px; width: 380px; max-height: calc(100vh - 60px); overflow: auto;
+  padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 6px 20px #0009;
+}
+.item { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 7px 10px; text-align: left }
+.item b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
+.item small { margin-left: auto; flex: none; color: var(--dim); font-size: 14px }
+.item[aria-current=true] { background: var(--part) }
+.menu .last { position: sticky; bottom: -4px; margin: 4px -4px -4px; padding: 4px; background: var(--panel); border-top: 1px solid var(--line) }
+
+.notice { grid-area: notice; padding: 7px 18px; background: var(--warn); color: #1c1c1c; font-weight: 600; user-select: text }
+
+.stage { grid-area: stage; display: grid; place-items: center; min-height: 0; margin: 12px; background: var(--stage); box-shadow: 0 0 0 12px var(--stage) }
+.picture { position: relative; overflow: hidden }
+.picture iframe { position: absolute; inset: 0 auto auto 0; border: 0; transform-origin: 0 0; opacity: 0; pointer-events: none }
+.picture iframe.shown { opacity: 1 }
+
+.transport { grid-area: transport; border-top: 1px solid var(--line); padding: 6px 12px 12px }
+.buttons { display: flex; align-items: center; gap: 2px; height: 40px }
+.buttons button { width: 36px; height: 34px; display: grid; place-items: center }
+.buttons svg { width: 15px; height: 15px }
+.buttons .play { width: 52px; background: var(--part) }
+.buttons .play:hover { background: var(--part-on) }
+.play svg { width: 18px; height: 18px }
+.play .halt, .playing .play .go { display: none }
+.playing .play .halt { display: inline }
+button[aria-pressed=true] { background: var(--ink); color: var(--panel) }
+.time { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 12px }
+.time.all { color: var(--dim); font-weight: 400; margin-left: 10px }
+
+.strip { position: relative; height: 62px; cursor: pointer; touch-action: none }
+.ruler { position: relative; height: 18px; font-size: 13px; line-height: 15px; font-variant-numeric: tabular-nums; color: var(--dim); overflow: hidden }
+.ruler i { position: absolute; top: 0; bottom: 0; padding-left: 4px; border-left: 1px solid #777; font-style: normal }
+.scenes { position: absolute; inset: 18px 0 0 }
+.scenes div {
+  position: absolute; top: 0; bottom: 0; padding: 5px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  background: var(--part); border-right: 2px solid var(--panel); font-size: 15px; color: var(--dim);
+}
+.scenes div.on { background: var(--part-on); color: #fff }
+.scenes b { margin-right: 6px; font-weight: 600 }
+.head { position: absolute; top: 2px; bottom: 0; left: 0; width: 2px; margin-left: -1px; background: var(--coral); pointer-events: none }
+.head::before { content: ""; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top: 9px solid var(--coral); border-bottom: 0 }
+
+.start { grid-area: stage; z-index: 1; display: none; align-content: center; justify-content: center; overflow: auto; background: var(--stage); padding: 24px }
+.start > div { width: min(560px, 90vw) }
+.start h1 { font-size: 26px; font-weight: 600; margin-bottom: 14px }
+.start p { color: var(--dim); max-width: 60ch }
+[data-view=wait] .start, [data-view=pick] .start { display: grid }
+[data-view=wait] .transport, [data-view=pick] .transport { visibility: hidden }
