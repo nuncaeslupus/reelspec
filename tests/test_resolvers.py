@@ -158,7 +158,7 @@ def test_offline_uses_cache_or_fallback(tmp_path: Path, fake_net: list[str]) -> 
     resolve(raw, tmp_path)  # online: fetch once, cache it
     expired = {**raw, "defaults": {"var_ttl": 0}}
     assert (
-        resolve(expired, tmp_path, font_mode="offline").board["scenes"][0]["title"]["text"] == 1
+        resolve(expired, tmp_path, font_mode="offline").board["scenes"][0]["title"]["text"] == "1"
     )  # stale cache beats fallback
     assert fake_net == ["abc"]
 
