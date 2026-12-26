@@ -18,7 +18,7 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
-SUM = re.compile(r"\{\{=\s*((?:(?!\}\})[^|])*?)\s*(?:\|\s*((?:(?!\}\}).)*?)\s*)?\}\}", re.DOTALL)
+SUM = re.compile(r"\{\{=((?:(?!\}\})[^|])*)(?:\|((?:(?!\}\}).)*))?\}\}", re.DOTALL)
 OPEN = "{{="  # one that SUM does not match is not closed
 LONGEST = 200  # characters of a sum
 MOST = 100_000  # cells of a file

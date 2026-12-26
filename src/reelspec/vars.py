@@ -307,7 +307,7 @@ def substitute(
     whole: list[Ptr] = []
 
     def worked_out(match: re.Match[str], path: Ptr, alone: bool) -> Any:
-        source, fmt = match.groups()
+        source, fmt = (part and part.strip() for part in match.groups())
         try:
             value = sums.work_out(source, values)
             if fmt is None and alone:
@@ -404,6 +404,11 @@ def _used(node: Any) -> list[str]:
     return [name for item in items for name in _used(item)]
 
 
+def _holds_sum(value: Any) -> bool:
+    cells = value if isinstance(value, list) else [value]
+    return any(isinstance(c, str) and sums.OPEN in c for c in cells)
+
+
 def resolve_vars(
     raw: Any, overrides: Mapping[str, Any] | None = None
 ) -> tuple[Any, list[Finding], list[Ptr]]:
@@ -413,10 +418,13 @@ def resolve_vars(
     values, failed, findings = collect(
         board.get("vars"), overrides, _used(raw), locale=numbers_locale(raw)
     )
-    why = "a var holds no sum; write the sum in the scene, where its figure shows"
-    for name in [n for n, v in values.items() if isinstance(v, str) and sums.OPEN in v]:
-        findings.append(finding("E-VAR", ["vars", name], f"{values.pop(name)}: {why}"))
-        failed = failed | {name}
+    for header, known in (("vars", values), ("data", columns)):
+        for name in [n for n, v in known.items() if _holds_sum(v)]:
+            why = f"`{header}` holds no sum; write it in the scene, where its figure shows"
+            findings.append(finding("E-VAR", [header, name], f"{name}: {why}"))
+            failed = failed | {name}
+    values = {n: v for n, v in values.items() if not _holds_sum(v)}
+    columns = {n: v for n, v in columns.items() if n not in failed}
     if data_findings:
         failed = failed | {"data"}
     data, use_findings, whole = substitute(raw, columns | values, failed, numbers_locale(raw))
