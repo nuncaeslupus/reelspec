@@ -1,0 +1,76 @@
+# Characters that move by themselves: the drawn person, and any SVG whose parts have names
+# (robot.svg, monster.svg). The same poses and actions work on all of them.
+version: 1
+title: Characters
+preset: youtube
+theme: { bg: "#0b1526", ink: "#ffffff", accent: "#5b8cff", accent2: "#ff8a5c" }
+defaults: { transition: cut, pace: hold }
+scenes:
+  - dur: 9.4
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: title, type: text, text: "One set of moves, any drawing", size: 46, at: [240, 44, 800, 64], align: center }
+        - { id: floor, type: shape, kind: rect, at: [0, 570, 1280, 150], fill: "#0f172a" }
+        - { id: ana, type: person, idle: true, at: [130, 226, 300, 360] }
+        - { id: robot, type: person, src: robot.svg, idle: true, at: [490, 226, 300, 360] }
+        - { id: monster, type: person, src: monster.svg, idle: true, at: [850, 246, 340, 340] }
+        - { id: what, type: text, text: "wave", size: 34, align: center, at: [440, 620, 400, 60] }
+      timeline:
+        - { at: 0.4, target: [ana, robot, monster], action: gesture, kind: wave, dur: 1.5, stagger: 0.12 }
+        - { at: 2.0, target: what, action: set, text: "jump" }
+        - { at: 2.0, target: [ana, robot, monster], action: jump, height: 80, stagger: 0.12 }
+        - { at: 3.3, target: what, action: set, text: "think" }
+        - { at: 3.3, target: [ana, robot, monster], action: gesture, kind: think, dur: 1.6 }
+        - { at: 5.0, target: what, action: set, text: "talk" }
+        - { at: 5.0, target: [ana, robot, monster], action: talk, dur: 1.8 }
+        - { at: 6.9, target: what, action: set, text: "dance" }
+        - { at: 6.9, target: [ana, robot, monster], action: gesture, kind: dance, dur: 2.3 }
+  - dur: 9.1
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: floor2, type: shape, kind: rect, at: [0, 570, 1280, 150], fill: "#0f172a" }
+        - { id: ana2, type: person, idle: true, at: [800, 286, 250, 300] }
+        - { id: bot, type: person, src: robot.svg, idle: true, at: [380, 286, 250, 300] }
+        - { id: hi, type: balloon, color: "#24365f", text: "Are you a drawing too?", size: 28, target: bot, side: top }
+        - { id: ok, type: balloon, color: "#24365f", text: "Any SVG can move!", size: 28, target: ana2, side: top }
+      timeline:
+        - { at: 0.2, target: ana2, action: look, to: left }
+        - { at: 0.2, target: bot, action: walk, from: left, dur: 2.8 }
+        - { at: 3.1, target: hi, action: pop-in }
+        - { at: 3.1, target: bot, action: talk, dur: 1.6 }
+        - { at: 4.8, target: hi, action: fade-out, dur: 0.2 }
+        - { at: 4.8, target: ok, action: pop-in }
+        - { at: 4.8, target: ana2, action: pose, mood: happy }
+        - { at: 4.8, target: ana2, action: talk, dur: 1.5 }
+        - { at: 6.3, target: ok, action: fade-out, dur: 0.2 }
+        - { at: 6.3, target: bot, action: gesture, kind: cheer, dur: 1.2 }
+        - { at: 7.5, target: [bot, ana2], action: walk, to: right, gait: run, dur: 1.5 }
+  - dur: 4.6
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: t3, type: text, text: "2,212 icons and every emoji", size: 46, at: [240, 60, 800, 64], align: center }
+        - { id: i0, type: icon, name: rocket, at: [150, 190, 96, 96] }
+        - { id: i1, type: icon, name: heart, at: [320, 190, 96, 96] }
+        - { id: i2, type: icon, name: cat, at: [490, 190, 96, 96] }
+        - { id: i3, type: icon, name: camera, at: [660, 190, 96, 96] }
+        - { id: i4, type: icon, name: pizza, at: [830, 190, 96, 96] }
+        - { id: i5, type: icon, name: guitar, at: [1000, 190, 96, 96] }
+        - { id: i6, type: icon, name: motorbike, at: [150, 340, 96, 96] }
+        - { id: i7, type: icon, name: umbrella, at: [320, 340, 96, 96] }
+        - { id: i8, type: icon, name: plane, at: [490, 340, 96, 96] }
+        - { id: i9, type: icon, name: trophy, at: [660, 340, 96, 96] }
+        - { id: i10, type: icon, name: ghost, at: [830, 340, 96, 96] }
+        - { id: i11, type: icon, name: leaf, at: [1000, 340, 96, 96] }
+        - { id: e0, type: text, text: "🎉", size: 84, align: center, at: [138, 500, 120, 110] }
+        - { id: e1, type: text, text: "🦊", size: 84, align: center, at: [308, 500, 120, 110] }
+        - { id: e2, type: text, text: "🍕", size: 84, align: center, at: [478, 500, 120, 110] }
+        - { id: e3, type: text, text: "🚀", size: 84, align: center, at: [648, 500, 120, 110] }
+        - { id: e4, type: text, text: "😂", size: 84, align: center, at: [818, 500, 120, 110] }
+        - { id: e5, type: text, text: "🌍", size: 84, align: center, at: [988, 500, 120, 110] }
+      timeline:
+        - { at: 0.3, target: [i0, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11], action: draw, dur: 0.9, stagger: 0.09 }
+        - { at: 1.7, target: [e0, e1, e2, e3, e4, e5], action: pop-in, stagger: 0.1 }
+        - { at: 3, target: [e0, e1, e2, e3, e4, e5], action: wiggle, stagger: 0.08 }

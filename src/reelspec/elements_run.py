@@ -27,7 +27,7 @@ from typing import Any
 
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
-from reelspec.templates import ID_PATTERN, POS, STR, XY, Json, obj
+from reelspec.templates import ICON, ID_PATTERN, POS, STR, XY, Json, obj
 
 STATUSES = ["idle", "running", "done", "merged", "failed", "sent-back"]
 
@@ -38,13 +38,13 @@ POINTS: Json = {
     "description": "Bend points [x, y] in px.",
 }
 BEAT: Json = {"type": "number", "minimum": 0}
-WAYPOINT = obj(["at"], at=XY, label=STR, icon=STR, beat=BEAT)
+WAYPOINT = obj(["at"], at=XY, label=STR, icon=ICON, beat=BEAT)
 STOP = obj(
     [],
     id={**STR, "pattern": ID_PATTERN},
     at=XY,
     label=STR,
-    icon=STR,
+    icon=ICON,
     outcome={"enum": ["none", "allow", "ask", "block", "pass", "fail"]},
     choice={"enum": ["allow", "deny"]},
     prompt=STR,

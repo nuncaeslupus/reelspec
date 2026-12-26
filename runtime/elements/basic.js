@@ -351,7 +351,7 @@
   });
 
   // An icon's SVG nodes (24-unit viewBox) by name, for elements that draw icons inside their
-  // own SVG (run.js): the built-in paths, else the vendored ones; null when unknown.
+  // own SVG (run.js): the built-in paths, else those the board brings (`_icons`, icons.py); null when unknown.
   R.iconNodes = (name) => {
     const more = R.icons || {};
     if (ICONS[name]) return [svgEl('path', { d: ICONS[name] })];
@@ -361,12 +361,11 @@
   R.element('icon', {
     size: [48, 48],
     build(node, el) {
-      const more = R.icons || {}; // vendored icons as [tag, attrs] nodes (elements/people.js)
-      if (!ICONS[el.name] && !more[el.name]) throw new Error('unknown icon ' + JSON.stringify(el.name) + '; icons: ' + [...Object.keys(ICONS), ...Object.keys(more)].join(', '));
+      const ps = R.iconNodes(el.name);
+      if (!ps) throw new Error('unknown icon ' + JSON.stringify(el.name));
       const g = svgEl('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
       g.style.cssText = FILL + ';overflow:visible';
       g.style.color = paint(el.color, 'var(--ink)');
-      const ps = ICONS[el.name] ? [svgEl('path', { d: ICONS[el.name] })] : more[el.name].map(([tag, a]) => svgEl(tag, a));
       g.append(...ps); node.appendChild(g);
       return {
         update(st) {

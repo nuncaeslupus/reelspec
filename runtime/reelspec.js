@@ -142,7 +142,7 @@
     if (quiet) style.setProperty('--dim-text', quiet);
     const fonts = theme.fonts || {};
     for (const k of ['heading', 'body', 'ui', 'code']) {
-      if (fonts[k]) style.setProperty('--font-' + k, '"' + fonts[k] + '", ' + (k === 'code' ? 'monospace' : 'sans-serif'));
+      if (fonts[k]) style.setProperty('--font-' + k, '"' + fonts[k] + '", "Colour emoji", ' + (k === 'code' ? 'monospace' : 'sans-serif'));
     }
     if (fonts.heading) style.setProperty('--font-figures', FIGURELESS.test(fonts.heading) ? 'var(--font-body)' : 'var(--font-heading)');
     if (theme.type_scale != null) style.setProperty('--type-scale', theme.type_scale); // type part (typesets.py)
@@ -213,6 +213,7 @@
     root.innerHTML = '';
     applyTheme(board);
     window.reelspec.clips = board._media || {}; // video frames by cache key (media.py)
+    window.reelspec.icons = board._icons || {}; // name -> [[tag, attrs], ...] (icons.py)
     const W = window.innerWidth, H = window.innerHeight, Z = window.reelspec.scale.of(W, H);
     const defaults = board.defaults || {};
     const scenes = [];

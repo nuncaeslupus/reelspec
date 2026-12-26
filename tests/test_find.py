@@ -12,6 +12,8 @@ from reelspec.actions import ACTIONS
 from reelspec.cli import main
 from reelspec.elements import ELEMENTS
 from reelspec.find import FIELDS, ICON_USES, KINDS, TOP, USES, find, text
+from reelspec.icons import lucide
+from reelspec.icons import names as icon_names
 from reelspec.templates import TEMPLATES
 
 # What a person asks for: the parts of which one must be among the answers.
@@ -54,6 +56,9 @@ NEEDS = {
     "ten seconds left clock": {"element:countdown"},
     "near things move faster than far ones": {"field:depth"},
     "parallax background": {"field:depth"},
+    "a robot character walks across": {"action:walk", "element:person"},
+    "two people having a conversation": {"action:talk", "element:person"},
+    "a cartoon person jumps": {"action:jump"},
     "show a route between two cities": {"element:map"},
     "highlight a country on a world map": {"element:map"},
     "make a photo black and white": {"field:filter"},
@@ -134,8 +139,9 @@ def test_a_word_no_part_knows_is_named() -> None:
 
 
 def test_an_icon_is_found_by_its_name_and_by_what_people_call_it() -> None:
-    icons = ELEMENTS["icon"].schema["properties"]["name"]["enum"]
-    assert set(ICON_USES) - set(icons) == set()
+    assert set(ICON_USES) - {*icon_names(), *lucide()["renamed"]} == set()
+    assert _names("a cloud that rains")[0] == "icon:cloud-rain"
+    assert sum(n.startswith("icon:") for n in _names("arrow")) <= 3
     (server, *_) = find("server")
     assert (server.kind, server.example) == ("icon", "- {type: icon, name: server}")
     assert _names("phone")[0] != "icon:phone"  # a phone frame says more than its symbol

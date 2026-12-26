@@ -74,10 +74,9 @@ from reelspec.elements_map import MAP_ELEMENTS  # noqa: E402
 
 # v0.5 T12: people, the illustrated hand, the `pose` action and the vendored icons
 from reelspec.elements_people import (  # noqa: E402
+    PEOPLE_ACTIONS,
     PEOPLE_ELEMENTS,
-    POSE_ACTION,
     VOICE_ELEMENTS,  # noqa: E402
-    with_icons,
 )
 from reelspec.elements_run import RUN_ELEMENTS  # noqa: E402
 from reelspec.elements_story import STORY_CHECK, STORY_ELEMENTS  # noqa: E402
@@ -97,7 +96,8 @@ for _e in [
     *MAP_ELEMENTS,
 ]:  # fmt: skip
     _e = with_emphasis(replace(_e, style_keys=_e.style_keys or builtin_style_keys(_e.name)))
-    _api.element(with_icons(_e) if _e.name == "icon" else _e)
-_api.action(POSE_ACTION)
+    _api.element(_e)
+for _p in PEOPLE_ACTIONS:
+    _api.action(_p)
 _api.check(STORY_CHECK)
 _api.commit()

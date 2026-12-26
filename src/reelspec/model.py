@@ -142,6 +142,8 @@ def _schema_finding(err: ValidationError) -> Finding | None:
         elif path[:1] == ["scenes"] and len(path) == 4 and extra[0] in SCENE_KEYS:
             where = _pointer([*path[:2], extra[0]])
             message += f"; {extra[0]} goes at scene level, beside {path[2]}: {where}"
+    elif err.validator == "anyOf" and all(s.keys() == {"required"} for s in schema["anyOf"]):
+        message = f"needs one of {', '.join(s['required'][0] for s in schema['anyOf'])}"
     elif err.validator == "not" and (both := schema["not"].get("required")):
         path.append(both[-1])
         message = f"use one of {' and '.join(both)}, not both"

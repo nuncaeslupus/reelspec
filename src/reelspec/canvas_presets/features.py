@@ -3,7 +3,7 @@
 import math
 
 from reelspec.canvas_presets.build import Canvas
-from reelspec.templates import ICONS, POS, STR, Json, Template, items_of, obj
+from reelspec.templates import ICON, POS, STR, Json, Template, items_of, obj
 
 LEFT, WIDTH, TOP, HEIGHT, GAP = 100.0, 1080.0, 150.0, 480.0, 32.0
 CARD_H = 260.0
@@ -50,7 +50,7 @@ FEATURES = Template(
         caption=STR,
         every=POS,
         cols={"type": "integer", "minimum": 1},
-        items=items_of(obj(["title"], title=STR, text=STR, icon={"enum": list(ICONS)})),
+        items=items_of(obj(["title"], title=STR, text=STR, icon=ICON)),
     ),
     {"items": [{"title": "Checked", "icon": "check"}, {"title": "Deterministic"}]},
     expand,

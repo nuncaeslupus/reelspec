@@ -36,6 +36,7 @@ from reelspec.app import command as app_command
 from reelspec.autostyle import seeded
 from reelspec.elements import ELEMENTS
 from reelspec.fonts import FontMode
+from reelspec.icons import names as icon_names
 from reelspec.model import BoardError, Finding, findings_doc, parse
 from reelspec.parts import KINDS, load_project
 from reelspec.templates import EASES, TEMPLATES, TRANSITIONS, Json, Template, build_schema
@@ -63,6 +64,7 @@ GUIDES = {  # `reelspec guide TOPIC`, under SKILL_DIR
     "depth": "references/depth.md",
     "colour": "references/colour.md",
     "maps": "references/maps.md",
+    "characters": "references/characters.md",
     "look": "references/look.md",
     "findings": "references/findings.md",
     "verbs": "references/verbs.md",
@@ -287,7 +289,7 @@ def describe_any(name: str) -> Json | None:
     pick, _, bare = name.partition(":")
     if bare and pick in CODE_KINDS:  # `element:quote`: that kind, when a name is shared
         return CODE_KINDS[pick][1](bare) if bare in CODE_KINDS[pick][0] else None
-    if pick == "icon" and bare in ELEMENTS["icon"].schema["properties"]["name"]["enum"]:
+    if pick == "icon" and bare in icon_names():
         icon = CODE_KINDS["element"][1]("icon")
         return {**icon, "example": {"type": "icon", "name": bare}}
     if (block := (bare if pick == "block" else name)) in (blocks := kits.shipped()):

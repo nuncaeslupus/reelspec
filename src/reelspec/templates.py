@@ -70,6 +70,7 @@ ICONS = (
     "chevron-right", "search", "star", "heart", "user", "mail", "lock", "file", "folder",
     "play", "info", "alert", "link", "clock", "send",
 )  # fmt: skip
+ICON: Json = {"type": "string", "description": "An icon's name (`icons.py`)."}
 RELATIVE_AT = r"^\+\d+(\.\d+)?$"  # "+s": seconds after the previous timeline entry ends
 
 STR: Json = {"type": "string"}
@@ -533,6 +534,8 @@ def _when(key: str, name: str, frag: Json) -> Json:
         then["required"] = frag["required"]
     if "not" in frag:  # fields that exclude each other
         then["not"] = frag["not"]
+    if "anyOf" in frag:  # fields of which one is needed
+        then["anyOf"] = frag["anyOf"]
     if frag.get("additionalProperties") is True:
         then["additionalProperties"] = True
     return {"if": {"properties": {key: {"const": name}}, "required": [key]}, "then": then}

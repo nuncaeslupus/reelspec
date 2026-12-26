@@ -524,6 +524,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                 err([*at, "path"], "E-TARGET", f"path {path!r} names nothing; use {where}")
             for key in ACTIONS[action].targets if action in ACTIONS else ():
                 where = "an element id, a field pointer, a point or a region"
+                if entry.get(key) in ACTIONS[action].words:
+                    continue
                 if key in entry and _target(scene, True, entry[key], places) is None:
                     err([*at, key], "E-TARGET", f"{key} {entry[key]!r} names nothing; use {where}")
             if fixed is not None and end > fixed + EPS:

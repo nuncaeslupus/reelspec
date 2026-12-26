@@ -1,11 +1,17 @@
 /* reelspec runtime page: ported from promo.cjs. Theme values arrive as CSS variables from load(). */
+/* emoji in the machine's colour font, before a text font that draws some of them as line art */
+@font-face {
+  font-family: 'Colour emoji';
+  src: local('Noto Color Emoji'), local('Apple Color Emoji'), local('Segoe UI Emoji');
+  unicode-range: U+1F1E6-1F1FF, U+1F300-1FAFF, U+231A-231B, U+23E9-23EC, U+23F0, U+23F3, U+2614-2615, U+26A1, U+26BD-26BE, U+26C4-26C5, U+26D4, U+26EA, U+26F2-26F3, U+26F5, U+26FA, U+26FD, U+2705, U+270A-270B, U+2728, U+274C, U+274E, U+2753-2755, U+2757, U+2795-2797, U+2B50, U+2B55;
+}
 :root {
   --bg: #0f1222; --panel: #171b30; --ink: #e8eaf6; --dim: #9aa3c7;
   --ac: #7c9cff; --ac2: #5ee6c5; --me: #2f47b8; --k: #8fb4ff; --s: #a5e8a0; --n: #ffb86c;
-  --font-body: Inter, 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif;
+  --font-body: Inter, 'Colour emoji', 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif;
   --font-heading: var(--font-body);
   --font-ui: var(--font-body);
-  --font-code: 'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace;
+  --font-code: 'JetBrains Mono', 'Colour emoji', 'DejaVu Sans Mono', Menlo, monospace;
 }
 * { box-sizing: border-box; margin: 0 }
 html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-weight: var(--weight-body, 400) }

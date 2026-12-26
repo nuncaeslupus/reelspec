@@ -21,6 +21,7 @@ import yaml
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
+from reelspec.icons import names as icon_names
 from reelspec.templates import TEMPLATES, Json
 
 # fields that every element takes, each with an element that has it
@@ -54,6 +55,7 @@ EXAMPLE_CHARS = 330
 WEIGHTS = {"name": 3.0, "uses": 2.5, "tags": 1.5, "doc": 1.0}
 LEAST = 0.25  # of the need's weight that the best part must cover, else nothing fits
 CLOSE = 0.4  # of the best part's score: below it a part is not worth listing
+ICONS_AT_MOST = 3  # of 2,200, among the parts found
 ICON = 0.6  # an icon counts for less than a part of the same name: `phone` is a frame first
 
 DRAW = (
@@ -92,7 +94,7 @@ USES: dict[str, str] = {
     "block:key-points": "bullets list agenda summary",
     "block:line-chart": "growth trend graph",
     "block:sign-off": "ending closing outro goodbye end",
-    "element:text": "words title caption heading paragraph subtitle label sentence",
+    "element:text": "emoji words title caption heading paragraph subtitle label sentence",
     "element:math": "formula equation fraction",
     "element:image": "photo picture png jpg screenshot",
     "element:video": "play clip footage recording mp4",
@@ -145,7 +147,8 @@ USES: dict[str, str] = {
     "element:ripple": "pulse signal broadcast",
     "element:chart": "graph columns year plot data line bars trend growth statistics pie"
     " donut slices share percent scatter points stacked sales revenue",
-    "element:person": "people speaker human talking office phone call",
+    "element:person": "people speaker human character mascot robot animal cartoon"
+    " talking conversation office phone call",
     "element:svg": "own drawing character animal scenery cartoon illustration vector",
     "element:run": "agent work progress branches",
     "element:row": "side by side columns",
@@ -187,6 +190,11 @@ USES: dict[str, str] = {
     "action:shake": "impact earthquake",
     "action:turn": "camera rotate tilt roll angle lean",
     "action:animate": "move resize change colour rotate tween position fall walk",
+    "action:walk": "run go come enter leave steps stroll character person moves across",
+    "action:jump": "leap hop character person bounce",
+    "action:look": "eyes gaze watch turn head at character person",
+    "action:talk": "speak say mouth lips conversation dialogue character person",
+    "action:gesture": "nod wave clap shrug dance laugh cheer celebrate think character person",
     "action:along": "move on a path orbit curve trajectory follow route jump hop fly travel",
     "action:marquee": "ticker scrolling logos text news loop",
     "action:become": "diagram turns into another changes transform before after",
@@ -225,7 +233,7 @@ KINDS = ("template", "block", "element", "action", "transition", "background", "
          "icon")  # fmt: skip
 # Words that say nothing of which part is meant.
 STOP_WORDS = """
-a an and any are as ask at be by can do effect for from has have how i in into is it its let
+a an and any are as ask at be by can do effect for from has have having how i in into is it its let
 like make me my need of on one or our over per please scene screen show some something that the
 their them then this to up us use using video want wants we when which with you your
 """
@@ -309,8 +317,8 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
     listed = catalog.catalogue(root)
     for kind in KINDS:
         if kind == "icon":
-            for name in ELEMENTS["icon"].schema["properties"]["name"]["enum"]:
-                yield kind, name, "Built-in line icon.", (), {"type": "icon", "name": name}
+            for name in icon_names():
+                yield kind, name, "Line icon.", (), {"type": "icon", "name": name}
         elif kind == "block":
             for name, block in kits.shipped().items():
                 yield kind, name, f"Ready-made: {block['use']}", (), kits.example(block)
@@ -325,7 +333,9 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
 
 
 def _uses(kind: str, name: str) -> str:
-    return ICON_USES.get(name, "") if kind == "icon" else USES.get(f"{kind}:{name}", "")
+    if kind == "icon":
+        return f"{ICON_USES.get(name, '')} {icon_names()[name]}"
+    return USES.get(f"{kind}:{name}", "")
 
 
 def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
@@ -340,9 +350,11 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
             "doc": words(doc),
         }
         rows.append((kind, name, doc, example, fields))
-    holds = {w: sum(any(w in f for f in row[4].values()) for row in rows) for w in wanted}
+    # (that there are 2,200 icons does not make a word common)
+    parts = [row for row in rows if row[0] != "icon"]
+    holds = {w: sum(any(w in f for f in row[4].values()) for row in parts) for w in wanted}
     # a word that no part has still counts: the need is then covered less
-    rare = {w: math.log(1 + len(rows) / (1 + n)) for w, n in holds.items()}
+    rare = {w: math.log(1 + len(parts) / (1 + n)) for w, n in holds.items()}
     whole = sum(rare.values()) * WEIGHTS["uses"]
     found = []
     for kind, name, doc, example, fields in rows:
@@ -352,19 +364,23 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
             score += best * rare[w]
         if score:
             # of two parts that match alike, the one with less else to it fits better
-            score *= (ICON if kind == "icon" else 1) / (1 + 0.004 * sum(map(len, fields.values())))
+            score /= 1 + 0.004 * sum(map(len, fields.values()))
+            if kind == "icon":  # `lock` before `file-lock`
+                score *= ICON / (1 + 0.05 * len(fields["name"]))
             found.append(Found(kind, name, _short(doc), _pasted(kind, name, example), score))
     found.sort(key=lambda f: -f.score)
     if not found or found[0].score < LEAST * whole:
         return []
-    return [f for f in found[:top] if f.score >= CLOSE * found[0].score]
+    icons = [f for f in found if f.kind == "icon"][ICONS_AT_MOST:]
+    return [f for f in found if f not in icons and f.score >= CLOSE * found[0].score][:top]
 
 
 def unknown_words(need: str, root: Path | None = None) -> list[str]:
-    """The words of `need` that no part has anything to do with (`music`, `wind`)."""
+    """The words of `need` that no part, icons aside, has to do with (`music`, `wind`)."""
     known = {
         w
         for kind, name, doc, tags, _ in _parts(root or Path.cwd())
+        if kind != "icon" or name in ICON_USES
         for w in words(" ".join((name.replace("-", " "), kind, doc, *tags)))
         + words(_uses(kind, name))
     }
