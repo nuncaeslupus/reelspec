@@ -26,6 +26,7 @@ def run(args: argparse.Namespace) -> int:
     if not path.exists():
         print(f"reelspec: there is no {path}", file=sys.stderr)
         return 2
+    path = path.resolve()  # a link opens the storyboard it leads to
     app = App(path if path.is_dir() else path.parent)
     try:
         server = Server(app, args.port)

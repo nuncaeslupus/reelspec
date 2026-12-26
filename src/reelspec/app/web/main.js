@@ -12,12 +12,13 @@ const view = (name) => { document.body.dataset.view = name; };
 const titleOf = (path) => path.split('/').pop().replace(/\.(ya?ml|json)$/, '');
 
 // --- one line for what went wrong; the last good video stays ----------------------------------
-const troubles = { link: '', open: '', board: '', video: '' };
+const troubles = { link: '', open: '', board: '', video: '', note: '' }; // the first one counts
 function trouble(kind, words = '') {
   troubles[kind] = words;
   const now = Object.values(troubles).find(Boolean) || '';
   $('notice').textContent = now;
   $('notice').hidden = !now;
+  $('notice').classList.toggle('quiet', now === troubles.note);
 }
 
 // --- storyboards ------------------------------------------------------------------------------
@@ -159,6 +160,11 @@ const plain = (findings) => {
   return `This can't be drawn yet: ${first.message}${more > 0 ? ` (and ${more} more)` : ''}${player.front ? ' You see the last version that worked.' : ''}`;
 };
 const waiting = (words) => { $('start').replaceChildren(el('p', {}, words)); view('wait'); };
+const NOTES = {
+  'E-FONT': 'A font could not be fetched, so some text looks different here.',
+  'W-TRUST': 'This project has plugins, which are code. They stay off until you run: reelspec trust',
+};
+const note = (found) => found.map((f) => NOTES[f.code]).find(Boolean) || '';
 let shown = '';
 const hear = {
   opened({ path }) {
@@ -169,7 +175,7 @@ const hear = {
     $('name').textContent = titleOf(path);
     document.title = `${titleOf(path)} · reelspec`;
   },
-  board(event) { trouble('board'); player.show(event); },
+  board(event) { trouble('board'); trouble('note', note(event.notes)); player.show(event); },
   problem({ findings }) { trouble('board', plain(findings)); if (!player.front) waiting(''); },
 };
 listen((event) => hear[event.kind]?.(event), (up) => {

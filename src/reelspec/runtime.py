@@ -216,6 +216,12 @@ class Session:
             raise RuntimeError("Session is not open")
         return self._page
 
+    @property
+    def alive(self) -> bool:
+        """Whether its browser still runs."""
+        page, browser = self._page, self._browser
+        return bool(page and browser and browser.is_connected() and not page.is_closed())
+
     def open(self) -> None:
         try:
             self._open()

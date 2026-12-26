@@ -104,7 +104,7 @@ export class Player extends EventTarget {
     this.size(back, event.size);
     const id = ++this.serial;
     const fresh = !this.front;
-    if (fresh) this.poster = event.poster;
+    if (fresh || this.poster !== null) this.poster = event.poster;
     const drawn = back.wait(id);
     back.say({
       do: 'load', id, board: event.board, assets: event.assets, scripts: event.scripts, clear: this.clear,

@@ -10,12 +10,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from jsonschema import Draft202012Validator
 from PIL import Image, ImageChops
 from playwright.sync_api import ConsoleMessage, Page, sync_playwright
 
 from reelspec import model
 from reelspec.app import live, server
-from reelspec.runtime import launch
+from reelspec.runtime import Session, launch
 
 BOARD = """\
 version: 1
@@ -108,6 +109,59 @@ def test_a_changed_picture_redraws_the_video_and_travels_apart(
     assert ear.next("board")["assets"] != first["assets"]
 
 
+def test_files_that_come_later_or_are_named_by_others_redraw_it(
+    heard: tuple[live.Live, Heard], tmp_path: Path
+) -> None:
+    worker, ear = heard
+    (tmp_path / "reelspec.toml").write_text("")
+    path = tmp_path / "videos" / "one.yaml"
+    path.parent.mkdir()
+    path.write_text(
+        "version: 1\ntitle: P\ntheme: {extends: look.yaml}\nscenes:\n  - canvas:\n      elements:\n"
+        "        - {type: image, src: p.png, at: [0, 0, 64, 64]}\n"
+    )
+    (path.parent / "look.yaml").write_text("extends: base.yaml\n")
+    (path.parent / "base.yaml").write_text("extends: calm\naccent: '#112233'\n")
+    worker.show(path)
+    ear.next("problem")
+    (tmp_path / "media").mkdir()
+    Image.new("RGB", (64, 64), "red").save(tmp_path / "media" / "p.png")
+    assert ear.next("board")["board"]["theme"]["accent"] == "#112233"
+    (path.parent / "base.yaml").write_text("extends: calm\naccent: '#445566'\n")
+    assert ear.next("board")["board"]["theme"]["accent"] == "#445566"
+
+
+def test_a_browser_that_ends_is_replaced(
+    heard: tuple[live.Live, Heard], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    worker, ear = heard
+    path = tmp_path / "one.yaml"
+    path.write_text(BOARD)
+    worker.show(path)
+    ear.next("board")
+    real = worker._page
+    ended: list[Session] = []
+
+    def ends(size: tuple[int, int]) -> Session:
+        session = real(size)
+        if not ended:
+            ended.append(session)
+            session.page.context.browser.close()  # type: ignore[union-attr]
+        return session
+
+    monkeypatch.setattr(worker, "_page", ends)
+    path.write_text(BOARD.replace("Hello", "Hola"))
+    assert "Hola" in json.dumps(ear.next("board")["board"])
+    assert len(ended) == 1
+    assert not ended[0].alive
+
+
+def test_a_number_no_page_can_read_is_a_mistake_of_the_board(tmp_path: Path) -> None:
+    app = server.App(tmp_path)
+    with pytest.raises(ValueError, match="JSON"):
+        app.tell("board", {"dur": float("inf")})
+
+
 def test_known_scenes_change_no_finding(monkeypatch: pytest.MonkeyPatch) -> None:
     import yaml
 
@@ -120,6 +174,9 @@ def test_known_scenes_change_no_finding(monkeypatch: pytest.MonkeyPatch) -> None
     assert model.validate(good) == plain[0]
     assert model.VALID_SCENES
     assert (model.validate(good), model.validate(bad)) == plain
+    model.validate(good)
+    monkeypatch.setattr(model, "_validator", lambda: Draft202012Validator({"required": ["x"]}))
+    assert model.validate(good) != []  # another schema: nothing is known to pass it
     assert model.validate({**good, "scenes": 3}) != []
 
 
@@ -191,6 +248,23 @@ def test_the_window_shows_an_edit_and_keeps_its_place(
 
     page.reload()  # the key is kept for this tab
     page.wait_for_selector("body[data-view=video]")
+
+
+def test_another_storyboard_opened_while_one_is_drawn(
+    window: tuple[Page, server.Server, Path],
+) -> None:
+    page, web, path = window
+    (path.parent / "two.yaml").write_text(BOARD.replace("00aa00", "0000aa"))
+    (path.parent / "bad.yaml").write_text(BOARD.replace("type: shape", "type: shap"))
+    path.write_text(BOARD.replace("Hello", "Hola"))
+    web.app.live.nudge()
+    web.app.open("two.yaml")
+    wait(page, lambda: page.inner_text("#name") == "two" and has(page, (0, 0, 170)))
+    web.app.open("bad.yaml")
+    page.wait_for_selector("#notice:not([hidden])")
+    page.wait_for_timeout(500)
+    assert page.get_attribute("body", "data-view") == "wait"
+    assert "last version" not in page.inner_text("#notice")
 
 
 def test_play_pause_scenes_and_scrubbing(window: tuple[Page, server.Server, Path]) -> None:

@@ -37,6 +37,7 @@ TYPES = {
     ".css": "text/css",
     ".svg": "image/svg+xml",
     ".woff2": "font/woff2",
+    ".txt": "text/plain",
 }
 KEY = "X-Reelspec-Key"
 MOST = 1_000_000  # bytes of a request
@@ -74,28 +75,30 @@ class App:
         self.board: Path | None = None
         self.live = Live(self.tell)
         self.quit = threading.Event()
-        self._windows: list[queue.SimpleQueue[Json]] = []
-        self._last: dict[str, Json] = {}  # by kind, for a window that opens later
+        self._windows: list[queue.SimpleQueue[str]] = []
+        self._last: dict[str, str] = {}  # by kind, for a window that opens later
         self._lock = threading.Lock()
 
     def tell(self, kind: str, data: Json) -> None:
-        event = {"kind": kind, **data}
+        event = json.dumps({"kind": kind, **data}, allow_nan=False)  # a page can't read NaN
         with self._lock:
+            if data.get("turn", self.live.turn) != self.live.turn:
+                return  # about the storyboard shown before
             if kind == "board":
                 self._last.pop("problem", None)
             self._last[kind] = event
             for window in self._windows:
                 window.put(event)
 
-    def join(self) -> "queue.SimpleQueue[Json]":
-        window: queue.SimpleQueue[Json] = queue.SimpleQueue()
+    def join(self) -> "queue.SimpleQueue[str]":
+        window: queue.SimpleQueue[str] = queue.SimpleQueue()
         with self._lock:
             for event in self._last.values():
                 window.put(event)
             self._windows.append(window)
         return window
 
-    def leave(self, window: "queue.SimpleQueue[Json]") -> None:
+    def leave(self, window: "queue.SimpleQueue[str]") -> None:
         with self._lock:
             self._windows.remove(window)
 
@@ -113,11 +116,14 @@ class App:
         path = self.inside(name)
         if not path.is_file():
             raise Refused(404, f"there is no {name}")
-        with self._lock:
-            self._last.clear()
-        self.board = path
-        self.live.show(path)
-        self.tell("opened", {"path": path.relative_to(self.root).as_posix()})
+        name = path.relative_to(self.root).as_posix()
+        with self._lock:  # nothing about either storyboard may come between these
+            self.board = path
+            self.live.show(path)
+            opened = json.dumps({"kind": "opened", "path": name})
+            self._last = {"opened": opened}
+            for window in self._windows:
+                window.put(opened)
         return {}
 
     # --- requests -------------------------------------------------------------------------
@@ -266,7 +272,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             while not app.quit.is_set():
                 try:
-                    line = json.dumps(window.get(timeout=BEAT))
+                    line = window.get(timeout=BEAT)
                 except queue.Empty:
                     line = ""
                 self.wfile.write(line.encode() + b"\n")

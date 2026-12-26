@@ -18,6 +18,10 @@ export const post = async (name, body = {}) => (await answer(await fetch('/api/'
   method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
 }))).json();
 
+function tell(hear, line) {
+  try { hear(JSON.parse(line)); } catch (err) { console.error(err); } // the line stays open
+}
+
 /** Calls `hear(event)` for each event and `link(true | false)` when the app comes and goes. */
 export async function listen(hear, link) {
   for (;;) {
@@ -31,7 +35,7 @@ export async function listen(hear, link) {
         if (done) break;
         const lines = (rest + value).split('\n');
         rest = lines.pop();
-        for (const line of lines) if (line) hear(JSON.parse(line));
+        for (const line of lines) if (line) tell(hear, line);
       }
     } catch { /* the app is gone: say it and keep looking */ }
     link(false);

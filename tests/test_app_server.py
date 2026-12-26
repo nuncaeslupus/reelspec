@@ -151,7 +151,7 @@ def test_pages_need_no_key_and_carry_their_limits(served: server.Server) -> None
 
 def test_every_file_of_the_window_is_served(served: server.Server) -> None:
     for path in server.WEB.rglob("*"):
-        if path.is_file() and path.suffix != ".txt":
+        if path.is_file():
             name = path.relative_to(server.WEB).as_posix()
             status, headers, body = ask(served, f"/web/{name}")
             assert (status, body) == (200, path.read_bytes()), name
@@ -163,11 +163,26 @@ def test_a_window_that_opens_late_hears_the_last_state(tmp_path: Path) -> None:
     app.tell("board", {"n": 1})
     app.tell("problem", {"n": 2})
     window = app.join()
-    assert [window.get_nowait()["kind"] for _ in range(2)] == ["board", "problem"]
+    assert [json.loads(window.get_nowait())["kind"] for _ in range(2)] == ["board", "problem"]
     app.tell("board", {"n": 3})  # the problem is solved
     late = app.join()
-    assert late.get_nowait() == {"kind": "board", "n": 3}
+    assert json.loads(late.get_nowait()) == {"kind": "board", "n": 3}
     assert late.empty()
+
+
+def test_news_of_the_storyboard_before_is_dropped(tmp_path: Path) -> None:
+    for name in ("a.yaml", "b.yaml"):
+        (tmp_path / name).write_text(BOARD)
+    app = server.App(tmp_path)
+    app.open("a.yaml")
+    old = app.live.turn
+    app.tell("board", {"turn": old})
+    app.open("b.yaml")
+    app.tell("board", {"turn": old})
+    app.tell("problem", {"turn": app.live.turn})
+    window = app.join()
+    assert [json.loads(window.get_nowait())["kind"] for _ in range(2)] == ["opened", "problem"]
+    assert window.empty()
 
 
 def test_boards_are_found_the_newest_first_and_nothing_else(tmp_path: Path) -> None:

@@ -11,9 +11,11 @@ out with a short mark in the place of each, and the window asks once for the one
 import hashlib
 import json
 import os
+import re
 import threading
 import time
 from collections.abc import Callable, Iterator
+from contextlib import suppress
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -22,13 +24,14 @@ from playwright.sync_api import Error as PlaywrightError
 
 from reelspec import model, plugins, timeline
 from reelspec.model import BoardError, Finding
-from reelspec.parts import CONFIG
+from reelspec.parts import CONFIG, find_config, folder_of
 from reelspec.render import UsageError, page_board, pick_preset
 from reelspec.resolve import Resolved, resolve
 from reelspec.runtime import BrowserMissing, PageError, Session
 
 LONG = 2048  # characters; a longer string goes apart
 MARK = "\0reelspec-asset:"  # no storyboard holds one: YAML and JSON files can't have a raw \0
+MOST_FILES = 1000  # files looked at, at most
 POLL = 0.12  # seconds between looks at the files
 LOOK_FOR = 3.0  # seconds to look for storyboards
 Json = dict[str, Any]
@@ -78,25 +81,35 @@ def _strings(node: Any) -> Iterator[str]:
             yield from _strings(value)
 
 
+_FILE = re.compile(r"(?!\w+:)[^\r\n\0]{1,250}\.\w{1,5}(#[\w-]+)?")
+
+
 def used_files(raw: Any, base: Path) -> set[Path]:
-    """The files whose change must redraw the video: those the board names, and the project's
-    own parts."""
-    found = {base / CONFIG}
-    for text in _strings(raw):
-        if len(text) < 260 and "\n" not in text and "." in text:
-            path = base / text
-            try:
-                if path.is_file():
-                    found.add(path)
-            except (OSError, ValueError):
+    """The files whose change must redraw the video: those the board names, there or not yet,
+    those that these name (a theme over another one), and all of the project's own parts."""
+    config = find_config(base)
+    root = config.parent if config else base
+    found = {base / CONFIG, root / CONFIG}
+    named = [(raw, base)]
+    while named and len(found) < MOST_FILES:
+        node, folder = named.pop()
+        for text in _strings(node):
+            if not _FILE.fullmatch(text):
                 continue
-    parts = base / "reelspec"
-    if parts.is_dir():
-        for path in parts.rglob("*"):
-            if len(found) > 500:
-                break
-            if path.suffix in (".yaml", ".json", ".py", ".js"):
+            name = text.partition("#")[0]
+            for path in (folder / name, root / "media" / name):
+                if path in found:
+                    continue
                 found.add(path)
+                if path.suffix in (".yaml", ".yml"):
+                    with suppress(BoardError, OSError, ValueError):
+                        named.append((model.parse(path), path.parent))
+    parts = folder_of(config) if config else None
+    for home in (parts or root / "reelspec", root / "media", base / "i18n"):
+        for folder_name, _, files in os.walk(home):
+            found.update(Path(folder_name) / f for f in files[: MOST_FILES - len(found)])
+            if len(found) >= MOST_FILES:
+                return found
     return found
 
 
@@ -118,7 +131,8 @@ class Live(threading.Thread):
     def __init__(self, tell: Callable[[str, Json], None]) -> None:
         super().__init__(name="reelspec-live", daemon=True)
         self.tell, self.assets = tell, Assets()
-        self._path: Path | None = None
+        # the storyboard shown, and a number that grows with each: news of another one is old
+        self._now: tuple[Path | None, int] = (None, 0)
         self._wake, self._stop_now = threading.Event(), False
         self._files: set[Path] = set()
         self._seen: list[tuple[str, int, int]] = []
@@ -126,8 +140,13 @@ class Live(threading.Thread):
         self._last: set[str] = set()
 
     def show(self, path: Path) -> None:
-        self._path, self._seen = path, []
+        """Draw this one from now on; what comes about it carries the new `turn`."""
+        self._now = (path, self.turn + 1)
         self._wake.set()
+
+    @property
+    def turn(self) -> int:
+        return self._now[1]
 
     def nudge(self) -> None:
         """Look at the files now: the app has just written one."""
@@ -139,51 +158,73 @@ class Live(threading.Thread):
 
     def run(self) -> None:
         model.VALID_SCENES = {}
+        drawn = 0
         try:
             while not self._stop_now:
                 self._wake.wait(POLL)
                 self._wake.clear()
-                path = self._path
+                path, turn = self._now
                 if path is None or self._stop_now:
                     continue
                 now = _stamp({path} | self._files)
-                if now != self._seen:
-                    self._seen = now
-                    self._draw(path)
+                if turn != drawn or now != self._seen:
+                    self._seen, drawn = now, turn
+                    self._draw(path, turn)
         finally:
             model.VALID_SCENES = None
-            if self._session:
-                self._session.close()
+            self._drop()
 
-    def _draw(self, path: Path) -> None:
+    def _drop(self) -> None:
+        """Close the browser, alive or not: the next video opens another."""
+        session, self._session = self._session, None
+        if session:
+            with suppress(PlaywrightError):
+                session.close()
+
+    def _draw(self, path: Path, turn: int) -> None:
         try:
-            self._ready(path)
+            try:
+                self._ready(path, turn)
+            except (PageError, PlaywrightError):
+                if self._session is None or self._session.alive:
+                    raise
+                self._drop()  # its browser ended, not the board's fault: once more
+                self._ready(path, turn)
         except BoardError as exc:
-            self._problem(path, exc.findings)
+            time.sleep(POLL)
+            if _stamp({path}) != [s for s in self._seen if s[0] == str(path)]:
+                return  # it was read half written; `run` reads it again
+            self._problem(path, turn, exc.findings)
         except (UsageError, BrowserMissing, OSError) as exc:
-            self._problem(path, [Finding("", "E-RUNTIME", "error", str(exc))])
+            self._problem(path, turn, [Finding("", "E-RUNTIME", "error", str(exc))])
         except PageError as exc:
-            self._problem(path, [exc.finding])
-        except PlaywrightError as exc:  # its browser is gone: the next change opens another
-            self._session = None
-            self._problem(path, [Finding("", "E-RUNTIME", "error", exc.message)])
+            self._problem(path, turn, [exc.finding])
+        except PlaywrightError as exc:  # its browser failed
+            self._drop()
+            self._problem(path, turn, [Finding("", "E-RUNTIME", "error", exc.message)])
         except Exception as exc:  # a board nobody foresaw must not end the window
-            self._problem(path, [Finding("", "E-RUNTIME", "error", f"{type(exc).__name__}: {exc}")])
+            self._problem(
+                path, turn, [Finding("", "E-RUNTIME", "error", f"{type(exc).__name__}: {exc}")]
+            )
 
-    def _problem(self, path: Path, findings: list[Finding]) -> None:
-        self.tell("problem", {"path": path.name, "findings": [asdict(f) for f in findings]})
+    def _problem(self, path: Path, turn: int, findings: list[Finding]) -> None:
+        self.tell(
+            "problem", {"path": path.name, "turn": turn, "findings": [asdict(f) for f in findings]}
+        )
 
-    def _ready(self, path: Path) -> None:
+    def _ready(self, path: Path, turn: int) -> None:
         base = path.parent
         raw = model.parse(path)
         self._files = used_files(raw, base)
-        self._seen = _stamp({path} | self._files)
+        # a file already looked at keeps its stamp of before it was read: it may have changed since
+        known = {s[0]: s for s in self._seen}
+        self._seen = [known.get(s[0], s) for s in _stamp({path} | self._files)]
         preset = pick_preset(raw, None, base)
         resolved = resolve(raw, base)
         # without the network a font can't come: the video is still worth seeing
         stops = [f for f in resolved.findings if f.severity == "error" and f.code != "E-FONT"]
         if stops:
-            self._problem(path, stops)
+            self._problem(path, turn, stops)
             return
         board = page_board(resolved.board, preset)
         times = timeline.load(self._page(preset.size), board)
@@ -197,6 +238,7 @@ class Live(threading.Thread):
             "board",
             {
                 "path": path.name,
+                "turn": turn,
                 "board": light,
                 "assets": sorted(used),
                 "scripts": list(plugins.SCRIPTS),

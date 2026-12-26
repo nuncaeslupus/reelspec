@@ -131,7 +131,8 @@ def test_edit_every_value_keeps_the_rest(part: int) -> None:
             data = parse_text(text, path.name)
         shares = path.suffix != ".json" and re.search(r"[&*]\w", text) is not None
         spots = places(data)
-        for spot in pick.sample(spots, min(PER_BOARD, len(spots))):
+        most = min(PER_BOARD, 150) if len(text) > 60_000 else PER_BOARD  # a second for each
+        for spot in pick.sample(spots, min(most, len(spots))):
             node: Any = data
             for key in spot:
                 node = node[int(key)] if isinstance(node, list) else node[key]

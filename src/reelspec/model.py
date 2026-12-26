@@ -213,13 +213,14 @@ def _knob_parts(board: Any) -> list[Parts]:
 # Scenes that passed the schema, by their text, for a program that reads one board again after
 # every edit (`reelspec app` sets it to {}): the schema takes most of the time of a long board.
 VALID_SCENES: dict[str, Any] | None = None
+_valid_for: Any = None  # the schema they passed; a plugin may add to it
 
 
 def _known_scenes(board: Any) -> Any:
     """`board` with the shortest valid scene in the place of every scene known to be valid (the
     others keep their number, for the findings); None when there is none."""
     scenes = board.get("scenes") if isinstance(board, dict) else None
-    if not VALID_SCENES or not isinstance(scenes, list):
+    if not VALID_SCENES or not isinstance(scenes, list) or _valid_for is not _validator():
         return None
     short = VALID_SCENES[min(VALID_SCENES, key=len)]
     return {**board, "scenes": [short if repr(s) in VALID_SCENES else s for s in scenes]}
@@ -245,6 +246,8 @@ def validate(board: Any) -> list[Finding]:
     errors = [e for e in errors if not any(list(e.absolute_path)[: len(m)] == m for m in muted)]
     findings = {f for f in map(_schema_finding, errors) if f} | set(unknown)
     if VALID_SCENES is not None and not findings and not muted and isinstance(board, dict):
+        global _valid_for
+        _valid_for = _validator()
         VALID_SCENES.clear()  # those of this board are enough: the next one is the same, edited
         VALID_SCENES.update((repr(s), s) for s in board["scenes"])
     return sorted(findings, key=lambda f: (f.pointer, f.message))
@@ -263,21 +266,9 @@ class _Loader(yaml.SafeLoader):
     other one back into the number YAML would give."""
 
 
-class _Fast(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):  # type: ignore[misc]
-    """The same, ten times faster. It refuses some files that `_Loader` takes."""
-
-
-for _loader in (_Loader, _Fast):
-    _loader.add_implicit_resolver("tag:reelspec:plus", re.compile(r"^\+\d+(\.\d+)?$"), ["+"])
-    _loader.yaml_implicit_resolvers["+"].insert(0, _loader.yaml_implicit_resolvers["+"].pop())
-    _loader.add_constructor("tag:reelspec:plus", lambda loader, node: _Plus(node.value))
-
-
-def _yaml(text: str) -> Any:
-    try:
-        return yaml.load(text, _Fast)
-    except yaml.YAMLError:
-        return yaml.load(text, _Loader)  # its answer counts, and its words when it is a mistake
+_Loader.add_implicit_resolver("tag:reelspec:plus", re.compile(r"^\+\d+(\.\d+)?$"), ["+"])
+_Loader.yaml_implicit_resolvers["+"].insert(0, _Loader.yaml_implicit_resolvers["+"].pop())
+_Loader.add_constructor("tag:reelspec:plus", lambda loader, node: _Plus(node.value))
 
 
 MAX_DEPTH = 100  # deeper than any board needs, shallow enough for the recursive checks
@@ -336,7 +327,7 @@ def parse(path: Path) -> Any:
 def parse_text(text: str, name: str) -> Any:
     """`parse` for the text of a storyboard file called `name`."""
     try:
-        return _settle(json.loads(text) if name.endswith(".json") else _yaml(text))
+        return _settle(json.loads(text) if name.endswith(".json") else yaml.load(text, _Loader))
     except _Shape as exc:
         raise BoardError(
             [Finding(_pointer(list(exc.path)), "E-SCHEMA", "error", f"{name}: {exc.why}")]
