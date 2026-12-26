@@ -26,7 +26,8 @@ function follow(place, before, after) {
       // with others just like it nobody can tell which of them it is now
       const only = before.filter(same).length === 1 && after.filter(same).length === 1;
       if (only) keys[i] = String(after.findIndex(same));
-      else if (before.length !== after.length) return '';
+      // a name its author gave is gone; one that reelspec gave (`_stack1`) comes and goes
+      else if (before.length !== after.length || (one?.id != null && !String(one.id).startsWith('_') && !same(after[key]))) return '';
     }
     before = before?.[key];
     after = after?.[keys[i]];

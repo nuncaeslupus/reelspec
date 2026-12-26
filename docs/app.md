@@ -1,8 +1,8 @@
 # Make a video in the window
 
 `reelspec app` opens a window in your browser with your video, its controls and a chat. You
-click what you want to change, or ask for it in your words. Nothing is uploaded: the window
-is a page of your own computer.
+click what you want to change, or ask for it in your words. The window is a page of your own
+computer, and your video stays there; only the chat, when you use it, talks to Claude.
 
 ![The window: the video, the controls of the title that was clicked, and the chat](app.webp)
 
@@ -21,7 +21,7 @@ In an empty folder, say in the chat what your video is about, or start from an e
 |---|---|
 | Change words, a colour, a size | Click it in the video; its controls are on the right. A double click goes to the words |
 | Change when it comes in or goes | Click it, then `Time` on the right |
-| Take something out | Click it and press Delete |
+| Take something out | Click it and press Delete, or the bin on the right. Where there is no bin, as in the parts of a ready-made scene, ask the chat |
 | Change the colours of the whole video | Click nothing (Esc), and choose on the right |
 | Ask for anything else | Write it in the chat: "a 15 second intro for my cooking channel", "make it shorter". Click something first to talk about it |
 | Go back | Undo, or `History` for any earlier moment. Under each answer of the chat, `Undo this` takes back all it did |

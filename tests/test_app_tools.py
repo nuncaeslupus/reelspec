@@ -205,6 +205,13 @@ def test_another_value_of_a_file_the_user_shows_is_refused(folder: Path) -> None
     (folder / "one.yaml").write_text(text)
     with pytest.raises(Refused, match="only the user"):
         tools.edit_board("one.yaml", [{"old": "#/title", "new": "#/api_key"}])
+    last = "  - {title: {text: Bye}, dur: 2}"
+    for whole in (
+        "{split: {code: {file: config.json}, result: {html: hi}}}",
+        "{terminal: {lines: config.json}}",
+    ):
+        with pytest.raises(Refused, match="only the user"):
+            tools.edit_board("one.yaml", [{"old": last, "new": f"{last}\n  - {whole}"}])
     with pytest.raises(Refused, match="only the user"):
         tools.create_board("new/two.yaml", text)
     assert not (folder / "new").exists()
