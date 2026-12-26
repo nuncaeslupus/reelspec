@@ -28,21 +28,21 @@ from reelspec.parts import CONFIG, load_project
 ENV = "REELSPEC_TRUST"
 
 
-def _file() -> Path:
+def where() -> Path:
     return Path.home() / ".reelspec" / "trusted.json"
 
 
 def folders() -> list[str]:
     """The trusted folders; none when the file is not there or is not a list of them."""
     try:
-        data = json.loads(_file().read_text(encoding="utf-8"))
+        data = json.loads(where().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
     return [f for f in data if isinstance(f, str)] if isinstance(data, list) else []
 
 
 def _save(names: list[str]) -> None:
-    file = _file()
+    file = where()
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(sorted(set(names)), indent=1) + "\n", encoding="utf-8")
 

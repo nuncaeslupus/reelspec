@@ -1,5 +1,6 @@
 """Load a storyboard (YAML or JSON), check its version and validate it against the schema."""
 
+import copy
 import json
 import re
 from dataclasses import asdict, dataclass
@@ -210,6 +211,23 @@ def _knob_parts(board: Any) -> list[Parts]:
     ]
 
 
+# Scenes that passed the schema, by their text, for a program that reads one board again after
+# every edit (`reelspec app` sets it to {}): the schema takes most of the time of a long board.
+# The shortest is kept whole, a copy: `resolve` changes the board after it was validated.
+VALID_SCENES: dict[str, Any] | None = None
+_valid_for: Any = None  # the schema they passed; a plugin may add to it
+
+
+def _known_scenes(board: Any) -> Any:
+    """`board` with the shortest valid scene in the place of every scene known to be valid (the
+    others keep their number, for the findings); None when there is none."""
+    scenes = board.get("scenes") if isinstance(board, dict) else None
+    if not VALID_SCENES or not isinstance(scenes, list) or _valid_for is not _validator():
+        return None
+    short = next(s for s in VALID_SCENES.values() if s is not None)
+    return {**board, "scenes": [short if repr(s) in VALID_SCENES else s for s in scenes]}
+
+
 def validate(board: Any) -> list[Finding]:
     """Version check, then schema and E-ELEMENT findings sorted by pointer. Empty means valid."""
     if isinstance(board, dict) and "version" in board:
@@ -225,9 +243,17 @@ def validate(board: Any) -> list[Finding]:
             ]
     unknown, muted = _unregistered(board)
     muted += _knob_parts(board)
-    errors = [n for e in _validator().iter_errors(board) for n in _narrow(e)]
+    known = _known_scenes(board)
+    errors = [n for e in _validator().iter_errors(known or board) for n in _narrow(e)]
     errors = [e for e in errors if not any(list(e.absolute_path)[: len(m)] == m for m in muted)]
     findings = {f for f in map(_schema_finding, errors) if f} | set(unknown)
+    if VALID_SCENES is not None and not findings and not muted and isinstance(board, dict):
+        global _valid_for
+        _valid_for = _validator()
+        VALID_SCENES.clear()  # those of this board are enough: the next one is the same, edited
+        VALID_SCENES.update((repr(s), None) for s in board["scenes"])
+        short = min(board["scenes"], key=lambda s: len(repr(s)))
+        VALID_SCENES[repr(short)] = copy.deepcopy(short)
     return sorted(findings, key=lambda f: (f.pointer, f.message))
 
 
@@ -299,18 +325,24 @@ def parse(path: Path) -> Any:
     except UnicodeDecodeError as exc:
         msg = f"cannot parse {path.name}: {NOT_UTF8}"
         raise BoardError([Finding("", "E-SCHEMA", "error", msg)]) from exc
+    return parse_text(text, path.name)
+
+
+def parse_text(text: str, name: str) -> Any:
+    """`parse` for the text of a storyboard file called `name`."""
     try:
-        return _settle(json.loads(text) if path.suffix == ".json" else yaml.load(text, _Loader))
+        return _settle(json.loads(text) if name.endswith(".json") else yaml.load(text, _Loader))
     except _Shape as exc:
         raise BoardError(
-            [Finding(_pointer(list(exc.path)), "E-SCHEMA", "error", f"{path.name}: {exc.why}")]
+            [Finding(_pointer(list(exc.path)), "E-SCHEMA", "error", f"{name}: {exc.why}")]
         ) from exc
     except RecursionError as exc:  # the YAML or JSON parser itself, before `_settle`
-        msg = f"cannot parse {path.name}: nested too deeply"
+        msg = f"cannot parse {name}: nested too deeply"
         raise BoardError([Finding("", "E-SCHEMA", "error", msg)]) from exc
-    except (json.JSONDecodeError, yaml.YAMLError) as exc:
+    except (ValueError, LookupError, AttributeError, TypeError, yaml.YAMLError) as exc:
+        # bad JSON, or what the YAML parser lets through: `2026-99-99`, `!!bool maybe`
         raise BoardError(
-            [Finding("", "E-SCHEMA", "error", f"cannot parse {path.name}: {exc}\n{QUOTE_HINT}")]
+            [Finding("", "E-SCHEMA", "error", f"cannot parse {name}: {exc}\n{QUOTE_HINT}")]
         ) from exc
 
 

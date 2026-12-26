@@ -216,6 +216,22 @@ class Session:
             raise RuntimeError("Session is not open")
         return self._page
 
+    @property
+    def alive(self) -> bool:
+        """Whether its browser still runs."""
+        page, browser = self._page, self._browser
+        if not page or not browser or not browser.is_connected():
+            return False
+        try:
+            return bool(page.evaluate("true"))  # a page that crashed is not closed
+        except PlaywrightError:
+            return False
+
+    @property
+    def clips_held(self) -> int:
+        """How many clips the page keeps in memory, of all the boards it drew."""
+        return len(self._held)
+
     def open(self) -> None:
         try:
             self._open()

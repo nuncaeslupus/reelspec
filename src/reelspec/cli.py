@@ -32,6 +32,7 @@ from reelspec import (
     trust,
 )
 from reelspec.actions import ACTIONS
+from reelspec.app import command as app_command
 from reelspec.autostyle import seeded
 from reelspec.elements import ELEMENTS
 from reelspec.fonts import FontMode
@@ -906,6 +907,7 @@ def build_parser() -> argparse.ArgumentParser:
     kit_verbs.add_parser(sub)
     mcp_server.add_parser(sub)
     trust.add_parser(sub)
+    app_command.add_parser(sub)
     return parser
 
 
@@ -945,6 +947,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return palettes.run(args)
     if args.verb == "mcp":
         return mcp_server.run(args)
+    if args.verb == "app":
+        return app_command.run(args)
     if args.verb == "trust":
         return trust.run(args)
     if args.verb == "kit":
