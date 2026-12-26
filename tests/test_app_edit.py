@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from reelspec.app.edit import DROP, EditError, apply
 from reelspec.model import BoardError, parse_text
@@ -94,6 +95,26 @@ def comments(text: str) -> Counter[str]:
     return Counter(re.findall(r"(?m)(?:^|\s)(#[^\"'}\]\n]*)$", text))
 
 
+def own_text(text: str, name: str, spot: tuple[str, ...]) -> str:
+    """The lines of the value at `spot`, up to the next one."""
+    if name.endswith(".json"):
+        return ""
+    node: Any = yaml.compose(text)
+    first = 0
+    for key in spot:
+        if isinstance(node, yaml.SequenceNode):
+            node = node.value[int(key)]
+            first = node.start_mark.index
+        else:
+            found = [pair for pair in node.value if pair[0].value == key]
+            if not found:
+                return ""
+            first, node = found[-1][0].start_mark.index, found[-1][1]
+    start = text.rfind("\n", 0, first) + 1
+    end = text.find("\n", max(node.end_mark.index - 1, node.start_mark.index))
+    return text[start : end if end >= 0 else len(text)]
+
+
 @pytest.mark.parametrize("part", range(PARTS))
 def test_edit_every_value_keeps_the_rest(part: int) -> None:
     """Over every example and test board: the new text reads as the old with that one change,
@@ -129,9 +150,10 @@ def test_edit_every_value_keeps_the_rest(part: int) -> None:
                     continue
                 done += 1
                 same = parse_text(new, path.name) == expected(data, where, value)
-                leaf = not isinstance(node, dict | list)
-                text_with_hash = isinstance(node, str) and "#" in node
-                kept = not leaf or text_with_hash or not comments(text) - comments(new)
+                gone = comments(text) - comments(new)
+                if where == spot:  # what is in the old value, or beside it, may go with it
+                    gone -= comments(own_text(text, path.name, spot))
+                kept = not gone
                 if not same or not kept:
                     damaged.append(label)
     assert damaged == []
@@ -274,3 +296,48 @@ def test_comments_and_odd_places(text: str, at: str, value: Any, new: str | None
 def test_key_without_a_colon_is_refused() -> None:
     with pytest.raises(EditError):
         apply("m: {a}\nn: 1\n", [("/m/a", 2)])
+
+
+@pytest.mark.parametrize(
+    ("text", "at", "value", "new"),
+    [
+        # what only the slow parser reads
+        ('a: "\\ud83c\\udfac"\nb: 1\n', "/b", 2, 'a: "\\ud83c\\udfac"\nb: 2\n'),
+        ("%YAML 1.3\n---\nb: 1\n", "/b", 2, "%YAML 1.3\n---\nb: 2\n"),
+        # a list item or a mapping that ends in a `|` text
+        (
+            "s:\n  - id: a\n    code: |\n      x\n  - id: b\n",
+            "/s/0",
+            {"id": "z"},
+            "s:\n  - {id: z}\n  - id: b\n",
+        ),
+        ("k:\n  a: |\n    x\n# note\nb: 1\n", "/k", [1], "k:\n  [1]\n# note\nb: 1\n"),
+        ("k:\n  a: |\n    x\n", "/k", 1, "k:\n  1\n"),
+        ("k:\n  - a: |\n      x\n\nb: 1\n", "/k/-", 2, "k:\n  - a: |\n      x\n  - 2\n\nb: 1\n"),
+        # a list with an anchor or a tag
+        ("l: &x\n  - a\n  # note b\n  - b\n", "/l/0", DROP, "l: &x\n  # note b\n  - b\n"),
+        ("l: &x\n  - a\n  # note b\n  - b\n", "/l/1", DROP, "l: &x\n  - a\n  # note b\n"),
+        ("l: !!seq # - no\n  - a\n  - b\n", "/l/-", "c", "l: !!seq # - no\n  - a\n  - b\n  - c\n"),
+        # the only item in brackets with comments
+        ("l: [ # about list\n  a\n]\n", "/l/0", DROP, "l: [ # about list\n  \n]\n"),
+        ("m: {\n  # about k\n  k: 1, # x\n}\n", "/m/k", DROP, "m: {\n  # about k\n   # x\n}\n"),
+        ("l: [a]\n", "/l/0", DROP, "l: []\n"),
+        # numbers
+        ("a: 1\n", "/a", 1e-7, "a: 1.0e-07\n"),
+        ("a: 1\n", "/a", 1.2345678901234566e-07, "a: 1.2345678901234566e-07\n"),
+    ],
+)
+def test_rare_boards_change_too(text: str, at: str, value: Any, new: str) -> None:
+    assert apply(text, [(at, value)]) == new
+
+
+def test_large_numbers_in_json() -> None:
+    assert apply('{"a": 1}', [("/a", 1e16)], "b.json") == '{"a": 1e+16}'
+
+
+def test_a_value_too_deep_is_refused() -> None:
+    deep: list[Any] = []
+    for _ in range(900):
+        deep = [deep]
+    with pytest.raises(EditError):
+        apply("a: 1\n", [("/a", deep)])

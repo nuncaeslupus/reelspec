@@ -7,7 +7,8 @@
 Comments, order, quotes and spacing stay as the author wrote them, which a YAML dump would lose.
 The place of each value comes from the YAML parser (which reads JSON too). Every edit is read back:
 when anything but the asked value would differ, or the file could not be read, it is refused
-(`EditError`) and the caller keeps the old text.
+(`EditError`) and the caller keeps the old text. A comment goes only with the value it is in or
+beside, or when it stands between the first key of a list item, taken out, and the next one.
 """
 
 import json
@@ -42,9 +43,12 @@ def apply(text: str, edits: Iterable[Edit], name: str = "board.yaml") -> str:
     text = text.removeprefix(mark)
     data = _read(text, name)
     for pointer, value in edits:
-        if value is not DROP:
-            _writable(value, pointer)
-        text, data = _one(text, data, pointer, value, name)
+        try:
+            if value is not DROP:
+                _writable(value, pointer)
+            text, data = _one(text, data, pointer, value, name)
+        except RecursionError as exc:
+            raise EditError(f"that value can't be written at {pointer}: it is too deep") from exc
     return mark + text
 
 
@@ -73,21 +77,55 @@ def _one(text: str, data: Any, pointer: str, value: Any, name: str) -> tuple[str
     want = _wanted(data, path, value, pointer)
     if repr(want) == repr(data):
         return text, data
-    root: Node | None
-    if name.endswith(".json"):
-        root, _ = _json(text, 0)
-    else:
-        root = yaml.compose(text, _COMPOSER)
-    assert root is not None  # `_wanted` found the parent in it
+    root = _json(text, 0)[0] if name.endswith(".json") else _compose(text, name)
     parent = _node(root, path[:-1], pointer)
+    may_go = _hashes(text, parent, path[-1], value)
+    second = None
     for new in _tries(text, parent, path[-1], value, as_json=name.endswith(".json")):
         try:
             got = parse_text(new, name)
         except BoardError:
             continue
         if repr(got) == repr(want):  # repr, for 1 is not 1.0 or true, and keys keep their order
-            return new, got
+            if text.count("#") - new.count("#") <= may_go:
+                return new, got
+            second = second or (new, got)  # a comment would be lost: another way may keep it
+    if second:
+        return second
     raise EditError(f"{pointer} can't be changed here without changing more of {name}")
+
+
+def _compose(text: str, name: str) -> Node:
+    """Where everything is. The fast parser refuses some files that the other, which reads the
+    boards, takes: an emoji written `\\ud83c\\udfac`, `%YAML 1.3`."""
+    problem: Exception | None = None
+    for loader in (_COMPOSER, yaml.SafeLoader):
+        try:
+            root = yaml.compose(text, loader)
+        except (yaml.YAMLError, ValueError) as exc:
+            problem = exc
+        else:
+            assert isinstance(root, Node)  # `_wanted` found the parent in it
+            return root
+    raise EditError(f"{name} can't be changed: {problem}")
+
+
+def _hashes(text: str, parent: Node, key: str, value: Any) -> int:
+    """How many `#` the edit may take: those of the old value, and of its line when the whole
+    item goes, less those of the new one. When more are gone, a comment is."""
+    new = 0 if value is DROP else json.dumps(value).count("#") + key.count("#")
+    if isinstance(parent, SequenceNode):
+        i = -1 if key == "-" else int(key)
+    else:
+        pair = _pair(parent, key)
+        i = [k for k, _ in parent.value].index(pair[0]) if pair else -1
+    if i < 0:
+        return -new
+    start, end = _spans(text, parent)[i]
+    assert isinstance(parent, MappingNode | SequenceNode)
+    if value is DROP and not parent.flow_style:
+        end = _next_line(text, end)
+    return text.count("#", start, end) - new
 
 
 def _index(items: Sequence[Any], key: str, pointer: str) -> int:
@@ -224,13 +262,11 @@ def _tries(text: str, parent: Node, key: str, value: Any, as_json: bool) -> Iter
 
 
 def _replace(text: str, node: Node, value: Any, as_json: bool) -> Iterable[str]:
-    start, end = node.start_mark.index, _end(node)
+    start, end = node.start_mark.index, _end(text, node)
     note = ""
     if isinstance(node, ScalarNode) and node.style in ("|", ">"):
         head = re.compile(r"[|>][-+\d]*([^\r\n]*)").match(text, start)
         note = head[1].rstrip() if head else ""  # the comment of `code: |  # why`
-        while end > start and text[end - 1] in "\r\n":  # the line ends after it stay
-            end -= 1
         if isinstance(value, str) and "\n" in value:
             yield text[:start] + _block(text, start, value, note) + text[end:]
     for new in _written(value, as_json, node):
@@ -294,25 +330,37 @@ def _flow(value: Any, as_json: bool) -> str:
         return "[" + ", ".join(_flow(v, as_json) for v in value) + "]"
     if isinstance(value, str):
         return _string(value, as_json)
-    if isinstance(value, float) and "e" in repr(value):  # YAML reads 1e-07 as text
-        return f"{value:.20f}".rstrip("0")
+    if isinstance(value, float) and not as_json:
+        digits, e, power = repr(value).partition("e")  # YAML reads 1e-07 as text, not 1.0e-07
+        return digits + (".0" if e and "." not in digits else "") + e + power
     return json.dumps(value)
 
 
 # --- where things are ---------------------------------------------------------------------------
 
 
-def _end(node: Node) -> int:
+def _end(text: str, node: Node) -> int:
     """Where the node's own text ends. A block list or mapping ends for the parser at whatever
-    comes next, comments included; here it ends with its last value."""
+    comes next, comments included, and a `|` text after its line end; here both end with their
+    last character."""
     if isinstance(node, MappingNode | SequenceNode) and not node.flow_style and node.value:
         last = node.value[-1]
         if isinstance(last, tuple):
             key, value = last
-            return max(_end(value), key.end_mark.index + 1)
-        return _end(last)
+            return max(_end(text, value), key.end_mark.index + 1)
+        return _end(text, last)
     end: int = node.end_mark.index
+    if isinstance(node, ScalarNode) and node.style in ("|", ">"):
+        while end > node.start_mark.index and text[end - 1] in "\r\n":
+            end -= 1
     return end
+
+
+def _dash(text: str, parent: Node) -> int:
+    """The first dash of a block list, after its anchor, its tag and the comments there."""
+    found = re.compile(r"(?:[&!]\S*|\s|#[^\n]*)*").match(text, parent.start_mark.index)
+    assert found
+    return found.end()
 
 
 def _eol(text: str) -> str:
@@ -341,7 +389,7 @@ def _append(text: str, parent: Node, name: str, values: list[str], as_json: bool
         if parent.flow_style or not items:
             if items:
                 last = items[-1][1] if isinstance(items[-1], tuple) else items[-1]
-                at, new = _end(last), f", {name}{value}"
+                at, new = _end(text, last), f", {name}{value}"
             else:
                 at, new = parent.start_mark.index + 1, name + value
             yield text[:at] + new + text[at:]
@@ -351,7 +399,7 @@ def _append(text: str, parent: Node, name: str, values: list[str], as_json: bool
         if not name:  # the dash before the first item
             start = _spans(text, parent)[0][0]
         pad = " " * (start - _line(text, start))
-        at = _next_line(text, _end(parent))
+        at = _next_line(text, _end(text, parent))
         eol = _eol(text)
         before = "" if at == 0 or text[at - 1] == "\n" else eol
         yield f"{text[:at]}{before}{pad}{name or '- '}{value}{eol}{text[at:]}"
@@ -363,17 +411,18 @@ def _spans(text: str, parent: Node) -> list[tuple[int, int]]:
     assert isinstance(parent, MappingNode | SequenceNode)
     for item in parent.value:
         if isinstance(item, tuple):
-            spans.append((item[0].start_mark.index, max(_end(item[1]), item[0].end_mark.index)))
+            spans.append(
+                (item[0].start_mark.index, max(_end(text, item[1]), item[0].end_mark.index))
+            )
         elif parent.flow_style:
-            spans.append((item.start_mark.index, _end(item)))
+            spans.append((item.start_mark.index, _end(text, item)))
         else:  # the first dash after the item before, in the same column: comments may hold some
-            first = spans[0][0] if spans else parent.start_mark.index
+            first = spans[0][0] if spans else _dash(text, parent)
             pad = first - _line(text, first)
             dash = re.compile(rf"^ {{{pad}}}-(?=\s|$)", re.M)
             found = dash.search(text, spans[-1][1]) if spans else None
-            start = found.end() - 1 if found else item.start_mark.index
-            start = first if not spans and text[first] == "-" else start
-            spans.append((start, max(_end(item), start + 1)))
+            start = found.end() - 1 if found else item.start_mark.index if spans else first
+            spans.append((start, max(_end(text, item), start + 1)))
     return spans
 
 
@@ -386,10 +435,12 @@ def _cut(text: str, parent: Node, i: int) -> Iterable[str]:
     alone = not text[line:start].strip()  # nothing before it on its line
     if len(spans) == 1:
         empty = "{}" if isinstance(parent, MappingNode) else "[]"
-        first, last = parent.start_mark.index, _end(parent)
-        eol = _eol(text) if text[last - 1 : last] == "\n" else ""
-        yield text[:first] + empty + eol + text[last:]
-        yield from _after_colon(text, first, empty, eol + text[last:])
+        first, last = parent.start_mark.index, _end(text, parent)
+        yield text[:first] + empty + text[last:]
+        yield from _after_colon(text, first, empty, text[last:])
+        if parent.flow_style:  # with comments inside the brackets: they stay
+            comma = re.compile(r"[ \t]*,").match(text, end)
+            yield text[:start] + text[comma.end() if comma else end :]
     elif parent.flow_style:
         comma = re.compile(r"[ \t]*,[ \t]*").match(text, end)
         if i + 1 < len(spans) and comma:
