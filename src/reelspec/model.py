@@ -1,5 +1,6 @@
 """Load a storyboard (YAML or JSON), check its version and validate it against the schema."""
 
+import copy
 import json
 import re
 from dataclasses import asdict, dataclass
@@ -212,6 +213,7 @@ def _knob_parts(board: Any) -> list[Parts]:
 
 # Scenes that passed the schema, by their text, for a program that reads one board again after
 # every edit (`reelspec app` sets it to {}): the schema takes most of the time of a long board.
+# The shortest is kept whole, a copy: `resolve` changes the board after it was validated.
 VALID_SCENES: dict[str, Any] | None = None
 _valid_for: Any = None  # the schema they passed; a plugin may add to it
 
@@ -222,7 +224,7 @@ def _known_scenes(board: Any) -> Any:
     scenes = board.get("scenes") if isinstance(board, dict) else None
     if not VALID_SCENES or not isinstance(scenes, list) or _valid_for is not _validator():
         return None
-    short = VALID_SCENES[min(VALID_SCENES, key=len)]
+    short = next(s for s in VALID_SCENES.values() if s is not None)
     return {**board, "scenes": [short if repr(s) in VALID_SCENES else s for s in scenes]}
 
 
@@ -249,7 +251,9 @@ def validate(board: Any) -> list[Finding]:
         global _valid_for
         _valid_for = _validator()
         VALID_SCENES.clear()  # those of this board are enough: the next one is the same, edited
-        VALID_SCENES.update((repr(s), s) for s in board["scenes"])
+        VALID_SCENES.update((repr(s), None) for s in board["scenes"])
+        short = min(board["scenes"], key=lambda s: len(repr(s)))
+        VALID_SCENES[repr(short)] = copy.deepcopy(short)
     return sorted(findings, key=lambda f: (f.pointer, f.message))
 
 

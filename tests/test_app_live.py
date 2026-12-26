@@ -6,6 +6,7 @@ import queue
 import threading
 import time
 from collections.abc import Iterator
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -13,9 +14,11 @@ import pytest
 from jsonschema import Draft202012Validator
 from PIL import Image, ImageChops
 from playwright.sync_api import ConsoleMessage, Page, sync_playwright
+from playwright.sync_api import Error as PlaywrightError
 
 from reelspec import model
 from reelspec.app import live, server
+from reelspec.resolve import resolve
 from reelspec.runtime import Session, launch
 
 BOARD = """\
@@ -131,8 +134,9 @@ def test_files_that_come_later_or_are_named_by_others_redraw_it(
     assert ear.next("board")["board"]["theme"]["accent"] == "#445566"
 
 
+@pytest.mark.parametrize("how", ["ends", "crashes"])
 def test_a_browser_that_ends_is_replaced(
-    heard: tuple[live.Live, Heard], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    how: str, heard: tuple[live.Live, Heard], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     worker, ear = heard
     path = tmp_path / "one.yaml"
@@ -146,7 +150,11 @@ def test_a_browser_that_ends_is_replaced(
         session = real(size)
         if not ended:
             ended.append(session)
-            session.page.context.browser.close()  # type: ignore[union-attr]
+            if how == "ends":
+                session.page.context.browser.close()  # type: ignore[union-attr]
+            else:
+                with suppress(PlaywrightError):
+                    session.page.goto("chrome://crash")
         return session
 
     monkeypatch.setattr(worker, "_page", ends)
@@ -160,6 +168,25 @@ def test_a_number_no_page_can_read_is_a_mistake_of_the_board(tmp_path: Path) -> 
     app = server.App(tmp_path)
     with pytest.raises(ValueError, match="JSON"):
         app.tell("board", {"dur": float("inf")})
+
+
+def boards() -> list[Path]:
+    found = sorted((Path(__file__).parents[1] / "examples").rglob("*.yaml"))
+    return [p for p in found if live._is_board(p) and p.stat().st_size < 30_000]
+
+
+@pytest.mark.parametrize("part", range(4))
+def test_known_scenes_change_no_finding_of_a_resolved_board(
+    part: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`resolve` changes the board it is given: what was learnt from it must not."""
+    for path in boards()[part::4]:
+        plain = resolve(model.parse(path), path.parent, font_mode="offline").findings
+        monkeypatch.setattr(model, "VALID_SCENES", {})
+        for _ in range(2):
+            again = resolve(model.parse(path), path.parent, font_mode="offline").findings
+            assert again == plain, path
+        monkeypatch.setattr(model, "VALID_SCENES", None)
 
 
 def test_known_scenes_change_no_finding(monkeypatch: pytest.MonkeyPatch) -> None:

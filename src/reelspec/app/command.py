@@ -13,7 +13,7 @@ from typing import Any
 
 
 def add_parser(sub: Any) -> None:
-    parser = sub.add_parser("app", help="see a storyboard live in the browser and change it")
+    parser = sub.add_parser("app", help="see a storyboard live in the browser")
     parser.add_argument("path", nargs="?", type=Path, default=Path(), help="a storyboard or folder")
     parser.add_argument("--port", type=int, default=0, help="default: a free one")
     parser.add_argument("--no-open", action="store_true", help="print the address and open nothing")

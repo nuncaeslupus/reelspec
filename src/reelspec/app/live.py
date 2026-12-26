@@ -14,6 +14,7 @@ import os
 import re
 import threading
 import time
+import tomllib
 from collections.abc import Callable, Iterator
 from contextlib import suppress
 from dataclasses import asdict
@@ -22,7 +23,7 @@ from typing import Any
 
 from playwright.sync_api import Error as PlaywrightError
 
-from reelspec import model, plugins, timeline
+from reelspec import kits, model, plugins, timeline, trust
 from reelspec.model import BoardError, Finding
 from reelspec.parts import CONFIG, find_config, folder_of
 from reelspec.render import UsageError, page_board, pick_preset
@@ -81,6 +82,7 @@ def _strings(node: Any) -> Iterator[str]:
             yield from _strings(value)
 
 
+_PICTURES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
 _FILE = re.compile(r"(?!\w+:)[^\r\n\0]{1,250}\.\w{1,5}(#[\w-]+)?")
 
 
@@ -89,23 +91,31 @@ def used_files(raw: Any, base: Path) -> set[Path]:
     those that these name (a theme over another one), and all of the project's own parts."""
     config = find_config(base)
     root = config.parent if config else base
-    found = {base / CONFIG, root / CONFIG}
+    found = {base / CONFIG, root / CONFIG, trust.where()}
     named = [(raw, base)]
+    if config:  # the plugins it lists
+        with suppress(OSError, ValueError):
+            named.append((tomllib.loads(config.read_text(encoding="utf-8")), root))
     while named and len(found) < MOST_FILES:
         node, folder = named.pop()
         for text in _strings(node):
             if not _FILE.fullmatch(text):
                 continue
             name = text.partition("#")[0]
-            for path in (folder / name, root / "media" / name):
+            near = [folder / name, root / "media" / name]
+            near += [p.with_suffix(".boxes.json") for p in near if p.suffix in _PICTURES]
+            for path in near:
                 if path in found:
                     continue
                 found.add(path)
                 if path.suffix in (".yaml", ".yml"):
                     with suppress(BoardError, OSError, ValueError):
                         named.append((model.parse(path), path.parent))
-    parts = folder_of(config) if config else None
-    for home in (parts or root / "reelspec", root / "media", base / "i18n"):
+    homes = [root / "media", base / "i18n"]
+    homes.append((folder_of(config) if config else None) or root / "reelspec")
+    if isinstance(raw, dict) and isinstance(raw.get("kit"), str):  # it may be the user's own
+        homes += [f for f in [kits.found(base).get(raw["kit"])] if f]
+    for home in homes:
         for folder_name, _, files in os.walk(home):
             found.update(Path(folder_name) / f for f in files[: MOST_FILES - len(found)])
             if len(found) >= MOST_FILES:
@@ -227,7 +237,10 @@ class Live(threading.Thread):
             self._problem(path, turn, stops)
             return
         board = page_board(resolved.board, preset)
-        times = timeline.load(self._page(preset.size), board)
+        page = self._page(preset.size)
+        if page.clips_held > 2 * len(board.get("_media", {})) + 4:
+            page.reset(preset.size)  # those of older versions of the video go
+        times = timeline.load(page, board)
         ready = timeline.with_durs({k: v for k, v in board.items() if k not in _HEAVY}, times)
         ready |= {k: board[k] for k in _HEAVY if k in board}
         used: set[str] = set()
@@ -298,13 +311,15 @@ def list_boards(root: Path, most: int = 200) -> list[Json]:
         for name in files:
             path = Path(folder) / name
             if path.suffix in (".yaml", ".yml", ".json") and _is_board(path):
-                found.append((path.stat().st_mtime, path))
+                with suppress(OSError):  # gone meanwhile
+                    found.append((path.stat().st_mtime, path))
     found.sort(reverse=True)
     return [
         {"path": path.relative_to(root).as_posix(), "changed": when} for when, path in found[:most]
     ]
 
 
+_KEYS = ("version", "scenes")
 _NOT_BOARDS = {"node_modules", "venv", "__pycache__", "i18n", "dist", "build"}
 
 
@@ -318,4 +333,4 @@ def _is_board(path: Path) -> bool:
             return isinstance(data, dict) and "scenes" in data and "version" in data
     except (OSError, ValueError, RecursionError):
         return False
-    return "\nscenes:" in text and ("\nversion:" in text or text.startswith("version:"))
+    return all(re.search(rf"^[{{\s]*(.*,\s*)?[\"']?{k}[\"']?\s*:", text, re.M) for k in _KEYS)

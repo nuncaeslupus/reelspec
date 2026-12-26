@@ -107,7 +107,14 @@ def test_a_body_that_is_no_request_is_refused(served: server.Server, body: Any) 
 
 @pytest.mark.parametrize(
     ("path", "status"),
-    [("../x.yaml", 403), ("/etc/passwd", 403), ("no.yaml", 404), ("a\0b", 400), ("out.yaml", 403)],
+    [
+        ("../x.yaml", 403),
+        ("/etc/passwd", 403),
+        ("no.yaml", 404),
+        ("a\0b", 400),
+        ("out.yaml", 403),
+        ("a" * 5000, 400),
+    ],
 )
 def test_only_storyboards_of_the_folder_open(
     served: server.Server, tmp_path: Path, path: str, status: int
@@ -193,10 +200,14 @@ def test_boards_are_found_the_newest_first_and_nothing_else(tmp_path: Path) -> N
         text = json.dumps({"version": 1, "scenes": []}) if name.endswith("json") else BOARD
         (tmp_path / name).write_text(text)
         os.utime(tmp_path / name, (i, i))
+    (tmp_path / "flow.yaml").write_text("{version: 1, scenes: [{title: {text: a}}]}\n")
+    (tmp_path / "first.yaml").write_text("scenes: []\nversion: 1\n")
+    for i, name in enumerate(["first.yaml", "flow.yaml"]):
+        os.utime(tmp_path / name, (i + 3, i + 3))
     (tmp_path / "ci.yaml").write_text("on: push\njobs: {}\n")
     (tmp_path / "package.json").write_text('{"name": "x"}')
     (tmp_path / "bad.json").write_text("[" * 100_000)
     (tmp_path / ".hidden").mkdir()
     (tmp_path / ".hidden/d.yaml").write_text(BOARD)
     found = [b["path"] for b in live.list_boards(tmp_path)]
-    assert found == ["c.json", "sub/b.yml", "a.yaml"]
+    assert found == ["flow.yaml", "first.yaml", "c.json", "sub/b.yml", "a.yaml"]

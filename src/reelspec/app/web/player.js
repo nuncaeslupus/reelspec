@@ -19,6 +19,7 @@ class Frame {
     this.scripts = [];
     this.held = new Set();
     this.up = this.wait('up');
+    this.up.catch(() => {}); // told by the next draw, which starts it again
     this.el.src = '/frame';
   }
 
@@ -96,7 +97,7 @@ export class Player extends EventTarget {
     const back = this.frames.find((f) => f !== this.front);
     const same = back.scripts.every((s, i) => s === event.scripts[i]);
     if (!same) back.start(); // a script that ran can't be taken back
-    await back.up;
+    try { await back.up; } catch (err) { back.start(); throw err; }
     back.scripts = event.scripts;
     await Promise.all(event.assets.filter((id) => !this.texts.has(id)).map(async (id) => {
       this.texts.set(id, await text('asset/' + id));

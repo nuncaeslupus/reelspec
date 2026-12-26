@@ -4,6 +4,8 @@
 - The window's address carries a new key after `#`, which browsers never send. The window keeps
   it and sends it in a header of its own with each request, which no other site can do: a browser
   asks first, and this server never says yes.
+  On a computer that several people use at once, another of them could read it where the system
+  lists the programs that run, for it is how the browser was opened.
 - `Host` must be this address, so a name that points here (DNS rebinding) is refused.
 - The video is drawn in `/frame`, which its headers close: no origin of its own, no network, and
   no script but the ones served in it.
@@ -106,6 +108,7 @@ class App:
         """The file `name` of the folder, links followed; anything outside it is refused."""
         try:
             path = (self.root / name).resolve()
+            path.is_file()
         except (OSError, ValueError) as exc:
             raise Refused(400, "not a file name") from exc
         if not path.is_relative_to(self.root):
