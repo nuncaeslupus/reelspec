@@ -8,7 +8,6 @@ Long strings (pictures, fonts, the frames of clips) would make every edit slow, 
 out with a short mark in the place of each, and the window asks once for the ones it lacks.
 """
 
-import glob
 import hashlib
 import json
 import os
@@ -19,7 +18,6 @@ import tomllib
 from collections.abc import Callable, Iterator
 from contextlib import suppress
 from dataclasses import asdict
-from itertools import islice
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +33,8 @@ from reelspec.runtime import BrowserMissing, PageError, Session
 LONG = 2048  # characters; a longer string goes apart
 MARK = "\0reelspec-asset:"  # no storyboard holds one: YAML and JSON files can't have a raw \0
 MOST_FILES = 1000  # files looked at, at most
+MOST_FOLDERS = 200  # folders walked for one name with a pattern in it
+MOST_FOUND = 250  # files and folders one such name may stand for
 POLL = 0.12  # seconds between looks at the files
 LOOK_FOR = 3.0  # seconds to look for storyboards
 Json = dict[str, Any]
@@ -73,43 +73,84 @@ class Assets:
         return self._texts.get(name)
 
 
-def _strings(node: Any) -> Iterator[str]:
+def _strings(node: Any, key: str = "") -> Iterator[tuple[str, str]]:
+    """Every text, with the key it is under."""
     if isinstance(node, str):
-        yield node
+        yield key, node
     elif isinstance(node, dict):
-        for value in node.values():
-            yield from _strings(value)
+        for name, value in node.items():
+            yield from _strings(value, str(name))
     elif isinstance(node, list):
         for value in node:
-            yield from _strings(value)
+            yield from _strings(value, key)
 
 
 _PICTURES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
 _FILE = re.compile(r"[^\r\n\0]{1,250}\.\w{1,5}")
 _FROM = re.compile(r"\{\{\s*\w+:([^{}]+)\}\}")  # a value taken from a file, inside a text
+_FROM_COUNT = re.compile(r"\{\{\s*(count:[^{}]+)\}\}")
 
 
-def _names(text: str, folder: Path) -> Iterator[str]:
+def _names(text: str, folder: Path, sure: bool) -> Iterator[str]:
     """The files a text may name: `a.png`, `a.svg#part`, `json:package.json#/version`,
-    `{{count:shots/*.txt}}`, or anything that is there, as `Dockerfile`."""
+    `{{json:package.json#/version}}`, or anything that is there, as `Dockerfile`. `sure` when
+    the text can only be a file, there or not yet."""
     for one in [text, *_FROM.findall(text)]:
         name = re.sub(r"^\w{2,}:", "", one).partition("#")[0].strip()
         if not 0 < len(name) <= 250 or name.startswith("//"):  # an address
             continue
-        there = False
+        there = sure
         with suppress(OSError, ValueError):
-            there = _FILE.fullmatch(name) is None and (folder / name).is_file()
-        if there or "*" in name or _FILE.fullmatch(name):
+            there = there or (_FILE.fullmatch(name) is None and (folder / name).is_file())
+        if there or _FILE.fullmatch(name):
             yield name
 
 
-def _those_that_fit(folder: Path, name: str) -> list[Path]:
-    """What a name with `{{who}}` or `*` in it stands for, and the folder where more may come."""
-    some = re.sub(r"\{\{.*?\}\}", "*", glob.escape(name).replace("[{]", "{")).replace("[*]", "*")
-    near: list[Path] = []
-    with suppress(OSError, ValueError, NotImplementedError):
-        near = list(islice(folder.glob(some), 50))
-    return [*near, (folder / name).parent]
+def _below(folder: Path, deep: int | None) -> Iterator[tuple[Path, list[str]]]:
+    """The folders under `folder`, itself first, with their files: `deep` levels, None for all."""
+    for n, (home, folders, files) in enumerate(os.walk(folder)):
+        level = len(Path(home).relative_to(folder).parts)
+        folders[:] = sorted(f for f in folders if not f.startswith("."))
+        if deep is not None and level >= deep:
+            folders.clear()
+        yield Path(home), files
+        if n >= MOST_FOLDERS:
+            return
+
+
+def _fixed(name: str) -> tuple[str, int | None]:
+    """The folders of a pattern before its first `*` or `{{who}}`, and the levels after them."""
+    known = re.split(r"[*?\[]|\{\{", name, maxsplit=1)[0]
+    known = known[: known.rfind("/") + 1]
+    return known, None if "**" in name else name.count("/", len(known))
+
+
+def _counted(folder: Path, pattern: str) -> set[Path]:
+    """The folders that change when a file that `count:` counts comes or goes."""
+    fixed, deep = _fixed(pattern)
+    home = folder / fixed
+    return {home} | {f for f, _ in _below(home, deep)}
+
+
+def _those_that_fit(folder: Path, name: str) -> set[Path]:
+    """The files a name with `{{who}}` in it may stand for, and the folders where more may come.
+
+    Its fixed pieces are looked for one after another: a pattern of many pieces could make
+    `glob` try for ever."""
+    fixed, deep = _fixed(name)
+    home = folder / fixed
+    first, *rest = re.split(r"\{\{.*?\}\}", name[len(fixed) :])
+    out = {home}
+    for where, files in _below(home, deep):
+        out.add(where)
+        for file in files:
+            words = (where / file).relative_to(home).as_posix()
+            at = len(first) if words.startswith(first) else -1
+            for piece in rest:
+                at = words.find(piece, at) if at >= 0 else -1
+            if at >= 0 and words.endswith(rest[-1] if rest else "") and len(out) < MOST_FOUND:
+                out.add(where / file)
+    return out
 
 
 def used_files(raw: Any, base: Path) -> set[Path]:
@@ -125,11 +166,16 @@ def used_files(raw: Any, base: Path) -> set[Path]:
             named.append((tomllib.loads(config.read_text(encoding="utf-8")), root))
     while named and len(found) < MOST_FILES:
         node, folder = named.pop()
-        for text in _strings(node):
+        for key, text in _strings(node):
             near: list[Path] = []
-            for name in _names(text, folder):
-                if "{{" in name or "*" in name:
-                    near += _those_that_fit(folder, name)
+            for one in [text, *_FROM_COUNT.findall(text)]:
+                if one.startswith("count:") and len(one) <= 250:
+                    with suppress(OSError, ValueError):
+                        near += _counted(folder, one.removeprefix("count:").strip())
+            for name in _names(text, folder, sure=key == "file"):
+                if "{{" in name:
+                    with suppress(OSError, ValueError):
+                        near += _those_that_fit(folder, name)
                 else:
                     near += [folder / name, root / "media" / name]
             near += [p.with_suffix(".boxes.json") for p in near if p.suffix in _PICTURES]

@@ -201,8 +201,22 @@ def test_a_look_that_fails_is_said_and_the_next_save_is_drawn(
             None,
             "b",
         ),
+        (
+            "vars: {v: {from: 'count:src/**/*.py'}}\n" + SAYS % '"{{v}} files"',
+            "src/deep/b.py",
+            None,
+            "b",
+        ),
+        (SHOWS % "App.svelte", "App.svelte", None, "two = 22"),
     ],
-    ids=["long ending", "no ending", "a value of a file", "how many files"],
+    ids=[
+        "long ending",
+        "no ending",
+        "a value of a file",
+        "how many files",
+        "how many files, folders below",
+        "a file that comes later",
+    ],
 )
 def test_every_kind_of_file_it_reads_redraws_it(
     heard: tuple[live.Live, Heard],
@@ -213,15 +227,26 @@ def test_every_kind_of_file_it_reads_redraws_it(
     after: str,
 ) -> None:
     worker, ear = heard
+    (tmp_path / "src" / "deep").mkdir(parents=True)
     (tmp_path / "shots").mkdir()
     (tmp_path / "shots" / "a.txt").write_text("a")
     if before is not None:
         (tmp_path / file).write_text(before)
     (tmp_path / "one.yaml").write_text(board)
     worker.show(tmp_path / "one.yaml")
-    first = ear.next("board")["board"]
+    kind, first = ear.events.get(timeout=40)
     (tmp_path / file).write_text(after)
-    assert ear.next("board")["board"] != first
+    now = ear.next("board")["board"]
+    assert kind == "problem" or now != first["board"]
+
+
+def test_a_text_full_of_patterns_takes_no_time(tmp_path: Path) -> None:
+    (tmp_path / ("a" * 60 + ".txt")).write_text("")
+    texts = ["*a" * 14 + " z", "{{x}}a" * 14 + "z.png", "{{x}}a" * 14 + ".txt"]
+    start = time.perf_counter()
+    found = live.used_files({"text": texts}, tmp_path)
+    assert time.perf_counter() - start < 1
+    assert tmp_path / ("a" * 60 + ".txt") in found
 
 
 def test_a_theme_a_style_or_a_picture_that_comes_later_is_noticed(
