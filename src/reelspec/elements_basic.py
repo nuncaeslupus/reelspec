@@ -19,6 +19,7 @@ from reelspec.elements import Element
 from reelspec.paints import PAINT
 from reelspec.templates import ASSET, BOOL, ICON, NUM, POS, STR, obj
 from reelspec.templates import ICONS as ICONS  # re-exported: defined beside the templates
+from reelspec.textures import TEXTURE
 
 ENTER_EXIT = tuple(
     f"{n}-{d}" for n in ("fade", "slide", "pop", "scale", "blur") for d in ("in", "out")
@@ -192,7 +193,7 @@ BASIC_ELEMENTS: list[Element] = [
         " makes it a slice)."
         " `hand: true`: one pen line by hand (default no fill, accent, 6 px; no `radius`; `seed`:"
         " another form);"
-        " `draw` draws it.",
+        " `texture` is what it is made of; `draw` draws it.",
         obj(
             [],
             kind={"enum": ["rect", "ellipse", "line", "arc", "polygon", "star", "path"]},
@@ -202,6 +203,7 @@ BASIC_ELEMENTS: list[Element] = [
             radius=RADIUS,
             hand=BOOL,
             seed={"type": "integer"},
+            texture=TEXTURE,
             **STROKE,
         ),
         (*GROW, "draw", "set"),
