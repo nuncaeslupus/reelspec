@@ -65,11 +65,12 @@ No `reelspec` command: `uv tool install reelspec` (or `pipx install reelspec`), 
 3. **Write the board** (below).
 4. **Check**: `reelspec check demo.yaml --json` (exit 0 ok, 1 errors, 2 usage). Each finding
    says what is wrong at its `pointer`; fix it and repeat until `ok`.
-5. **Look**: `reelspec sheet demo.yaml -o sheet.png`, a tile per scene; `reelspec still
-   demo.yaml --t 2.5 -o f.png` for one moment. Fix what looks empty, small or crowded, then
-   show the user the tuning menu. These verbs and `render` stop on errors; `--force` draws anyway.
-6. **Render**: `reelspec render demo.yaml -o demo --draft` to see the motion
-   (`demo.draft.gif`, half the size), then without `--draft` for `demo.gif` / `demo.mp4`.
+5. **Look**: `reelspec sheet demo.yaml -o sheet.png`, a tile per scene, or with `--every 1` a
+   tile a second, when things move. It checks too. Fix all that looks empty, small or crowded
+   in one edit, then show the user the tuning menu. These verbs and `render` stop on errors;
+   `--force` draws anyway.
+6. **Render**: `reelspec render demo.yaml -o demo` for `demo.gif` / `demo.mp4`; the next time
+   it draws only what changed. `--draft` is a small, quick one, to judge the motion.
 
 ## Board
 

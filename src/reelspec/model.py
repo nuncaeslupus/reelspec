@@ -266,10 +266,11 @@ class _Plus(str):
     """A plain YAML scalar such as `+0.2`, kept as text while the board is read."""
 
 
-class _Loader(yaml.SafeLoader):
-    """SafeLoader that reads plain `+s` scalars as text, so a timeline `at: +0.2` means
-    "0.2 s after the previous entry" (YAML would read a number); `_settle` turns every
-    other one back into the number YAML would give."""
+class _Loader(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):  # type: ignore[misc]
+    """SafeLoader (in C, several times faster, where there is one) that reads plain `+s`
+    scalars as text, so a timeline `at: +0.2` means "0.2 s after the previous entry" (YAML
+    would read a number); `_settle` turns every other one back into the number YAML would
+    give."""
 
 
 _Loader.add_implicit_resolver("tag:reelspec:plus", re.compile(r"^\+\d+(\.\d+)?$"), ["+"])

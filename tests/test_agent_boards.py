@@ -193,6 +193,33 @@ def test_what_a_move_brings_in_may_start_off_the_frame(
     assert [f.code for f in canvas.canvas_checks(board)] == codes
 
 
+@pytest.mark.parametrize(
+    ("before", "path", "x"),
+    [
+        ([], [[-60, 200], [400, 200]], -80),  # out of sight, not in its own place
+        ([{"at": 0, "action": "pop-in"}], [[-60, 200], [400, 200]], -80),
+        ([], {"x": "t-2", "y": "0", "t": [0, 2], "unit": 50}, 200),
+        ([{"at": 0, "action": "animate", "to": {"at": [500, 180]}}], [[520, 200], [700, 200]], 500),
+        ([{"at": 0, "action": "slide-in"}], [[-60, 200], [400, 200]], 300),
+    ],
+)
+def test_what_goes_along_a_path_first_waits_where_it_starts(
+    tmp_path: Path, before: list[dict[str, Any]], path: Any, x: float
+) -> None:
+    shape = {"id": "leaf", "type": "shape", "at": [300, 180, 40, 40]}
+    moves = [*before, {"at": 1, "action": "along", "path": path}]
+    timeline = [{"target": "leaf", "dur": 0.4, **m} for m in moves]
+    size = preset("readme-gif").size
+    board = render.page_board(
+        resolve(_canvas_board([shape], timeline), tmp_path).board, preset("readme-gif")
+    )
+    with render.Session(size) as page:
+        page.load(board)
+        box = page.boxes(0.9)[0]["box"]
+    left = box["x"] if isinstance(box, dict) else box[0]
+    assert left * design_size(preset("readme-gif"))[0] / size[0] == pytest.approx(x, abs=1)
+
+
 def test_inline_text_in_a_letterboxed_canvas_is_not_clipped_early(tmp_path: Path) -> None:
     # the canvas is scaled 1.6x onto the 1280 px frame: a clipping ancestor's client size
     # is layout px and must be scaled like its page rect

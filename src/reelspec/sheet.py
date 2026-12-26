@@ -3,11 +3,13 @@
 Same pipeline as `still`: resolve -> timeline -> run_checks (stop on errors unless force) ->
 one seek per scene at its `tile_times` -> tiles on a grid of up to MAX_COLS columns, each
 labelled "<index> · <template>" (index as in /scenes/<index>). The tile width shrinks until
-the PNG fits MAX_BYTES.
+the PNG fits MAX_BYTES. With `every` or `times` the tiles are those moments of the video
+instead, labelled "<index> · <seconds> s", drawn small: a whole story in one picture.
 """
 
 import hashlib
 import io
+from bisect import bisect_right
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -22,6 +24,7 @@ from reelspec.model import parse
 from reelspec.render import (
     Outcome,
     Session,
+    UsageError,
     _blocked,
     _open,
     _start,
@@ -34,6 +37,9 @@ from reelspec.timeline import SceneTime, template_of
 
 MAX_BYTES = 300_000
 MAX_COLS = 4
+MANY = 12  # moments from which a sheet takes WIDE columns
+WIDE = 6
+MAX_TILES = 60
 GAP = 8
 LABEL_H = 24
 TILE_W = 480  # first try; shrunk by SHRINK until the PNG fits
@@ -43,9 +49,9 @@ BG = (24, 24, 27)
 FG = (228, 228, 231)
 
 
-def grid(n: int) -> tuple[int, int]:
+def grid(n: int, most: int = MAX_COLS) -> tuple[int, int]:
     """(columns, rows) for n tiles."""
-    cols = min(MAX_COLS, max(n, 1))
+    cols = min(most, max(n, 1))
     return cols, -(-n // cols)
 
 
@@ -67,9 +73,26 @@ def tile_times(
     return out
 
 
-def compose(frames: Sequence[Image.Image], labels: Sequence[str], tile_w: int) -> Image.Image:
+def _moments(total: float, every: float | None, times: Sequence[float]) -> list[float]:
+    """The seconds asked for: `times`, or one in the middle of every `every` seconds."""
+    if every is not None:
+        asked = [round((i + 0.5) * every, 2) for i in range(max(1, round(total / every)))]
+        asked = [min(t, round(total, 2)) for t in asked]
+    else:
+        asked = list(times)
+    if len(asked) > MAX_TILES:
+        raise UsageError(f"{len(asked)} moments; a sheet holds {MAX_TILES}, so space them out more")
+    for t in asked:
+        if not 0 <= t <= total + 0.01:
+            raise UsageError(f"--t {t:g} is outside the board's 0..{total:.2f} s")
+    return asked
+
+
+def compose(
+    frames: Sequence[Image.Image], labels: Sequence[str], tile_w: int, most: int = MAX_COLS
+) -> Image.Image:
     """Frames scaled to `tile_w` on a grid, each with its label underneath."""
-    cols, rows = grid(len(frames))
+    cols, rows = grid(len(frames), most)
     fw, fh = frames[0].size
     tile_h = round(tile_w * fh / fw)
     cell_h = tile_h + LABEL_H
@@ -84,11 +107,11 @@ def compose(frames: Sequence[Image.Image], labels: Sequence[str], tile_w: int) -
     return sheet
 
 
-def encode_png(frames: Sequence[Image.Image], labels: Sequence[str]) -> bytes:
+def encode_png(frames: Sequence[Image.Image], labels: Sequence[str], most: int = MAX_COLS) -> bytes:
     """The largest tile width (down to MIN_TILE_W) whose 256-colour PNG fits MAX_BYTES."""
-    tile_w = TILE_W
+    tile_w = TILE_W * MAX_COLS // most
     while True:
-        img = compose(frames, labels, tile_w).quantize(256, dither=Image.Dither.NONE)
+        img = compose(frames, labels, tile_w, most).quantize(256, dither=Image.Dither.NONE)
         buf = io.BytesIO()
         img.save(buf, "PNG", compress_level=9)
         data = buf.getvalue()
@@ -106,10 +129,13 @@ def sheet(
     font_mode: FontMode = "online",
     locale: str | None = None,
     board: dict[str, Any] | None = None,
+    every: float | None = None,
+    times: Sequence[float] = (),
 ) -> Outcome:
     """Write the contact sheet of `path` to `dest`; outputs stay empty when findings stop it.
     `board` is drawn as if it were that file, whatever its length: all of a style's blocks
-    one after another are no video for the preset's limits."""
+    one after another are no video for the preset's limits. `every` (seconds) or `times` draws
+    those moments and not a tile per scene."""
     if board is None:
         loc = one_locale(path, locale)
         resolved, preset, out = _open(path, preset_name, variables, font_mode, loc)
@@ -122,11 +148,16 @@ def sheet(
         return out
     late = kits.KEY in resolved.board  # a block is made to be seen complete
     frames: list[Image.Image] = []
-    with Session(preset.size) as session:
+    moments = every is not None or bool(times)
+    with Session(preset.size, scale=0.5 if moments else 1) as session:
         if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
             return out
         try:
-            for t in tile_times(out.scenes, resolved.board["scenes"], late):
+            if moments:
+                asked = _moments(out.total, every, times)
+            else:
+                asked = tile_times(out.scenes, resolved.board["scenes"], late)
+            for t in asked:
                 session.seek(min(t, out.total))
                 png = session.screenshot("png")
                 out.frame_hashes.append(hashlib.sha256(png).hexdigest())
@@ -135,6 +166,12 @@ def sheet(
             out.findings.append(exc.finding)
             out.frame_hashes = []
             return out
+    if moments:
+        starts = [s.start for s in out.scenes]
+        said = [f"{max(bisect_right(starts, t) - 1, 0)} · {t:g} s" for t in asked]
+        dest.write_bytes(encode_png(frames, said, WIDE if len(asked) > MANY else MAX_COLS))
+        out.outputs = {"png": dest}
+        return out
     names = [
         s["_from"]["template"] if "_from" in s else template_of(s) for s in resolved.board["scenes"]
     ]

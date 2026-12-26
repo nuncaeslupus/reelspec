@@ -22,7 +22,9 @@ that suits it.
    talks, waves or changes its face is a single SVG with named parts (`characters.md`): its
    moves come ready made, smoother than swapping pictures. One picture per *pose* is for what
    has no such parts (a snail, a car) or a look that changes altogether.
-4. With many drawings or repeated moves, write a small script that prints the board.
+4. For more than one scene write one small script that prints the drawings and the board as
+   JSON: a function per character, and variables for the scenery that scenes repeat. Write all
+   of it in one go, then look and correct.
 
 ## Drawings
 
@@ -78,7 +80,7 @@ scenes:
 | gliding, falling, crouching | `animate` `to: { at: [x, y] }`; `ease: ease-in` to fall, `{ bounce: 0.3 }` to land |
 | hiding behind something | list the bush after the character, then move the character down |
 | flying off | `along` through points that leave the frame, plus `animate` `to: { rotate: 700, scale: 0.5 }` for the same seconds |
-| coming in from outside | start with `along` a list of points, or with `animate` `to: { at }`: only then may `at` be outside the frame |
+| coming in from outside | `along` a list of points that starts outside the frame: until then the element waits there, unseen. Its own `at` may be outside too |
 | looking at something | `animate` the pupils' drawing 6 to 10 px |
 | effort, fear, a laugh | `wiggle` with `repeat`; `boil` for a hand-drawn tremble |
 | a hit | a fast `animate` to the target, then in the same second `shake` on `camera` and `pop-in` of a splash drawing with `ease: { elastic: 0.5 }` |
@@ -94,5 +96,9 @@ and `rotate`), never the same one (`E-TIMELINE`).
 ## Before the render
 
 `check` measures text, not drawings: it cannot tell that feet show under a bush or that a
-character covers a word. Draw a `still` in the middle of every beat and at each swap, then
-one `--draft`, and look for those.
+character covers a word. Look for those, without a draft render:
+
+1. `reelspec sheet tale.yaml --every 1 -o sheet.png`: the whole story in one picture, in a few
+   seconds. It runs `check` too. For a quick movement, `--t 3,3.1,3.2,3.3`.
+2. Correct all that is wrong in one edit, and look again only at the moments changed (`--t`).
+3. `reelspec render tale.yaml -o tale`. A later render draws only the frames that changed.

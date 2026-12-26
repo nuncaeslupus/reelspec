@@ -3,6 +3,7 @@
 import argparse
 import glob
 import json
+import math
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from importlib.resources import files
@@ -599,7 +600,17 @@ def _draw(args: argparse.Namespace) -> int:
         elif args.verb == "sheet":
             from reelspec import sheet
 
-            out = sheet.sheet(args.board, args.o, args.preset, args.force, variables, fm, loc)
+            out = sheet.sheet(
+                args.board,
+                args.o,
+                args.preset,
+                args.force,
+                variables,
+                fm,
+                loc,
+                every=args.every,
+                times=args.t,
+            )
         elif args.verb == "styles":
             from reelspec.styles_sheet import styles_sheet
 
@@ -742,6 +753,16 @@ def _scale(value: str) -> float:
     return number
 
 
+def _seconds(value: str) -> float:
+    if not 0.05 <= (number := float(value)) < math.inf:
+        raise argparse.ArgumentTypeError("0.05 seconds or more")
+    return number
+
+
+def _times(value: str) -> list[float]:
+    return [float(t) for t in value.split(",")]
+
+
 def _fps(value: str) -> int:
     if not 1 <= (number := int(value)) <= 60:
         raise argparse.ArgumentTypeError("1 to 60 frames a second")
@@ -812,8 +833,15 @@ def build_parser() -> argparse.ArgumentParser:
     still.add_argument("--t", type=float, required=True, help="time in seconds")
     still.add_argument("-o", type=Path, required=True, metavar="FILE.png")
     still.add_argument("--transparent", action="store_true", help="leave the background out")
-    sheet = sub.add_parser("sheet", help="contact-sheet PNG, one tile per scene")
+    sheet = sub.add_parser("sheet", help="contact-sheet PNG, one tile per scene or per moment")
     _board_args(sheet)
+    pick = sheet.add_mutually_exclusive_group()
+    pick.add_argument(
+        "--every", type=_seconds, metavar="S", help="a tile every S seconds, not one per scene"
+    )
+    pick.add_argument(
+        "--t", type=_times, default=(), metavar="T,T,...", help="a tile at each of these seconds"
+    )
     sheet.add_argument("-o", type=Path, required=True, metavar="FILE.png")
     styles = sub.add_parser("styles", help="PNG of the board in every built-in theme")
     _board_args(styles)

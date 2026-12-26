@@ -147,7 +147,8 @@ MOTION_ACTIONS: list[Action] = [
         " arrow `<id>#<from>-><to>`, `[[x, y], ...]` or `{circle: [cx, cy, r], from: 0,"
         " to: 360}`, or formulas of t `{x: 2^t - 1, y: 0, t: [0, 3], unit: 185}`: px from"
         " its place, y up), `dur` a pass; `trail` (s) draws a fading tail; `rotate: auto`"
-        " turns it to the tangent.",
+        " turns it to the tangent. What nothing moved before waits where points or formulas"
+        " start.",
         obj(
             ["path"],
             path=PATH,

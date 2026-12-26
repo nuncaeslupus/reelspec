@@ -4,7 +4,7 @@
 //   reelspec.element(name, {size?: [w, h], build(node, el, ctx, ptr: its pointer) -> {content?, update?(st, t, actx)}?})
 //                          (span?(el) -> seconds: an element that times itself counts toward the scene's anim)
 //                          (update gets the action ctx below: state(id) reads another element this frame)
-//   reelspec.action(name, {dur, enter?, exit?, walks?: what points at its target goes along, comes?(entry): it starts from another place, where it waits, targets?: [params], words?: [what those may say instead], apply(st, p, entry, ctx, s)})
+//   reelspec.action(name, {dur, enter?, exit?, walks?: what points at its target goes along, comes?(entry, before): it starts from another place, where it waits (before: the actions its target had earlier), targets?: [params], words?: [what those may say instead], apply(st, p, entry, ctx, s)})
 //                          (s: seconds since the entry, or its pass of a `repeat`, started;
 //                          span?(entry, dur) -> its seconds; repeats: it reads `repeat` itself, s counting every pass; late:
 //                          applied after every other element entry, so it reads other
@@ -262,10 +262,11 @@
       world.prepend(behind);
     }
     const owners = new Set(items.map((it) => it.node));
-    const firsts = new Set(), gone = new Set();
+    const firsts = new Set(), gone = new Set(), before = {};
     for (const x of tl) {
       const c = actionOf(x.e.action).comes; // the first that comes in from somewhere waits there
-      if (c && !gone.has(x.key)) { gone.add(x.key); if (c(x.e)) x.first = true; }
+      if (c && !gone.has(x.key)) { gone.add(x.key); if (c(x.e, before[x.key] || [])) x.first = true; }
+      (before[x.key] ||= []).push(x.e.action);
       if (firsts.has(x.key) || TWEENS.includes(x.e.action)) continue; // tweens keep it hidden
       firsts.add(x.key); if (actionOf(x.e.action).enter) x.first = true;
     }
@@ -488,11 +489,14 @@
     });
     const actxs = new Map([null, ...spaces].map((sp) => [sp, makeActx(sp)])), actxOf = (sp) => actxs.get(sp);
 
+    // A copy of an element's fields that a frame may change; its drawing, which nothing edits, is shared.
+    const propsOf = ({ src, ...own }) => ({ ...structuredClone(own), ...(src !== undefined && { src }) });
+
     // Every state at t: element entries in start order, then camera entries (so a camera
     // entry reads its target's final state this frame).
     // `stop`: a camera entry; the camera stops before it (its state at that entry's start).
     function frame(t, stop) {
-      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, sx: 1, sy: 1, rotate: 0, opacity: 1, blur: 0, clip: '', mask: null, glow: null, spot: 0, scroll: 0, warp: null, gone: null, home: it.home, props: structuredClone(it.el) }));
+      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, sx: 1, sy: 1, rotate: 0, opacity: 1, blur: 0, clip: '', mask: null, glow: null, spot: 0, scroll: 0, warp: null, gone: null, home: it.home, props: propsOf(it.el) }));
       const states = new Map(items.map((it, j) => [it.key, st[j]]));
       const prev = cur;
       cur = st;
