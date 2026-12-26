@@ -623,6 +623,18 @@ def targets(scene: Json) -> dict[str, str]:
     }
 
 
+def arrow_lines(scene: Json, path: str) -> list[str]:
+    """The arrows drawn as a line (not as a band) in the diagram that `<id>#<from>-><to>` names:
+    what an element can travel `along`."""
+    eid = path.partition("#")[0]
+    svg = next((el.get("_svg", "") for _, el in elements_of(scene) if el.get("id") == eid), "")
+    groups = re.findall(r'<g data-id="([^"]*-&gt;[^"]*)">(.*?)</g>', svg, re.DOTALL)
+    line = re.compile(
+        r'<path(?=[^>]* fill="none")(?![^>]* d="[^"]*[zZ]\s*")'
+    )  # open, as on the page
+    return [html.unescape(name) for name, drawn in groups if line.search(drawn)]
+
+
 def piece_names(scene: Json, target: Any) -> list[str]:
     """The pieces of the diagram that `<id>#<piece>` speaks of; none when it is no diagram."""
     eid = target.partition("#")[0] if isinstance(target, str) and "#" in target else None

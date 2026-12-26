@@ -78,9 +78,10 @@ def animate_drives(entry: Json) -> set[str]:
 
 FORMULA = {"anyOf": [NUM, STR]}
 PATH = {
-    "description": "A connector id, <svg id>#<path id>, [[x, y], ...], {circle: [cx, cy, r]}, or"
-    " formulas of t as offsets from the element's place, y up: {x: 2^t - 1, y: 0, t: [0, 3],"
-    " unit: 185} (t defaults to the seconds of `dur`, unit to 1 px).",
+    "description": "A connector id, <svg id>#<path id>, a diagram's arrow <id>#<from>-><to>,"
+    " [[x, y], ...], {circle: [cx, cy, r]}, or formulas of t as"
+    " offsets from the element's place, y up: {x: 2^t - 1, y: 0, t: [0, 3], unit: 185}"
+    " (t defaults to the seconds of `dur`, unit to 1 px).",
     "anyOf": [
         STR,
         {"type": "array", "items": XY, "minItems": 2},
@@ -136,10 +137,11 @@ MOTION_ACTIONS: list[Action] = [
     ),
     Action(
         "along",
-        "Moves the element's centre along `path` (a connector id, `<svg id>#<path id>`,"
-        " `[[x, y], ...]` or `{circle: [cx, cy, r], from: 0, to: 360}`, or formulas of t"
-        " `{x: 2^t - 1, y: 0, t: [0, 3], unit: 185}`: px from its place, y up), `dur` a pass; `trail` (s) draws a"
-        " fading tail; `rotate: auto` turns it to the tangent.",
+        "Moves the element's centre along `path` (a connector id, `<svg id>#<path id>`, a diagram's"
+        " arrow `<id>#<from>-><to>`, `[[x, y], ...]` or `{circle: [cx, cy, r], from: 0,"
+        " to: 360}`, or formulas of t `{x: 2^t - 1, y: 0, t: [0, 3], unit: 185}`: px from"
+        " its place, y up), `dur` a pass; `trail` (s) draws a fading tail; `rotate: auto`"
+        " turns it to the tangent.",
         obj(
             ["path"],
             path=PATH,

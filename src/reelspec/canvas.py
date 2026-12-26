@@ -14,7 +14,7 @@
   A `group`'s `items` name element ids, each in one group at most and not `in` another
   element; a `modal`'s `scope` names an element id.
   An entry may target a list of these (not `camera`); an `along`'s string `path` names a
-  connector or `<svg id>#<path id>`.
+  connector, `<svg id>#<path id>` or a diagram's arrow `<id>#<from>-><to>`.
 - `E-ACTION`: the action is not registered, or the target does not accept it (an
   element's accepted actions; camera actions only on `camera`), or a `set` entry's fields
   (beside `action` or under `props`) do not fit the target element's own (unknown key or
@@ -50,7 +50,7 @@ from reelspec.elements_chart import data_misfit
 from reelspec.elements_chart import misfit as chart_misfit
 from reelspec.elements_chart import targets as chart_targets
 from reelspec.elements_connect import endpoint_error, group_errors
-from reelspec.elements_diagram import piece_names
+from reelspec.elements_diagram import arrow_lines, piece_names
 from reelspec.elements_diagram import targets as diagram_targets
 from reelspec.elements_run import index_errors, self_span
 from reelspec.model import Finding, _pointer
@@ -170,9 +170,12 @@ def _target(scene: Json, overlay: bool, target: Any, types: dict[str, str]) -> s
     return f"element:{types[target]}" if target in types else None
 
 
-def _path_ok(path: str, types: dict[str, str]) -> bool:
-    """An `along` path string names a connector, or a path inside an svg element."""
+def _path_ok(path: str, types: dict[str, str], lines: list[str]) -> bool:
+    """An `along` path string names a connector, a path inside an svg element, or an arrow of a
+    diagram that is drawn as a line."""
     eid, sep, pid = path.partition("#")
+    if types.get(eid) == "diagram":
+        return pid in lines
     return types.get(eid) == ("svg" if sep else "connector") and (not sep or bool(pid))
 
 
@@ -493,8 +496,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
                         for word in lost_words(new, _said(target, own, scene)):
                             err(at, "E-TARGET", LOST_WORD.format(word))
             path = entry.get("path") if action == "along" else None
-            if isinstance(path, str) and not _path_ok(path, types):
-                where = "a connector id or <svg id>#<path id>"
+            if isinstance(path, str) and not _path_ok(path, types, arrow_lines(scene, path)):
+                where = "a connector id, <svg id>#<path id> or <diagram id>#<from>-><to>"
                 err([*at, "path"], "E-TARGET", f"path {path!r} names nothing; use {where}")
             for key in ACTIONS[action].targets if action in ACTIONS else ():
                 where = "an element id, a field pointer, a point or a region"

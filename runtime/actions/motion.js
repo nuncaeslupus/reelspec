@@ -67,20 +67,44 @@
       return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k };
     };
   }
+  const HEAD = 20; // the longest outline of an arrow's head, in the drawing's units
+  // The parts of an arrow's line, in order: it is in parts where a label or a box cuts it. A part
+  // goes on from the end of the one before and away from it. The others in the group come back to
+  // the line: a head's outline, the bars at an end, a pen's second stroke.
+  function lineParts(node, id) {
+    const all = [...node.querySelectorAll('[data-id="' + CSS.escape(id) + '"]')].map((g) => [...g.querySelectorAll('path[data-line]')]).find((l) => l.length) || [];
+    const parts = all.slice(0, 1);
+    for (const n of all.slice(1)) {
+      const last = parts[parts.length - 1], L = last.getTotalLength(), N = n.getTotalLength(), steps = Math.max(2, Math.ceil(L));
+      const line = Array.from({ length: steps + 1 }, (_, i) => last.getPointAtLength((L * i) / steps));
+      // how far a point is from the line, and whether the line's end is what it is nearest to
+      const near = (q) => {
+        const far = line.map((p) => Math.hypot(p.x - q.x, p.y - q.y)), d = Math.min(...far);
+        return { d, end: far[steps] <= d + 0.5 };
+      };
+      const from = near(n.getPointAtLength(0)), to = near(n.getPointAtLength(N));
+      if (from.end && to.d > from.d + 0.8 && (to.end || N > HEAD)) parts.push(n);
+    }
+    return parts;
+  }
   // A path inside an svg element, in design px: its user space mapped through the svg's
-  // viewBox (xMidYMid meet) onto the element's box moved by its state this frame.
+  // viewBox (xMidYMid meet) onto the element's box moved by its state this frame. In a
+  // diagram, the line of its arrow `from->to`, where the diagram draws it.
   function svgPath(ref, ctx) {
-    const [id, pid] = ref.split('#'), node = document.querySelector('[data-el="' + CSS.escape(id) + '"]');
-    const path = node && node.querySelector('#' + CSS.escape(pid));
-    if (!path || !path.getTotalLength) throw new Error('along: no path ' + JSON.stringify(ref));
-    const root = node.querySelector('svg'), vb = root.viewBox.baseVal, box = ctx.box(id), st = ctx.state(id);
+    const i = ref.indexOf('#'), [id, pid] = [ref.slice(0, i), ref.slice(i + 1)], node = document.querySelector('[data-el="' + CSS.escape(id) + '"]');
+    const first = node && node.querySelector('svg'), paths = !first ? [] : first.diagram ? lineParts(node, pid) : [node.querySelector('#' + CSS.escape(pid))];
+    if (!paths.length || !paths.every((n) => n && n.getTotalLength)) throw new Error('along: no path ' + JSON.stringify(ref));
+    const path = paths[0], root = first.diagram ? path.ownerSVGElement : first; // a piece of a diagram has its own layer
+    const vb = root.viewBox.baseVal, box = ctx.box(id), st = ctx.state(id);
     const m = root.getScreenCTM().inverse().multiply(path.getScreenCTM()); // path -> viewBox units
     const k = vb && vb.width ? Math.min(box.w / vb.width, box.h / vb.height) : 1;
     const ox = box.x + st.tx + (vb && vb.width ? (box.w - vb.width * k) / 2 - vb.x * k : 0);
     const oy = box.y + st.ty + (vb && vb.width ? (box.h - vb.height * k) / 2 - vb.y * k : 0);
-    const L = path.getTotalLength();
+    const L = paths.map((n) => n.getTotalLength()), all = L.reduce((a, b) => a + b);
     return (s) => {
-      const q = path.getPointAtLength(L * s);
+      let d = all * s, leg = 0;
+      while (leg < L.length - 1 && d > L[leg]) d -= L[leg++];
+      const q = paths[leg].getPointAtLength(d);
       return { x: ox + k * (m.a * q.x + m.c * q.y + m.e), y: oy + k * (m.b * q.x + m.d * q.y + m.f) };
     };
   }
