@@ -78,6 +78,16 @@
     return cuts;
   }
 
+  // The share of each path of a line in two (a route over the date line goes on in a path marked
+  // `data-on`) once the whole is drawn to share d, from its start or `back` from its end.
+  function legs(g, d, back) {
+    const out = new Map(), last = d != null && g.querySelector('[data-on]');
+    if (!last) return out;
+    const parts = back ? [last, last.previousElementSibling] : [last.previousElementSibling, last], [a, b] = parts.map((n) => n.getTotalLength());
+    out.set(parts[0], a > 0 ? clamp((a + b) * d / a) : 1);
+    return out.set(parts[1], b > 0 ? clamp(((a + b) * d - a) / b) : 1);
+  }
+
   // The piece drawn to share d (null: whole): lines are traced, dashed ones dash by dash; fills,
   // arrow heads and words come in as the line ends.
   const long = new WeakMap(); // a shape's length
@@ -85,12 +95,14 @@
     g.style.visibility = d != null && d <= 0 ? 'hidden' : '';
     const late = d == null ? '' : String(clamp(d * 2 - 1));
     for (const t of g.querySelectorAll('text, image')) t.style.opacity = late;
+    const share = legs(g, d, back);
     for (const n of g.querySelectorAll(SHAPES)) {
       if ('head' in n.dataset) { n.style.opacity = d == null ? '' : String(clamp(d * 5 - 4)); continue; }
-      if (d == null) { n.style.strokeDasharray = n.style.strokeDashoffset = n.style.fillOpacity = ''; continue; }
+      if (d == null) { n.style.strokeDasharray = n.style.strokeDashoffset = n.style.fillOpacity = n.style.visibility = ''; continue; }
       const as = n.getAttribute('d'); // a shape may be on its way to another (`become`)
       if (!as || !long.has(n) || long.get(n).as !== as) long.set(n, { as, len: n.getTotalLength() });
-      const { len } = long.get(n), on = len * d, dash = (n.getAttribute('stroke-dasharray') || '').split(/[\s,]+/).map(Number).filter((v) => v > 0);
+      const { len } = long.get(n), on = len * (share.get(n) ?? d), dash = (n.getAttribute('stroke-dasharray') || '').split(/[\s,]+/).map(Number).filter((v) => v > 0);
+      if (share.has(n)) n.style.visibility = on > 0 ? '' : 'hidden'; // not even its round cap
       n.style.fillOpacity = String((+n.getAttribute('fill-opacity') || 1) * clamp(d * 2 - 1));
       if (dash.length < 2 || back) {
         n.style.strokeDasharray = on + ' ' + (len + 1);

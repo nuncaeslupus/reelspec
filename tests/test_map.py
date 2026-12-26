@@ -4,6 +4,7 @@ Gate: `package_growth_total_mb <= 1`: what the map adds to the package, unpacked
 """
 
 import math
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -334,3 +335,78 @@ def test_only_the_world_is_open_at_the_date_line() -> None:
 
     areas = (["world"], ["FJ"], ["NZ"], ["asia"], ["oceania"])
     assert [_opened(_view(a, (960, 540))[0]) for a in areas] == [True] + [False] * 4
+
+
+FAR = [
+    {"id": "lima", "lat": -12, "lon": -77},
+    {"id": "guam", "lat": 13.4, "lon": 144.8},
+    {"id": "apia", "lat": -13.8, "lon": -171.8},
+    {"id": "nome", "lat": 64.5, "lon": -165.4},
+    {"id": "anadyr", "lat": 64.7, "lon": 177.5},
+    {"id": "madrid", "lat": 40, "lon": -4},
+]
+
+
+def _legs(el: Any, name: str) -> list[list[tuple[float, float]]]:
+    drawn, wrong = draw(el, (960, 540))
+    assert wrong == []
+    group = (
+        drawn["_svg"].partition(f'data-id="{name.replace(">", "&gt;")}"')[2].partition("</g>")[0]
+    )
+    return [
+        [(float(x), float(y)) for x, y in re.findall(r"(-?[\d.]+) (-?[\d.]+)", d)]
+        for d in re.findall(r' d="([^"]+)"', group)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("route", "way"),
+    [("lima->guam", -1), ("guam->lima", 1), ("nome->anadyr", -1), ("madrid->lima", 0)],
+)
+def test_a_route_over_the_pacific_goes_round_the_edges(route: str, way: int) -> None:
+    a, b = route.split("->")
+    legs = _legs({"points": FAR, "routes": [{"from": a, "to": b}]}, route)
+    assert len(legs) == (2 if way else 1)
+    assert all(0 <= x <= 960 and 0 <= y <= 540 for leg in legs for x, y in leg)
+    if way:
+        out, back = legs
+        assert (out[-1][0] - out[0][0]) * way > 0 and (back[-1][0] - back[0][0]) * way > 0
+        assert out[-1][1] == back[0][1]
+    if a == "nome":  # neighbours: it leaves at the world's side there, not at the equator's
+        assert abs(out[-1][0] - out[0][0]) + abs(back[-1][0] - back[0][0]) < 40
+
+
+def test_lands_far_apart_keep_their_route_on_the_map() -> None:
+    el = {"area": ["asia", "south-america"], "routes": [{"from": "JP", "to": "CL"}]}
+    assert len(_legs(el, "JP->CL")) == 1
+
+
+def test_a_route_in_two_is_drawn_as_one_line(page: Session) -> None:
+    fields = {"points": FAR[:2], "routes": [{"from": "lima", "to": "guam"}], "start": 0, "dur": 4}
+    dot = {"id": "p", "type": "shape", "kind": "ellipse", "at": [0, 0, 10, 10]}
+    draws = [
+        {"at": 1, "target": "m#lima->guam", "action": "draw", "dur": 2, "ease": "linear"},
+        {"at": 1, "target": "p", "action": "along", "path": "m#lima->guam", "dur": 2},
+    ]
+    shares = """() => [...document.querySelectorAll('[data-id="lima->guam"] path')].map((n) =>
+      n.style.visibility === 'hidden' ? 0 : n.style.strokeDasharray === '' ? 1
+      : parseFloat(n.style.strokeDasharray) / n.getTotalLength())"""
+    for tl in ([], draws, [{**draws[0], "reverse": True}]):
+        _load(page, fields, tl, [dot])
+        seen = []
+        for k in range(40):
+            page.seek(k / 10)
+            first, last = page.page.evaluate(shares)
+            seen.append((first, last))
+            if "reverse" in (tl or [{}])[0]:  # it goes from its end
+                first, last = last, first
+            assert first > 0.99 or last == 0, (k, first, last)
+        assert any(0 < a < 1 for a, _ in seen) and any(0 < b < 1 for _, b in seen)
+        if len(tl) == 2:  # the dot goes along both, to the end
+            page.seek(3.5)
+            at = page.page.evaluate(
+                "() => ['[data-el=p]', \"[data-id='guam'] circle\"].map((s) => { const r ="
+                " document.querySelector(s).getBoundingClientRect();"
+                " return [r.x + r.width / 2, r.y + r.height / 2]; })"
+            )
+            assert math.dist(*at) < 1.5

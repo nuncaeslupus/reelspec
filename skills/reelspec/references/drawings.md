@@ -18,8 +18,10 @@ that suits it.
    happen; aim for 2 to 4 s.
 2. Keep beats in one place in one long `canvas` scene. A new place is a new scene; repeat its
    scenery elements there, since scenes share nothing.
-3. List the drawings: one for the scenery, one per prop, one per *pose* of a character. Two to
-   four poses tell most stories (calm, trying, surprised, the end).
+3. List the drawings: one for the scenery, one per prop, one per character. One that walks,
+   talks, waves or changes its face is a single SVG with named parts (`characters.md`): its
+   moves come ready made, smoother than swapping pictures. One picture per *pose* is for what
+   has no such parts (a snail, a car) or a look that changes altogether.
 4. With many drawings or repeated moves, write a small script that prints the board.
 
 ## Drawings
@@ -27,8 +29,8 @@ that suits it.
 - One file each beside the board (`src: assets/fox-calm.svg`); short ones go inline
   (`src: { html: '<svg ...>' }`). Give every file a `viewBox` and an `at` box of the same
   proportions.
-- Draw all the poses of a character on the same `viewBox`, body in the same place, so a swap
-  does not jump.
+- Where a character does need pictures per pose, draw all of them on the same `viewBox`, body in
+  the same place, so a swap does not jump.
 - Choose one line colour, one line width and five or six flat colours for everything, and
   repeat them in the theme's palette.
 - What moves alone is a file alone: pupils over the eyes, a hat, a door. A character facing

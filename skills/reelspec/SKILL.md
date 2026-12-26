@@ -29,7 +29,7 @@ Read the row that fits the video, then write. One guide is normally enough.
 | before a promo, a README demo, a launch or release video | [promo-guide.md](references/promo-guide.md) | templates |
 | before slides with numbers, a process or an app window | [story-layouts.md](references/story-layouts.md) | canvas, containers |
 | before an explainer, an app walkthrough, a cursor or camera | [canvas.md](references/canvas.md) | one long canvas |
-| before a tale, a cartoon, own characters or scenery | [drawings.md](references/drawings.md) | canvas, SVG drawings |
+| before a tale, a cartoon, own characters or scenery | [drawings.md](references/drawings.md); who moves: [characters.md](references/characters.md) | canvas, SVG drawings |
 | before store listing pictures | [store-pictures.md](references/store-pictures.md) | `reelspec pictures` |
 | when more videos will share one style | [styles.md](references/styles.md) | a saved style |
 
@@ -42,7 +42,6 @@ Open these only when the question comes up ([the index](references/_index.md) sa
 - [diagrams.md](references/diagrams.md): a diagram that draws itself or moves piece by piece
 - [effects.md](references/effects.md): confetti, snow, smoke, a shine, a "Bang!", a countdown
 - [colour.md](references/colour.md): blur, tint, black and white, blend modes, gradients
-- [characters.md](references/characters.md): people or any SVG that walks, talks, gestures
 - [maps.md](references/maps.md): a map of the world or a country, places, routes
 - [depth.md](references/depth.md): near and far layers, a camera that turns
 - [look.md](references/look.md): dials, backgrounds, fonts, `styles:`, a plugin

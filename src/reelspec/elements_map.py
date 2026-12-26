@@ -286,14 +286,16 @@ def _side_by_side(boxes: list[Bounds]) -> list[Bounds]:
     return best if span < e - w - 1e-6 else boxes
 
 
-def _view(names: list[str], size: XY) -> tuple[Projection, set[str]]:
+def _view(names: list[str], size: XY, sea: Iterable[XY] = ()) -> tuple[Projection, set[str]]:
     """lon, lat -> px in a box of `size`, for the area; and the countries it names. Countries that
-    no side of the globe shows together are on the world's projection."""
+    no side of the globe shows together are on the world's projection. A map of the world has
+    room for `sea`, points far from land."""
     names = ["antarctica" if country(n) == "AQ" else n for n in names]  # it is seen from the pole
     project: Projection
     if names == ["world"]:
         codes = {k for k in world()["countries"] if k != "AQ"}
         edge = [(-160.0, 20.0), (180.0, -17.0), (0.0, -56.0), (0.0, 83.5)]  # its land, not its seas
+        edge += sea
         project = _equal_earth
     else:
         boxes: list[Bounds] = []
@@ -428,12 +430,58 @@ def _outlines(
     return out
 
 
-def _curve(a: XY, b: XY, bend: float) -> str:
+def _curve(a: XY, b: XY, bend: float) -> tuple[XY, XY, XY]:
     """From a to b, arching up (to the left of a line that goes straight up)."""
     dx, dy = b[0] - a[0], b[1] - a[1]
-    side = 1 if dx > 0 else -1
-    mx, my = (a[0] + b[0]) / 2 + dy * bend * side, (a[1] + b[1]) / 2 - dx * bend * side
-    return f"M{a[0]:.1f} {a[1]:.1f}Q{mx:.1f} {my:.1f} {b[0]:.1f} {b[1]:.1f}"
+    up = bend if dx > 0 else -bend
+    return a, ((a[0] + b[0]) / 2 + dy * up, (a[1] + b[1]) / 2 - dx * up), b
+
+
+def _over(a: XY, b: XY, bend: float, to_px: Projection) -> list[tuple[XY, XY, XY]]:
+    """The way from a to b over the date line, on a map open there: out at one side of the world
+    and in at the other, at the same height."""
+    east = [q for lat in range(-90, 91) if (q := to_px(180, lat))]  # from the bottom up
+    middle = (to_px(0, 0) or (0, 0))[0]
+    way = 1 if b[0] < a[0] else -1
+
+    def half(y: float) -> float:  # of the world's width at that height
+        k = next((k for k in range(1, len(east) - 1) if east[k][1] <= y), len(east) - 1)
+        (x0, y0), (x1, y1) = east[k - 1], east[k]
+        return x0 + (x1 - x0) * max(0, min(1, (y - y0) / (y1 - y0))) - middle
+
+    a, m, far = _curve(a, (b[0] + 2 * way * half(b[1]), b[1]), bend)
+
+    def cut(t: float) -> tuple[XY, XY, XY]:
+        p, q = ((u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t) for u, v in ((a, m), (m, far)))
+        return p, (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t), q
+
+    low, high = 0.0, 1.0  # where it gets to that side
+    for _ in range(30):
+        t = (low + high) / 2
+        x, y = cut(t)[1]
+        low, high = (t, high) if (x - middle) * way < half(y) else (low, t)
+    p, side, q = cut(low)
+    back = 2 * way * half(side[1])
+    return [(a, p, side), ((side[0] - back, side[1]), (q[0] - back, q[1]), b)]
+
+
+def _place(name: str, points: list[Json]) -> XY | None:
+    """The lon, lat a route's end stands for: a point's, or a country's."""
+    for p in points:
+        if name != (p.get("id") or p.get("text") or p.get("country")):
+            continue
+        if "lat" in p:
+            return p["lon"], p["lat"]
+        name = p["country"]
+        break
+    code = country(name)
+    return world()["countries"][code]["at"] if code else None
+
+
+def _round(route: Json, points: list[Json]) -> bool:
+    """The way is shorter over the date line."""
+    a, b = _place(route["from"], points), _place(route["to"], points)
+    return bool(a and b and abs(a[0] - b[0]) > 180)
 
 
 def draw(el: Json, size: XY, zoom: float = 1) -> tuple[Json, list[Wrong]]:
@@ -457,7 +505,11 @@ def draw(el: Json, size: XY, zoom: float = 1) -> tuple[Json, list[Wrong]]:
         return {}, wrong
     if "world" in names:
         names = ["world"]
-    to_px, codes = _view(names, size)
+    points = el.get("points", [])
+    sea = [(p["lon"], p["lat"]) for p in points if "lat" in p]
+    if any(_round(r, points) for r in el.get("routes", [])):  # it leaves at the world's own sides
+        sea += [(-180, 0), (180, 0)]
+    to_px, codes = _view(names, size, sea)
     around = el.get("around", True)
     shown = [c for c in world()["countries"] if c in codes or c in picked or around]
     if (
@@ -480,7 +532,7 @@ def draw(el: Json, size: XY, zoom: float = 1) -> tuple[Json, list[Wrong]]:
     body += [*(paths[code] for code in picked), *(_piece(code, paths[code]) for code in picked)]
     paint: dict[str, Json] = {code: {"fill": color} for code, color in picked.items()}
     spots, dots = _points(el, to_px, size, paths, paint, wrong)
-    lines, trips = _routes(el, to_px, spots, paths, paint, wrong)
+    lines, trips = _routes(el, to_px, spots, paths, paint, wrong, names == ["world"])
     body += [*lines, *dots]
 
     # a point shows before the first line that leaves it, or as the first one gets to it
@@ -547,8 +599,10 @@ def _routes(
     paths: dict[str, str],
     paint: dict[str, Json],
     wrong: list[Wrong],
+    whole: bool,
 ) -> tuple[list[str], list[tuple[str, str, str]]]:
-    """The drawing of each route, and its (name, from, to)."""
+    """The drawing of each route, and its (name, from, to). On a map of the `whole` world, one that
+    is shorter over the date line goes that way."""
     lines: list[str] = []
     trips: list[tuple[str, str, str]] = []
     for k, route in enumerate(el.get("routes", [])):
@@ -571,9 +625,17 @@ def _routes(
         elif len(ends) == 2:
             paint[name] = {"stroke": route.get("color", "accent2")}
             dash = ' stroke-dasharray="10 8"' if route.get("dash") else ""
-            d = _curve(ends[0], ends[1], route.get("bend", 0.2))
+            bend = route.get("bend", 0.2)
+            a, b = ends
+            over = whole and _round(route, el.get("points", []))
+            legs = _over(a, b, bend, to_px) if over else [_curve(a, b, bend)]
             look = f'fill="none" stroke="route" stroke-width="4" stroke-linecap="round"{dash}'
-            lines.append(_piece(name, f'<path d="{d}" {look}/>'))
+            drawn = [
+                f'<path{on} d="M{a[0]:.1f} {a[1]:.1f}Q{m[0]:.1f} {m[1]:.1f}'
+                f' {b[0]:.1f} {b[1]:.1f}" {look}/>'
+                for on, (a, m, b) in zip(("", ' data-on=""'), legs, strict=False)
+            ]
+            lines.append(_piece(name, "".join(drawn)))
             trips.append((name, route["from"], route["to"]))
     return lines, trips
 

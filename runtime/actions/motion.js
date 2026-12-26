@@ -83,6 +83,7 @@
     const all = [...node.querySelectorAll('[data-id="' + CSS.escape(id) + '"]')].map((g) => [...g.querySelectorAll('path[data-line]')]).find((l) => l.length) || [];
     const parts = all.slice(0, 1);
     for (const n of all.slice(1)) {
+      if ('on' in n.dataset) { parts.push(n); continue; } // it says so itself: a map's route over the date line
       const last = parts[parts.length - 1], L = last.getTotalLength(), N = n.getTotalLength(), steps = Math.max(2, Math.ceil(L));
       const line = Array.from({ length: steps + 1 }, (_, i) => last.getPointAtLength((L * i) / steps));
       // how far a point is from the line, and whether the line's end is what it is nearest to
