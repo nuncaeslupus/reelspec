@@ -22,6 +22,8 @@ reelspec/kits/my-channel/    in a project (its parts folder); wins over the home
   with its own `elements` replaces the whole block.
 - Data only: safe YAML, no Python. A file the style names (`media/logo.svg`) becomes
   `kit:NAME/media/logo.svg`, which `file` reads from the style's folder and nowhere else.
+- The blocks of the starter style (`shipped`) work in every board, with or without `kit`, in the
+  board's own look; a style's block of the same name goes before.
 - `E-KIT`: the style is missing or wrong (at `/kit`, naming its file). `E-BLOCK`: a block is
   used wrongly (at the author's line). `source` points every later finding at the author's
   line too.
@@ -60,6 +62,8 @@ Ptr = list[str | int]
 PREFIX = "kit:"
 FILE = "kit.yaml"
 KEY = "_kit"
+STARTER = Path(__file__).parent / "starter" / FILE
+MADE_FOR = "_preset"  # on a shipped block: the preset its `size` and `at` are px of
 LOOK = ("preset", "theme", "defaults", "styles")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 OWN_DIR = re.compile(r"(\./)?(media|fonts)/.+\.\w+")
@@ -352,6 +356,23 @@ def load(name: Any, base: Path, at_home: bool = False) -> Kit:
     if not isinstance(name, str) or not NAME.fullmatch(name):
         raise KitError(f"a style's name is letters, digits, - and _, got {name!r}")
     return _load(name, base, at_home, ())
+
+
+@cache
+def _starter() -> dict[str, Json]:
+    data = parse(STARTER)  # it names no file of its own, so nothing needs `_signed`
+    return {name: spec | {MADE_FOR: data["preset"]} for name, spec in data["blocks"].items()}
+
+
+def shipped() -> dict[str, Json]:
+    """The blocks every board has; a template or element of that name (a plugin's) wins."""
+    return {k: v for k, v in _starter().items() if k not in TEMPLATES and k not in ELEMENTS}
+
+
+def example(block: Json) -> Json:
+    """A block's params as a video would fill them: the required ones and those with an example."""
+    specs = block.get("params", {}).items()
+    return {k: spec["example"] for k, spec in specs if "example" in spec}
 
 
 # --- filling a block -----------------------------------------------------------------
@@ -679,7 +700,8 @@ class _Scene:
 def _box(kit: Kit, block: Json, board: Json, base: Path) -> tuple[list[int] | None, int, int]:
     """A block's scene: the canvas `size` (None: the preset's own) and the block's corner."""
     (dw, dh), (left, top, sw, sh) = design(board.get("preset"), base)
-    (kw, kh), _ = design(kit.data.get("preset", board.get("preset")), base)
+    made_for = block.get(MADE_FOR) or kit.data.get("preset", board.get("preset"))
+    (kw, kh), _ = design(made_for, base)
     w, h = block.get("size", (kw, kh))
     x, y = block.get("at", ((kw - w) / 2, (kh - h) / 2))
     if abs(kw / kh - dw / dh) < 0.01 and w <= kw and h <= kh:
@@ -912,9 +934,10 @@ def _timeline(sc: _Scene, entries: list[Any], path: str, uses: dict[str, _Use]) 
 
 def expand(board: Any, base: Path) -> tuple[Any, Json | None, list[Finding]]:
     """The board without blocks, over its style's look; what `source` needs to point findings
-    back (attach it as `board[KEY]`), None for a board without `kit`; and the findings."""
-    if not isinstance(board, dict) or "kit" not in board:
+    back (attach it as `board[KEY]`), None for a board without `kit` or blocks; and the findings."""
+    if not isinstance(board, dict):
         return board, None, []
+    styled = "kit" in board
     findings: list[Finding] = []
 
     def err(at: Ptr, message: str) -> None:
@@ -923,10 +946,11 @@ def expand(board: Any, base: Path) -> tuple[Any, Json | None, list[Finding]]:
         findings.append(Finding(_pointer(at), code, "error", message, scene=scene))
 
     try:
-        kit = load(board["kit"], base)
+        kit = load(board["kit"], base) if styled else Kit("reelspec", STARTER.parent, {})
     except KitError as exc:
         err(["kit"], str(exc))
         return board, None, findings
+    kit = replace(kit, data=kit.data | {"blocks": shipped() | kit.blocks})
     own = {k: board[k] for k in LOOK if k in board}
     out = _looks(kit.data, board)
     lines: dict[int, list[tuple[str, str, str]]] = {}
@@ -946,12 +970,15 @@ def expand(board: Any, base: Path) -> tuple[Any, Json | None, list[Finding]]:
                 scene = scene | {"overlays": _layer(sc, over, "/overlays", bare)}
             lines[i] = sorted(sc.lines, key=lambda x: -len(x[0]))
         scenes.append(scene)
+    if not styled and not any(lines.values()) and not findings:
+        return board, None, []  # it uses no block
     if scenes:
         out["scenes"] = scenes
     notes: Json = {"own": own, "name": kit.name, "blocks": list(kit.blocks)}
     notes["theme"] = kit.data.get("theme")
     durs = [i for i, s in enumerate(scenes) if isinstance(s, dict) and "dur" in s]
-    return out, notes | {"scenes": lines, "durs": durs, "file": str(kit.folder / FILE)}, findings
+    kit_file = str(kit.folder / FILE) if styled else ""  # no style: the look is the board's own
+    return out, notes | {"scenes": lines, "durs": durs, "file": kit_file}, findings
 
 
 def look(board: Any, base: Path) -> Any:
@@ -990,7 +1017,7 @@ def source(notes: Json | None, finding: Finding) -> Finding:
     if notes is None:
         return finding
     keys = finding.pointer.split("/")[1:]
-    if keys and keys[0] in LOOK and not _has(notes["own"], keys):
+    if notes["file"] and keys and keys[0] in LOOK and not _has(notes["own"], keys):
         where = "" if finding.severity == "info" else f" ({notes['file']})"
         return replace(finding, pointer="/kit", message=finding.message + where)
     if len(keys) < 2 or keys[0] != "scenes" or not keys[1].isdigit():

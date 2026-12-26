@@ -268,7 +268,7 @@ def render(
     chosen = locales(path, locale)
     multi = len(chosen) > 1
     base = base or path.with_suffix("")
-    if draft and not base.name.endswith(".draft"):
+    if draft:
         base = base.with_name(f"{base.name}.draft")
     if not multi:
         b = i18n.output_base(base, chosen[0], False)

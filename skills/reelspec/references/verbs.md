@@ -7,10 +7,10 @@ Every command and its options. `reelspec VERB --help` says the same from the ter
 | Verb | Does |
 |------|------|
 | `reelspec setup [--json] [--skill]` | gets ffmpeg and the browser ready; run it yourself before the first draw and when an error names it, then tell the user in its words what it could not fix; `--skill` copies this skill to where agents look for it |
-| `reelspec scenes [--kind template\|element\|action\|skin\|theme\|resolver]` | names of a kind (default `template`), one docs line each |
+| `reelspec scenes [--kind template\|block\|element\|action\|skin\|theme\|resolver]` | names of a kind (default `template`), one docs line each |
 | `reelspec find "need" ["need"…] [-n 5] [--json]` | the parts that fit each need in plain words, with an example to paste |
 | `reelspec describe <name> [--json]`, `reelspec schema` | any registered name (also `bg:<type>`): fields, types, defaults, actions; the storyboard JSON Schema |
-| `reelspec guide [promo\|skill\|inputs\|layouts\|styles]`, `reelspec example [template\|walkthrough]` | this skill's guides from the installed package (default: the promo guide); a full example board, or one for a template |
+| `reelspec guide [promo\|skill\|canvas\|elements\|…]`, `reelspec example [template\|walkthrough]` | this skill's guides from the installed package (default: the promo guide; also `inputs`, `layouts`, `styles`, `motion`, `look`, `findings`, `verbs`, `pictures`); a full example board, or one for a template |
 | `reelspec check <board> [--json] [--info]` | findings (every locale); exit 0 / 1 / 2; `--info` adds `info` findings |
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |
 | `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |

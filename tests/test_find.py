@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from reelspec import catalog
+from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.cli import main
 from reelspec.elements import ELEMENTS
@@ -16,6 +16,8 @@ from reelspec.templates import TEMPLATES
 
 # What a person asks for: the parts of which one must be among the answers.
 NEEDS = {
+    "name and role of the person talking": {"block:name-tag"},
+    "an opening line that grabs attention": {"block:hook"},
     "show a number growing": {"element:kpi", "element:counter", "action:count"},
     "big statistic with its change": {"element:kpi"},
     "revenue per year as columns": {"element:growth", "element:chart"},
@@ -42,7 +44,7 @@ NEEDS = {
     "phone showing my app": {"element:frame-device", "template:device"},
     "website in a browser": {"element:frame-browser"},
     "a list where tasks get ticked": {"element:checklist", "action:tick"},
-    "ask people to subscribe": {"element:cta", "element:button"},
+    "ask people to subscribe": {"block:subscribe"},
     "closing card with the install command": {"template:outro"},
     "opening title": {"template:title"},
     "sea with moving water": {"background:waves"},
@@ -84,9 +86,9 @@ def test_a_need_that_nothing_fits_says_so(need: str) -> None:
 
 def test_every_use_names_a_real_part() -> None:
     known = {f"template:{n}" for n in TEMPLATES} | {f"element:{n}" for n in ELEMENTS}
-    known |= {f"action:{n}" for n in ACTIONS}
+    known |= {f"action:{n}" for n in ACTIONS} | {f"block:{n}" for n in kits.shipped()}
     parts = catalog.catalogue(Path.cwd())
-    known |= {f"{k}:{e.name}" for k in KINDS[3:] for e in parts[k].entries}
+    known |= {f"{k}:{e.name}" for k in KINDS[4:] for e in parts[k].entries}
     assert set(USES) - known == set()
 
 

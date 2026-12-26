@@ -7,12 +7,32 @@ it. Say "style" to the user; in a board the line is `kit: NAME`.
 
 ## Contents
 
+- [Ready blocks](#ready-blocks)
 - [At the start of a video](#at-the-start-of-a-video)
 - [Making one with the user](#making-one-with-the-user)
 - [After a video they like](#after-a-video-they-like)
 - [The file](#the-file)
 - [Changing it](#changing-it)
 - [When reelspec lacks something](#when-reelspec-lacks-something)
+
+## Ready blocks
+
+These work in every video, with no style and no setup, in the video's own colours and fonts:
+`hook`, `title-card`, `big-word`, `boxed-note`, `name-tag`, `subscribe`, `big-number`,
+`key-points`, `line-chart`, `sign-off`. `reelspec describe block:hook` lists what each takes and
+how much text fits. A style's own block of the same name goes before.
+
+```yaml
+preset: youtube            # the places below are px of its 1920x1080
+scenes:
+  - hook: { text: "I deleted 4,000 files", punch: "in one second" }
+  - bg: { type: video, src: talk.mp4 }
+    dur: 11
+    canvas:
+      elements:
+        - { id: who, type: name-tag, name: Name Surname, role: What they do, card: "#101020e6", at: [120, 800, 1100, 190] }
+      timeline: [{ at: 1, target: who, action: play }, { at: 6, target: who, action: leave }]
+```
 
 ## At the start of a video
 
@@ -49,7 +69,7 @@ lay a frame over a picture.
 
 People rarely know what is possible, so show before asking.
 
-1. `reelspec kit new NAME` (with `--home` when the table below says so), then `reelspec kit show NAME`: send them the picture of the 8
+1. `reelspec kit new NAME` (with `--home` when the table below says so), then `reelspec kit show NAME`: send them the picture of the 10
    starter blocks. For vertical videos add `--preset youtube-shorts`, and `--blocks A,B`
    to start with only some of them; change them and add others in `kit.yaml`.
 2. Ask at most four questions, in one message: what the videos are about; a channel or video
