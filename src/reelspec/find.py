@@ -36,6 +36,12 @@ EXAMPLE_CHARS = 330
 WEIGHTS = {"name": 3.0, "uses": 2.5, "tags": 1.5, "doc": 1.0}
 LEAST = 0.25  # of the need's weight that the best part must cover, else nothing fits
 CLOSE = 0.4  # of the best part's score: below it a part is not worth listing
+ICON = 0.6  # an icon counts for less than a part of the same name: `phone` is a frame first
+
+DRAW = (
+    "Say what is seen (English), or draw it: scenery, characters and props are SVG files that "
+    "actions move (`reelspec guide drawings`)"
+)
 
 # What people call a part, or want it for, beyond its own docs line. A key is `kind:name`.
 USES: dict[str, str] = {
@@ -71,13 +77,13 @@ USES: dict[str, str] = {
     "element:text": "words title caption heading paragraph subtitle label sentence",
     "element:math": "formula equation fraction",
     "element:image": "photo picture png jpg screenshot",
-    "element:video": "clip footage recording mp4",
+    "element:video": "play clip footage recording mp4",
     "element:shape": "rectangle circle box line arc triangle hexagon star background panel",
     "element:icon": "symbol pictogram",
     "element:kbd": "keyboard shortcut key press hotkey",
     "element:arrow": "point pointing at direct attention screenshot",
     "element:callout": "point pointing at screenshot label annotate explain part of the screen",
-    "element:balloon": "speech bubble comic says",
+    "element:balloon": "speech bubble comic says character talks",
     "element:highlight": "mark circle underline attention marker important",
     "element:badge": "new tag notification count",
     "element:footnote": "disclaimer source small print",
@@ -112,7 +118,8 @@ USES: dict[str, str] = {
     "element:ripple": "pulse signal broadcast",
     "element:chart": "graph columns year plot data line bars trend growth statistics pie"
     " donut slices share percent scatter points stacked sales revenue",
-    "element:person": "character people speaker human talking",
+    "element:person": "people speaker human talking office phone call",
+    "element:svg": "own drawing character animal scenery cartoon illustration vector",
     "element:run": "agent work progress branches",
     "element:row": "side by side columns",
     "element:split": "two halves side by side versus",
@@ -149,8 +156,8 @@ USES: dict[str, str] = {
     "action:pan": "camera travel move across",
     "action:follow": "camera track",
     "action:shake": "impact earthquake",
-    "action:animate": "move resize change colour rotate tween position",
-    "action:along": "move on a path orbit curve trajectory follow route",
+    "action:animate": "move resize change colour rotate tween position fall walk",
+    "action:along": "move on a path orbit curve trajectory follow route jump hop fly travel",
     "action:marquee": "ticker scrolling logos text news loop",
     "action:become": "diagram turns into another changes transform before after",
     "action:morph": "transform turn into become shape change",
@@ -173,7 +180,19 @@ USES: dict[str, str] = {
     "background:video": "footage clip behind",
     "background:image": "photo behind",
 }
-KINDS = ("template", "block", "element", "action", "transition", "background", "theme", "motion")
+# What people call an icon beyond its own name.
+ICON_USES: dict[str, str] = {
+    "house": "home building", "zap": "lightning bolt energy", "bot": "robot",
+    "server": "computer backend", "database": "storage", "trash-2": "delete bin",
+    "refresh-cw": "reload sync", "settings": "gear options", "alert": "warning danger",
+    "globe": "world internet earth", "map-pin": "place location", "mic": "microphone",
+    "shield": "security safe", "shopping-cart": "buy shop", "tag": "price label",
+    "message-circle": "speech bubble", "book-open": "read lesson", "x": "wrong no",
+    "check": "right yes", "heart": "love like", "star": "favourite rating",
+    "credit-card": "pay money", "key": "password", "lock": "private secure",
+}  # fmt: skip
+KINDS = ("template", "block", "element", "action", "transition", "background", "theme", "motion",
+         "icon")  # fmt: skip
 # Words that say nothing of which part is meant.
 STOP_WORDS = """
 a an and any are as ask at be by can do effect for from has have how i in into is it its let
@@ -239,7 +258,7 @@ def _pasted(kind: str, name: str, example: Any) -> str:
         text = f"- {_flow({name: example})}"
         verb = "example " if kind == "template" else "describe block:"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec {verb}{name}`"
-    if kind in ("element", "action", "field"):
+    if kind in ("element", "action", "field", "icon"):
         text = f"- {_flow(example)}"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec describe {kind}:{name}`"
     return {
@@ -259,7 +278,10 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
     }
     listed = catalog.catalogue(root)
     for kind in KINDS:
-        if kind == "block":
+        if kind == "icon":
+            for name in ELEMENTS["icon"].schema["properties"]["name"]["enum"]:
+                yield kind, name, "Built-in line icon.", (), {"type": "icon", "name": name}
+        elif kind == "block":
             for name, block in kits.shipped().items():
                 yield kind, name, f"Ready-made: {block['use']}", (), kits.example(block)
         elif kind in coded:
@@ -272,6 +294,10 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
         yield "field", name, doc, (), example
 
 
+def _uses(kind: str, name: str) -> str:
+    return ICON_USES.get(name, "") if kind == "icon" else USES.get(f"{kind}:{name}", "")
+
+
 def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
     """The parts that fit `need`, best first; none when nothing covers enough of its words."""
     wanted = list(dict.fromkeys(words(need)))
@@ -279,7 +305,7 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
     for kind, name, doc, tags, example in _parts(root or Path.cwd()):
         fields = {
             "name": words(name.replace("-", " ")),
-            "uses": words(USES.get(f"{kind}:{name}", "")),
+            "uses": words(_uses(kind, name)),
             "tags": words(" ".join((*tags, kind))),
             "doc": words(doc),
         }
@@ -296,7 +322,7 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
             score += best * rare[w]
         if score:
             # of two parts that match alike, the one with less else to it fits better
-            score /= 1 + 0.004 * sum(map(len, fields.values()))
+            score *= (ICON if kind == "icon" else 1) / (1 + 0.004 * sum(map(len, fields.values())))
             found.append(Found(kind, name, _short(doc), _pasted(kind, name, example), score))
     found.sort(key=lambda f: -f.score)
     if not found or found[0].score < LEAST * whole:
@@ -305,12 +331,12 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
 
 
 def unknown_words(need: str, root: Path | None = None) -> list[str]:
-    """The words of `need` that no part has anything to do with (`music`, `map`)."""
+    """The words of `need` that no part has anything to do with (`music`, `wind`)."""
     known = {
         w
         for kind, name, doc, tags, _ in _parts(root or Path.cwd())
         for w in words(" ".join((name.replace("-", " "), kind, doc, *tags)))
-        + words(USES.get(f"{kind}:{name}", ""))
+        + words(_uses(kind, name))
     }
     return [w for w in re.findall(r"[^\W_]+", need) if (own := words(w)) and own[0] not in known]
 
@@ -322,15 +348,14 @@ def text(needs: Iterable[str], root: Path | None = None, top: int = TOP) -> str:
         lines = [f"# {need}"] + [f.text() for f in found]
         if lost := unknown_words(need, root):
             lines.append(f"no part knows: {', '.join(lost)}")
+        if found and all(f.kind == "icon" for f in found):
+            lines.append(f"only line icons matched: try other words for a bigger part. {DRAW}")
         if not found:
-            lines.append(
-                "nothing fits these words. Say what is seen (English), or build it from `text`, "
-                "`shape` and `image` with `animate`; `reelspec new element NAME` makes your own"
-            )
+            lines.append(f"nothing fits these words. {DRAW}")
         out.append("\n".join(lines))
     return (
-        "\n\n".join(out)
-        + "\n\nall the fields: `reelspec describe element:NAME` (or template:, action:, bg:TYPE)\n"
+        "\n\n".join(out) + "\n\nall the fields: `reelspec describe element:NAME action:NAME` "
+        "(or template:, bg:TYPE)\n"
     )
 
 

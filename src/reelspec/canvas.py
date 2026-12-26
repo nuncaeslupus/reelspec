@@ -32,7 +32,9 @@ import functools
 import math
 import re
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -563,10 +565,31 @@ def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
     return [(list(at), msg) for at, msg in found.items()]
 
 
+def _crosses(a: Sequence[float], b: Sequence[float], w: float, h: float) -> bool:
+    """Whether the straight line from `a` to `b` meets the frame."""
+    enter, leave = 0.0, 1.0
+    for p, q, size in ((a[0], b[0], w), (a[1], b[1], h)):
+        if p == q:
+            if not 0 <= p <= size:
+                return False
+            continue
+        near, far = sorted((-p / (q - p), (size - p) / (q - p)))
+        enter, leave = max(enter, near), min(leave, far)
+    return enter <= leave
+
+
+def _comes_in(path: Any, w: float, h: float) -> bool:
+    """Whether an `along` path shows its element whatever the element's own `at`: a formula
+    counts from that place, and a list of points may stay outside the frame."""
+    if isinstance(path, list):
+        return any(_crosses(a, b, w, h) for a, b in pairwise(path))
+    return not (isinstance(path, dict) and "circle" not in path)
+
+
 def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> list[Finding]:
     """E-OVERFLOW for each top-level canvas element (no `in`) placed with px `at` whose box
     runs past the design space (a cursor or hand may start off it, and so may what an
-    `animate` moves to another `at`)."""
+    `animate` moves to another `at` or an `along` carries: a leaf blown in from the side)."""
     canvas = scene.get("canvas")
     if not isinstance(canvas, dict):
         return []
@@ -574,6 +597,8 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
     moved = [e for e in entries if e["action"] == "animate" and "at" in e["to"]]
     travels = {t for e in moved for t in timing.targets_of(e) if isinstance(t, str)}
     dw, dh = canvas.get("size") or default
+    moved = [e for e in entries if e["action"] == "along" and _comes_in(e["path"], dw, dh)]
+    travels |= {t for e in moved for t in timing.targets_of(e) if isinstance(t, str)}
     out: list[Finding] = []
     for j, el in enumerate(canvas["elements"]):
         entry, at = ELEMENTS.get(el["type"]), el.get("at")

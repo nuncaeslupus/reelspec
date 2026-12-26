@@ -1,6 +1,6 @@
-# Story layouts: mixed scenes without coordinates
+# Slides and story layouts: scenes without coordinates
 
-Load when a presentation scene holds several numbers, a number beside a chart, a process, an
+Load for a story told in slides, when a scene holds several numbers, a number beside a chart, a process, an
 app window or big animated type, or when `check` reports `W-EDGE` or a story element's
 `E-OVERFLOW`. Every pattern here checks clean on `readme-gif` (800x450), the default preset;
 nothing in it needs `at`. On a preset 1080 px wide or more, give the canvas `size: [800, 450]`
@@ -8,6 +8,7 @@ nothing in it needs `at`. On a preset 1080 px wide or more, give the canvas `siz
 
 ## Contents
 
+- [Presentations](#presentations)
 - [A figure beside a chart](#a-figure-beside-a-chart)
 - [A process](#a-process)
 - [An app window](#an-app-window)
@@ -15,6 +16,35 @@ nothing in it needs `at`. On a preset 1080 px wide or more, give the canvas `siz
 - [Two or three numbers side by side](#two-or-three-numbers-side-by-side)
 - [A figure that must show as a number](#a-figure-that-must-show-as-a-number)
 - [Edges](#edges)
+
+## Presentations
+
+A story told in slides (a growth story, a launch, a promo or event, a team intro, an update),
+whatever its energy:
+
+1. **Brief**: who watches, the one thing they should remember, 4-8 scenes.
+2. **Outline**: one line per scene, one idea each; show it to the user before any YAML.
+3. **Board with layout, no coordinates**: each scene a `canvas` with `layout: page`; place
+   by containers (`stack`, `row`, `grid`, `split`, `overlay`, `center`; `slot:` top, main,
+   aside, bottom) and relations (`below`, `beside`, `near`, `align`). On a preset 1080 px
+   wide or more set `canvas.size` (`[800, 450]`; square `[540, 540]`), so default text sizes
+   read at full size. A slow pace
+   (`defaults: { pace: hold, transition: fade }`, 5-9 s a scene) and comfortable margins
+   (`pad: 72`, `gap: loose`).
+4. Story elements carry the content (`kpi`, `chart`, `timeline`, `quote`, `team`,
+   `logo-wall`, `feature-grid`, `before-after`, `cta`); photos and clips go under `media/`;
+   a process is a `flow` in a `stack` (or a `diagram`: drawspec `spec:`, `reveal: nodes`;
+   install `reelspec[drawspec]`).
+5. `check`, then `check --boxes`, then `sheet`: look at each still for anything touching an
+   edge.
+
+Rules: **containers before `at`** (`at` only for what no container or relation can place);
+**media under `media/`**: pictures and clips resolve beside the board, else in
+`<project>/media/` (the folder holding `reelspec.toml`), never outside those folders; a file
+in neither is `E-MEDIA` for a video, `E-ASSET` for a picture; **run
+`check --boxes` after the first `check`**: it prints `scene/id x y w h` per element, so a
+box near an edge or a `W-CROWDED` container shows before any render. Examples:
+`examples/stories/` (growth story, product launch, team intro, investor update).
 
 ## A figure beside a chart
 
