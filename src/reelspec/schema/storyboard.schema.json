@@ -6450,6 +6450,34 @@
                   },
                   {
                     "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "patternProperties": {
+                      "^(min|max|[0-9]+)$": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "color": {
+                                "type": "string"
+                              },
+                              "at": {
+                                "type": "number",
+                                "minimum": 0
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "description": "Bars in their own colour, the rest as they are; `at`: from that second on."
                   }
                 ]
               },
