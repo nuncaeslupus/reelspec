@@ -13,7 +13,8 @@ Example: `examples/explainers/maps.yaml`.
   place of `lat` and `lon` puts it mid-country. Look the coordinates up rather than guess them.
   `size: 0` is a name without a dot. Few points: two names that touch need another `side`.
 - `routes: [{ from: madrid, to: tokyo, bend: 0.2, dash: true, color: accent }]` between points
-  or countries.
+  or countries. A trip with turns is a chain of them through points of `size: 0`. On the map of
+  the world a route over the Pacific leaves at one side and comes in at the other.
 - The highlighted countries, then points and routes show one by one from `start` over `dur`, a
   route for twice as long as the rest; a place shows as its first route gets there. An action
   that enters a piece (`pop-in` on `trip#madrid`) shows it at its own time in their place.

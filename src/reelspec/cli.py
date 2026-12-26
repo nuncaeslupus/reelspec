@@ -282,8 +282,8 @@ def describe_any(name: str) -> Json | None:
     if name.startswith("field:") and (known := find.FIELDS.get(name[6:])):
         takes = build_schema()["$defs"]["element"]["properties"][name[6:]]
         return {"field": name[6:], "use": known[0], "takes": takes, "example": known[1]}
-    if name.startswith("bg:"):
-        return backgrounds.describe(name[3:])
+    if name.startswith(("bg:", "background:")):
+        return backgrounds.describe(name.partition(":")[2])
     if res := resolvers.lookup(name):
         return res.describe()
     pick, _, bare = name.partition(":")
@@ -303,7 +303,8 @@ def describe_any(name: str) -> Json | None:
             "use": spec["use"],
             "params": asks,
             "as a scene": {block: kits.example(spec)},
-            "as an element": f"{place} on a 1920x1080 canvas; `play` and `leave` time it",
+            "as an element": f"{place} on a 1920x1080 canvas; the actions `play`"
+            " and `leave` say when",
         }
     kind = canvas.kind_of(name)
     if kind in CODE_KINDS:  # a bare name shared by kinds: the first, and where the others are
@@ -316,8 +317,8 @@ def describe_any(name: str) -> Json | None:
     if kind is not None:  # skins and themes are data: show the entry
         return {kind: name, "data": canvas.data_entry(kind, name)}
     for listed in catalog.catalogue(Path.cwd()).values():
-        if entry := listed.get(name):
-            return {listed.name: name, "doc": entry.doc, "source": entry.source}
+        if entry := listed.get(bare if pick == listed.name else name):
+            return {listed.name: entry.name, "doc": entry.doc, "source": entry.source}
     return None
 
 
@@ -400,6 +401,11 @@ def scenes_text(kind: str) -> str:
 
 def example_text(name: str | None) -> str | None:
     """A whole board as YAML: the README demo, or `name`'s; None for an unknown name."""
+    if name in (blocks := kits.shipped()):
+        block = {"version": 1, "title": f"{name} example"}
+        return yaml.safe_dump(
+            {**block, "scenes": [{name: kits.example(blocks[name])}]}, sort_keys=False
+        )
     if name is not None and name not in {*TEMPLATES, *BOARDS}:
         return None
     if name is None or name in BOARDS:

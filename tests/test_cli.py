@@ -16,3 +16,12 @@ def test_cli_version_prints_package_version() -> None:
     )
     assert result.returncode == 0
     assert result.stdout.strip() == f"reelspec {expected}"
+
+
+def test_a_part_is_described_by_the_name_find_gives_it() -> None:
+    from reelspec.cli import describe_any, example_text
+
+    for name in ("preset:youtube", "background:gradient", "bg:gradient", "block:name-tag"):
+        assert describe_any(name), name
+    assert "name-tag" in (example_text("name-tag") or "")
+    assert describe_any("preset:nothing") is None
