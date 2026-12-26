@@ -104,7 +104,8 @@ def board(name: str, **scene: Any) -> dict[str, Any]:
 
 
 def action_board(name: str, example: dict[str, Any]) -> dict[str, Any]:
-    aims = {k: v for k, v in example.items() if k != "action"}
+    # A diagram's own names are not the stage's: its `ask` would put a composer over it.
+    aims = {k: v for k, v in example.items() if k not in ("action", "spec")}
     ids = mentioned(aims) or ["hero"]  # the camera needs something to look at
     needs = {"ptr": ["ask"], "wire1": ["dock", "save"], "strip": ["word", "save"]}
     ids = list(dict.fromkeys([n for i in ids for n in [*needs.get(i, []), i]]))
