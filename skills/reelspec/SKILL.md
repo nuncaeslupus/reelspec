@@ -18,11 +18,29 @@ CANARY: reelspec-loaded-2026-12-22-4c1b9b80716af447
   itself) or a **canvas**: `elements`, the things seen, and a `timeline` of actions on them.
 - Take a template when one says what the scene must say and a canvas for the rest. A board
   mixes both.
-- Look names up instead of learning them: `reelspec find "what it must do"` gives parts to paste.
+
+## Loop
+
+1. **Outline**: one line per scene, saying what it must show. Agree it with the user, and
+   propose a saved style that fits (`reelspec kit list`).
+2. **Find the parts** before you open a guide or draw anything, all the scenes in one call:
+   `reelspec find "a bar chart with one bar picked out" "point at a button in a screenshot"`.
+   Ask in English for what is seen. The best part comes with its fields, an example and its
+   guide; another's fields: `reelspec describe element:kpi`. `find people` (or data,
+   screens, text, effects) lists a group. Draw only what it does not have.
+3. **Write the board** (below).
+4. **Check**: `reelspec check demo.yaml --json` (exit 0 ok, 1 errors, 2 usage). Each finding
+   says what is wrong at its `pointer`; fix it and repeat until `ok`.
+5. **Look**: `reelspec sheet demo.yaml -o sheet.png`, a tile per scene, or with `--every 1` a
+   tile a second, when things move. It checks too. Fix all that looks empty, small or crowded
+   in one edit, then show the user the tuning menu. These verbs and `render` stop on errors;
+   `--force` draws anyway.
+6. **Render**: `reelspec render demo.yaml -o demo` for `demo.gif` / `demo.mp4`; the next time
+   it draws only what changed. `--draft` is a small, quick one, to judge the motion.
 
 ## Pick the guide
 
-Read the row that fits the video, then write. One guide is normally enough.
+After `find`, read the one row that fits, then write.
 
 | Load | Guide | The video is made with |
 |------|-------|------------------------|
@@ -33,7 +51,7 @@ Read the row that fits the video, then write. One guide is normally enough.
 | before store listing pictures | [store-pictures.md](references/store-pictures.md) | `reelspec pictures` |
 | when more videos will share one style | [styles.md](references/styles.md) | a saved style |
 
-Open these only when the question comes up ([the index](references/_index.md) says more on each):
+Do not read these ahead, only when `find` was not enough ([the index](references/_index.md)):
 
 - [motion.md](references/motion.md): repeats, staggered starts, bounces, paths, text by word
   or line, a faster or slower reading pace
@@ -53,24 +71,6 @@ Open these only when the question comes up ([the index](references/_index.md) sa
 
 No `reelspec` command: `uv tool install reelspec` (or `pipx install reelspec`), then
 `reelspec setup`, which gets ffmpeg and the browser.
-
-## Loop
-
-1. **Outline**: one line per scene, saying what it must show. Agree it with the user, and
-   propose a saved style that fits (`reelspec kit list`).
-2. **Find the parts**, all the scenes in one call:
-   `reelspec find "show a number growing" "point at a button in a screenshot"`.
-   Ask in English for what is seen. Then get the fields of the chosen parts, also in one
-   call: `reelspec describe element:kpi element:callout`.
-3. **Write the board** (below).
-4. **Check**: `reelspec check demo.yaml --json` (exit 0 ok, 1 errors, 2 usage). Each finding
-   says what is wrong at its `pointer`; fix it and repeat until `ok`.
-5. **Look**: `reelspec sheet demo.yaml -o sheet.png`, a tile per scene, or with `--every 1` a
-   tile a second, when things move. It checks too. Fix all that looks empty, small or crowded
-   in one edit, then show the user the tuning menu. These verbs and `render` stop on errors;
-   `--force` draws anyway.
-6. **Render**: `reelspec render demo.yaml -o demo` for `demo.gif` / `demo.mp4`; the next time
-   it draws only what changed. `--draft` is a small, quick one, to judge the motion.
 
 ## Board
 
@@ -94,7 +94,8 @@ relative to the board file. In flow style (`{ ... }`) quote text that holds `,` 
   `defaults`, shows it at once: use it for labels, and when the timeline brings text in.
 - `defaults.hold` is the seconds held after the last word. Over 2.5 s with nothing moving is
   `W-STATIC-HOLD`.
-- Figures: `data: file.csv`, then `{{price}}`, `{{= max(price)}}` (project-inputs.md).
+- Figures from a file: `data: file.csv`, then `{{price}}`, `{{= max(price)}}` wherever
+  one shows (project-inputs.md).
 - `{{name}}` takes a value from `vars:` or `--var name=value`.
 
 ## Templates

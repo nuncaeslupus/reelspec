@@ -137,6 +137,8 @@ def _schema_finding(err: ValidationError) -> Finding | None:
             message += "; YAML reads a bare on/off/yes/no key as a boolean: quote it ('on')"
         elif " " in str(extra[0]):  # prose split off a flow-style value at a comma
             message += f"; {QUOTE_HINT}"
+        elif path[:1] == ["scenes"] and "type" in inst and (own := _then_props(schema, inst)):
+            message += f"; {inst['type']} takes {', '.join(own)}, and what every element takes"
         if path[:1] == ["scenes"] and len(path) == 3:
             message += f"; templates: {', '.join(TEMPLATES)}"
         elif path[:1] == ["scenes"] and len(path) == 4 and extra[0] in SCENE_KEYS:

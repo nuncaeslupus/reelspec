@@ -89,14 +89,44 @@ def _board(tmp_path: Path, text: str = "hello") -> Path:
 
 def test_mcp_lists_the_contract_tools() -> None:
     async def names() -> set[str]:
-        return {t.name for t in await mcp_server.server().list_tools()}
+        return {t.name for t in await mcp_server.server(every=True).list_tools()}
 
-    assert anyio.run(names) == TOOLS
+    assert anyio.run(names) == {*TOOLS, "more_tools"}  # which the introduction names
+
+
+def test_mcp_shows_the_main_tools_and_the_others_on_demand(tmp_path: Path) -> None:
+    listed = anyio.run(mcp_server.server().list_tools)
+    main_tools = {"find_parts", "describe_scene", "render_sheet", "render_video"}
+    assert {t.name for t in listed} == {*main_tools, "more_tools"}
+    size = sum(len(t.model_dump_json(exclude_none=True)) for t in listed)
+    print(f"mcp_tools_chars == {size}")
+    assert size < 11_000
+    others = {line.partition(":")[0] for line in _call("more_tools").splitlines()}
+    assert others == TOOLS - main_tools
+    told = _call("more_tools", tool="get_example")
+    assert "README" in told and '"name"' in told
+    assert _call("more_tools", tool="get_example", arguments={"name": "title"}) == _call(
+        "get_example", name="title"
+    )
+    assert _refused("more_tools", tool="nope")["error"] == "InvalidArgument"
+    assert _refused("more_tools", tool="get_example", arguments={"name": "x"})["findings"]
+    path = str(_board(tmp_path, "{{missing}}"))
+    checked = _call("more_tools", tool="validate_storyboard", arguments={"board": path})
+    assert json.loads(checked)["ok"] is False
+
+
+def test_mcp_find_names_calls_and_not_commands() -> None:
+    told = _call("find_parts", needs=["sales as a donut", "an old man walking", "people"])
+    assert "`reelspec " not in told and "`guide:charts`" in told
+    assert _call("describe_scene", name="guide:charts").startswith("# Charts")
+    assert "reelspec " not in _refused("describe_scene", name="nope")["message"]
+    assert "reelspec " not in _call("find_parts", needs=["mars"])
+    assert _refused("describe_scene", name="guide:nope")["error"] == "InvalidArgument"
 
 
 def test_mcp_tools_are_described_for_agents_and_registries() -> None:
     """MCP sites grade each tool: a title, hints, when to use it, and every argument."""
-    tools = {t.name: t for t in anyio.run(mcp_server.server().list_tools)}
+    tools = {t.name: t for t in anyio.run(lambda: mcp_server.server(every=True).list_tools())}
     vague = [
         f"{t.name}.{arg}"
         for t in tools.values()

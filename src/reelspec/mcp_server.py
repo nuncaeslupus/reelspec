@@ -14,6 +14,7 @@ import functools
 import inspect
 import io
 import json
+import re
 import sys
 import tempfile
 import threading
@@ -23,7 +24,7 @@ from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
-    from mcp.types import CallToolResult
+    from mcp.types import CallToolResult, Tool
 
     from reelspec.fonts import FontMode
     from reelspec.model import Finding
@@ -33,15 +34,14 @@ P = ParamSpec("P")
 T = TypeVar("T")
 INSTALL = "reelspec: the MCP server needs the extra: pip install 'reelspec[mcp]'"
 INSTRUCTIONS = (
-    "reelspec turns a storyboard file (YAML or JSON) into a GIF or MP4. It does not know the "
-    "product: before a promo, read its README and docs, choose 3 to 5 features and agree a "
-    "one-line-per-scene outline with the user (guide: https://raw.githubusercontent.com/"
-    "nuncaeslupus/reelspec/main/skills/reelspec/references/promo-guide.md). Call `get_example` for "
-    "a board to start from and write it to a file; `find_parts` gives the parts that show what "
-    "each scene needs, `describe_scene` their fields. Then `validate_storyboard`, fix what it "
-    "finds, look at `render_sheet` and `render_still`, and finish with `render_video`; for the "
-    "pictures of a store listing, `render_pictures`. For the look, "
-    "`list_options` and `tune_board`. "
+    "reelspec turns a storyboard file (YAML or JSON) into a GIF or MP4, in three steps. "
+    "1. `find_parts`, once, with what each scene must show: it gives each part with its fields, "
+    "an example and the name of a guide. 2. Write the storyboard file: `{version: 1, title, "
+    "scenes: [...]}`. 3. `render_video`: it checks first, and a refusal lists every problem with "
+    "its place; fix them and call it again. `render_sheet` shows every scene in one picture. "
+    "Before a promo, read `describe_scene` `guide:promo` and agree a one-line-per-scene outline "
+    "with the user. `more_tools` has the rest: whole examples, looks, saved styles, store "
+    "pictures, a check alone. "
 )
 REFUSAL = (
     "A refused call is an error result with JSON text "
@@ -219,13 +219,29 @@ def find_parts(needs: list[str]) -> str:
 
     Call it first, once, with a need per scene in plain English, e.g. `["show a number growing",
     "point at a button in a screenshot"]`; it searches scenes, elements, actions, icons,
-    transitions, backgrounds and themes. Then `describe_scene` a part for its other fields.
-    Prefer it to `list_scenes`, which prints everything. Plain text, about 600 characters a need;
-    says when nothing fits. Local and quick, writes nothing."""
+    transitions, backgrounds and themes. The best part comes with its fields; for another
+    one's, or every nested one, use `describe_scene`. A group's name as a need (people, places,
+    objects, data, process, text, screens, layout, effects, moves) lists its parts. Plain text,
+    about 900 characters a need; says when nothing fits. Local and quick, writes nothing."""
     from reelspec.find import text
 
     _load_plugins(Path.cwd())
-    return text([_word(n) for n in needs])
+    return _calls(text([_word(n) for n in needs]))
+
+
+def _calls(told: str) -> str:
+    """What a text says of the command line, as this server's calls."""
+    for said, meant in (
+        (r"`reelspec find '([^`]+)'`", r"`find_parts` needs `\1`"),
+        (r"`reelspec find`", "`find_parts`"),
+        (r"or see `reelspec scenes`", "a group such as `screens`"),
+        (r"`reelspec guide (\w+)`", r"`describe_scene` name `guide:\1`"),
+        (r"`reelspec describe ([^`]+)`", r"`describe_scene` name `\1`"),
+        (r"`reelspec example ([^`]+)`", r"`more_tools` tool `get_example`, name `\1`"),
+        (r"`reelspec find ([^`]+)`", r"`find_parts` needs `\1`"),
+    ):
+        told = re.sub(said, meant, told)
+    return told
 
 
 @_tool
@@ -247,18 +263,23 @@ def list_scenes(kind: str = "template") -> str:
 
 @_tool
 def describe_scene(name: str) -> str:
-    """Get every field of one registered name, with type, whether it is required and its default.
+    """Get every field of one part, with type, whether it is required and its default; or a guide.
 
-    Use it after `list_scenes`, before writing that scene, element or action; use `get_schema`
-    only to validate or generate boards by machine. Answers with JSON: the name, `doc`,
+    For a part that `find_parts` named without its fields. Answers with JSON: the name, `doc`,
     `fields: [{name, type, required, default}]` and often an `example` to copy. Elements also
     list `place`, the keys that lay them out without `at`; a name shared by a template and an
-    element lists the other under `also`. An unknown name is refused. Local, writes nothing."""
-    from reelspec.cli import describe_any, unknown
+    element lists the other under `also`. `guide:NAME` answers with that guide's text (2 to
+    10 KB): read one when `find_parts` names it. An unknown name is refused. Local, writes
+    nothing."""
+    from reelspec.cli import GUIDES, SKILL_DIR, describe_any, unknown
 
+    if name.startswith("guide:"):
+        topic = _one_of("guide", name.removeprefix("guide:"), GUIDES)
+        return (SKILL_DIR / GUIDES[topic]).read_text(encoding="utf-8")
     _load_plugins(Path.cwd())
     if (info := describe_any(_word(name))) is None:
-        raise Refused("UsageError", _with_plugins(unknown(name)))
+        raise Refused("UsageError", _with_plugins(_calls(unknown(name))))
+    info["doc"] = _calls(str(info.get("doc", "")))
     return json.dumps(info, indent=2) + "\n"
 
 
@@ -302,7 +323,7 @@ def get_example(name: str | None = None) -> str:
     from reelspec.cli import example_text, unknown
 
     if (board := example_text(_word(name) if name else None)) is None:
-        raise Refused("UsageError", unknown(str(name)))
+        raise Refused("UsageError", _calls(unknown(str(name))))
     return board
 
 
@@ -615,6 +636,44 @@ TOOLS: Tools = (
 )
 
 
+# What a client is shown; the others are told and run by `more_tools`, so a session does not
+# carry all their descriptions. Called by name they work too.
+MAIN = ("find_parts", "describe_scene", "render_sheet", "render_video")
+
+
+def _more_tools(mcp: "MCPServer", tools: "Tools") -> Callable[..., Any]:
+    others = {fn.__name__: title for fn, title, _ in tools if fn.__name__ not in MAIN}
+
+    async def more_tools(tool: str | None = None, arguments: dict[str, Any] | None = None) -> Any:
+        """Use one of reelspec's other tools: examples, looks, saved styles, store pictures, checks.
+
+        Without `tool`: their names, a line each. With `tool`: what it does and its arguments.
+        With `tool` and `arguments` (`{}` when it needs none): runs it and answers with its
+        result. `validate_storyboard` checks without drawing, `get_example` gives a whole
+        storyboard, `render_still` one frame, `list_styles` the user's saved styles. Some write
+        files, which their description says."""
+        from mcp.types import CallToolResult, TextContent
+
+        if tool is None:
+            body = "\n".join(f"{name}: {title}" for name, title in others.items()) + "\n"
+        else:
+            _one_of("tool", tool, others)
+            if arguments is not None:
+                return await mcp.call_tool(tool, arguments)
+            listed = await _described(mcp)
+            told = next(t for t in listed if t.name == tool)
+            body = f"{told.description}\n\narguments: {_compact(told.input_schema)}\n"
+        return CallToolResult(content=[TextContent(type="text", text=body)])
+
+    return more_tools
+
+
+async def _described(mcp: "MCPServer") -> "list[Tool]":
+    """Every tool, the hidden ones too."""
+    listed: list[Tool] = await mcp.every_tool()  # type: ignore[attr-defined]
+    return listed
+
+
 def _arguments() -> dict[str, dict[str, Any]]:
     """What the tools' input schemas say of each argument, by `name` or `tool.name`."""
     from reelspec import canvas
@@ -646,6 +705,13 @@ def _arguments() -> dict[str, dict[str, Any]]:
         "locale": {
             "description": "One entry of the board's `locales`, e.g. `es`, or `all` (default)."
         },
+        "more_tools.tool": {
+            "description": "One of the other tools, e.g. `get_example`. Default: list them."
+        },
+        "more_tools.arguments": {
+            "description": 'The arguments to run it with, e.g. `{"name": "terminal"}`. Default: '
+            "say what the tool does and takes, and do not run it."
+        },
         "find_parts.needs": {
             "description": "What each scene must do, in plain English, e.g. "
             '`["compare before and after", "ask people to subscribe"]`.'
@@ -655,9 +721,10 @@ def _arguments() -> dict[str, dict[str, Any]]:
             "enum": [*canvas.KINDS, *CATALOGUED[2:]],
         },
         "describe_scene.name": {
-            "description": "A name from `list_scenes`, e.g. `terminal`; `bg:TYPE` for a "
+            "description": "A name from `find_parts`, e.g. `terminal`; `bg:TYPE` for a "
             "background, e.g. `bg:mesh`; `element:NAME`, `template:NAME` or `action:NAME` "
-            "when a name is shared, e.g. `element:quote`; `icon:NAME` for an icon."
+            "when a name is shared, e.g. `element:quote`; `icon:NAME` for an icon; `guide:NAME` "
+            "for a guide, e.g. `guide:charts`."
         },
         "get_schema.part": {
             "description": "One definition, e.g. `scene` or `element`; the names are in the "
@@ -755,16 +822,25 @@ def server(
     tools: "Tools" = TOOLS,
     instructions: str = INSTRUCTIONS,
     arguments: dict[str, dict[str, Any]] | None = None,
+    every: bool = False,
 ) -> "MCPServer":
-    """The server of `tools`; `arguments` go before what `_arguments` says of theirs."""
+    """The server of `tools`; `arguments` go before what `_arguments` says of theirs. With
+    `every`, or tools of one's own, all are listed; else `MAIN` and `more_tools`, which runs
+    the others."""
     from mcp.server.mcpserver import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError
     from mcp.types import CallToolResult, TextContent, Tool, ToolAnnotations
 
     from reelspec import __version__
 
+    whole = every or tools is not TOOLS
+
     class Server(MCPServer):
         async def list_tools(self) -> list[Tool]:
+            shown = await self.every_tool()
+            return shown if whole else [t for t in shown if t.name in (*MAIN, "more_tools")]
+
+        async def every_tool(self) -> list[Tool]:
             """The tools, their arguments described (pydantic, which could, is an extra)."""
             listed = await super().list_tools()
             known = {**_arguments(), **(arguments or {})}
@@ -789,16 +865,25 @@ def server(
         mcp.add_tool(
             fn, title=title, description=text, annotations=ToolAnnotations.model_validate(hints)
         )
+    if tools is TOOLS:
+        rest = _more_tools(mcp, tools)
+        mcp.add_tool(
+            rest,
+            title="Use another tool",
+            description=inspect.cleandoc(rest.__doc__ or ""),
+            annotations=ToolAnnotations.model_validate(_WRITES),
+        )
     return mcp
 
 
 def add_parser(sub: Any) -> None:
-    sub.add_parser("mcp", help="serve the verbs as MCP tools over stdio (extra: reelspec[mcp])")
+    p = sub.add_parser("mcp", help="serve the verbs as MCP tools over stdio (extra: reelspec[mcp])")
+    p.add_argument("--all", action="store_true", help="list every tool, not the main ones alone")
 
 
 def run(args: argparse.Namespace) -> int:
     try:
-        mcp = server()
+        mcp = server(every=args.all)
     except ImportError:
         print(INSTALL, file=sys.stderr)
         return 2

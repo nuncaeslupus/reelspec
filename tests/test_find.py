@@ -2,18 +2,22 @@
 
 import functools
 import json
+import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
 
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
-from reelspec.cli import main
+from reelspec.cli import GUIDES, describe_any, main
 from reelspec.elements import ELEMENTS
 from reelspec.find import FIELDS, ICON_USES, KINDS, TOP, USES, find, text
+from reelspec.groups import GROUPS, MADE
 from reelspec.icons import lucide
 from reelspec.icons import names as icon_names
+from reelspec.model import validate
 from reelspec.templates import TEMPLATES
 
 # What a person asks for: the parts of which one must be among the answers.
@@ -154,9 +158,56 @@ def test_what_must_be_drawn_points_at_the_guide() -> None:
 
 
 def test_describe_knows_every_field_that_find_suggests() -> None:
-    from reelspec.cli import describe_any
-
     for name in FIELDS:
         told = describe_any(f"field:{name}")
         assert told is not None
         assert told["takes"]["description"]
+
+
+def test_every_part_is_in_one_group() -> None:
+    grouped = [p for g in GROUPS.values() for p in g.parts()]
+    known = {f"template:{n}" for n in TEMPLATES} | {f"element:{n}" for n in ELEMENTS}
+    known |= {f"action:{n}" for n in ACTIONS}
+    assert sorted([*grouped, *MADE]) == sorted(known)
+    assert {g.guide for g in GROUPS.values()} <= set(GUIDES)
+
+
+def test_a_group_s_name_lists_its_parts() -> None:
+    for name, group in GROUPS.items():
+        told = text([name])
+        assert all(re.search(rf"\b{p.partition(':')[2]}\b", told) for p in group.parts())
+        assert len(told) < 3000
+
+
+def test_the_best_part_comes_ready_to_use() -> None:
+    told = text(["an old man walking"])
+    for needed in ("action: walk", "type: person", "gait: walk|run|sneak", "guide characters"):
+        assert needed in told
+    assert "data: list[number]" in text(["sales as a donut"])
+    (part,) = find("steps", top=1)
+    inside = [
+        f["name"]
+        for f in (describe_any(f"{part.kind}:{part.name}") or {})["fields"]
+        if f["required"] and "[]." in f["name"]
+    ]
+    assert inside and all(f"{name}: " in text(["steps"]) for name in inside)
+
+
+def test_a_group_as_json(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["find", "people", "--json"]) == 0
+    parts = json.loads(capsys.readouterr().out)["people"]
+    assert [f"{p['kind']}:{p['name']}" for p in parts] == GROUPS["people"].parts()
+
+
+def test_a_whole_sentence_finds_its_part() -> None:
+    needs = ["chart of 24 hourly prices with one bar picked out", "map gets dark from east to west"]
+    assert [_names(n)[0] for n in needs] == ["element:chart", "element:map"]
+
+
+def test_a_field_that_a_part_lacks_is_told_with_those_it_takes() -> None:
+    def said(**fields: Any) -> list[str]:
+        canvas = {"elements": [{"type": "callout", "text": "a", "target": "b", **fields}]}
+        return [f.message for f in validate({"version": 1, "scenes": [{"canvas": canvas}]})]
+
+    assert any("'to'; callout takes" in m and "side" in m for m in said(to="c"))
+    assert any("quote" in m for m in said(**{"world again": None}))

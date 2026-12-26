@@ -4,7 +4,8 @@ An agent that knows what a scene must do, but not what reelspec calls it, asks h
 reading whole lists. Everything a board can name is ranked on the words of the need: a part's
 name, the words people use for it (`USES`), its tags and its docs line, rarer words counting
 more. Local, no network, no model: the same words always give the same answer, and a need that
-nothing fits says so.
+nothing fits says so. The best part comes with its whole docs line, its fields and the guide to
+read, so nothing else has to be asked; a group's name (`people`, `data`: groups.py) lists its parts.
 """
 
 import argparse
@@ -21,6 +22,7 @@ import yaml
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
+from reelspec.groups import GROUPS, MADE
 from reelspec.icons import names as icon_names
 from reelspec.templates import TEMPLATES, Json
 
@@ -50,10 +52,13 @@ FIELDS: dict[str, tuple[str, Json]] = {
     ),
 }
 TOP = 5
-DOC_CHARS = 170
+DOC_CHARS = 100
+TYPE_CHARS = 60  # a longer type is told by the docs line or `describe`
+CLAUSE_CHARS = 70
 EXAMPLE_CHARS = 330
 WEIGHTS = {"name": 3.0, "uses": 2.5, "tags": 1.5, "doc": 1.0}
 LEAST = 0.25  # of the need's weight that the best part must cover, else nothing fits
+UNKNOWN = 0.4  # what a word that no part has counts, against one that some part has
 CLOSE = 0.4  # of the best part's score: below it a part is not worth listing
 ICONS_AT_MOST = 3  # of 2,200, among the parts found
 ICON = 0.6  # an icon counts for less than a part of the same name: `phone` is a frame first
@@ -146,7 +151,8 @@ USES: dict[str, str] = {
     "element:waveform": "audio voice sound podcast speaking",
     "element:ripple": "pulse signal broadcast",
     "element:chart": "graph columns year plot data line bars trend growth statistics pie"
-    " donut slices share percent scatter points stacked sales revenue",
+    " donut slices share percent scatter points stacked sales revenue prices hours values bar"
+    " picked highlighted csv file figures",
     "element:person": "people speaker human character mascot robot animal cartoon"
     " talking conversation office phone call",
     "element:svg": "own drawing character animal scenery cartoon illustration vector",
@@ -233,8 +239,9 @@ KINDS = ("template", "block", "element", "action", "transition", "background", "
          "icon")  # fmt: skip
 # Words that say nothing of which part is meant.
 STOP_WORDS = """
-a an and any are as ask at be by can do effect for from has have having how i in into is it its let
-like make me my need of on one or our over per please scene screen show some something that the
+a an and any are as ask at be by can do each effect for from get gets has have having how i in into
+is it its let
+like make me my need of on one or our out over per please scene screen show some something that the
 their them then this to up us use using video want wants we when which with you your
 """
 STOP = frozenset(STOP_WORDS.split())
@@ -324,6 +331,8 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
                 yield kind, name, f"Ready-made: {block['use']}", (), kits.example(block)
         elif kind in coded:
             for name, part in coded[kind].items():
+                if f"{kind}:{name}" in MADE:
+                    continue
                 yield kind, name, part.doc, (), part.example
         else:
             for entry in listed[kind].entries:
@@ -341,6 +350,7 @@ def _uses(kind: str, name: str) -> str:
 def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
     """The parts that fit `need`, best first; none when nothing covers enough of its words."""
     wanted = list(dict.fromkeys(words(need)))
+    wanted = [w for w in wanted if not w.isdigit()] or wanted  # "24 prices" is about prices
     rows = []
     for kind, name, doc, tags, example in _parts(root or Path.cwd()):
         fields = {
@@ -353,8 +363,9 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
     # (that there are 2,200 icons does not make a word common)
     parts = [row for row in rows if row[0] != "icon"]
     holds = {w: sum(any(w in f for f in row[4].values()) for row in parts) for w in wanted}
-    # a word that no part has still counts: the need is then covered less
-    rare = {w: math.log(1 + len(parts) / (1 + n)) for w, n in holds.items()}
+    unknown = UNKNOWN if sum(map(bool, holds.values())) > 1 else 1
+    # a word that no part has still counts, but less, as most of a whole sentence is such words
+    rare = {w: math.log(1 + len(parts) / (1 + n)) * (1 if n else unknown) for w, n in holds.items()}
     whole = sum(rare.values()) * WEIGHTS["uses"]
     found = []
     for kind, name, doc, example, fields in rows:
@@ -387,11 +398,70 @@ def unknown_words(need: str, root: Path | None = None) -> list[str]:
     return [w for w in re.findall(r"[^\W_]+", need) if (own := words(w)) and own[0] not in known]
 
 
+def _more(part: Found) -> str:
+    """The best part with what a board needs to use it: `describe` in three lines."""
+    from reelspec.cli import COMMON_FIELDS, describe_any
+
+    info = describe_any(f"{part.kind}:{part.name}") or {}
+    known = COMMON_FIELDS.get("element" if part.kind == "icon" else part.kind, frozenset())
+    fields, seen = [], set()
+    for f in sorted(info.get("fields", []), key=lambda f: ("." in f["name"], not f["required"])):
+        name = f["name"].partition(".")[0].partition("[")[0]
+        inner = f["name"] != name
+        if (
+            f["name"] in known
+            or f["name"] in seen
+            or f["name"].endswith("[]")
+            or (inner and not f["required"])
+        ):
+            continue
+        seen.add(f["name"])
+        name, kind = f["name"], f["type"]
+        if len(kind) > TYPE_CHARS:
+            kind = kind[:TYPE_CHARS].rsplit("|", 1)[0].rstrip() + "|..."
+        parent = name.rpartition(".")[0].removesuffix("[]")
+        must = (f" (required in `{parent}`)" if inner else " (required)") if f["required"] else ""
+        fields.append(f"{name}: {kind}{must}")
+    lines = [f"{part.kind} {part.name}: {info.get('doc', part.doc)}", f"    {part.example}"]
+    if part.kind == "action":  # what it moves, when that is one element's own action
+        on = next((n for n in re.findall(r"`([a-z-]+)`", lines[0]) if n in ELEMENTS), "")
+        if on:
+            lines.append(f"    on: {_pasted('element', on, ELEMENTS[on].example)}")
+    if fields:
+        lines.append(f"    fields: {'; '.join(fields)}")
+    if guide := next((g.guide for g in GROUPS.values() if _key(part) in g.parts()), ""):
+        lines.append(f"    more: `reelspec guide {guide}`")
+    return "\n".join(lines)
+
+
+def _key(part: Found) -> str:
+    return f"{part.kind}:{part.name}"
+
+
+def group_text(name: str) -> str:
+    """A group's parts: what each template and element is, and its actions by name."""
+    group, lines = GROUPS[name], [f"# {name}: {GROUPS[name].use}"]
+    for kind, registry in (("template", TEMPLATES), ("element", ELEMENTS)):
+        lines += [f"{kind} {n}: {_first(registry[n].doc)}" for n in getattr(group, kind).split()]
+    if group.action:
+        lines.append(f"actions: {', '.join(group.action.split())}")
+    return "\n".join([*lines, f"more: `reelspec guide {group.guide}`"])
+
+
+def _first(doc: str) -> str:
+    """The first clause of a docs line."""
+    clause = re.split(r"[.;:](?= |$)|,? \(", doc, maxsplit=1)[0]
+    return clause if len(clause) <= CLAUSE_CHARS else clause[:CLAUSE_CHARS].rsplit(" ", 1)[0]
+
+
 def text(needs: Iterable[str], root: Path | None = None, top: int = TOP) -> str:
     out = []
     for need in needs:
+        if need.strip().lower() in GROUPS:
+            out.append(group_text(need.strip().lower()))
+            continue
         found = find(need, root, top)
-        lines = [f"# {need}"] + [f.text() for f in found]
+        lines = [f"# {need}"] + [_more(f) if i == 0 else f.text() for i, f in enumerate(found)]
         if lost := unknown_words(need, root):
             lines.append(f"no part knows: {', '.join(lost)}")
         if found and all(f.kind == "icon" for f in found):
@@ -400,9 +470,20 @@ def text(needs: Iterable[str], root: Path | None = None, top: int = TOP) -> str:
             lines.append(f"nothing fits these words. {DRAW}")
         out.append("\n".join(lines))
     return (
-        "\n\n".join(out) + "\n\nall the fields: `reelspec describe element:NAME action:NAME` "
-        "(or template:, bg:TYPE)\n"
+        "\n\n".join(out)
+        + "\n\nanother part's fields: `reelspec describe element:NAME` (or action:, "
+        f"template:, bg:TYPE). All of a kind: `reelspec find {'|'.join(GROUPS)}`\n"
     )
+
+
+def _json(need: str, top: int) -> list[dict[str, Any]]:
+    group = GROUPS.get(need.strip().lower())
+    if group is None:
+        return [vars(f) for f in find(need, top=top)]
+    registries: dict[str, Mapping[str, Any]]
+    registries = {"template": TEMPLATES, "element": ELEMENTS, "action": ACTIONS}
+    parts = [p.split(":") for p in group.parts()]
+    return [{"kind": k, "name": n, "doc": _short(registries[k][n].doc)} for k, n in parts]
 
 
 def _count(value: str) -> int:
@@ -420,7 +501,7 @@ def add_parser(sub: Any) -> None:
 
 def run(args: argparse.Namespace) -> int:
     if args.json:
-        doc = {need: [vars(f) for f in find(need, top=args.n)] for need in args.need}
+        doc = {need: _json(need, args.n) for need in args.need}
         print(json.dumps(doc, indent=2))
     else:
         print(text(args.need, top=args.n), end="")

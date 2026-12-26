@@ -24,7 +24,10 @@ that suits it.
    has no such parts (a snail, a car) or a look that changes altogether.
 4. For more than one scene write one small script that prints the drawings and the board as
    JSON: a function per character, and variables for the scenery that scenes repeat. Write all
-   of it in one go, then look and correct.
+   of it in one go, then look and correct. Charts, maps and labels stay reelspec's own parts (`find`).
+5. When the video shows figures from a file, write the board itself as YAML with `data:` and
+   `{{= max(price)}}` in its texts, and let the script make the drawings only. A script that
+   writes the figures into the texts has to be edited by hand each time they change.
 
 ## Drawings
 

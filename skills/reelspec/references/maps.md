@@ -21,5 +21,7 @@ Example: `examples/explainers/maps.yaml`.
 - Pieces are targets: `trip#ES` (by code), `trip#madrid`, `trip#madrid->tokyo`. Zoom the camera
   on a country with `{ target: camera, action: zoom-to, to: "trip#ES", scale: 3 }`; send a
   plane with `{ target: plane, action: along, path: "trip#madrid->tokyo", rotate: auto }`.
+- A label of your own at a place: `{ type: callout, target: "trip#madrid", text: "Madrid 17:49",
+  side: left }`. It finds the place by itself, so nothing needs measuring.
 - Borders are Natural Earth's, as they are held on the ground; a place a few km across
   has no outline, so give it a point.

@@ -412,7 +412,7 @@ def test_promo_guide_is_where_agents_look() -> None:
     for doc in (SKILL, LLMS, README):
         assert guide in _text(doc), doc.name
     assert "`promo-guide.md`" in (SKILL.parent / "references" / "_index.md").read_text()
-    assert guide in INSTRUCTIONS
+    assert "`guide:promo`" in INSTRUCTIONS and GUIDES["promo"] == guide  # a call, not a download
     readme = README.read_text()
     assert "## Why reelspec" in readme
     assert "in progress" not in readme and "promo.cjs" not in readme

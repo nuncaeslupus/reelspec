@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from reelspec.resolve import resolve
-from reelspec.sums import SumError, columns, work_out
+from reelspec.sums import SUM, SumError, columns, work_out
 from reelspec.vars import format_number
 
 PRICES = "hour,eur per kWh\n0,0.25\n1,0.2\n2,0.4\n"
@@ -243,3 +243,21 @@ def test_a_cell_that_is_no_figure_is_told(tmp_path: Path) -> None:
     _, found = _resolve(tmp_path, texts, data="p.json")
     assert [code for code, _ in found] == ["E-VAR"] * 4
     assert "an empty cell" in found[0][1]
+
+
+def test_a_list_holds_no_sum(tmp_path: Path) -> None:
+    listed = {"type": "list", "value": ["now {{= 1}}", "b"]}
+    _, found = _resolve(tmp_path, ["{{= l[0]}}"], vars={"l": listed})
+    assert [code for code, _ in found] == ["E-VAR"]
+    _, found = _resolve(tmp_path, ["{{= l[0]}}"], data={"l": ["now {{= 1}}"]})
+    assert [code for code, _ in found] == ["E-VAR"]
+
+
+def test_an_unclosed_sum_is_told_at_once() -> None:
+    assert SUM.fullmatch("{{=" + " " * 50_000) is None
+    assert SUM.search("{{=" * 8_000) is None
+
+
+def test_a_sum_in_a_column_nobody_uses_is_no_error(tmp_path: Path) -> None:
+    data = {"n": [1], "note": ["{{= 1}}"]}
+    assert _resolve(tmp_path, ["{{= n[0]}}"], data=data) == (["1"], [])
