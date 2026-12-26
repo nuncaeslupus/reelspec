@@ -505,6 +505,91 @@
     return layers.reduceRight((under, c) => under.map((u, i) => c[i] * c[3] + u * (1 - c[3])), [255, 255, 255]);
   }
 
+  // e's text and what is under it, as they look at rest: {color, bg, outline}. Where a filter, a
+  // blend or a gradient plays a part (paints.js), each is mixed as the page mixes it, at five
+  // points of the text, and the hardest to read counts.
+  const CHANGES = /(?:brightness|contrast|saturate|grayscale|sepia|invert|hue-rotate)\([^)]*\)|url\("#rs-tint-\d+"\)/g;
+  const changes = (n) => getComputedStyle(n).filter.match(CHANGES) || [];
+  function inks(e, scene, cs) {
+    const color = rgba(e instanceof SVGElement ? cs.fill : cs.color), outline = outlineOf(cs), g = textRect(e);
+    const own = e.closest('[data-word]') && cs.webkitTextFillColor !== 'rgba(0, 0, 0, 0)' ? null : (() => { for (let a = e; a && a !== scene; a = a.parentElement) if (a._gradient) return a; return null; })();
+    const upTo = (n) => { const out = []; for (let a = n; a && a !== scene && !a.contains(scene); a = a.parentElement) out.unshift(a); return out; };
+    const mixes = (n) => upTo(n).some((a) => getComputedStyle(a).mixBlendMode !== 'normal' || changes(a).length);
+    const under = (x, y) => { const hit = document.elementsFromPoint(x, y), i = hit.findIndex((n) => e.contains(n)); return i < 0 ? [] : hit.slice(i).filter((n) => scene.contains(n) || n.contains(scene)); };
+    const middle = g.w > 0 ? under(g.x + g.w / 2, g.y + g.h / 2) : [], shaded = own || middle.some((n) => n._gradient);
+    if (!middle.length || !(shaded || mixes(e) || middle.some(mixes))) return { color, bg: backdrop(e, scene), outline };
+    // {color, over: the groups it is drawn in, the outermost first, up to the scene}
+    const groups = (n) => upTo(n).filter((a) => !('layer' in a.dataset) || getComputedStyle(a).mixBlendMode !== 'normal').flatMap((a) => {
+      const s = getComputedStyle(a), k = a.contains(e) ? 1 : parseFloat(s.opacity), blend = s.mixBlendMode;
+      return k < 1 || blend !== 'normal' || changes(a).length || (s.transform !== 'none' && !a.classList.contains('canvas-stage')) ? [{ a, k, blend, change: changes(a) }] : [];
+    });
+    const painted = (n, x, y) => {
+      const s = getComputedStyle(n), shape = n instanceof SVGGeometryElement;
+      if (n.matches(PICTURES)) return null;
+      if (shape && n._gradient) { const p = new DOMPoint(x, y).matrixTransform(n.getScreenCTM().inverse()); return window.reelspec.gradient.at(n._gradient, p.x, p.y); }
+      if (n._gradient) return [0, 0, 0, 0]; // a gradient text: only its letters
+      if (s.backgroundImage !== 'none' || (shape && /^url\(/.test(s.fill))) return null;
+      const c = shape ? (s.fill === 'none' ? [0, 0, 0, 0] : rgba(s.fill)) : rgba(s.backgroundColor);
+      return shape ? [...c.slice(0, 3), c[3] * parseFloat(s.fillOpacity)] : c;
+    };
+    let worst = null;
+    for (const [fx, fy] of shaded ? [[0.5, 0.5], [0.04, 0.15], [0.96, 0.15], [0.04, 0.85], [0.96, 0.85]] : [[0.5, 0.5]]) {
+      const x = g.x + g.w * fx, y = g.y + g.h * fy, all = [];
+      for (const n of under(x, y)) { // down to the first that hides what is below it
+        const layer = { color: painted(n, x, y), over: groups(n) };
+        all.unshift(layer);
+        if (layer.color && layer.color[3] >= 0.999 && layer.over.every((o) => o.k >= 1 && o.blend === 'normal')) break;
+      }
+      if (!all.length) continue;
+      if (all.some((l) => !l.color)) return { color, bg: null, outline };
+      const box = own && own.getBoundingClientRect(), z = own ? box.width / (own.offsetWidth || 1) : 1;
+      const ink = own ? window.reelspec.gradient.at(own._gradient, (x - box.left) / z, (y - box.top) / z) : color;
+      const seen = [flatten([...all, { color: ink, over: groups(e) }]), flatten(all)].map((c) => c.slice(0, 3));
+      const [hi, lo] = seen.map(light).sort((a, b) => b - a), ratio = (hi + 0.05) / (lo + 0.05);
+      if (!worst || ratio < worst.ratio) worst = { ratio, color: [...seen[0], 1], bg: seen[1] };
+    }
+    return worst ? { color: worst.color, bg: worst.bg, outline: outline && upTo(e).reverse().reduce((c, a) => changed(c, changes(a)), outline) } : { color, bg: null, outline };
+  }
+  const light = (c) => { const [r, g, b] = c.map((v) => (v <= 10.31475 ? v / 255 / 12.92 : Math.pow((v / 255 + 0.055) / 1.055, 2.4))); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  // Layers [{color, over}], the lowest first, as one colour on `base`.
+  function flatten(layers, depth = 0, base = [255, 255, 255, 1]) {
+    let out = base;
+    for (let i = 0; i < layers.length;) {
+      const group = layers[i].over[depth];
+      if (!group) { out = mixed(out, layers[i].color, 'normal'); i += 1; continue; }
+      let j = i;
+      while (j < layers.length && layers[j].over[depth]?.a === group.a) j += 1;
+      const c = changed(flatten(layers.slice(i, j), depth + 1, [0, 0, 0, 0]), group.change);
+      out = mixed(out, [...c.slice(0, 3), c[3] * group.k], group.blend);
+      i = j;
+    }
+    return out;
+  }
+  function dot(paint) { // what is on a canvas of one px after paint(context)
+    probe = probe || document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    probe.clearRect(0, 0, 1, 1);
+    paint(probe);
+    probe.globalCompositeOperation = 'source-over'; probe.filter = 'none';
+    const d = probe.getImageData(0, 0, 1, 1).data;
+    return [d[0], d[1], d[2], d[3] / 255];
+  }
+  const cssOf = (c) => 'rgba(' + c.slice(0, 3).join(',') + ',' + c[3] + ')';
+  function mixed(under, c, blend) {
+    if (!c[3]) return under;
+    if (blend === 'normal') {
+      const a = c[3] + under[3] * (1 - c[3]);
+      return [...c.slice(0, 3).map((v, i) => (v * c[3] + under[i] * under[3] * (1 - c[3])) / a), a];
+    }
+    return dot((p) => { for (const [k, op] of [[under, 'source-over'], [c, blend]]) { p.globalCompositeOperation = op; p.fillStyle = cssOf(k); p.fillRect(0, 0, 1, 1); } });
+  }
+  function changed(c, list) {
+    return list.reduce((v, f) => {
+      if (!f.startsWith('url')) return [...dot((p) => { p.filter = f; p.fillStyle = cssOf([...v.slice(0, 3), 1]); p.fillRect(0, 0, 1, 1); }).slice(0, 3), v[3]];
+      const m = document.getElementById(f.slice(6, -2)).firstChild.getAttribute('values').split(' ').map(Number); // a tint's
+      return [...[0, 5, 10].map((i) => Math.min(255, m[i] * v[0] + m[i + 1] * v[1] + m[i + 2] * v[2])), v[3]];
+    }, c);
+  }
+
   // The part of e's glyphs a `card` or `list` box ([data-clip]) cuts off, when more than a
   // pixel: {w, h}; undefined when all of it shows. A scrolled box ([data-scrolls]) cuts off
   // nothing vertically (scrolling shows the rest), but still does sideways.
@@ -697,7 +782,7 @@
           needed: inline ? { w: whole.w, h: whole.h } : { w: e.scrollWidth * z, h: e.scrollHeight * z },
           text: within(textRect(e), clip),
           lines: lineCount(e), fontPx: parseFloat(cs.fontSize) * z, bold: parseFloat(cs.fontWeight) >= 700,
-          color: rgba(e instanceof SVGElement ? cs.fill : cs.color), bg: backdrop(e, sc.el), outline: outlineOf(cs), clipped: clipped(e), cropped: cropped(e, sc.el), covered: covered(e, sc), crossed: crossed(e, sc), gone: faded(e, sc.el) || undefined,
+          ...inks(e, sc.el, cs), clipped: clipped(e), cropped: cropped(e, sc.el), covered: covered(e, sc), crossed: crossed(e, sc), gone: faded(e, sc.el) || undefined,
           scale: scales ? scaleOf(scales, e) : undefined,
           shrunk: e.dataset.shrunk ? parseFloat(e.dataset.shrunk) : undefined,
           missing: window.reelspec.i18n.missing(e, board) || undefined,

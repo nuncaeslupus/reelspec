@@ -138,7 +138,7 @@
       if (a >= text.length) break;
       if (a > at) out.push(text.slice(at, a));
       const s = document.createElement('span'), { color, weight } = el.words[w];
-      if (color) s.style.color = paint(color);
+      if (color) s.style.color = s.style.webkitTextFillColor = paint(color);
       if (weight) s.style.fontWeight = weight;
       s.dataset.word = w;
       s.textContent = text.slice(a, b);
@@ -154,7 +154,7 @@
       x.style.cssText = 'font-family:var(--font-' + (el.font || 'body') + ');font-size:' + (el.size || 32) + 'px;'
         + 'font-weight:' + (el.weight || 400) + ';line-height:1.25;text-align:' + (el.align || 'left') + ';'
         + 'white-space:' + (boxed ? 'pre-wrap;height:100%' : el._wrap ? 'pre-wrap;text-wrap:balance' : 'pre');
-      x.style.color = paint(el.color, 'var(--ink)');
+      if (!R.gradient.is(el.color)) x.style.color = paint(el.color, 'var(--ink)');
       look(x, el);
       fill(x, el.text, el); // real layout box before the first seek; update() overrides
       if (el._wrap) x.dataset.wrap = ''; // a word too wide for its line shrinks (i18n.js)
@@ -162,7 +162,7 @@
       node.appendChild(x);
       // set only on change: the text node stays, so reveal.js's ranges on it stay valid
       const looks = (p) => (LOOKS.some((k) => p[k] != null) ? JSON.stringify(LOOKS.map((k) => p[k])) : '');
-      let drawn = looks(el), words = JSON.stringify(el.words);
+      let drawn = looks(el), words = JSON.stringify(el.words), ramp = R.gradient.is(el.color); // ramp: its colour is, or was, a gradient's
       return {
         update(st) {
           const p = st.props, now = looks(p); // `set` may change them
@@ -173,6 +173,8 @@
             fill(x, p.text, p, el.text);
             window.reelspec.reveal.refill(x);
           }
+          if (R.gradient.is(p.color)) { R.gradient.text(x, p.color, node); ramp = true; }
+          else if (ramp) { R.gradient.text(x, null); x.style.color = paint(p.color, 'var(--ink)'); }
           [drawn, words] = [now, own];
         },
       };
@@ -331,7 +333,12 @@
           }
           const pen = el.hand || el.kind === 'line' || (el.kind === 'arc' && (st.props.fill ?? 'none') === 'none'); // a line of its own, and no fill
           const { fill: f = pen ? 'none' : undefined, draw: d, dash } = st.props, width = st.props['stroke-width'] ?? st.props.width;
-          const fill = f === 'shimmer' ? (glint ||= shimmer(g))(t) : paint(f, 'var(--ac)');
+          const flat = () => { // the shape's own box, in its own units
+            if (s.tagName !== 'path') { const [w, h] = st.size ? R.tween.size(st.size, [node.offsetWidth, node.offsetHeight]) : [node.offsetWidth, node.offsetHeight]; return [0, 0, w, h]; }
+            const b = s.getBBox(); return [b.x, b.y, b.width, b.height];
+          };
+          s._gradient = null;
+          const fill = R.gradient.is(f) ? R.gradient.svg(s, f, flat()) : f === 'shimmer' ? (glint ||= shimmer(g))(t) : paint(f, 'var(--ac)');
           const stroke = paint(st.props.stroke, pen ? 'var(--ac)' : null), line = stroke || (d != null ? fill : null);
           s.style.fill = fill;
           s.style.stroke = line || 'none';

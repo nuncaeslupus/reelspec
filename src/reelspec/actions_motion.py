@@ -33,6 +33,7 @@ from reelspec.actions import Action
 from reelspec.actions_basic import EACH
 from reelspec.cutout import MASK_TO
 from reelspec.elements_chart import DATA
+from reelspec.paints import FILTER_TO, PAINT
 from reelspec.templates import BOOL, NUM, POS, SPAN, STR, XY, Json, obj
 
 BOX = {"type": "array", "items": NUM, "minItems": 4, "maxItems": 4}
@@ -48,6 +49,7 @@ MOTION_DRIVES = {
     "level": "level",
     "width": "width",
     "mask": "mask",
+    "filter": "filter",
     "y": "value",
     "data": "data",
 }
@@ -55,15 +57,16 @@ TO = obj(
     [],
     at={"anyOf": [XY, BOX]},
     size={"type": "array", "items": POS, "minItems": 2, "maxItems": 2},
-    fill=STR,
+    fill=PAINT,
     stroke=STR,
-    color=STR,
+    color=PAINT,
     opacity={"type": "number", "minimum": 0, "maximum": 1},
     rotate=NUM,
     scale={"type": "number", "minimum": 0},
     level={"type": "number", "minimum": 0, "maximum": 1},
     width={"type": "number", "minimum": 0, "description": "Its line's width in px."},
     mask={**obj([], **MASK_TO), "minProperties": 1, "description": "Its `mask`, moved."},
+    filter=FILTER_TO,
     data={
         **DATA,
         "description": "A chart's new values, as many as it has; `series` match by name.",

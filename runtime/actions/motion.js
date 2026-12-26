@@ -29,7 +29,14 @@
         st.props.data = R.mixData(st.props.data, to.data, p);
       }
       if (to.y != null) st.props.y = lerp(st.props.y, to.y, p); // a chart-ref's value (elements/chart.js)
-      for (const k of ['fill', 'stroke', 'color']) if (to[k] != null) st[k] = mix(st[k], R.paint(to[k]), p);
+      for (const k of ['fill', 'stroke', 'color']) {
+        if (to[k] == null) continue;
+        if (k === 'stroke' || (!R.gradient.is(to[k]) && !R.gradient.is(st.props[k]))) { st[k] = mix(st[k], R.paint(to[k]), p); continue; }
+        // to or from a gradient: the field itself turns (paints.js)
+        st.props[k] = R.gradient.between(st[k] !== undefined ? st[k] : st.props[k], to[k], k === 'color' ? 'var(--ink)' : st.props.hand || ['line', 'arc'].includes(st.props.kind) ? 'none' : 'var(--ac)', p);
+        st[k] = undefined;
+      }
+      if (to.filter != null) st.props.filter = R.looks.tween(st.props.filter, to.filter, p);
       const box = to.at && ctx.box(e.target, e); // design space, at rest; null while layout settles (no move then)
       if (box) {
         st.tx = lerp(st.tx, to.at[0] - box.x, p);
@@ -237,7 +244,7 @@
   function surfaceOf(node) {
     for (const n of [node, ...node.querySelectorAll('*')]) {
       const cs = getComputedStyle(n);
-      if (n instanceof SVGGeometryElement && cs.fill !== 'none') return { fill: cs.fill, radius: Number(n.getAttribute('rx')) || 0 };
+      if (n instanceof SVGGeometryElement && cs.fill !== 'none') return { fill: n._gradient ? R.gradient.css(n._gradient.stops[n._gradient.stops.length >> 1]) : cs.fill, radius: Number(n.getAttribute('rx')) || 0 };
       if (!(n instanceof SVGElement) && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') return { fill: cs.backgroundColor, radius: parseFloat(cs.borderTopLeftRadius) || 0, stroke: cs.borderTopColor, width: parseFloat(cs.borderTopWidth) || 0 };
     }
     return { fill: 'transparent', radius: 0 };
@@ -293,7 +300,7 @@
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), s = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     svg.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible';
     s.setAttribute('d', d);
-    const [i, j] = [a.paint, b.paint], pen = i.width ? i : j, special = [i.fill, j.fill].some((f) => f.startsWith('url'));
+    const [i, j] = [a.paint, b.paint], pen = i.width ? i : j, turning = [i, j].some((o) => o.turning), special = !turning && [i.fill, j.fill].some((f) => f.startsWith('url'));
     if (special) { // a gradient mixes with nothing: the new fill comes in over the old one
       for (const [fill, o] of [[i.fill, j.fill === 'transparent' ? 1 - p : 1], [j.fill, p]]) {
         const under = svg.appendChild(s.cloneNode());
@@ -302,7 +309,7 @@
     }
     const [m, n] = [i, j].map((o) => o.dash || []), solid = ([on, off]) => [on + off, 0];
     const dash = m.length || n.length ? [0, 1].map((x) => lerp((m.length ? m : solid(n))[x], (n.length ? n : solid(m))[x], p)) : [];
-    Object.assign(s.style, { fill: special ? 'none' : mix(i.fill, j.fill),  stroke: 'none' });
+    Object.assign(s.style, { fill: special || turning ? 'none' : mix(i.fill, j.fill),  stroke: 'none' });
     svg.appendChild(s);
     if (i.width || j.width) {
       for (const l of lines.every((x) => x.o === 1) ? [{ d: lines.map((x) => x.d).join(''), o: 1 }] : lines) {
@@ -312,6 +319,13 @@
       }
     }
     layer.appendChild(svg);
+    if (turning) { // a gradient (paints.js), across the form as it is now
+      const [x, y] = [i, j].map((o) => o.turning || (o.fill.startsWith('url') ? 'transparent' : o.fill)), pts = [...d.matchAll(/-?[\d.]+(?:e-?\d+)?/g)].map(Number);
+      const xs = pts.filter((_, q) => q % 2 === 0), ys = pts.filter((_, q) => q % 2), [l, t] = [Math.min(...xs), Math.min(...ys)];
+      node.parentNode.appendChild(layer); // its colours may be tokens of a theme
+      s.style.fill = R.gradient.svg(s, R.gradient.between(x, y, 'transparent', Math.min(p, 1 - 1e-9)), [l, t, Math.max(...xs) - l, Math.max(...ys) - t]);
+      layer.remove();
+    }
     if (a.shape && b.shape) return layer;
     const held = document.createElement('div');
     held.style.cssText = 'position:absolute;left:0;top:0;clip-path:path("' + d + '")';

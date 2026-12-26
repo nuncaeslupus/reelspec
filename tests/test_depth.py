@@ -260,6 +260,32 @@ def test_a_flow_stands_at_its_depth(page: Session) -> None:
     assert _middle(page, "f", 0)[0] - _middle(page, "f", 1.5)[0] == pytest.approx(30, abs=0.5)
 
 
+def test_a_deep_flow_may_be_larger_than_the_canvas() -> None:
+    flow = {"id": "f", "type": "flow", "nodes": [{"id": "a"}, {"id": "b"}], "edges": [["a", "b"]]}
+    wide = {**flow, "at": [-300, 100, 200, 100]}
+    assert _errors([wide]) != []
+    assert _errors([{**wide, "depth": 2}]) == []
+    listed = {"id": "l", "type": "list", "at": [20, 20, 200, 100], "items": [{"text": "One"}]}
+    assert _errors([{**listed, "depth": 1}]) == []
+
+
+@pytest.mark.parametrize("deep", [1, 0])
+def test_a_mark_reads_the_depth_of_a_flow_in_a_layout(deep: float) -> None:
+    flow = {"id": "f", "type": "flow", "nodes": [{"id": "a"}, {"id": "b"}], "edges": [["a", "b"]]}
+    mark = {"type": "highlight", "target": "f", "depth": 1}
+    canvas = {
+        "size": list(SIZE),
+        "layout": "stack",
+        "elements": [{**flow, "depth": deep}, {**mark, "at": [0, 0]}],
+        "timeline": [{**GO, "action": "pan", "by": [60, 0]}],
+    }
+    board = {"version": 1, "title": "D", "scenes": [{"canvas": canvas, "dur": 2}]}
+    out = resolve(board, Path.cwd())
+    assert out.ok, out.findings
+    apart = [f for f in canvas_checks(out.board) if "`depth`" in f.message]
+    assert bool(apart) == (deep == 0)
+
+
 def test_an_overlay_on_a_pointer_stays_with_the_deep_element(page: Session) -> None:
     pan = {**GO, "action": "pan", "by": [60, 0]}
     block = _block("a", 420, depth=2)

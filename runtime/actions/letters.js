@@ -58,6 +58,17 @@
     try { return fn(box, zoom || 1); } finally { for (const [a, v] of saved) a.style.transform = v; }
   }
 
+  // The colour of a gradient text at the middle of a letter's rect r: a copy of it has one.
+  function shade(e, node, r, z) {
+    if (e.dataset.word != null && e.style.color) return null; // a word of its own colour
+    for (; e && e !== node; e = e.parentElement) {
+      if (!e._gradient) continue;
+      const o = e.getBoundingClientRect();
+      return R.gradient.css(R.gradient.at(e._gradient, (r.left + r.width / 2 - o.left) / z, (r.top + r.height / 2 - o.top) / z));
+    }
+    return null;
+  }
+
   // [{x, y, w, h, em, text, joined, css, font, line | part}] in node px, in reading order.
   // byWord: a word of joined letters is cut where words start, in a script without spaces.
   function measure(node, byWord, exact) {
@@ -81,8 +92,8 @@
           if (a > 0 && heads.has(a)) word += 1;
           if (unread(n, a)) continue; // not read yet (reveal.js): it stays hidden
           range.setStart(n, a); range.setEnd(n, b);
-          const r = range.getBoundingClientRect();
-          add(gap ? new DOMRect(r.left, r.top, Math.max(1, r.width - gap * z), r.height) : r, { text: n.data.slice(a, b), word, at: [n, a, b], gap, joined: JOINED.test(n.data), css, font: cs.font, line: parseFloat(cs.webkitTextStrokeWidth) || 0, edge: under ? cs.webkitTextStrokeColor : null, color: cs.color, em: parseFloat(cs.fontSize) });
+          const r = range.getBoundingClientRect(), color = shade(n.parentElement, node, r, z) || cs.color;
+          add(gap ? new DOMRect(r.left, r.top, Math.max(1, r.width - gap * z), r.height) : r, { text: n.data.slice(a, b), word, at: [n, a, b], gap, joined: JOINED.test(n.data), css: color === cs.color ? css : css.replace('color:' + cs.color, 'color:' + color), font: cs.font, line: parseFloat(cs.webkitTextStrokeWidth) || 0, edge: under ? cs.webkitTextStrokeColor : null, color, em: parseFloat(cs.fontSize) });
         }
       }
       return out;
@@ -257,7 +268,7 @@
     const out = [], spaced = (l) => l.css.replace('letter-spacing:0', 'letter-spacing:' + l.gap + 'px');
     for (const l of ls) {
       const q = out.at(-1);
-      if (q && still(q) && still(l) && q.at[0] === l.at[0] && q.top === l.top && !q.at[0].data.slice(q.at[2], l.at[1]).trim()) {
+      if (q && still(q) && still(l) && q.at[0] === l.at[0] && q.top === l.top && q.color === l.color && !q.at[0].data.slice(q.at[2], l.at[1]).trim()) {
         q.at = [q.at[0], q.at[1], l.at[2]];
         q.text = q.at[0].data.slice(q.at[1], q.at[2]);
         q.w = l.left + l.w - q.left;

@@ -9,6 +9,8 @@
 //                                on its node (owners: every element's node, so a nested
 //                                element keeps its own paint); a diagram's open lines
 //                                (data-line) take no fill, its arrow heads (data-head) the stroke's
+//   reelspec.tween.value(v, base, node) -> CSS colour of a tweened one at this frame
+//   reelspec.tween.rgba(css, node) -> [r, g, b, a] in 0..1; blend(a, b, p) mixes two of them
 //   reelspec.tween.colour(a, b, p) -> CSS colour: from a to b, `none` as transparent
 //   reelspec.tween.size(v, [w, h]) -> [w, h]: a tweened st.size at this frame, numerically
 //                                (base [w, h]: the element's own size)
@@ -122,6 +124,11 @@
     const [r, g, b] = srgb(oklab(c).map((v, i) => lerp(v, oklab(d)[i], p)));
     return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + clamp(lerp(c[3], d[3], p)) + ')';
   };
+  // between two [r, g, b, a] in 0..1, in OKLab
+  const blend = (c, d, p) => {
+    const [k, m] = [oklab(c), oklab(d)];
+    return [...srgb(k.map((v, i) => lerp(v, m[i], p))).map((v) => v / 255), clamp(lerp(c[3], d[3], p))];
+  };
   const between = (x, y, p, node = document.body) => colour(node)(x === 'none' ? 'transparent' : x, y === 'none' ? 'transparent' : y, p);
   const sized = ([w0, h0], [w1, h1], p) => [lerp(w0, w1, p), lerp(h0, h1, p)];
 
@@ -161,5 +168,5 @@
   // The CSS scale of a state (f: times more), its one-axis scales (sx, sy) included.
   R.scaled = (st, f = 1) => 'scale(' + st.scale * f * st.sx + (st.sx === st.sy ? '' : ',' + st.scale * f * st.sy) + ')';
 
-  R.tween = { origins: ORIGINS, ease, mix, paint, unpaint, eases: EASES, colour: between, size: (v, base) => value(v, base, sized), width: (st, base) => value(st.width, base, lerp) };
+  R.tween = { origins: ORIGINS, ease, mix, rgba, blend, value: (v, base, node) => value(v, base, colour(node)), paint, unpaint, eases: EASES, colour: between, size: (v, base) => value(v, base, sized), width: (st, base) => value(st.width, base, lerp) };
 })();
