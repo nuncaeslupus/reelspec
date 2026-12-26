@@ -267,11 +267,7 @@ def _stem(word: str) -> str:
 def words(text: str) -> list[str]:
     """The words of `text` that can tell parts apart, each in its plain form."""
     raw = re.findall(r"[^\W_]+", text.lower())
-    return [
-        _stem(SAME.get(w, SAME.get(w.removesuffix("s"), w)))
-        for w in raw
-        if w not in STOP and not w.isdigit()
-    ]
+    return [_stem(SAME.get(w, SAME.get(w.removesuffix("s"), w))) for w in raw if w not in STOP]
 
 
 @dataclass(frozen=True)
@@ -354,6 +350,7 @@ def _uses(kind: str, name: str) -> str:
 def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
     """The parts that fit `need`, best first; none when nothing covers enough of its words."""
     wanted = list(dict.fromkeys(words(need)))
+    wanted = [w for w in wanted if not w.isdigit()] or wanted  # "24 prices" is about prices
     rows = []
     for kind, name, doc, tags, example in _parts(root or Path.cwd()):
         fields = {

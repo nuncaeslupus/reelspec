@@ -4,6 +4,7 @@ import functools
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -16,6 +17,7 @@ from reelspec.find import FIELDS, ICON_USES, KINDS, TOP, USES, find, text
 from reelspec.groups import GROUPS, MADE
 from reelspec.icons import lucide
 from reelspec.icons import names as icon_names
+from reelspec.model import validate
 from reelspec.templates import TEMPLATES
 
 # What a person asks for: the parts of which one must be among the answers.
@@ -200,3 +202,12 @@ def test_a_group_as_json(capsys: pytest.CaptureFixture[str]) -> None:
 def test_a_whole_sentence_finds_its_part() -> None:
     needs = ["chart of 24 hourly prices with one bar picked out", "map gets dark from east to west"]
     assert [_names(n)[0] for n in needs] == ["element:chart", "element:map"]
+
+
+def test_a_field_that_a_part_lacks_is_told_with_those_it_takes() -> None:
+    def said(**fields: Any) -> list[str]:
+        canvas = {"elements": [{"type": "callout", "text": "a", "target": "b", **fields}]}
+        return [f.message for f in validate({"version": 1, "scenes": [{"canvas": canvas}]})]
+
+    assert any("'to'; callout takes" in m and "side" in m for m in said(to="c"))
+    assert any("quote" in m for m in said(**{"world again": None}))
