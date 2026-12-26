@@ -109,6 +109,7 @@ def test_mcp_shows_the_main_tools_and_the_others_on_demand(tmp_path: Path) -> No
         "get_example", name="title"
     )
     assert _refused("more_tools", tool="nope")["error"] == "InvalidArgument"
+    assert _refused("more_tools", arguments={"name": "title"})["error"] == "InvalidArgument"
     assert _refused("more_tools", tool="get_example", arguments={"name": "x"})["findings"]
     path = str(_board(tmp_path, "{{missing}}"))
     checked = _call("more_tools", tool="validate_storyboard", arguments={"board": path})

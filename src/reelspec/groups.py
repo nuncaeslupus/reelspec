@@ -41,7 +41,7 @@ GROUPS = {
         "charts, numbers, counts and tables",
         "charts",
         template="numbers",
-        element="chart kpi growth counter bar table waveform",
+        element="chart kpi growth counter bar periods table waveform",
         action="count",
     ),
     "process": Group(

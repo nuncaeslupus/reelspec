@@ -55,6 +55,8 @@ from reelspec.elements_chart import targets as chart_targets
 from reelspec.elements_connect import endpoint_error, group_errors
 from reelspec.elements_diagram import arrow_lines, piece_names
 from reelspec.elements_diagram import targets as diagram_targets
+from reelspec.elements_periods import misfit as periods_misfit
+from reelspec.elements_periods import targets as periods_targets
 from reelspec.elements_run import index_errors, self_span
 from reelspec.model import Finding, _pointer
 from reelspec.paints import paint_errors
@@ -453,7 +455,7 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         err(spot, "E-ACTION" if "timeline" in spot else "E-ELEMENT", wrong)
     placed = {el["id"]: el["in"] for _, el in elements_of(scene) if "id" in el and "in" in el}
     # `<diagram id>#<part>` and `<chart id>#<value>`, for target fields
-    places = types | diagram_targets(scene) | chart_targets(scene)
+    places = types | diagram_targets(scene) | chart_targets(scene) | periods_targets(scene)
     for parts, el in elements_of(scene):
         entry = ELEMENTS.get(el["type"])
         for key in entry.targets if entry else ():
@@ -470,6 +472,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
             for n, why in group_errors(el.get("id", "a group"), el["items"], set(types), placed):
                 err([*parts, "items", n], "E-TARGET", f"items: {why}")
         field, why = chart_misfit(el) if el["type"] == "chart" else _kind_misfit(el)
+        if el["type"] == "periods":
+            field, why = periods_misfit(el)
         if why:
             err([*parts, *field], "E-ELEMENT", why)
         bad, why = cutout.misfit(el)

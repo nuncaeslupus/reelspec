@@ -21,6 +21,10 @@ Example: `examples/explainers/maps.yaml`.
 - Pieces are targets: `trip#ES` (by code), `trip#madrid`, `trip#madrid->tokyo`. Zoom the camera
   on a country with `{ target: camera, action: zoom-to, to: "trip#ES", scale: 3 }`; send a
   plane with `{ target: plane, action: along, path: "trip#madrid->tokyo", rotate: auto }`.
+- Night falls over it by itself: `night: { date: "2026-12-03", zone: Europe/Madrid, at: 1, dur: 8 }`.
+  In a point's `text`, `{sunset}` becomes the true time there (`"Madrid {sunset}"`: Madrid 17:49)
+  and the point shows as the dark reaches it; another date gives the other times. `from`, `to`:
+  the clock at its start and end. `water: "#bfdcec"` colours the sea.
 - A label of your own at a place: `{ type: callout, target: "trip#madrid", text: "Madrid 17:49",
   side: left }`. It finds the place by itself, so nothing needs measuring.
 - Borders are Natural Earth's, as they are held on the ground; a place a few km across

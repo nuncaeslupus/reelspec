@@ -419,3 +419,45 @@ def test_text_size_sizes_the_labels(session: Session, tmp_path: Path) -> None:
         session.load(resolve(board, tmp_path).board)
         session.seek(1)
         assert set(session.page.evaluate(sizes)) == {36}, kind
+
+
+def test_bars_picked_out_in_their_colours_each_from_its_time(session: Session) -> None:
+    mark = {"min": "#00ff00", "max": {"color": "#ff0000", "at": 1}, "0": "accent"}
+    _load(session, data=[5, 2, 9, 4], highlight=mark)
+    assert [row[4] for row in _at(session, 0.5, "[data-bar]")] == [1, 1, 1, 1]  # none is dimmed
+    fills = "() => [...document.querySelectorAll('[data-pick]')].map((n) => n.dataset.pick)"
+    assert session.page.evaluate(fills) == ["0", "1"]
+    session.seek(2)
+    assert session.page.evaluate(fills) == ["0", "1", "2"]
+    assert _at(session, 2, "[data-pick='2']")[0] == _at(session, 2, "[data-bar='0-2']")[0]
+
+
+@pytest.mark.parametrize("kind", ["column", "bar", "line", "pie", "scatter"])
+def test_a_label_finds_the_least_and_the_most(session: Session, kind: str) -> None:
+    data: list[Any] = [[1, 5], [2, 2], [3, 9]] if kind == "scatter" else [5, 2, 9]
+    board = _board(kind=kind, data=data)
+    notes = [
+        {"type": "callout", "target": f"c#{to}", "text": to, "id": f"n{to}"}
+        for to in ("min", "1", "max", "2")
+    ]
+    board["scenes"][0]["canvas"]["elements"] += notes
+    assert _errors(board) == []
+    timeline.load(session, resolve(board, Path(".")).board)
+    least, one, most, two = (
+        _at(session, 3, f"[data-el='n{to}']")[0] for to in ("min", "1", "max", "2")
+    )
+    assert abs(least[1] - one[1]) < 1 and abs(most[1] - two[1]) < 1
+
+
+@pytest.mark.parametrize(
+    "chart",
+    [
+        {"kind": "line", "data": [1, 2], "highlight": {"max": "red"}},
+        {"data": [1, 2], "highlight": {"7": "red"}},
+        {"data": [1, 2], "highlight": {"1": "red", "max": "blue"}},
+        {"data": [1, 2], "highlight": {"most": "red"}},
+        {"data": TWO, "highlight": {"max": "red"}},
+    ],
+)
+def test_picked_bars_that_cannot_be_are_told(chart: dict[str, Any]) -> None:
+    assert [c for c, _ in _errors(_board(**chart))]
