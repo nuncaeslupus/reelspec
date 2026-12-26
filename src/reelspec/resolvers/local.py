@@ -1,5 +1,6 @@
-"""Local resolvers: `count:` (files matching a glob), `json:` (a value in a JSON file),
-`env:` (a `REELSPEC_*` environment variable). File paths are relative to the board and never leave
+"""Local resolvers: `count:` (files matching a glob), `json:` (a value in a JSON file), `table:`
+(the columns of a CSV or JSON file, as the `data` header takes them) and `env:` (a `REELSPEC_*`
+environment variable). File paths are relative to the board and never leave
 its directory."""
 
 import json
@@ -7,6 +8,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from reelspec import sums
 from reelspec.resolvers import Resolver, inside, register
 from reelspec.vars import ResolveError
 
@@ -49,6 +51,19 @@ def json_value(arg: str, base: Path) -> Any:
     return pointer(doc, ptr)
 
 
+def table(arg: str, base: Path) -> Any:
+    """Every column by name, or the one after `#`."""
+    rel, _, name = arg.partition("#")
+    path = inside(base, rel)
+    try:
+        found = sums.columns(path.read_text(encoding="utf-8-sig"), path.suffix.lower())
+    except (OSError, ValueError) as exc:
+        raise ResolveError(f"cannot read {rel}: {exc}") from exc
+    if name and name not in found:
+        raise ResolveError(f"{rel} has no column {name!r}; it has {', '.join(found)}")
+    return found[name] if name else found
+
+
 def env_value(name: str, base: Path) -> str:
     """Only `REELSPEC_*` variables: a board must not render tokens or other secrets."""
     if not name.startswith("REELSPEC_"):
@@ -74,6 +89,15 @@ register(
         "file#/json/pointer, relative to the board",
         "filesystem",
         json_value,
+    )
+)
+register(
+    Resolver(
+        "table:",
+        "A column of a CSV or JSON file, as a list (`type: list`); `data:` takes them all.",
+        "file#column, relative to the board",
+        "filesystem",
+        table,
     )
 )
 register(

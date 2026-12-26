@@ -149,7 +149,7 @@ def test_network_results_cached_with_ttl(tmp_path: Path, fake_net: list[str]) ->
 
 def test_offline_uses_cache_or_fallback(tmp_path: Path, fake_net: list[str]) -> None:
     raw = _board(n={"from": "fake:n abc", "fallback": 7})
-    assert resolve(raw, tmp_path, font_mode="offline").board["scenes"][0]["title"]["text"] == 7
+    assert resolve(raw, tmp_path, font_mode="offline").board["scenes"][0]["title"]["text"] == "7"
     no_fallback = _board(n={"from": "fake:n abc"})
     res = resolve(no_fallback, tmp_path, font_mode="offline")
     assert [f.code for f in res.findings] == ["E-VAR-RESOLVE"]
@@ -215,4 +215,4 @@ def test_fetch_errors_become_resolve_errors(
     assert [f.code for f in res.findings] == ["E-VAR-RESOLVE"]
     assert "connection refused" in res.findings[0].message
     fallback = _board(n={"from": "bad:n abc", "fallback": 3})
-    assert resolve(fallback, tmp_path).board["scenes"][0]["title"]["text"] == 3
+    assert resolve(fallback, tmp_path).board["scenes"][0]["title"]["text"] == "3"

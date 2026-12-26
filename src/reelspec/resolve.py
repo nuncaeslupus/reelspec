@@ -10,6 +10,7 @@ import copy
 import json
 import mimetypes
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -43,10 +44,11 @@ from reelspec.styles import apply_style, apply_styles
 from reelspec.templates import scene_kind
 from reelspec.theme import apply_motion
 from reelspec.vars import finding as _finding
-from reelspec.vars import resolve_vars
+from reelspec.vars import left_over, numbers_locale, resolve_vars, written
 
 Json = dict[str, Any]
 Ptr = list[str | int]
+Path_ = tuple[str | int, ...]
 
 IMAGE_TYPES = {".svg": "image/svg+xml", ".webp": "image/webp"}
 
@@ -74,32 +76,40 @@ def _number(s: str) -> int | float | None:
             return None
 
 
-def number_fields(data: Any) -> set[tuple[str | int, ...]]:
-    """Where a board has something else and the schema wants a number."""
-    wants_number: set[tuple[str | int, ...]] = set()
+def number_fields(data: Any, kinds: tuple[str, ...] = ("number", "integer")) -> set[Path_]:
+    """Where a board has something else and the schema wants a number (or one of `kinds`)."""
+    wanted: set[Path_] = set()
     pending = list(_validator().iter_errors(data))
     while pending:
         err = pending.pop()
         pending.extend(err.context or [])
         types = err.validator_value if err.validator == "type" else None
         types = [types] if isinstance(types, str) else types or []
-        if {"number", "integer"} & set(types):
-            wants_number.add(tuple(err.absolute_path))
-    return wants_number
+        if set(kinds) & set(types):
+            wanted.add(tuple(err.absolute_path))
+    return wanted
 
 
-def _coerce_numbers(data: Any, whole: list[Ptr]) -> Any:
-    """A whole-placeholder string where the schema wants a number becomes that number."""
+def _coerce(data: Any, whole: list[Ptr], locale: str = "en") -> Any:
+    """A whole-placeholder string where the schema wants a number becomes that number, and a
+    number where it wants text becomes text as `locale` writes it, also inside a list."""
     if not whole:
         return data
-    for path in number_fields(data) & {tuple(p) for p in whole}:
+    filled = {tuple(p) for p in whole}
+
+    def swap(path: Path_, change: Callable[[Any], Any]) -> None:
         parent = data
         for key in path[:-1]:
             parent = parent[key]
-        value = parent[path[-1]]
-        num = _number(value) if isinstance(value, str) else None
-        if num is not None:
-            parent[path[-1]] = num
+        new = change(parent[path[-1]])
+        if new is not None:
+            parent[path[-1]] = new
+
+    for path in number_fields(data) & filled:
+        swap(path, lambda v: _number(v) if isinstance(v, str) else None)
+    for path in number_fields(data, ("string",)):
+        if any(path[:n] in filled for n in range(1, len(path) + 1)):
+            swap(path, lambda v: written(v, locale) if type(v) in (int, float) else None)
     return data
 
 
@@ -344,14 +354,17 @@ def resolve(
     with resolvers.session(base, font_mode == "offline", resolvers.ttl_of(raw)):
         data, var_findings, whole = resolve_vars(raw, variables)
     var_findings = plugin_findings + i18n_findings + var_findings
-    data = _coerce_numbers(data, whole)
+    locale = numbers_locale(raw)
+    data = _coerce(data, whole, locale)
     data, kit_notes, kit_findings = kits.expand(data, base)
     var_findings += kit_findings
     if any(f.code in ("E-KIT", "E-BLOCK") for f in kit_findings):
         return Resolved(data, stamp(var_findings))  # the rest would only repeat them
+    if kit_notes is not None and not any(f.code == "E-VAR" for f in var_findings):
+        var_findings += [kits.source(kit_notes, f) for f in left_over(data)]
     schema_findings = validate(data)
     if schema_findings and kit_notes is not None:  # a param in a number field, as a var there
-        data = _coerce_numbers(data, kits.filled(kit_notes))
+        data = _coerce(data, kits.filled(kit_notes), locale)
         schema_findings = validate(data)
     schema_findings = schema_findings or media.tint_checks(data)
     if schema_findings:

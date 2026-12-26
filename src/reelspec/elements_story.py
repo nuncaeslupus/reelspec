@@ -51,10 +51,9 @@ from typing import Any
 from reelspec.backgrounds import MEDIA_KNOBS
 from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
-from reelspec.elements_chart import LOCALE
 from reelspec.plugins import Check
 from reelspec.styles import BOX_KEYS, MEDIA_KEYS, TEXT_KEYS
-from reelspec.templates import BOOL, EASE, ICON, NUM, POS, STR, Json, obj
+from reelspec.templates import BOOL, EASE, ICON, LOCALE, NUM, POS, STR, Json, obj
 
 SECONDS: Json = {"type": "number", "minimum": 0}
 LABEL: Json = {"anyOf": [STR, NUM]}

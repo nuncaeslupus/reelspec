@@ -33,7 +33,7 @@ from reelspec import timing
 from reelspec.elements import Element, Parts, elements_of, timelines_of
 from reelspec.elements_basic import COMMON
 from reelspec.elements_connect import DASH
-from reelspec.templates import BOOL, EASE, NUM, POS, SPAN, STR, Json, obj
+from reelspec.templates import BOOL, EASE, LOCALE, NUM, POS, SPAN, STR, Json, obj
 
 FORMULA: Json = {
     **STR,
@@ -44,11 +44,6 @@ POINTS: Json = {
     "type": "array",
     "items": {"type": "array", "items": NUM, "minItems": 2, "maxItems": 3},
     "minItems": 1,
-}
-LOCALE: Json = {
-    "type": "string",
-    "pattern": r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
-    "description": "A BCP 47 locale for digit grouping and decimals, e.g. en-US, de-DE.",
 }
 VALUES: Json = {"anyOf": [NUMS, POINTS]}
 SECONDS: Json = {"type": "number", "minimum": 0}
@@ -104,7 +99,8 @@ CHART_ELEMENTS: list[Element] = [
         " `ref: {y, dash, label}` a reference line, moved as `<id>.ref` (`animate` `to: {y}`);"
         " `tip` a dot with a halo at a line's end; `highlight` a category index, a series name,"
         " `min` or `max`; an arrow or callout points at one value with `<id>#<index>` or"
-        " `<id>#highlight`; `size: fill` takes its cell in a container; `weight: bold` thick"
+        " `<id>#highlight`; `text_size` its labels' px (18); `size: fill` takes its cell in"
+        " a container; `weight: bold` thick"
         " lines and large numbers, to lay over a video;"
         " `reveal: sweep|rise` from `start` over `dur` s, `stagger` s per series or bar.",
         obj(
@@ -132,6 +128,7 @@ CHART_ELEMENTS: list[Element] = [
             ref=obj(["y"], y=NUM, **REF_FIELDS),
             tip=BOOL,
             weight={"enum": ["normal", "bold"]},
+            text_size={**POS, "description": "The size of its labels in px (18)."},
             highlight={"anyOf": [{"type": "integer", "minimum": 0}, STR]},
             reveal={"enum": ["sweep", "rise"]},
             start=SECONDS,
@@ -269,12 +266,16 @@ def data_misfit(el: Json, data: Json) -> str:
 
 
 def prepare(board: Json) -> None:
-    """Give each chart whose data an `animate` changes its `_states`.
+    """Give each chart whose data an `animate` changes its `_states`, and all of them the
+    `format` of `defaults.numbers`.
     Changes `board` in place (resolve's own copy); what does not fit is left to `check`."""
+    numbers = (board.get("defaults") or {}).get("numbers")
     for scene in board["scenes"]:
         charts: dict[str, Json] = {}
         for parts, el in elements_of(scene):
             if el.get("type") == "chart":
+                if numbers and "domain" not in el:
+                    el.setdefault("format", numbers)
                 charts |= {
                     key: el for key in (el.get("id"), "".join(f"/{p}" for p in parts)) if key
                 }

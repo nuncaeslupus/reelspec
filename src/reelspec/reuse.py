@@ -25,9 +25,10 @@ from reelspec.frames import JPEG_QUALITY
 from reelspec.runtime import BROWSER_ARGS, RUNTIME_DIR, Session
 
 LIMIT = 2_000_000_000  # bytes over all outputs; a 60 s video at 1080p is about 200 MB
-# Not drawn, or (scenes) hashed per frame. `_media` holds a video's frames under a key that is
-# a hash of the clip and how it is cut, and the scene that plays it names that key.
-NOT_SHARED = {"title", "description", "scenes", "_media"}
+# Not drawn (the fields that use them hold what `vars` and `data` give), or (scenes) hashed per
+# frame. `_media` holds a video's frames under a key that is a hash of the clip and how it is
+# cut, and the scene that plays it names that key.
+NOT_SHARED = {"title", "description", "vars", "data", "scenes", "_media"}
 
 
 def enabled() -> bool:

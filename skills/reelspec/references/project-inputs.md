@@ -1,8 +1,28 @@
 # Project inputs: vars, capture, screenshots, brand kits, batch, i18n, build
 
-Load when a board takes live numbers (`vars:`, `{{name}}`), screenshots of a real UI
+Load when a board shows figures from a file (`data:`) or live numbers (`vars:`, `{{name}}`), screenshots of a real UI
 (`capture`, `box:` targets, `frame`), a brand kit, or renders many outputs (`batch`, i18n,
 `build`), or sets `fit: shrink`, RTL or CJK text.
+
+## Figures from a data file
+
+`data: prices.csv` (a line of headings; or JSON) makes each column a list. Every figure on
+screen then comes from the file: a change of data is a change of that file and nothing else.
+
+```yaml
+data: prices.csv            # hour,price; several files: {now: a.csv, before: b.csv}, now.price
+defaults: { numbers: es }   # writes 0,25; default 0.25
+# in a scene's canvas
+- { type: chart, data: "{{price}}", labels: "{{hour}}", highlight: min }
+- { type: text, text: "Cheapest: {{= min(price) | fixed:3}} €, at {{= hour[argmin(price)]}}" }
+- { type: text, text: "{{= 1 - price[14] / price[18] | percent:0}} less" }
+```
+
+`{{= sum | format}}` takes `+ - * / %`, brackets, `price[0]` (from 0), numeric vars, `min`,
+`max`, `sum`, `mean`, `count`, `argmin`, `argmax` (the place of it), `round`, `floor`, `ceil`
+and `abs`, in any field: alone in a size, a place or a time it is a number. A heading's spaces
+and signs become `_`. The words around a figure do not change by themselves: name days and
+hours by a column too.
 
 ## Vars and resolvers
 
@@ -12,10 +32,11 @@ every string; `{{t.key}}` (i18n) and `{{row.col}}` (batch) are reserved.
 | Part | Values |
 |------|--------|
 | `type` | `text` (default), `number`, `image` (a path, checked), `colour` (token or hex), `list` (fills a field whose whole value is `"{{name}}"`) |
-| `format` (number) | `compact` 1.2k, `grouped` 1,234, `percent` (of 1), `fixed:N` |
+| `format` (number) | `compact` 1.2k, `grouped` 1,234, `percent` (of 1), `percent:N`, `fixed:N`; signs as `defaults.numbers` |
 | precedence | `--var` > batch row > `--vars FILE` (YAML: quote versions, `"2.10"`) > env `REELSPEC_VAR_<NAME>` > `value` > `from` > `fallback` |
 | `count:` | `count:assets/*.png`: files matching a glob |
 | `json:` | `json:reports/tests.json#/summary/passed`: a JSON Pointer into a file |
+| `table:` | `table:prices.csv#price`: a column, with `type: list` |
 | `env:` | `env:REELSPEC_NAME`: only `REELSPEC_*` variables, so secrets never reach a frame |
 | network | `gh:stars`, `gh:release`, `gh:contributors`, `gh:views` (`owner/repo`; `gh:views` needs `GITHUB_TOKEN`), `npm:version`, `npm:downloads` (last week), `pypi:version` (package) |
 
