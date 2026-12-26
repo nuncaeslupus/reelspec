@@ -1,5 +1,8 @@
 """ffmpeg encoding: a directory of numbered frames to MP4 (H.264, yuv420p), GIF, MOV and WebM.
 
+The MP4 is written in pieces that start where a scene does, several at once, and joined without
+encoding again: the next render writes only the pieces whose frames changed (`keep`).
+
 The GIF uses a two-pass palette (palettegen + paletteuse) at the preset's fps, scaled to its
 `gif_width`. The MOV is for laying over other footage in a video editor: ProRes 4444 with an
 alpha channel, from PNG frames drawn without a background (`ALPHA`).
@@ -9,10 +12,16 @@ ffmpeg is the one on PATH when it can write H.264 and VP9, else the one that com
 (`imageio-ffmpeg`). That package has no ffprobe, so `probe` reads clips with ffmpeg itself.
 """
 
+import contextlib
 import functools
+import hashlib
+import os
 import re
 import shutil
 import subprocess
+import tempfile
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import imageio_ffmpeg
@@ -36,6 +45,12 @@ READS = (
 )
 FORMATS = ("gif", "mp4", "mov", "webm")
 ALPHA = ("mov", "webm")  # formats with a transparent background
+# `stitchable`: every piece gets the same headers, so one file can hold them all.
+X264 = ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p"]
+X264 += ["-preset", "medium", "-crf", "20", "-x264-params", "stitchable=1"]
+# Frames in a piece of an MP4. x264 starts afresh every 250 frames anyway.
+SHORTEST, LONGEST = 30, 250
+AT_ONCE = 2  # one x264 leaves cores idle while it waits for its frames to be read
 
 
 class FfmpegMissing(Exception):
@@ -100,14 +115,78 @@ def _input(frames: Path, fps: int, pattern: str = FRAME_PATTERN) -> list[str]:
     ]
 
 
-def mp4(frames: Path, fps: int, out: Path) -> None:
-    """H.264, yuv420p (even dimensions), faststart for web playback."""
-    _run(
-        _input(frames, fps)
-        + ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p"]
-        + ["-preset", "medium", "-crf", "20", "-movflags", "+faststart", str(out)],
-        frames,
-    )
+def pieces(count: int, cuts: Sequence[int] = ()) -> list[tuple[int, int]]:
+    """`count` frames as (first, how many) runs: one starts at each of `cuts` that leaves the run
+    before it and the video's end SHORTEST frames, and a run over LONGEST is split."""
+    starts = [0]
+    for cut in [*sorted(c for c in cuts if 0 < c < count), count]:
+        while cut - starts[-1] >= LONGEST + SHORTEST:
+            starts.append(starts[-1] + LONGEST)
+        if count - cut >= SHORTEST and cut - starts[-1] >= SHORTEST:
+            starts.append(cut)
+    return [(a, b - a) for a, b in zip(starts, [*starts[1:], count], strict=True)]
+
+
+def _piece_key(files: list[Path], fps: int, exe: str) -> str:
+    """What a piece depends on: its frames, how it is encoded and with which ffmpeg."""
+    stat = os.stat(exe)
+    h = hashlib.sha256(repr((X264, fps, exe, stat.st_size, stat.st_mtime_ns)).encode())
+    for f in files:
+        h.update(hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def mp4(
+    frames: Path, fps: int, out: Path, cuts: Sequence[int] = (), keep: Path | None = None
+) -> set[str]:
+    """H.264, yuv420p (even dimensions), faststart for web playback. `cuts` are the frames
+    (from 0) where scenes start; pieces found in `keep` are used, and new ones left there.
+    Returns the names (without suffix) of the pieces used from `keep`."""
+    files = sorted(frames.glob("*.jpg"))
+    runs = pieces(len(files), cuts)
+    exe = ffmpeg()
+    names: set[str] = set()
+    with tempfile.TemporaryDirectory(prefix="reelspec-mp4-") as tmp:
+
+        def write(k: int) -> Path:
+            first, n = runs[k]
+            part = Path(tmp) / f"{k}.mp4"
+            kept = None
+            if keep:
+                key = _piece_key(files[first : first + n], fps, exe)
+                names.add(key)
+                kept = keep / f"{key}.mp4"
+                try:
+                    shutil.copyfile(kept, part)
+                    return part
+                except OSError:
+                    pass
+            source = _input(frames, fps)
+            source[source.index("-i") : source.index("-i")] = ["-start_number", str(first + 1)]
+            _run([*source, "-frames:v", str(n), *X264, str(part)], frames)
+            if kept:
+                _keep(part, kept)
+            return part
+
+        with ThreadPoolExecutor(AT_ONCE) as pool:
+            parts = list(pool.map(write, range(len(runs))))
+        listing = Path(tmp) / "pieces.txt"
+        listing.write_text("".join(f"file '{p.name}'\n" for p in parts), encoding="utf-8")
+        join = [exe, "-y", "-v", "error", "-f", "concat", "-i", str(listing)]
+        _run([*join, "-c", "copy", "-movflags", "+faststart", str(out)], frames)
+    return names
+
+
+def _keep(part: Path, kept: Path) -> None:
+    """Best effort, as in reuse.py: a full disk costs the next render time, never this one."""
+    draft = kept.with_suffix(f".{os.getpid()}.part")
+    try:
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(part, draft)
+        draft.replace(kept)
+    except OSError:
+        with contextlib.suppress(OSError):
+            draft.unlink(missing_ok=True)
 
 
 def gif(frames: Path, fps: int, width: int, out: Path) -> None:
@@ -144,19 +223,29 @@ def webm(frames: Path, fps: int, out: Path) -> None:
     )
 
 
-def encode(frames: Path, fps: int, gif_width: int, outputs: dict[str, Path]) -> None:
-    """Write each requested format of FORMATS from the frames directory."""
+def encode(
+    frames: Path,
+    fps: int,
+    gif_width: int,
+    outputs: dict[str, Path],
+    cuts: Sequence[int] = (),
+    keep: Path | None = None,
+) -> set[str]:
+    """Write each requested format of FORMATS from the frames directory. `cuts`, `keep` and
+    what it returns: see `mp4`."""
+    names: set[str] = set()
     for fmt, out in outputs.items():
         if fmt == "gif":
             gif(frames, fps, gif_width, out)
         elif fmt == "mp4":
-            mp4(frames, fps, out)
+            names |= mp4(frames, fps, out, cuts, keep)
         elif fmt == "mov":
             mov(frames, fps, out)
         elif fmt == "webm":
             webm(frames, fps, out)
         else:
             raise ValueError(f"unknown format {fmt!r}")
+    return names
 
 
 _DURATION = re.compile(r"^\s+Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)", re.M)

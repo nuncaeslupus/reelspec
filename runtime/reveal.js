@@ -173,16 +173,17 @@
   }
 
   let now = null; // unit -> range of those found by count, in the scene being drawn
-  const clear = () => { hide.clear(); now = null; };
+  let left = []; // which units are hidden, as [block, unit]: no attribute in the page tells it
+  const clear = () => { hide.clear(); now = null; left = []; };
 
   function apply(p, t) {
     now = null;
     if (!p) return;
     now = new Map();
-    for (const b of p.blocks) {
-      for (const u of b.units) {
+    for (const [i, b] of p.blocks.entries()) {
+      for (const [k, u] of b.units.entries()) {
         const range = t < b.start + u.at * b.per && (u.range || between(u));
-        if (range) hide.add(range);
+        if (range) { hide.add(range); left.push([i, k]); }
         if (u.e && range !== false) now.set(u, range); // null: found once its text is back
       }
     }
@@ -207,7 +208,7 @@
     return (node, offset) => spans.some((r) => r.isPointInRange(node, offset) && r.comparePoint(node, offset + 1) <= 0);
   }
 
-  reelspec.reveal = { pace: paceOf, plan, clear, apply, refill, hidden };
+  reelspec.reveal = { pace: paceOf, plan, clear, apply, refill, hidden, left: () => left };
   reelspec.reads = () => reelspec.scenes().map((sc) => {
     const p = sc.plan;
     return p ? { end: p.end, words: p.words, lines: p.lines } : { end: 0, words: 0, lines: 0 };

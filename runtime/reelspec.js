@@ -359,6 +359,25 @@
     });
   }
 
+  // A name for the picture seek() left on the page: two frames with the same one look the same.
+  // '' when there is none: nothing in the page's HTML tells what a <canvas> shows (of a still
+  // background, always the same), a plugin may keep anything, and a clip's frames are too long
+  // to read each time.
+  async function picture(plugged) {
+    window.reelspec.plugged = plugged;
+    if (!(window.crypto && crypto.subtle) || views([state.t])[0].clock) return '';
+    const root = document.getElementById('root'), seen = [document.documentElement.cloneNode(false), document.body.cloneNode(false)];
+    for (const e of document.body.children) {
+      if (e === root) seen.push(...[...root.children].filter((sc) => sc.style.visibility !== 'hidden'));
+      else if (e.tagName !== 'SCRIPT') seen.push(e);
+    }
+    if (seen.some((e) => e.matches('canvas:not([data-bg])') || e.querySelector('canvas:not([data-bg])'))) return '';
+    let long = 0;
+    for (const e of seen) for (const img of e.getElementsByTagName('img')) if ((long += img.src.length) > 2e6) return '';
+    const raw = new TextEncoder().encode([JSON.stringify(window.reelspec.reveal.left()), ...seen.map((e) => e.outerHTML)].join('\n'));
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', raw)), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
   function lineCount(e) {
     const range = document.createRange(); range.selectNodeContents(e);
     const tops = new Set();
@@ -817,7 +836,7 @@
     transition: (name, style) => { window.reelspec.styles.transitions[name] = style; },
   };
   window.reelspec = {
-    anims, load, seek, views, measure, define, templates, register,
+    anims, load, seek, picture, views, measure, define, templates, register,
     scenes: () => state.scenes, now: () => state.t,
     util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, read, heading, caption, textRect },
   };

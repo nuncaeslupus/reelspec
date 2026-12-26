@@ -4,6 +4,9 @@ Almost all of a frame's cost is the browser's screenshot, one CPU core per page,
 is a pure function of t: any page may draw any frame and get the same bytes. The caller's
 page starts on frame 0 at once; helper threads each open a browser of their own (Playwright's
 sync API is bound to its thread), load the same board and take what is left.
+
+Much of an explainer stands still while it is read, so a frame whose page is the same as one
+drawn before (`Session.picture`) takes that one's bytes instead of a screenshot.
 """
 
 import os
@@ -18,6 +21,8 @@ JPEG_QUALITY = 90
 MIN_FRAMES = 60
 # A helper takes a few hundred MB: `--jobs` or REELSPEC_JOBS goes past this default.
 MAX_AUTO = 4
+# Pictures held to be used again. A still moment is one run of frames, so a few are enough.
+HELD = 32
 
 
 def job_count(jobs: int | None, frames: int) -> int:
@@ -49,6 +54,8 @@ def draw(
     lock = threading.Lock()
     errors: list[BaseException] = []
     requests = 0
+    held: dict[str, bytes] = {}  # by Session.picture, the oldest first
+    waiting: dict[str, list[int]] = {}  # frames whose picture another page is drawing
 
     def take() -> int | None:
         with lock:
@@ -57,7 +64,27 @@ def draw(
     def work(page: Session) -> None:
         while (i := take()) is not None:
             page.seek(times[i])
-            save(i, page.cutout() if alpha else page.screenshot("jpeg", JPEG_QUALITY))
+            name = page.picture()
+            with lock:
+                image = held.get(name)
+                if image is None and name in waiting:
+                    waiting[name].append(i)
+                    continue
+                if image is None and name:
+                    waiting[name] = []
+            if image is not None:
+                save(i, image)
+                continue
+            image = page.cutout() if alpha else page.screenshot("jpeg", JPEG_QUALITY)
+            same = [i]
+            if name:
+                with lock:
+                    same += waiting.pop(name)
+                    held[name] = image
+                    if len(held) > HELD:
+                        del held[next(iter(held))]
+            for j in same:
+                save(j, image)
 
     def helper() -> None:
         nonlocal requests

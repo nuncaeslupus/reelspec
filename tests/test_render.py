@@ -188,6 +188,9 @@ def test_a_helper_that_cannot_start_leaves_its_frames_to_the_others(
         def seek(self, t: float) -> None:
             self.t = t
 
+        def picture(self) -> str:
+            return ""
+
         def screenshot(self, *_: Any) -> bytes:
             return str(self.t).encode()
 
