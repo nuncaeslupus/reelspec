@@ -7,15 +7,18 @@ defaults: { skin: "#f2c29b", hair: "#3b2a20", shirt: accent, legs: dim, face: "#
 
 person:
   view: [200, 240]
-  parts:  # back to front; the arms and props are drawn after them
-    - [rect, { fill: legs, x: 82, y: 150, width: 16, height: 86, rx: 8 }]
-    - [rect, { fill: legs, x: 102, y: 150, width: 16, height: 86, rx: 8 }]
+  # back to front: the legs, these, the head, then the arms and the props
+  parts:
     - [rect, { fill: skin, x: 93, y: 62, width: 14, height: 20, rx: 4 }]
     - [path, { fill: shirt, d: "M76 96a18 18 0 0 1 18-16h12a18 18 0 0 1 18 16l4 64H72z" }]
+  head:
     - [circle, { fill: skin, cx: 100, cy: 46, r: 24 }]
     - [path, { fill: hair, d: "M75 46a25 25 0 0 1 50 0c-7-7-15-10-25-10s-18 3-25 10z" }]
-    - [circle, { fill: face, cx: 91, cy: 47, r: 2.6 }]
-    - [circle, { fill: face, cx: 109, cy: 47, r: 2.6 }]
+  neck: [100, 74]  # what the head tilts about
+  eyes: { at: [[91, 47], [109, 47]], r: 2.6, fill: face }
+  # a leg: hip, thigh and shin lengths; the feet stay on the ground, whatever the legs do
+  leg: { left: [90, 158], right: [110, 158], upper: 35, fore: 35, width: 16, fill: legs }
+  ground: 236
   mouth: { cx: 100, cy: 58, rx: 6, closed: 1.2, open: 4.5, fill: face }
   # an arm: upper arm then forearm, stroked `width` wide in a shade of the shirt colour, a skin hand
   # at its end; angles in degrees from straight down, outwards positive (mirrored left)
@@ -27,14 +30,35 @@ person:
       - [rect, { x: 54, y: 166, width: 92, height: 6, rx: 3, fill: "#9aa1ab" }]
       - [circle, { cx: 100, cy: 144, r: 4, fill: "#e8ebef" }]
 
-# Each pose: [shoulder, elbow] per arm; `swing`: the right forearm's sway in degrees (a
-# function of t); `phone`, `laptop`: 1 shows the prop. A pose change tweens every number.
+# Each pose, for any figure: `left`, `right`: [shoulder, elbow] degrees, as above; `legs`: [left
+# hip, left knee, right hip, right knee] degrees, a hip forward (to its right) and a knee
+# back; `head` and `lean` (from the hips up): degrees to its right; `turn`: the whole of it
+# about its feet; `swing`: the right forearm's sway (a function of t); `phone`, `laptop`: 1
+# shows the prop. What is left out is 0. A pose change tweens every number.
 poses:
-  stand: { left: [14, -8], right: [14, -8], swing: 0, phone: 0, laptop: 0 }
-  phone-call: { left: [14, -8], right: [114, 123], swing: 0, phone: 1, laptop: 0 }
-  laptop: { left: [8, -62], right: [8, -62], swing: 0, phone: 0, laptop: 1 }
-  point: { left: [14, -8], right: [92, -4], swing: 0, phone: 0, laptop: 0 }
-  wave: { left: [14, -8], right: [150, 25], swing: 18, phone: 0, laptop: 0 }
+  stand: { left: [14, -8], right: [14, -8] }
+  phone-call: { left: [14, -8], right: [114, 123], phone: 1 }
+  laptop: { left: [8, -62], right: [8, -62], laptop: 1 }
+  point: { left: [14, -8], right: [92, -4] }
+  wave: { left: [14, -8], right: [150, 25], swing: 18 }
+  cheer: { left: [148, 14], right: [148, 14] }
+  shrug: { left: [28, 62], right: [28, 62], head: 8 }
+  think: { left: [16, -124], right: [-70, -153], head: 6 }
+  hips: { left: [46, -88], right: [46, -88] }
+  sit: { left: [16, -46], right: [16, -46], legs: [84, 84, 78, 78] }
+  crouch: { left: [30, -60], right: [30, -60], legs: [58, 112, 46, 104], lean: 10 }
+  bow: { left: [8, -4], right: [8, -4], lean: 52, head: 14 }
+  lie: { left: [30, 10], right: [24, 4], legs: [6, 4, -4, 6], turn: 90 }
+
+# Each mood: `smile` (-1 to 1), `brow` (degrees, inner ends down), `open` (the mouth, 0 to 1),
+# `lids` (0 open to 1 closed).
+moods:
+  neutral: {}
+  happy: { smile: 1 }
+  sad: { smile: -0.8, brow: -16 }
+  angry: { smile: -0.5, brow: 20 }
+  surprised: { open: 1, brow: -6, lift: 3 }
+  sleepy: { lids: 0.75, smile: 0.1 }
 
 # The illustrated pointing hand (`hand`), its index fingertip at `tip`: the classic link-hover
 # pointing-hand cursor drawn large (own path): index finger straight up, three folded fingers

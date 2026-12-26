@@ -52,10 +52,9 @@ from reelspec.backgrounds import MEDIA_KNOBS
 from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
 from reelspec.elements_chart import LOCALE
-from reelspec.elements_people import MANIFEST
 from reelspec.plugins import Check
 from reelspec.styles import BOX_KEYS, MEDIA_KEYS, TEXT_KEYS
-from reelspec.templates import BOOL, EASE, ICONS, NUM, POS, STR, Json, obj
+from reelspec.templates import BOOL, EASE, ICON, NUM, POS, STR, Json, obj
 
 SECONDS: Json = {"type": "number", "minimum": 0}
 LABEL: Json = {"anyOf": [STR, NUM]}
@@ -79,7 +78,7 @@ PICTURE: Json = {
     ]
 }
 PERSON = obj(["name"], name=STR, role=STR, photo=PICTURE)
-FEATURE = obj(["title"], icon={"enum": [*ICONS, *MANIFEST["icons"]]}, title=STR, text=STR)
+FEATURE = obj(["title"], icon=ICON, title=STR, text=STR)
 SIDE: Json = {"anyOf": [PICTURE, obj(["id"], id=STR)]}
 
 

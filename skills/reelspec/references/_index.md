@@ -11,6 +11,8 @@ Load one when its line matches the task.
   turns into another.
 - `effects.md`: load this for confetti, snow, smoke, sparks, wind, a shine, a comic burst or a countdown.
 - `depth.md`: load this when near and far layers move apart as the camera travels, or the camera tilts.
+- `characters.md`: load this for people, robots or animals that walk, talk, gesture, and for a
+  character from an SVG.
 - `maps.md`: load this for a map: countries, places on it, routes between them.
 - `colour.md`: load this for a blur, a tint or black and white, for layers that mix like inks or
   lights, and for gradients.

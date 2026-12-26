@@ -19,7 +19,7 @@ def _example(action: str, **params: object) -> dict[str, object]:
 
 
 PAN = obj([], to=TARGET, by=XY)
-PAN["oneOf"] = [{"required": ["to"]}, {"required": ["by"]}]
+PAN |= {"anyOf": [{"required": ["to"]}, {"required": ["by"]}], "not": {"required": ["to", "by"]}}
 
 CAMERA_ACTIONS: list[Action] = [
     Action(

@@ -1,9 +1,8 @@
 """Icons, people and the hand (R28, `elements_people.py`, `runtime/elements/people.js`):
-vendored Lucide icons with a licence manifest, `person` poses and a talking mouth, the
+Lucide's icons with their licence, `person` poses and a talking mouth, the
 `pose` action, and the illustrated `hand` taking the cursor actions.
 
-Gate: `unlicensed_assets == 0`: every vendored icon file is listed in the manifest with its
-sha256, and the manifest's licence file is committed.
+Gate: `unlicensed_assets == 0`: the icons' licence is committed beside them.
 """
 
 import hashlib
@@ -18,10 +17,10 @@ from PIL import Image
 from reelspec import timeline
 from reelspec.actions import ACTIONS
 from reelspec.checks.static import static_checks
-from reelspec.elements_people import ICON_DIR, MANIFEST, POSES, data_line
+from reelspec.elements_people import POSES, data_line
+from reelspec.icons import lucide, names
 from reelspec.resolve import resolve
 from reelspec.runtime import RUNTIME_DIR, Session
-from reelspec.templates import ICONS
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1280, 720)  # canvas size too, so page px are design px
@@ -49,23 +48,41 @@ def _shot(session: Session, t: float) -> str:
 
 
 def unlicensed_assets() -> int:
-    files = {p.stem: p for p in ICON_DIR.glob("*.svg")}
-    listed = MANIFEST["icons"]
-    bad = [n for n, p in files.items()
-           if hashlib.sha256(p.read_bytes()).hexdigest() != listed.get(n)]  # fmt: skip
-    bad += [n for n in listed if n not in files]
-    licence = ROOT / MANIFEST["license_file"]
-    if not (licence.is_file() and "ISC License" in licence.read_text()):
-        bad += list(files)
-    return len(bad)
+    data = lucide()
+    licence = ROOT / data["license_file"]
+    known = data["license"] == "ISC" and licence.is_file()
+    return 0 if known and "ISC License" in licence.read_text() else len(data["icons"])
 
 
-def test_every_vendored_icon_listed_in_licence_manifest() -> None:
+def test_every_vendored_icon_has_its_licence() -> None:
     n = unlicensed_assets()
     print(f"unlicensed_assets == {n}")
     assert n == 0
-    assert 35 <= len(MANIFEST["icons"]) <= 50
-    assert not set(MANIFEST["icons"]) & set(ICONS)  # built-ins keep their own drawings
+    assert len(lucide()["icons"]) > 2000
+
+
+def test_every_icon_name_draws(session: Session) -> None:
+    """All of them on one page, each with something of its own to see."""
+    canvas = {"size": list(SIZE), "elements": [{"type": "icon", "name": n} for n in names()]}
+    board = {"version": 1, "title": "x", "scenes": [{"canvas": canvas, "dur": 1}]}
+    out = resolve(board, Path("."))
+    assert out.ok, out.findings
+    timeline.load(session, out.board)
+    drawn = session.page.evaluate(
+        "() => [...document.querySelectorAll('.scene svg')].map((s) => {"
+        " const b = s.getBBox(); return b.width + b.height; })"
+    )
+    assert len(drawn) == len(names())
+    assert min(drawn) > 0
+
+
+def test_a_board_takes_along_only_the_icons_it_names() -> None:
+    icon = {"type": "icon", "name": "rocket", "at": [0, 0, 48, 48]}
+    old = {**icon, "name": "trash-2"}  # as an older Lucide called it
+    points = {"id": "f", "type": "feature-grid", "at": [0, 0, 600, 300]}
+    points["items"] = [{"icon": "cloud-rain", "title": "Rain"}, {"icon": "check", "title": "Dry"}]
+    assert sorted(_board([icon, old, points])["_icons"]) == ["cloud-rain", "rocket", "trash-2"]
+    assert "_icons" not in _board([{**icon, "name": "check"}])
 
 
 def test_people_js_data_matches_assets() -> None:
@@ -73,16 +90,18 @@ def test_people_js_data_matches_assets() -> None:
     assert data_line() in js.splitlines(), "run python -m reelspec.elements_people"
 
 
-def test_vendored_icon_draws_and_unknown_name_is_schema_error(session: Session) -> None:
+def test_an_icon_draws_and_an_unknown_name_is_an_error(session: Session) -> None:
     icon = {"id": "db", "type": "icon", "name": "database", "at": [600, 300, 96, 96]}
     timeline.load(session, _board([icon]))
     session.seek(0.5)
     ellipses = "() => document.querySelectorAll('[data-el=\"db\"] svg ellipse').length"
     n = session.page.evaluate(ellipses)
     assert n >= 1  # database's top ellipse
-    canvas = {"size": list(SIZE), "elements": [{"type": "icon", "name": "acme-logo"}]}
+    canvas = {"size": list(SIZE), "elements": [{"type": "icon", "name": "rockett"}]}
     out = resolve({"version": 1, "title": "x", "scenes": [{"canvas": canvas, "dur": 1}]}, Path("."))
-    assert any(f.code == "E-SCHEMA" for f in out.findings)
+    ((code, pointer, said),) = [(f.code, f.pointer, f.message) for f in out.findings]
+    assert (code, pointer) == ("E-ELEMENT", "/scenes/0/canvas/elements/0/name")
+    assert "did you mean rocket" in said
 
 
 def test_person_each_pose_renders_distinct_frame(session: Session) -> None:
@@ -91,13 +110,15 @@ def test_person_each_pose_renders_distinct_frame(session: Session) -> None:
         person = {"id": "p", "type": "person", "pose": pose, "at": [540, 200, 200, 240]}
         timeline.load(session, _board([person]))
         shots[pose] = _shot(session, 0.0)
-    assert len(set(shots.values())) == len(POSES) == 5
+    assert len(set(shots.values())) == len(POSES) == 13
 
 
 def test_person_talking_mouth_changes_with_time(session: Session) -> None:
     person = {"id": "p", "type": "person", "talking": True, "at": [540, 200, 200, 240]}
     timeline.load(session, _board([person]))
-    mouth = "() => document.querySelector('[data-el=\"p\"] ellipse').getAttribute('ry')"
+    mouth = (
+        "() => document.querySelector('[data-el=\"p\"] ellipse:nth-of-type(3)').getAttribute('ry')"
+    )
     rys = []
     for t in (0.0, 0.1, 0.2, 0.3, 0.45):
         session.seek(t)
@@ -115,7 +136,7 @@ def test_pose_action_tweens_the_arms(session: Session) -> None:
         {"at": 2.0, "target": "p", "action": "set", "pose": "wave"},
     ]
     timeline.load(session, _board([person], tl))
-    arm = "() => document.querySelectorAll('[data-el=\"p\"] polyline')[1].getAttribute('points')"
+    arm = "() => document.querySelectorAll('[data-el=\"p\"] polyline')[3].getAttribute('points')"
     pts = []
     for t in (0.5, 1.2, 1.6, 2.1):
         session.seek(t)
@@ -223,3 +244,20 @@ def test_hand_white_by_default_palette_skin_fills_it(session: Session) -> None:
     assert min(at("a", 0, 12)) >= 245  # white finger
     assert max(at("a", -4, 12)) <= 60  # its dark outline beside it
     assert max(abs(c - e) for c, e in zip(at("b", 0, 12), (0x8D, 0x55, 0x24), strict=True)) <= 6
+
+
+def test_emoji_come_from_a_colour_font_first(session: Session) -> None:
+    """Some text fonts draw a few emoji (U+1F602) as line art; the colour font is asked before."""
+    family = "() => getComputedStyle(document.querySelector('[data-el=e] div')).fontFamily"
+    text = {"id": "e", "type": "text", "text": "\U0001f602", "at": [100, 100, 100, 100]}
+    for theme in ({}, {"theme": {"fonts": {"body": "Georgia"}}}):
+        timeline.load(session, {**_board([text]), **theme})
+        names = [n.strip().strip("\"'") for n in session.page.evaluate(family).split(",")]
+        assert names[1] == "Colour emoji"
+
+
+def test_emoji_are_told_from_symbols() -> None:
+    from reelspec.i18n import EMOJI
+
+    assert all(EMOJI.search(c) for c in ("\U0001f602", "\u2705", "\u2b50", "\u2764\ufe0f"))
+    assert not any(EMOJI.search(c) for c in ("\u2713", "\u2764", "\u2192", "7", "\u00a9"))

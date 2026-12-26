@@ -4,7 +4,7 @@
 //   reelspec.element(name, {size?: [w, h], build(node, el, ctx, ptr: its pointer) -> {content?, update?(st, t, actx)}?})
 //                          (span?(el) -> seconds: an element that times itself counts toward the scene's anim)
 //                          (update gets the action ctx below: state(id) reads another element this frame)
-//   reelspec.action(name, {dur, enter?, exit?, targets?: [params], apply(st, p, entry, ctx, s)})
+//   reelspec.action(name, {dur, enter?, exit?, walks?: what points at its target goes along, comes?(entry): it starts from another place, where it waits, targets?: [params], words?: [what those may say instead], apply(st, p, entry, ctx, s)})
 //                          (s: seconds since the entry, or its pass of a `repeat`, started;
 //                          span?(entry, dur) -> its seconds; repeats: it reads `repeat` itself, s counting every pass; late:
 //                          applied after every other element entry, so it reads other
@@ -182,7 +182,7 @@
       if (el.mask != null) node.dataset.masked = ctx.scenePtr + spec.ptr; // for the check of what it hides
       const made = def.build(node, el, ctx, ctx.scenePtr + spec.ptr) || {};
       if (el._style) R.styles.element(node, el._style);
-      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, after: made.after, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
+      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, after: made.after, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, rig: made.rig, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
       item.sp = item.up ? (item.up.def.space ? item.up : item.up.sp) : null;
       items.push(item);
       if (item.key != null) byId[item.key] = item;
@@ -262,11 +262,17 @@
       world.prepend(behind);
     }
     const owners = new Set(items.map((it) => it.node));
-    const firsts = new Set();
+    const firsts = new Set(), gone = new Set();
     for (const x of tl) {
+      const c = actionOf(x.e.action).comes; // the first that comes in from somewhere waits there
+      if (c && !gone.has(x.key)) { gone.add(x.key); if (c(x.e)) x.first = true; }
       if (firsts.has(x.key) || TWEENS.includes(x.e.action)) continue; // tweens keep it hidden
       firsts.add(x.key); if (actionOf(x.e.action).enter) x.first = true;
     }
+    // What points at a figure that some entry walks, with the first entry that takes it to a
+    // place of its own: from then on it goes there (a formula path starts from where it is).
+    const riders = items.filter((it) => it.fit && !it.lead && it.el.target != null && byId[it.el.target] && tl.some((x) => x.key === it.el.target && actionOf(x.e.action).walks))
+      .map((it) => [it, tl.find((x) => x.key === it.key && (x.e.action === 'move' || (x.e.action === 'along' ? !(x.e.path || {}).pts : Array.isArray((x.e.to || x.e.props || {}).at))))]);
     // Each element's time on screen [from, to]: from its first entry's start when that is an
     // `enter` (else 0) to the end of its first later `exit` (else the scene's end). Passed to
     // update() as `shown`: a video's clock and kenburns run over it (elements/media.js).
@@ -274,7 +280,7 @@
     for (const x of tl) {
       const it = byId[x.key];
       if (!it) continue;
-      if (x.first) it.shown[0] = x.start;
+      if (x.first && actionOf(x.e.action).enter) it.shown[0] = x.start;
       else if (!it.left && actionOf(x.e.action).exit && x.start >= it.shown[0]) { it.shown[1] = passes(x.e) === Infinity ? ctx.dur : x.end; it.left = true; }
     }
     // what a block holds is on screen no longer than the block (parents come first)
@@ -400,7 +406,7 @@
       }
       for (const x of tl) {
         const fs = actionOf(x.e.action).targets || [];
-        if (fs.length) points.set(x.e, Object.fromEntries(fs.filter((f) => x.e[f] != null).map((f) => [f, centre(anchor(x.e[f], (byId[x.key] || {}).sp, x.start))])));
+        if (fs.length) points.set(x.e, Object.fromEntries(fs.filter((f) => x.e[f] != null && !(actionOf(x.e.action).words || []).includes(x.e[f])).map((f) => [f, centre(anchor(x.e[f], (byId[x.key] || {}).sp, x.start))])));
       }
     }
     // The flowed items' content at the scene's last frame (layout.js measures final content).
@@ -462,6 +468,7 @@
       W: sizeIn(sp)[0], H: sizeIn(sp)[1],
       // (a diagram's piece: its first place, or with an entry e where it is as e starts)
       box: (id, e) => { const t = e ? (tl.find((y) => y.e === e) || { start: -1 }).start : -1; if (partBox(id)) return conv(partBox(id, t), byId[owner(id)].sp, sp); if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return conv(byId[id].box, byId[id].sp, sp); },
+      rig: (id) => byId[id].rig && byId[id].rig(), // what a figure's steps depend on (person.js)
       spot: (id) => byId[id].el._spot, // a placed flow's own [w, h] (layout.js onSpot)
       point: (e, f) => points.get(e)[f],
       state: (ref) => (typeof ref === 'string' ? travel(cur[items.findIndex(named(owner(ref)))], items.find(named(owner(ref))), sp) : undefined),
@@ -524,6 +531,14 @@
       if (update.still) for (const s of st) if (s.gone && (s.opacity <= 0.001 || shrunk(s))) Object.assign(s, { opacity: 0, tx: s.gone.tx, ty: s.gone.ty, scale: s.gone.scale, sx: s.gone.sx, sy: s.gone.sy });
       update.cam = cam;
       for (const it of items) R.tween.unpaint(it.node); // all before any draws: a diagram writes on its pieces' shapes
+      // What is on a figure that walks goes where the figure goes: a balloon over a `person` (at
+      // rest for measure(), not out of the picture).
+      for (const [it, own] of riders) {
+        const on = byId[it.el.target], s = travel(st[on.j], on, it.sp);
+        const left = !own || t < own.start ? 1 : own.e.action === 'along' ? 0 : 1 - clock(own, t, update.still || t >= ctx.settle).p;
+        if (update.still && (on.box.x + on.box.w + st[on.j].tx < 1 || on.box.x + st[on.j].tx > dw - 1)) continue;
+        st[it.j].tx += s.tx * left; st[it.j].ty += s.ty * left;
+      }
       items.forEach((it, j) => {
         const s1 = st[j], ns = it.node.style;
         // a scrolled parent's content moves up (clamped to its overflow, like scrollTop)

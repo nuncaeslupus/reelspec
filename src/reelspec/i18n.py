@@ -31,6 +31,13 @@ CJK = re.compile(
     "[\u1100-\u11ff\u2e80-\u2fdf\u3000-\u303f\u3040-\u30ff\u3130-\u318f\u3400-\u4dbf"
     "\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]"
 )
+# in colour by themselves (U+2705), or when the text asks for it (U+2764 U+FE0F)
+EMOJI = re.compile(
+    "[\U0001f000-\U0001faff\u231a\u231b\u23e9-\u23ec\u23f0\u23f3\u25fd\u25fe\u2614\u2615\u2648-\u2653"
+    "\u267f\u2693\u26a1\u26aa\u26ab\u26bd\u26be\u26c4\u26c5\u26ce\u26d4\u26ea\u26f2\u26f3\u26f5\u26fa\u26fd"
+    "\u2705\u270a\u270b\u2728\u274c\u274e\u2753-\u2755\u2757\u2795-\u2797\u27b0\u27bf\u2b1b\u2b1c\u2b50"
+    "\u2b55]|[\u2194-\u2bff](?=\ufe0f)"
+)
 SCRIPTS = (  # (glyphs, Noto family per language, else the first)
     (CJK, {"ja": "Noto Sans JP", "zh": "Noto Sans SC", "ko": "Noto Sans KR"}),
     (
@@ -38,7 +45,7 @@ SCRIPTS = (  # (glyphs, Noto family per language, else the first)
         {"ar": "Noto Sans Arabic"},
     ),
     (re.compile("[\u0590-\u05ff\ufb1d-\ufb4f]"), {"he": "Noto Sans Hebrew"}),
-    (re.compile("[\U0001f000-\U0001faff]"), {"emoji": "Noto Color Emoji"}),
+    (EMOJI, {"emoji": "Noto Color Emoji"}),
 )
 WORD = re.compile(r"\S+")
 LOCALE_SLOT = re.compile(r"\{\{\s*locale\s*\}\}")

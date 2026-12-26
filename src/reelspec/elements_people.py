@@ -1,10 +1,9 @@
-"""People, the illustrated hand, vendored icons (R28, X2-a) and voice elements (R32),
-drawn by `runtime/elements/people.js`.
+"""People, the illustrated hand (R28, X2-a) and voice elements (R32), drawn by
+`runtime/elements/people.js`.
 
 `person` and `hand` are drawn from parts in `assets/people.yaml` (the hand is the classic
 pointing-hand cursor drawn large, an own path); the `pose` action tweens a person's arms to
-another pose. `icon` gains the Lucide (ISC) icons in `assets/icons/`, each listed with its
-sha256 in `manifest.json` (licence: `LICENSES/lucide.txt`). The page gets both as data:
+another pose. The page gets people.yaml as data:
 `python -m reelspec.elements_people` writes them into people.js's `DATA` line (a test
 checks it matches).
 
@@ -14,10 +13,8 @@ by `level` (0 draws flat bars at the floor height; `animate` tweens it); `ripple
 phase. Both are pure functions of t.
 """
 
-import dataclasses
 import json
 import re
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -26,50 +23,52 @@ import yaml
 from reelspec.actions import Action
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
-from reelspec.templates import BOOL, STR, TARGET, Json, obj
+from reelspec.templates import ASSET, BOOL, POS, STR, TARGET, XY, Json, obj
 
 ASSETS = Path(__file__).parent / "assets"
-ICON_DIR = ASSETS / "icons"
-MANIFEST: Json = json.loads((ICON_DIR / "manifest.json").read_text())
 PEOPLE: Json = yaml.safe_load((ASSETS / "people.yaml").read_text())
 POSES = tuple(PEOPLE["poses"])
+MOODS = tuple(PEOPLE["moods"])
 POSE: Json = {"enum": list(POSES)}
+MOOD: Json = {"enum": list(MOODS)}
+SIDES = ("left", "right", "up", "down", "front")
+GAITS = ("walk", "run", "sneak")
+GESTURES = (
+    *("nod", "no", "wave", "clap", "shrug", "point", "think", "cheer", "laugh", "dance"),
+    "shiver",
+)
 PALETTE: Json = {"type": "array", "items": STR, "minItems": 1, "maxItems": 3}
 HAND_ACTIONS = ("move", "hover", "click", "tap")  # the cursor actions a hand takes
 DATA_LINE = re.compile(r"^  const DATA = .*$", re.M)
-_SVG = "{http://www.w3.org/2000/svg}"
-
-
-def icon_nodes(name: str) -> list[list[Any]]:
-    """A vendored icon's child elements as [tag, attrs], as the page draws them."""
-    root = ET.parse(ICON_DIR / f"{name}.svg").getroot()
-    return [[c.tag.removeprefix(_SVG), dict(c.attrib)] for c in root]
 
 
 def data_line() -> str:
-    """people.js's `DATA` line: the icons' nodes and people.yaml."""
-    data = {"icons": {n: icon_nodes(n) for n in MANIFEST["icons"]}, "people": PEOPLE}
-    blob = json.dumps(data, separators=(",", ":"), sort_keys=True)
+    """people.js's `DATA` line: people.yaml."""
+    blob = json.dumps({"people": PEOPLE}, separators=(",", ":"), sort_keys=True)
     return f"  const DATA = {blob}; // python -m reelspec.elements_people"
 
 
-def with_icons(icon: Element) -> Element:
-    """The built-in `icon` element, its `name` also taking the vendored icons."""
-    props = icon.schema["properties"]
-    names = [*props["name"]["enum"], *MANIFEST["icons"]]
-    schema = {**icon.schema, "properties": {**props, "name": {"enum": names}}}
-    doc = icon.doc + " Also generic service icons from Lucide (ISC): `database`, `cloud`, ..."
-    return dataclasses.replace(icon, doc=doc, schema=schema)
-
+PERSON_ACTIONS = ("pose", "walk", "jump", "look", "talk", "gesture")
 
 PEOPLE_ELEMENTS: list[Element] = [
     Element(
         "person",
-        "A drawn person: `pose` (stand, phone-call, laptop, point, wave; default stand),"
-        " `talking: true` moves the mouth, `palette: [skin, hair, shirt]` (theme tokens or"
-        " CSS colours). The `pose` action tweens the arms to another pose.",
-        obj([], pose=POSE, talking=BOOL, palette=PALETTE),
-        (*COMMON, "pose", "set"),
+        "A figure that moves by itself: `pose` (default stand), `mood` (its face), `idle: true`"
+        " (it breathes and blinks), `talking: true`, `flip: true` (it faces left), `palette:"
+        " [skin, hair, shirt]` (theme tokens or CSS colours). `src`: an SVG of any character in"
+        " place of the drawn one, its parts named (guide `characters`). Actions: `walk`, `jump`,"
+        " `look`, `talk`, `gesture`, `pose`.",
+        obj(
+            [],
+            pose=POSE,
+            mood=MOOD,
+            talking=BOOL,
+            idle=BOOL,
+            flip=BOOL,
+            palette=PALETTE,
+            src=ASSET,
+        ),
+        (*COMMON, *PERSON_ACTIONS, "set"),
         (200, 240),
         {"type": "person", "pose": "wave", "talking": True},
     ),
@@ -87,15 +86,106 @@ PEOPLE_ELEMENTS: list[Element] = [
     ),
 ]
 
-POSE_ACTION = Action(
-    "pose",
-    "A `person` moves its arms to `pose` over the entry (stand, phone-call, laptop, point,"
-    " wave); a phone or laptop fades in or out with it.",
-    obj(["pose"], pose=POSE),
-    0.4,
-    example={"at": 1, "target": "ana", "action": "pose", "pose": "wave"},
-    drives=("pose",),
-)
+PEOPLE_ACTIONS = [
+    Action(
+        "pose",
+        "A `person` takes a `pose` (or a list of them, one after another over `dur`), and a"
+        " `mood`: " + ", ".join(MOODS) + ".",
+        {
+            **obj(
+                [],
+                pose={"anyOf": [POSE, {"type": "array", "items": POSE, "minItems": 1}]},
+                mood=MOOD,
+            ),
+            "anyOf": [{"required": ["pose"]}, {"required": ["mood"]}],
+        },
+        0.4,
+        example={"at": 1, "target": "ana", "action": "pose", "pose": "wave"},
+        drives=("pose",),
+    ),
+    Action(
+        "walk",
+        "A `person` walks `from` or `to` a place: left or right (out of the picture), [x, y] of its"
+        " box, or beside an element; or `by` [dx, dy] px. `from` alone: it comes in to its `at`."
+        " `gait: walk`, `run` or `sneak`. It turns the way it goes, and its steps fit it."
+        " Natural: 1 to 2 s for a way as long as it is tall.",
+        {
+            **obj(
+                [],
+                **{"from": {"anyOf": [XY, TARGET]}},
+                to={"anyOf": [XY, TARGET]},
+                by=XY,
+                gait={"enum": list(GAITS)},
+            ),
+            "anyOf": [{"required": [k]} for k in ("from", "to", "by")],
+            "not": {"required": ["to", "by"]},
+        },
+        2,
+        ease="soft",
+        example={"at": 0, "target": "ana", "action": "walk", "by": [300, 0], "dur": 2.5},
+        targets=("from", "to"),
+        words=SIDES[:2],
+        drives=("position", "legs"),
+    ),
+    Action(
+        "jump",
+        "A `person` crouches, jumps `height` px (default a quarter of its own) and lands, `times`"
+        " times; `by` [dx, dy] px on the way.",
+        obj([], height=POS, times={"type": "integer", "minimum": 1, "maximum": 20}, by=XY),
+        0.9,
+        ease="linear",
+        example={"at": 0, "target": "ana", "action": "jump", "height": 60},
+        drives=("legs",),
+    ),
+    Action(
+        "look",
+        "A `person` looks `to` an element, a point [x, y], or left, right, up, down or front, and"
+        " keeps looking there.",
+        obj(["to"], to={"anyOf": [XY, TARGET]}),
+        0.3,
+        ease="in-out",
+        example={"at": 0, "target": "ana", "action": "look", "to": "right"},
+        targets=("to",),
+        words=SIDES,
+        drives=("look",),
+    ),
+    Action(
+        "talk",
+        "A `person` talks for `dur`: its mouth, its head and its hands (`still: true`: the mouth"
+        " alone).",
+        obj([], still=BOOL),
+        2,
+        ease="linear",
+        example={"at": 0, "target": "ana", "action": "talk", "dur": 2.5},
+        drives=("mouth",),
+    ),
+    Action(
+        "gesture",
+        "A `person` does something for `dur` and goes back to its pose: `kind` "
+        + ", ".join(GESTURES)
+        + ".",
+        obj(["kind"], kind={"enum": list(GESTURES)}),
+        1.5,
+        ease="linear",
+        example={"at": 0, "target": "ana", "action": "gesture", "kind": "nod"},
+        drives=("gesture",),
+    ),
+]
+
+
+def person_sources(board: Json) -> list[Any]:
+    """`E-ASSET` for a character's `src` that is no SVG: it has no parts to move."""
+    from reelspec.elements import elements_of
+    from reelspec.model import Finding, _pointer
+
+    return [
+        Finding(_pointer(["scenes", i, *parts, "src"]), "E-ASSET", "error", why, scene=i)
+        for i, scene in enumerate(board["scenes"])
+        for parts, el in elements_of(scene)
+        if el.get("type") == "person" and isinstance(src := el.get("src"), str)
+        if not src.lower().endswith(".svg")
+        if (why := f"{src} is no SVG: a character is one with named parts (guide `characters`)")
+    ]
 
 
 LEVEL = {"type": "number", "minimum": 0, "maximum": 1}

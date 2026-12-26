@@ -220,8 +220,8 @@ function of t.
   lines, areas, pies, donuts and scatter plots with `reveal: sweep|rise`, written values, a
   movable `ref` line, and numbers that change while the chart is on screen.
 - **Masks and groups**: `wipe-in`/`wipe-out` (at any `angle`, with a sharp or `soft` edge), containers that clip, `group` and `marquee`.
-- **People, voice, UI**: `person` with poses and `talking`, an illustrated `hand`, about 40
-  Lucide icons; `waveform`, `ripple`, a call screen, `morph`; `table`, `stepper`, `search`.
+- **People, voice, UI**: a `person`, or any SVG character, that walks, jumps, talks, looks and gestures; an
+  illustrated `hand`; 2,212 Lucide icons, colour emoji; `waveform`, `ripple`, a call screen, `morph`; `table`, `stepper`, `search`.
 - **Timing**: every action takes `repeat: 3` or `loop` and a list of targets that start
   `stagger` seconds apart; eases `bounce` and `elastic` take a strength (`{bounce: 0.4}`).
 - **Boil**: `boil` makes any element shake between a few redrawn copies, like a hand-drawn
@@ -244,6 +244,7 @@ written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
 `examples/explainers/text-units.yaml` (text that enters and leaves by word or line),
 `examples/explainers/depth.yaml` (a camera that turns, near and far layers),
 `examples/explainers/colours.yaml` (filters, blend modes and gradients),
+`examples/explainers/characters.yaml` (a person, a robot and a monster with the same moves),
 `examples/explainers/maps.yaml` (countries, routes and a plane on its way),
 `examples/explainers/effects.yaml` (confetti, snow, smoke, sparks, a comic burst, countdowns) and
 `examples/explainers/creator-blocks.yaml` (an opening hook, a name tag and a subscribe reminder).
