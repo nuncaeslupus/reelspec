@@ -20,7 +20,7 @@ defaults: { numbers: es }   # writes 0,25; default 0.25
 
 `{{= sum | format}}` takes `+ - * / %`, brackets, `price[0]` (from 0), numeric vars without a `format`, `min`,
 `max`, `sum`, `mean`, `count`, `argmin`, `argmax` (the place of it), `round`, `floor`, `ceil`
-and `abs`, in any field and in `vars:` (from the vars above it): alone in a size, a place or a time it is a number. A heading's spaces
+and `abs`, in any field of a scene (not in `vars:`): alone in a size, a place or a time it is a number. A heading's spaces
 and signs become `_`. The words around a figure do not change by themselves: name days and
 hours by a column too.
 

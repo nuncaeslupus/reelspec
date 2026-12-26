@@ -12,7 +12,6 @@ import math
 import os
 import re
 from collections.abc import Callable, Collection, Iterable, Mapping
-from dataclasses import replace
 from typing import Any
 
 from reelspec import sums
@@ -370,8 +369,8 @@ def left_over(data: Any) -> list[Finding]:
     found: list[Finding] = []
 
     def walk(node: Any, path: Ptr) -> None:
-        if isinstance(node, str) and (match := sums.SUM.search(node)):
-            found.append(finding("E-VAR", path, f"{match.group(0)}: {why}"))
+        if isinstance(node, str) and sums.OPEN in node:
+            found.append(finding("E-VAR", path, f"{node}: {why}"))
         items = node.items() if isinstance(node, dict) else ()
         for key, value in items or (enumerate(node) if isinstance(node, list) else ()):
             walk(value, [*path, key])
@@ -391,35 +390,19 @@ def _used(node: Any) -> list[str]:
     return [name for item in items for name in _used(item)]
 
 
-def _header_sums(
-    header: Any, columns: Mapping[str, Any], broken: list[Finding], raw: Any
-) -> tuple[Any, list[Finding]]:
-    """The `vars` header with its own sums worked out from the data and the vars above each."""
-    if not isinstance(header, dict):
-        return header, []
-    known, out, findings = dict(columns), dict(header), []
-    for name, entry in header.items():
-        value = entry.get("value") if isinstance(entry, dict) else entry
-        if isinstance(value, str) and sums.OPEN in value:
-            value, found, _ = substitute(
-                value, known, {"data"} if broken else (), numbers_locale(raw)
-            )
-            findings += [replace(f, pointer=_pointer(["vars", name])) for f in found]
-            out[name] = entry | {"value": value} if isinstance(entry, dict) else value
-        if isinstance(value, str | int | float | list):
-            known[name] = value
-    return out, findings
-
-
 def resolve_vars(
     raw: Any, overrides: Mapping[str, Any] | None = None
 ) -> tuple[Any, list[Finding], list[Ptr]]:
     """Collect the vars, then fill every placeholder of the board."""
     board = raw if isinstance(raw, dict) else {}
     columns, data_findings = data_columns(board.get("data"))
-    header, sum_findings = _header_sums(board.get("vars"), columns, data_findings, raw)
-    values, failed, findings = collect(header, overrides, _used(raw), locale=numbers_locale(raw))
-    findings += sum_findings
+    values, failed, findings = collect(
+        board.get("vars"), overrides, _used(raw), locale=numbers_locale(raw)
+    )
+    why = "a var holds no sum; write the sum in the scene, where its figure shows"
+    for name in [n for n, v in values.items() if isinstance(v, str) and sums.OPEN in v]:
+        findings.append(finding("E-VAR", ["vars", name], f"{values.pop(name)}: {why}"))
+        failed = failed | {name}
     if data_findings:
         failed = failed | {"data"}
     data, use_findings, whole = substitute(raw, columns | values, failed, numbers_locale(raw))

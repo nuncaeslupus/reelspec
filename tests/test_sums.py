@@ -188,19 +188,20 @@ def test_a_malformed_sum_is_told(tmp_path: Path, text: str) -> None:
     assert [code for code, _ in found] == ["E-VAR"]
 
 
-def test_a_var_may_hold_a_sum(tmp_path: Path) -> None:
-    texts, found = _resolve(
-        tmp_path,
-        ["{{low}} €", "{{twice}}", "{{= twice * 2}}"],
-        defaults={"numbers": "es"},
-        vars={
-            "low": "{{= min(eur_per_kWh) | fixed:2}}",
-            "twice": {"value": "{{= 2 * max(hour)}}", "type": "number"},
-        },
-    )
-    assert (texts, found) == (["0,20 €", "4", "8"], [])
-    _, found = _resolve(tmp_path, ["{{low}}"], vars={"low": "{{= min(nope)}}"})
-    assert [code for code, _ in found] == ["E-VAR"]
+def test_a_text_may_start_and_end_with_a_sum(tmp_path: Path) -> None:
+    ends = [
+        "{{= min(hour)}} - {{= max(hour)}}",
+        "{{= min(hour) | fixed:1}}{{= max(hour) | fixed:1}}",
+    ]
+    assert _resolve(tmp_path, ends) == (["0 - 2", "0.02.0"], [])
+
+
+@pytest.mark.parametrize(
+    "var", ["{{= max(hour)}}", {"value": "{{= 1"}, {"from": "env:NONE", "fallback": "{{= 1}}"}]
+)
+def test_a_var_holds_no_sum(tmp_path: Path, var: Any) -> None:
+    _, found = _resolve(tmp_path, ["{{low}} €", "{{= low * 2}}"], vars={"low": var})
+    assert [(code, "in the scene" in said) for code, said in found] == [("E-VAR", True)]
 
 
 def test_a_sum_given_to_a_block_is_in_the_board_s_language(tmp_path: Path) -> None:
