@@ -8,6 +8,7 @@ works a value out from them (sums.py). `{{t.key}}` and `{{row.col}}`
 are reserved for i18n and batch, which pass them in `overrides`.
 """
 
+import copy
 import math
 import os
 import re
@@ -94,6 +95,10 @@ def _language(locale: str) -> str:
 def _localised(text: str, locale: str) -> str:
     thousands, decimal = SIGNS.get(_language(locale), (",", "."))
     return text.translate({ord(","): thousands, ord("."): decimal})
+
+
+def _cell(value: Any) -> str:
+    return "an empty cell" if value is None else str(value).lower()
 
 
 def written(value: float, locale: str) -> str:
@@ -306,15 +311,23 @@ def substitute(
         try:
             value = sums.work_out(source, values)
             if fmt is None and alone:
-                return _sum(value, locale) if isinstance(value, float) else value
+                return _sum(value, locale) if isinstance(value, float) else copy.deepcopy(value)
             if isinstance(value, list):
                 raise sums.SumError("a list must be a field's whole value")
             if isinstance(value, str):
                 return value
+            if isinstance(value, bool) or not isinstance(value, int | float):
+                raise sums.SumError(f"{_cell(value)} is neither a number nor text")
             if fmt is None:
                 return written(value, locale)
             if not _valid_format(fmt):
                 raise sums.SumError(f"unknown format {fmt!r}; use {', '.join(FORMATS)}")
+            try:
+                large = not math.isfinite(float(value) * 100)  # as percent writes it
+            except OverflowError:
+                large = True
+            if large:
+                raise sums.SumError("the number is too large")
             return format_number(value, fmt, locale)
         except sums.SumError as exc:
             if exc.missing not in failed and not (exc.missing and "data" in failed):
@@ -333,7 +346,8 @@ def substitute(
         match = PLACEHOLDER.fullmatch(s.strip())
         if match and match.group(1) in values:
             whole.append(path)
-            return values[match.group(1)]
+            # its own copy: the schema may want one column as numbers here and as text there
+            return copy.deepcopy(values[match.group(1)])
         for name in dict.fromkeys(PLACEHOLDER.findall(s)):
             if name not in values and name not in failed:
                 findings.append(finding("E-VAR", path, f"unresolved variable {{{{{name}}}}}"))

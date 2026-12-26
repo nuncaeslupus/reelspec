@@ -215,3 +215,31 @@ def test_a_sum_given_to_a_block_is_in_the_board_s_language(tmp_path: Path) -> No
     raw = {"version": 1, "title": "t", "kit": "mine", "data": {"p": [0.4]}}
     raw |= {"defaults": {"numbers": "es"}, "scenes": [{"price": {"t": "{{= p[0]}}"}}]}
     assert "0,4 €" in str(resolve(raw, tmp_path).board["scenes"])
+
+
+def test_one_column_as_numbers_and_as_text(tmp_path: Path) -> None:
+    (tmp_path / "p.csv").write_text("hour,price\n0,0.25\n1,0.5\n", encoding="utf-8")
+    pair = [("{{price}}", "{{hour}}"), ("{{hour}}", "{{= price}}"), ("{{= price}}", "{{price}}")]
+    charts = [{"type": "chart", "data": d, "labels": n, "size": [300, 200]} for d, n in pair]
+    placed = [c | {"at": [10, 10 + 220 * i, 300, 200]} for i, c in enumerate(charts)]
+    for chart in placed:
+        del chart["size"]
+    raw = {
+        "version": 1,
+        "title": "t",
+        "data": "p.csv",
+        "scenes": [{"canvas": {"elements": placed}}],
+    }
+    res = resolve(raw, tmp_path)
+    assert res.findings == []
+    found = res.board["scenes"][0]["canvas"]["elements"]
+    assert [c["data"] for c in found] == [[0.25, 0.5], [0, 1], [0.25, 0.5]]
+    assert [c["labels"] for c in found] == [["0", "1"], ["0.25", "0.5"], ["0.25", "0.5"]]
+
+
+def test_a_cell_that_is_no_figure_is_told(tmp_path: Path) -> None:
+    (tmp_path / "p.json").write_text('{"v": [null, true, {"a": 1}, 1e308]}', encoding="utf-8")
+    texts = ["is {{= v[0]}}", "{{= v[1] | fixed:1}}", "is {{= v[2]}}", "{{= v[3] | percent:1}}"]
+    _, found = _resolve(tmp_path, texts, data="p.json")
+    assert [code for code, _ in found] == ["E-VAR"] * 4
+    assert "an empty cell" in found[0][1]

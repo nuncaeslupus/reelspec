@@ -42,7 +42,7 @@ import yaml
 from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
 from PIL.PngImagePlugin import PngInfo
 
-from reelspec import i18n, kits
+from reelspec import i18n, kits, resolvers
 from reelspec.canvas_presets.build import Space
 from reelspec.elements import elements_of
 from reelspec.fonts import FontMode
@@ -351,7 +351,9 @@ def pictures(
     if any(f.code == "E-PICTURE-STORE" for f in out.findings):
         return out
     drawn_scenes = {i for _, scenes in jobs for i in scenes}  # the rest are only validated
-    for f in wrong(resolve_vars(raw, variables)[0]):
+    with resolvers.session(path.parent, font_mode == "offline", resolvers.ttl_of(raw)):
+        filled = resolve_vars(raw, variables)[0]
+    for f in wrong(filled):
         parts = f.pointer.split("/")
         if parts[1:2] == ["scenes"] and parts[2:] and int(parts[2]) not in drawn_scenes:
             out.findings.append(f)
