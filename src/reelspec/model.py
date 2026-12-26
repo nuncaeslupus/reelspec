@@ -257,18 +257,27 @@ class _Plus(str):
     """A plain YAML scalar such as `+0.2`, kept as text while the board is read."""
 
 
-_Base: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)  # the same YAML, ten times faster
-
-
-class _Loader(_Base):  # type: ignore[misc]
+class _Loader(yaml.SafeLoader):
     """SafeLoader that reads plain `+s` scalars as text, so a timeline `at: +0.2` means
     "0.2 s after the previous entry" (YAML would read a number); `_settle` turns every
     other one back into the number YAML would give."""
 
 
-_Loader.add_implicit_resolver("tag:reelspec:plus", re.compile(r"^\+\d+(\.\d+)?$"), ["+"])
-_Loader.yaml_implicit_resolvers["+"].insert(0, _Loader.yaml_implicit_resolvers["+"].pop())
-_Loader.add_constructor("tag:reelspec:plus", lambda loader, node: _Plus(node.value))
+class _Fast(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):  # type: ignore[misc]
+    """The same, ten times faster. It refuses some files that `_Loader` takes."""
+
+
+for _loader in (_Loader, _Fast):
+    _loader.add_implicit_resolver("tag:reelspec:plus", re.compile(r"^\+\d+(\.\d+)?$"), ["+"])
+    _loader.yaml_implicit_resolvers["+"].insert(0, _loader.yaml_implicit_resolvers["+"].pop())
+    _loader.add_constructor("tag:reelspec:plus", lambda loader, node: _Plus(node.value))
+
+
+def _yaml(text: str) -> Any:
+    try:
+        return yaml.load(text, _Fast)
+    except yaml.YAMLError:
+        return yaml.load(text, _Loader)  # its answer counts, and its words when it is a mistake
 
 
 MAX_DEPTH = 100  # deeper than any board needs, shallow enough for the recursive checks
@@ -327,7 +336,7 @@ def parse(path: Path) -> Any:
 def parse_text(text: str, name: str) -> Any:
     """`parse` for the text of a storyboard file called `name`."""
     try:
-        return _settle(json.loads(text) if name.endswith(".json") else yaml.load(text, _Loader))
+        return _settle(json.loads(text) if name.endswith(".json") else _yaml(text))
     except _Shape as exc:
         raise BoardError(
             [Finding(_pointer(list(exc.path)), "E-SCHEMA", "error", f"{name}: {exc.why}")]
@@ -335,7 +344,8 @@ def parse_text(text: str, name: str) -> Any:
     except RecursionError as exc:  # the YAML or JSON parser itself, before `_settle`
         msg = f"cannot parse {name}: nested too deeply"
         raise BoardError([Finding("", "E-SCHEMA", "error", msg)]) from exc
-    except (ValueError, yaml.YAMLError) as exc:  # bad JSON, or a date such as 2026-99-99
+    except (ValueError, LookupError, AttributeError, TypeError, yaml.YAMLError) as exc:
+        # bad JSON, or what the YAML parser lets through: `2026-99-99`, `!!bool maybe`
         raise BoardError(
             [Finding("", "E-SCHEMA", "error", f"cannot parse {name}: {exc}\n{QUOTE_HINT}")]
         ) from exc

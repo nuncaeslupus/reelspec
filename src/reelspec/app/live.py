@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import threading
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import asdict
 from pathlib import Path
@@ -29,6 +30,7 @@ from reelspec.runtime import BrowserMissing, PageError, Session
 LONG = 2048  # characters; a longer string goes apart
 MARK = "\0reelspec-asset:"  # no storyboard holds one: YAML and JSON files can't have a raw \0
 POLL = 0.12  # seconds between looks at the files
+LOOK_FOR = 3.0  # seconds to look for storyboards
 Json = dict[str, Any]
 
 
@@ -159,14 +161,14 @@ class Live(threading.Thread):
         except BoardError as exc:
             self._problem(path, exc.findings)
         except (UsageError, BrowserMissing, OSError) as exc:
-            self._problem(path, [Finding("", "E-BOARD", "error", str(exc))])
+            self._problem(path, [Finding("", "E-RUNTIME", "error", str(exc))])
         except PageError as exc:
             self._problem(path, [exc.finding])
         except PlaywrightError as exc:  # its browser is gone: the next change opens another
             self._session = None
             self._problem(path, [Finding("", "E-RUNTIME", "error", exc.message)])
         except Exception as exc:  # a board nobody foresaw must not end the window
-            self._problem(path, [Finding("", "E-BOARD", "error", f"{type(exc).__name__}: {exc}")])
+            self._problem(path, [Finding("", "E-RUNTIME", "error", f"{type(exc).__name__}: {exc}")])
 
     def _problem(self, path: Path, findings: list[Finding]) -> None:
         self.tell("problem", {"path": path.name, "findings": [asdict(f) for f in findings]})
@@ -240,9 +242,13 @@ def _scene_name(name: str, scene: Json) -> str:
 
 
 def list_boards(root: Path, most: int = 200) -> list[Json]:
-    """The storyboards under `root`, the newest first."""
+    """The storyboards under `root`, the newest first: those found in a few seconds, for
+    somebody may start the app in a folder with everything they have."""
+    late = time.monotonic() + LOOK_FOR
     found: list[tuple[float, Path]] = []
     for folder, folders, files in os.walk(root):
+        if time.monotonic() > late:
+            break
         deep = len(Path(folder).relative_to(root).parts)
         folders[:] = [
             f for f in folders if deep < 4 and not f.startswith(".") and f not in _NOT_BOARDS

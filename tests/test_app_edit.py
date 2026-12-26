@@ -37,7 +37,7 @@ def boards() -> list[Path]:
     found = []
     for folder in ("examples", "tests", "src/reelspec/examples"):
         for path in sorted((ROOT / folder).rglob("*")):
-            if path.suffix in (".yaml", ".json") and path.stat().st_size < 60_000:
+            if path.suffix in (".yaml", ".json") and path.stat().st_size < 200_000:
                 found.append(path)
     return found
 
@@ -322,6 +322,8 @@ def test_key_without_a_colon_is_refused() -> None:
         ("l: [ # about list\n  a\n]\n", "/l/0", DROP, "l: [ # about list\n  \n]\n"),
         ("m: {\n  # about k\n  k: 1, # x\n}\n", "/m/k", DROP, "m: {\n  # about k\n   # x\n}\n"),
         ("l: [a]\n", "/l/0", DROP, "l: []\n"),
+        ("l: &x\n  # keep\n  - a\nb: 1\n", "/l/0", DROP, "l: &x\n  # keep\n  []\nb: 1\n"),
+        ("m: !!map\n  # keep\n  k: 1\n", "/m/k", DROP, "m: !!map\n  # keep\n  {}\n"),
         # numbers
         ("a: 1\n", "/a", 1e-7, "a: 1.0e-07\n"),
         ("a: 1\n", "/a", 1.2345678901234566e-07, "a: 1.2345678901234566e-07\n"),
@@ -333,6 +335,17 @@ def test_rare_boards_change_too(text: str, at: str, value: Any, new: str) -> Non
 
 def test_large_numbers_in_json() -> None:
     assert apply('{"a": 1}', [("/a", 1e16)], "b.json") == '{"a": 1e+16}'
+
+
+@pytest.mark.parametrize("bad", ["!!bool maybe", "!!timestamp x", "!!int ''", "2026-99-99"])
+def test_a_file_the_parser_chokes_on_is_refused(bad: str) -> None:
+    with pytest.raises(EditError):
+        apply(f"a: 1\nb: {bad}\n", [("/a", 2)])
+
+
+def test_half_an_emoji_as_a_key_is_refused() -> None:
+    with pytest.raises(EditError):
+        apply('{"a": 1}', [("/\ud83c", 2)], "b.json")
 
 
 def test_a_value_too_deep_is_refused() -> None:

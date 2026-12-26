@@ -9,7 +9,11 @@
 ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "evals/*.md"]
 
 [map]
-"src/reelspec/app/*" = ["tests/test_app_*.py"]
+"src/reelspec/app/*" = [
+  "tests/test_app_edit.py",
+  "tests/test_app_server.py",
+  "tests/test_app_live.py",
+]
 "runtime/canvas.js" = [
   "tests/test_kits.py",
   "tests/test_kit_verbs.py",

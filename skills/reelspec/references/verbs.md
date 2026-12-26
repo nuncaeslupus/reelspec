@@ -26,6 +26,7 @@ Every command and its options. `reelspec VERB --help` says the same from the ter
 | `reelspec brand template [-o themes/NAME.yaml]` | a commented brand kit skeleton: for PDF or DOCX guidelines, read them yourself, fill it in, then `check` a board that uses it |
 | `reelspec palette from "#0b5fff,#ff8a00" [--bg primary] [-o palettes/NAME.yaml]` | a palette file from the given colours (primary first, then secondary, then accents; a grey is the neutral); prints the roles derived for light and dark, contrast-checked |
 | `reelspec options [PART] [--json]`, `reelspec tune BOARD`, `reelspec new KIND NAME`, `reelspec looks BOARD -o f.png`, `reelspec kit list\|show\|new\|add\|update\|save` | the look catalogue (parts, entries, knobs); a board's choices with 3 alternatives each and dial moves; a commented part or plugin in the project folder; the board across themes and dials. `kit`: saved styles: `new NAME` starts one with 8 blocks, `show NAME` draws them, `save BOARD STYLE --scene N --as BLOCK` keeps a scene (N as on the sheet), `add` / `update` copy one from home (`--home`: to it) |
+| `reelspec app [BOARD\|DIR] [--port N] [--no-open]` | opens a window in the user's browser that shows the board live: every save redraws it. It runs until Ctrl+C, so start it in the background, on the user's own computer |
 | `reelspec mcp` | the same verbs as MCP tools over stdio (extra `reelspec[mcp]`) |
 
 `render` also takes `--draft` (writes `<out>.draft.<format>`: half the size, at most 15 frames a

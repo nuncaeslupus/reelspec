@@ -172,16 +172,18 @@ The owner knows none yet. We look for small channels that explain things with gr
 
 | Request | Does | Answers |
 |---|---|---|
-| `GET /?key=K` | First visit: checks the key and keeps it in a cookie only this address can read | The window; 403 with a wrong key |
-| `GET /events` | Open line from the server to the window | `board`, `problem`, `step`, `chat`, `export` events, as JSON |
-| `POST /edit` `{"at": "/scenes/0/canvas/elements/2/size", "value": 40}` | One hand edit, by JSON pointer. `"value": null` removes the key | `{"step": 12}`; 409 when the file changed meanwhile, with the new content on `/events` |
-| `POST /undo`, `/redo`, `/restore` `{"step": 9}` | Moves through history | `{"step": 9}` |
-| `POST /chat` `{"text": "...", "selected": "/scenes/0/...", "t": 5.7}` | Starts an answer | 202; 409 while another one is running |
-| `POST /chat/stop` | Stops it | 200 |
-| `POST /export` `{"format": "mov"}` | Starts `reelspec render` as its own process | 202, then `export` events with percent, checks and path |
-| `POST /export/cancel` | Ends that process and removes the half-made file | 200 |
+| `GET /`, `/web/...`, `/frame` | The window's own program; nothing of the user's. The address opens as `/#K`: browsers never send what follows `#`, and the window keeps the key for its tab | Pages, with their limits in the headers |
+| `GET /api/events` | Open line from the server to the window | `opened`, `board`, `problem`, `step`, `chat`, `export` events, one JSON object a line |
+| `GET /api/boards`, `/api/asset/<id>` | The storyboards of the folder; a long string of the board | JSON; text |
+| `POST /api/open` `{"path": "a.yaml"}` | Shows another storyboard of the folder | 403 outside the folder |
+| `POST /api/edit` `{"at": "/scenes/0/canvas/elements/2/size", "value": 40}` | One hand edit, by JSON pointer. `"value": null` removes the key | `{"step": 12}`; 409 when the file changed meanwhile, with the new content on `/api/events` |
+| `POST /api/undo`, `/api/redo`, `/api/restore` `{"step": 9}` | Moves through history | `{"step": 9}` |
+| `POST /api/chat` `{"text": "...", "selected": "/scenes/0/...", "t": 5.7}` | Starts an answer | 202; 409 while another one is running |
+| `POST /api/chat/stop` | Stops it | 200 |
+| `POST /api/export` `{"format": "mov"}` | Starts `reelspec render` as its own process | 202, then `export` events with percent, checks and path |
+| `POST /api/export/cancel` | Ends that process and removes the half-made file | 200 |
 
-Every request needs the cookie, the exact address in `Host`, and for a `POST` the same address in `Origin`. Anything else gets 403 and changes nothing. The server listens on `127.0.0.1` only.
+Every `/api/` request needs the key in the header `X-Reelspec-Key` (a cookie would go to every program of this computer that serves pages, whatever its port), the exact address in `Host`, and the same one in `Origin` when the browser sends it. Anything else gets 403 and changes nothing. The server listens on `127.0.0.1` only.
 
 ### The video frame
 

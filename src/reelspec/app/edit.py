@@ -45,10 +45,14 @@ def apply(text: str, edits: Iterable[Edit], name: str = "board.yaml") -> str:
     for pointer, value in edits:
         try:
             if value is not DROP:
-                _writable(value, pointer)
+                _writable([pointer, value], pointer)
             text, data = _one(text, data, pointer, value, name)
+        except EditError:
+            raise
         except RecursionError as exc:
             raise EditError(f"that value can't be written at {pointer}: it is too deep") from exc
+        except ValueError as exc:  # a number of thousands of digits
+            raise EditError(f"{pointer} can't be changed: {exc}") from exc
     return mark + text
 
 
@@ -436,6 +440,8 @@ def _cut(text: str, parent: Node, i: int) -> Iterable[str]:
     if len(spans) == 1:
         empty = "{}" if isinstance(parent, MappingNode) else "[]"
         first, last = parent.start_mark.index, _end(text, parent)
+        if not parent.flow_style:  # an anchor or a tag stays, and a comment after it
+            first = start
         yield text[:first] + empty + text[last:]
         yield from _after_colon(text, first, empty, text[last:])
         if parent.flow_style:  # with comments inside the brackets: they stay

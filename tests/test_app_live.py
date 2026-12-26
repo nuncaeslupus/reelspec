@@ -127,7 +127,8 @@ def test_known_scenes_change_no_finding(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def seen(message: ConsoleMessage, errors: list[str]) -> None:
-    denied = "Content Security Policy" in message.text and not message.location["url"]
+    # what the closed frame was denied, as it must be; the window's own rules name 'self'
+    denied = "Content Security Policy" in message.text and "'self'" not in message.text
     if message.type == "error" and not denied:
         errors.append(message.text)
 
