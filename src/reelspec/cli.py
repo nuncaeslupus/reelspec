@@ -67,6 +67,7 @@ GUIDES = {  # `reelspec guide TOPIC`, under SKILL_DIR
     "depth": "references/depth.md",
     "colour": "references/colour.md",
     "maps": "references/maps.md",
+    "places": "references/places.md",
     "characters": "references/characters.md",
     "look": "references/look.md",
     "findings": "references/findings.md",

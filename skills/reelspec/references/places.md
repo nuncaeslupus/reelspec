@@ -1,0 +1,50 @@
+# Places and materials
+
+Load this for a sea, a desert, hills, mountains, snow or clouds, and for what a shape is made
+of. Nothing here needs a drawing: a preset is a set of numbers, and any of them can be changed.
+Example: `examples/explainers/places.yaml`.
+
+## `relief`
+
+Layers of one wavy line, from far to near. The sky is the scene's `bg`.
+
+```yaml
+- { type: relief, kind: sea, at: [0, 380, 1920, 700] }
+- { type: relief, kind: dunes, colors: ["#f6d9b8", "#b5562f"], light: { from: right }, at: [0, 380, 1920, 700] }
+```
+
+`kind`: `sea`, `storm`, `lake`, `dunes`, `hills`, `mountains`, `canyon`, `snow`, `clouds`. Start
+from the nearest one and change what the words ask for:
+
+| The words say | Change |
+|---------------|--------|
+| calmer, wilder | `height` px of a crest, `drift` px/s, `swell` 0 to 1 (it goes up and down) |
+| wider, tighter | `length` px of a crest, `layers` |
+| rounder, more pointed, puffy | `sharp`: 0, up to 1, down to -1 |
+| breaking, wind-blown | `lean` -1 to 1 |
+| rocky, more regular | `rough` 0 to 1, `vary` 0 to 1 |
+| terraces | `steps` |
+| night, dawn, another planet | `colors` far to near, `light: { from: left, amount, color }`, `shade` 0 to 1 |
+| misty, farther away | `haze: { color, amount }`, `depth` 0 to 1 |
+| foam, snow on top | `crest: { color, width, amount }`, `cap: { color, amount }` |
+| higher in the picture | `horizon` 0 to 1 of its box, for the far layer |
+
+Several overlap in the order of the list: mountains, then a lake in front. `seed` gives another
+one of the same kind.
+
+## `texture`
+
+On a `shape` (any `kind`) and on a `relief`: `water`, `sand`, `snow`, `grass`, `wood`, `stone`,
+`metal`, `paper`, `fabric`. It is light and dark marks over the `fill`, so any colour works.
+
+```yaml
+- { type: shape, fill: "#a5703f", texture: wood, at: [200, 800, 900, 60] }
+- { type: shape, fill: "#1f7fae", texture: { kind: water, shine: { size: [6, 22], amount: 0.7 } }, at: [0, 700, 1280, 380] }
+```
+
+Over a `kind`, or with none, `texture` takes:
+
+- `grain: { size: [from, to], amount, stretch }`: specks; stretched ones are blades or fibres.
+- `lines: { gap, width, wave, amount, broken, cross }`: ripples, wood, threads.
+- `shine: { size: [from, to], amount, twinkle, stretch, color }`: glints that come and go.
+- `angle`, `scale`, `strength` 0 to 1, `drift` px/s, `seed`.

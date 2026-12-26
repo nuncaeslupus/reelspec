@@ -1,0 +1,100 @@
+"""The bases `relief` and `texture`: a preset is only settings, and a frame only depends on t."""
+
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from reelspec import timeline
+from reelspec.elements_relief import PLAIN, RELIEF, alive, relief_of
+from reelspec.model import validate
+from reelspec.resolve import resolve
+from reelspec.runtime import Session
+from reelspec.textures import BASES, SETTINGS, texture_of
+from reelspec.timing import moves_on
+
+SHOT = """() => [...document.querySelectorAll('canvas')].map((c) => c.toDataURL()).at(-1)"""
+
+
+@pytest.fixture(scope="module")
+def session() -> Iterator[Session]:
+    with Session((640, 360)) as s:
+        yield s
+
+
+def _board(**el: Any) -> dict[str, Any]:
+    el = {"id": "a", "at": [20, 20, 600, 320], **el}
+    canvas = {"size": [640, 360], "elements": [el]}
+    return {"version": 1, "title": "t", "scenes": [{"dur": 3, "canvas": canvas}]}
+
+
+def _shots(session: Session, times: list[float], **el: Any) -> list[str]:
+    out = resolve(_board(**el), Path("."))
+    assert out.findings == []
+    timeline.load(session, out.board)
+    shots = []
+    for t in times:
+        session.seek(t)
+        shots.append(session.page.evaluate(SHOT))
+    return shots
+
+
+def test_a_preset_is_only_settings_anybody_can_give() -> None:
+    for kind, preset in BASES["relief"].items():
+        assert validate(_board(type="relief", kind=kind, **preset)) == [], kind
+        assert relief_of({"kind": kind}).keys() == PLAIN.keys() | {
+            "colors", "layers", "height", "length"
+        }  # fmt: skip
+    for kind, preset in BASES["texture"].items():
+        assert validate(_board(type="shape", texture={"kind": kind, **preset})) == [], kind
+    assert RELIEF.schema["properties"].keys() - {"kind", "seed"} >= PLAIN.keys()
+    assert set(BASES["texture"]) == set(SETTINGS["properties"]["kind"]["enum"])
+
+
+def test_what_is_given_wins_and_the_rest_stays() -> None:
+    got = relief_of({"kind": "sea", "height": 90, "crest": {"width": 9}, "texture": "sand"})
+    sea = BASES["relief"]["sea"]
+    assert (got["height"], got["length"]) == (90, sea["length"])
+    assert got["crest"] == sea["crest"] | {"width": 9}
+    assert got["texture"] == texture_of("sand")
+    assert texture_of({"kind": "sand", "shine": {"size": [3, 9]}})["shine"]["amount"] == 0.4
+    assert relief_of({"kind": "hills", "cap": {"amount": 0.2}})["cap"]["color"] == "#ffffff"
+
+
+@pytest.mark.parametrize("kind", BASES["relief"])
+def test_a_relief_is_drawn_the_same_from_any_side(session: Session, kind: str) -> None:
+    a, b, again = _shots(session, [0.5, 2, 0.5], type="relief", kind=kind)
+    assert a == again
+    board = resolve(_board(type="relief", kind=kind), Path(".")).board
+    moving = alive(board["scenes"][0]["canvas"]["elements"][0])
+    assert (a != b) == moving == moves_on(board["scenes"][0])
+
+
+@pytest.mark.parametrize("kind", BASES["texture"])
+def test_a_texture_fills_its_shape_and_no_more(session: Session, kind: str) -> None:
+    (shot,) = _shots(session, [1], type="shape", kind="ellipse", fill="red", texture=kind)
+    marks = session.page.evaluate(
+        """() => { const c = [...document.querySelectorAll('canvas')].at(-1);
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, w = c.width;
+          let any = 0; for (let k = 3; k < d.length; k += 4) any += d[k] > 0;
+          return [any, d[3] + d[4 * (w - 1) + 3]]; }"""
+    )
+    assert shot and marks[0] > 1000 and marks[1] == 0
+
+
+def test_a_seed_gives_another_of_the_kind(session: Session) -> None:
+    one, two = (_shots(session, [1], type="relief", kind="dunes", seed=n)[0] for n in (1, 2))
+    assert one != two
+
+
+def test_a_path_keeps_its_texture_inside(session: Session) -> None:
+    path = "M0 0H10V10H0Z"  # ten units, drawn 320 px wide in the middle
+    _shots(session, [1], type="shape", kind="path", path=path, fill="red", texture="fabric")
+    left, middle = session.page.evaluate(
+        """() => { const all = document.querySelectorAll('canvas');
+          const c = all[all.length - 1], g = c.getContext('2d');
+          const any = (x) => g.getImageData(x, 100, 60, 60).data.some((v) => v);
+          return [any(20), any(c.width / 2)]; }"""
+    )
+    assert (left, middle) == (False, True)

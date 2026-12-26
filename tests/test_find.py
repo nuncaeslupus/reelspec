@@ -30,9 +30,16 @@ from reelspec.icons import lucide
 from reelspec.icons import names as icon_names
 from reelspec.model import validate
 from reelspec.templates import TEMPLATES
+from reelspec.textures import BASES
 
 # What a person asks for: the parts of which one must be among the answers.
 NEEDS = {
+    "a calm ocean at dawn": {"relief:sea", "relief:lake"},
+    "a boat on a stormy sea": {"relief:storm", "relief:sea"},
+    "camels crossing the desert dunes": {"relief:dunes"},
+    "snowy mountains behind a village": {"relief:mountains"},
+    "a wooden table": {"texture:wood"},
+    "brushed steel plate": {"texture:metal"},
     "name and role of the person talking": {"block:name-tag"},
     "an opening line that grabs attention": {"block:hook"},
     "show a number growing": {"element:kpi", "element:counter", "action:count"},
@@ -128,6 +135,7 @@ def test_every_use_names_a_real_part() -> None:
     known = {f"template:{n}" for n in TEMPLATES} | {f"element:{n}" for n in ELEMENTS}
     known |= {f"action:{n}" for n in ACTIONS} | {f"field:{n}" for n in FIELDS}
     known |= {f"block:{n}" for n in kits.shipped()}
+    known |= {f"{base}:{n}" for base, presets in BASES.items() for n in presets}
     parts = catalog.catalogue(Path.cwd())
     known |= {f"{k}:{e.name}" for k in KINDS[4:-1] for e in parts[k].entries}
     assert set(USES) - known == set()
@@ -167,7 +175,7 @@ def test_an_icon_is_found_by_its_name_and_by_what_people_call_it() -> None:
 
 def test_what_must_be_drawn_points_at_the_guide() -> None:
     assert "reelspec guide drawings" in text(["a sleepy dragon"])
-    alone = text(["a house on a hill"])  # an icon is no drawing
+    alone = text(["a house"])  # an icon is no drawing
     assert "only line icons matched" in alone and "reelspec guide drawings" in alone
 
 

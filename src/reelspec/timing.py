@@ -74,7 +74,12 @@ def error(entry: Json) -> tuple[str, str] | None:
 
 
 def moves_on(scene: Json) -> bool:
-    """Something in the scene moves to its end: a `boil` without `dur`, or a `loop`."""
+    """Something in the scene moves to its end: a `boil` without `dur`, a `loop`, or the sea."""
+    from reelspec.elements import elements_of
+    from reelspec.elements_relief import alive
+
+    if any(alive(el) for _, el in elements_of(scene)):
+        return True
     entries = [e for _, line in timelines_of(scene) for e in line]
     return any(
         e.get("repeat") == "loop" or (e.get("action") == "boil" and e.get("dur") is None)

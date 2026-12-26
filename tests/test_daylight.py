@@ -159,7 +159,8 @@ def test_what_cannot_be_is_told(fields: dict[str, Any], where: str, said: str) -
 
 def test_a_sunset_after_midnight_by_a_far_clock_is_in_its_night() -> None:
     point = {"lat": 34.05, "lon": -118.24, "text": "LA {sunset}"}
-    night = {"date": "2026-12-03", "zone": 1, "from": "1:00", "to": "3:00"}
-    out = resolve(_board(area="US", points=[point], night=night), Path("."))
-    assert out.findings == []
+    for more in ({"from": "1:00", "to": "3:00"}, {"from": "1:00"}, {"to": "3:00"}):
+        night = {"date": "2026-12-03", "zone": 1, **more}
+        out = resolve(_board(area="US", points=[point], night=night), Path("."))
+        assert out.findings == [], more
     assert "LA 1:44" in out.board["scenes"][0]["canvas"]["elements"][0]["_svg"]

@@ -1,0 +1,32 @@
+version: 1
+title: One base, several places
+scenes:
+  - dur: 4
+    canvas: &sky
+      size: [1920, 1080]
+      bg: {type: gradient, angle: 90, colors: ["#8ecbe8", "#f2f7fb"], motion: none}
+      elements:
+        - {id: a, type: relief, kind: sea, at: [0, 380, 1920, 700]}
+        - {id: t, type: text, text: "kind: sea", at: [80, 60, 1200, 90], size: 64, color: "#0b3b5c"}
+  - dur: 4
+    canvas:
+      size: [1920, 1080]
+      bg: {type: gradient, angle: 90, colors: ["#3b5b86", "#cfd8e2"], motion: none}
+      elements:
+        - {id: a, type: relief, kind: storm, at: [0, 330, 1920, 750]}
+        - {id: t, type: text, text: "kind: storm", at: [80, 60, 1700, 90], size: 56, color: "#ffffff"}
+  - dur: 4
+    canvas:
+      size: [1920, 1080]
+      bg: {type: gradient, angle: 90, colors: ["#f0a96b", "#fdebd0"], motion: none}
+      elements:
+        - {id: a, type: relief, kind: dunes, at: [0, 380, 1920, 700]}
+        - {id: t, type: text, text: "kind: dunes", at: [80, 60, 1200, 90], size: 64, color: "#5a2e12"}
+  - dur: 4
+    canvas:
+      size: [1920, 1080]
+      bg: {type: gradient, angle: 90, colors: ["#8fb6dc", "#eef4fa"], motion: none}
+      elements:
+        - {id: m, type: relief, kind: mountains, at: [0, 230, 1920, 850]}
+        - {id: c, type: relief, kind: clouds, height: 60, at: [0, 700, 1920, 380]}
+        - {id: t, type: text, text: "kind: mountains, over kind: clouds", at: [80, 60, 1500, 90], size: 64, color: "#1f3450"}

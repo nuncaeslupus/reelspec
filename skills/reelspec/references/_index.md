@@ -14,6 +14,8 @@ Load one when its line matches the task.
 - `characters.md`: load this for people, robots or animals that walk, talk, gesture, and for a
   character from an SVG.
 - `maps.md`: load this for a map: countries, places on it, routes between them.
+- `places.md`: load this for a sea, a desert, hills, mountains, snow or clouds, and for what a
+  shape is made of: wood, stone, metal, fabric.
 - `colour.md`: load this for a blur, a tint or black and white, for layers that mix like inks or
   lights, and for gradients.
 - `project-inputs.md`: load this when a board takes live numbers, screenshots of a real UI or

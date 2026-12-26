@@ -57,3 +57,15 @@ def texture_of(said: str | Json) -> Json:
     """All the settings of a `texture`: its preset's, and those given over them."""
     given = {"kind": said} if isinstance(said, str) else said
     return over(BASES["texture"].get(given.get("kind"), {}), given)
+
+
+def moves(texture: Json) -> bool:
+    """Whether a texture is never still: its glints come and go, or it drifts."""
+    shine = texture.get("shine") or {}
+    lit = shine.get("amount", 0.4) and shine.get("twinkle", 0.8) if shine else 0
+    return bool(lit or texture.get("drift"))
+
+
+def example(kind: str) -> Json:
+    """How a preset is written on a board."""
+    return {"type": "shape", "fill": "accent", "texture": kind, "at": [100, 100, 400, 300]}

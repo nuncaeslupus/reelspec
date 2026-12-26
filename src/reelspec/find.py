@@ -22,9 +22,12 @@ import yaml
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
+from reelspec.elements_relief import example as relief_example
 from reelspec.groups import GROUPS, MADE
 from reelspec.icons import names as icon_names
 from reelspec.templates import TEMPLATES, Json
+from reelspec.textures import BASES
+from reelspec.textures import example as texture_example
 
 # fields that every element takes, each with an element that has it
 FIELDS: dict[str, tuple[str, Json]] = {
@@ -153,6 +156,25 @@ USES: dict[str, str] = {
     "element:chart": "graph columns year plot data line bars trend growth statistics pie"
     " donut slices share percent scatter points stacked sales revenue prices hours values bar"
     " picked highlighted csv file figures",
+    "element:relief": "landscape scenery land terrain nature horizon waves",
+    "relief:sea": "ocean water waves beach coast seaside boat ship",
+    "relief:storm": "stormy rough sea ocean big waves",
+    "relief:lake": "calm water pond river still",
+    "relief:dunes": "desert sand sahara",
+    "relief:hills": "meadow countryside fields green grass valley",
+    "relief:mountains": "mountain range peaks alps snowy rocky",
+    "relief:canyon": "mesa rock desert steps stepped cliffs terraces",
+    "relief:snow": "snowfield snowy winter arctic ice",
+    "relief:clouds": "sky above banks of cloud fog",
+    "texture:water": "ripples pool wet",
+    "texture:sand": "grains beach glints",
+    "texture:snow": "ice frost sparkle",
+    "texture:grass": "lawn blades",
+    "texture:wood": "wooden planks table floor grain",
+    "texture:stone": "rock concrete marble wall",
+    "texture:metal": "steel brushed aluminium metallic",
+    "texture:paper": "card sheet",
+    "texture:fabric": "cloth textile linen woven",
     "element:periods": "strip band 24 hour hours of the day schedule time ranges slots zones shifts"
     " tariff phases seasons coloured segments stretches periods",
     "element:person": "people speaker human character mascot robot animal cartoon"
@@ -307,7 +329,7 @@ def _pasted(kind: str, name: str, example: Any) -> str:
         text = f"- {_flow({name: example})}"
         verb = "example " if kind == "template" else "describe block:"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec {verb}{name}`"
-    if kind in ("element", "action", "field", "icon"):
+    if kind in ("element", "action", "field", "icon", *BASES):
         text = f"- {_flow(example)}"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec describe {kind}:{name}`"
     return {
@@ -343,6 +365,10 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
                 yield kind, entry.name, entry.doc, entry.tags, None
     for name, (doc, example) in FIELDS.items():
         yield "field", name, doc, (), example
+    for name in BASES["relief"]:
+        yield "relief", name, "A `relief`, whose settings change it.", (), relief_example(name)
+    for name in BASES["texture"]:
+        yield "texture", name, "What a `shape` or a `relief` is made of.", (), texture_example(name)
 
 
 def _uses(kind: str, name: str) -> str:
@@ -406,7 +432,10 @@ def _more(part: Found) -> str:
     """The best part with what a board needs to use it: `describe` in three lines."""
     from reelspec.cli import COMMON_FIELDS, describe_any
 
-    info = describe_any(f"{part.kind}:{part.name}") or {}
+    whole = {"relief": "element:relief", "texture": "element:shape"}  # a preset's element
+    info = describe_any(whole.get(part.kind, f"{part.kind}:{part.name}")) or {}
+    if part.kind in whole:
+        info = info | {"doc": part.doc}
     known = COMMON_FIELDS.get("element" if part.kind == "icon" else part.kind, frozenset())
     fields, seen = [], set()
     for f in sorted(info.get("fields", []), key=lambda f: ("." in f["name"], not f["required"])):
@@ -435,7 +464,10 @@ def _more(part: Found) -> str:
             lines.append(f"    on: {_pasted('element', on, ELEMENTS[on].example)}")
     if fields:
         lines.append(f"    fields: {'; '.join(fields)}")
-    if guide := next((g.guide for g in GROUPS.values() if _key(part) in g.parts()), ""):
+    if guide := next(
+        (g.guide for g in GROUPS.values() if _key(part) in g.parts()),
+        "places" if part.kind in BASES else "",
+    ):
         lines.append(f"    more: `reelspec guide {guide}`")
     return "\n".join(lines)
 

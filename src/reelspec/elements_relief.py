@@ -4,7 +4,7 @@ Drawn by `runtime/elements/relief.js` from what `resolve_bases` puts in `_of`.""
 from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
 from reelspec.templates import NUM, POS, STR, Json, obj
-from reelspec.textures import BASES, SHARE, TEXTURE, over, texture_of
+from reelspec.textures import BASES, SHARE, TEXTURE, moves, over, texture_of
 
 RELIEF = Element(
     "relief",
@@ -76,3 +76,14 @@ def resolve_bases(board: Json) -> None:
                 el["_of"] = relief_of(el)
             elif "texture" in el:
                 el["_texture"] = texture_of(el["texture"])
+
+
+def alive(el: Json) -> bool:
+    """Whether a resolved element of a base moves by itself all the time."""
+    of, texture = el.get("_of") or {}, el.get("_texture") or (el.get("_of") or {}).get("texture")
+    return bool(of.get("drift") or of.get("swell") or (texture and moves(texture)))
+
+
+def example(kind: str) -> Json:
+    """How a preset is written on a board of 1920 by 1080."""
+    return {"type": "relief", "kind": kind, "at": [0, 380, 1920, 700]}
