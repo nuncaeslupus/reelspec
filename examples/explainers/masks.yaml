@@ -1,0 +1,68 @@
+# Any element inside a shape or a text: `mask` (skills/reelspec/references/elements.md).
+version: 1
+title: Masks
+preset: youtube
+theme: { bg: "#0d1020", ink: "#ffffff", accent: "#ff8a5c" }
+defaults: { transition: cut, pace: hold }
+scenes:
+  # a picture inside a word; the word opens until the picture is all there is
+  - id: word
+    dur: 4.2
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: sea, type: svg, src: sea.svg, at: [0, 0, 1280, 720], mask: { text: SUMMER, at: [90, 210, 1100, 300] } }
+      timeline:
+        - { at: 0, target: sea, action: animate, to: { mask: { scale: 1.06 } }, dur: 1.8, ease: linear }
+        - { at: 2, target: sea, action: animate, to: { mask: { scale: 60, origin: [0.335, 0.5] } }, dur: 1.8, ease: in }
+  # one picture in several shapes, which turn and change size
+  - id: shapes
+    dur: 4.4
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: star, type: svg, src: sea.svg, at: [60, 190, 360, 340], mask: { kind: star, inner: 0.55, at: [30, 20, 300, 300] } }
+        - { id: hexagon, type: svg, src: sea.svg, at: [460, 190, 360, 340], mask: { kind: polygon, sides: 6, at: [30, 20, 300, 300] } }
+        - { id: heart, type: svg, src: sea.svg, at: [860, 190, 360, 340], mask: { kind: path, path: "M50 90C-30 35 15-5 50 28C85-5 130 35 50 90Z" } }
+      timeline:
+        - { at: 0.1, target: [star, hexagon, heart], action: pop-in, stagger: 0.2 }
+        - { at: 1.3, target: star, action: animate, to: { mask: { rotate: 72 } }, dur: 1.4, ease: in-out }
+        - { at: 1.3, target: hexagon, action: animate, to: { mask: { rotate: 60 } }, dur: 1.4, ease: in-out }
+        - { at: 1.5, target: heart, action: animate, to: { mask: { scale: 0.8 } }, dur: 0.3 }
+        - { at: 1.8, target: heart, action: animate, to: { mask: { scale: 1 } }, dur: 0.3 }
+        - { at: 2.1, target: heart, action: animate, to: { mask: { scale: 0.8 } }, dur: 0.3 }
+        - { at: 2.4, target: heart, action: animate, to: { mask: { scale: 1 } }, dur: 0.3 }
+  # a soft light that looks around a diagram, then opens
+  - id: light
+    dur: 6
+    canvas:
+      size: [1280, 720]
+      elements:
+        - id: job
+          type: diagram
+          at: [140, 60, 1000, 600]
+          weight: bold
+          mask: { kind: circle, at: [403, 77, 190, 190], soft: 16 }
+          spec:
+            version: 1
+            kind: cycle
+            nodes: [{ id: idea, text: Idea }, { id: script, text: Script }, { id: film, text: Film }, { id: publish, text: Publish }]
+            edges: [{ from: idea, to: script }, { from: script, to: film }, { from: film, to: publish }, { from: publish, to: idea }]
+      timeline:
+        - { at: 0, target: job, action: animate, to: { scale: 1.7 }, dur: 0.01 }
+        - { at: 0.6, target: job, action: animate, to: { mask: { at: [536, 205, 190, 190] } }, dur: 0.8, ease: in-out }
+        - { at: 1.8, target: job, action: animate, to: { mask: { at: [403, 333, 190, 190] } }, dur: 0.8, ease: in-out }
+        - { at: 3, target: job, action: animate, to: { mask: { at: [273, 205, 190, 190] } }, dur: 0.8, ease: in-out }
+        - { at: 4.1, target: job, action: animate, to: { mask: { at: [-400, -600, 1800, 1800] } }, dur: 1, ease: in-out }
+  # a cover with a word cut out of it, over the picture
+  - id: cover
+    dur: 4
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: view, type: svg, src: sea.svg, at: [0, 0, 1280, 720] }
+        - { id: cover, type: shape, at: [0, 0, 1280, 720], fill: "#ffffff", mask: { text: "SEE\nMORE", at: [240, 70, 800, 580], invert: true } }
+      timeline:
+        - { at: 0, target: view, action: animate, to: { scale: 1.15 }, dur: 4, ease: linear }
+        - { at: 0.2, target: cover, action: wipe-in, from: left, dur: 0.9 }
+        - { at: 2.6, target: cover, action: wipe-out, from: right, dur: 0.9 }

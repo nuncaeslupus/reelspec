@@ -56,6 +56,7 @@ V02_CODES = [
     "W-MOTION-CUTS",
     "W-CONTRAST",
     "E-QR-OVERFLOW",
+    "E-MASK",
 ]
 CANVAS_PRESETS = ["steps", "features", "device", "quote"]
 # v0.4 (spec section 5, "v0.4 contracts"): verbs, options and board keys an agent writes
@@ -99,6 +100,7 @@ V05_EXAMPLES = [
     "examples/explainers/directions.yaml",
     "examples/explainers/text-settings.yaml",
     "examples/explainers/shapes.yaml",
+    "examples/explainers/masks.yaml",
     "examples/explainers/text-units.yaml",
     "examples/explainers/creator-blocks.yaml",
 ]

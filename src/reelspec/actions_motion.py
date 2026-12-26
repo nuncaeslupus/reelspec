@@ -31,6 +31,7 @@ from typing import Any
 
 from reelspec.actions import Action
 from reelspec.actions_basic import EACH
+from reelspec.cutout import MASK_TO
 from reelspec.elements_chart import DATA
 from reelspec.templates import BOOL, NUM, POS, SPAN, STR, XY, Json, obj
 
@@ -46,6 +47,7 @@ MOTION_DRIVES = {
     "scale": "scale",
     "level": "level",
     "width": "width",
+    "mask": "mask",
     "y": "value",
     "data": "data",
 }
@@ -61,6 +63,7 @@ TO = obj(
     scale={"type": "number", "minimum": 0},
     level={"type": "number", "minimum": 0, "maximum": 1},
     width={"type": "number", "minimum": 0, "description": "Its line's width in px."},
+    mask={**obj([], **MASK_TO), "minProperties": 1, "description": "Its `mask`, moved."},
     data={
         **DATA,
         "description": "A chart's new values, as many as it has; `series` match by name.",

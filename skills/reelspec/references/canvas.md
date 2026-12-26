@@ -91,6 +91,20 @@ Generic boards: `examples/explainers/flow.yaml` (dots along a flow), `examples/e
 (a call with a waveform), and in the same folder `run.yaml` (an agent run), `sessions.yaml`
 (sessions in parallel), `edit-list.yaml` (rules pruned from a file).
 
+## Masks
+
+`mask` on any element shows it only inside a shape or a text, in the element's own box:
+
+- `mask: star` (or `circle`, `ellipse`, `polygon`, `rect`), or with settings: `{kind: star, points: 6}`,
+  `{kind: path, path: "M0 0L10 5L0 10Z"}`, `{text: SEA}` (as large as fits; `"\n"` breaks a line).
+- `at: [x, y, w, h]` (px or % inside the element), `scale`, `rotate`, `origin`, `soft: 20` (a soft edge);
+  `invert: true` cuts the shape out of the element instead (a word cut out of a cover).
+- `{ target: sea, action: animate, to: { mask: { scale: 60, origin: [0.3, 0.5] } } }` opens it: put
+  `origin` on a letter's stroke, not in a gap.
+- All of it hidden is `E-MASK`. What is drawn around the element (a glow, a shadow) is cut away too.
+
+Example: `examples/explainers/masks.yaml`.
+
 ## Presentations
 
 A story told in slides (a growth story, a launch, a promo or event, a team intro, an update),

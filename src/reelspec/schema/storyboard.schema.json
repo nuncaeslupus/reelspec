@@ -2856,6 +2856,131 @@
           ],
           "description": "Class names that `styles:` rules `.name` select."
         },
+        "mask": {
+          "description": "Shows the element only inside a shape (`star`, or `{kind: star}` with its fields) or a text (`{text: SEA}`, as large as fits); `invert` shows it outside instead.",
+          "anyOf": [
+            {
+              "enum": [
+                "rect",
+                "ellipse",
+                "circle",
+                "polygon",
+                "star"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "rect",
+                    "ellipse",
+                    "circle",
+                    "polygon",
+                    "star",
+                    "path"
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "font": {
+                  "enum": [
+                    "heading",
+                    "body",
+                    "ui",
+                    "code"
+                  ]
+                },
+                "weight": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 900
+                },
+                "size": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "spacing": {
+                  "type": "number"
+                },
+                "radius": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "sides": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 60
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 60
+                },
+                "inner": {
+                  "type": "number",
+                  "minimum": 0.05,
+                  "maximum": 1,
+                  "description": "How far a star's inner corners stand from its middle; 1: as its points."
+                },
+                "path": {
+                  "type": "string",
+                  "pattern": "^\\s*[Mm]",
+                  "description": "SVG path data."
+                },
+                "invert": {
+                  "type": "boolean"
+                },
+                "at": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?%$"
+                      }
+                    ]
+                  },
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "description": "[x, y, w, h] in the element, px or %; the whole element when left out."
+                },
+                "scale": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Around its `origin`; many times over, it opens up whole."
+                },
+                "rotate": {
+                  "type": "number",
+                  "description": "Degrees, around its `origin`."
+                },
+                "origin": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "[x, y] in parts of its box; the middle when left out."
+                },
+                "soft": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Px of blur at its edge."
+                }
+              },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          ]
+        },
         "variant": {
           "type": "string",
           "description": "A named style set from `styles: variants`."
@@ -10355,6 +10480,56 @@
                     "type": "number",
                     "minimum": 0,
                     "description": "Its line's width in px."
+                  },
+                  "mask": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^-?\\d+(\\.\\d+)?%$"
+                            }
+                          ]
+                        },
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "description": "[x, y, w, h] in the element, px or %; the whole element when left out."
+                      },
+                      "scale": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "description": "Around its `origin`; many times over, it opens up whole."
+                      },
+                      "rotate": {
+                        "type": "number",
+                        "description": "Degrees, around its `origin`."
+                      },
+                      "origin": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "[x, y] in parts of its box; the middle when left out."
+                      },
+                      "soft": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Px of blur at its edge."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "description": "Its `mask`, moved."
                   },
                   "data": {
                     "anyOf": [

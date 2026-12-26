@@ -541,6 +541,7 @@ def _when(key: str, name: str, frag: Json) -> Json:
 def _canvas_defs() -> Json:
     """Schema of canvas elements and timeline entries, from the element and action registries."""
     from reelspec.actions import ACTIONS  # the registries' entries may import this module
+    from reelspec.cutout import MASK
     from reelspec.elements import ELEMENTS
     from reelspec.layout import relation_schema, with_align_to
 
@@ -574,6 +575,7 @@ def _canvas_defs() -> Json:
                     "anyOf": [STR, {"type": "array", "items": STR}],
                     "description": "Class names that `styles:` rules `.name` select.",
                 },
+                "mask": MASK,
                 "variant": {**STR, "description": "A named style set from `styles: variants`."},
                 "style": {"description": "Style keys over every `styles:` rule (a mapping)."},
                 "slot": {

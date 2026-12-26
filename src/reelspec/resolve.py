@@ -20,6 +20,7 @@ from reelspec.autostyle import apply_auto
 from reelspec.backgrounds import named, slots
 from reelspec.boxes import resolve_boxes
 from reelspec.canvas import expand_board, to_source
+from reelspec.cutout import no_box
 from reelspec.elements import elements_of
 from reelspec.elements_chart import chart_refs
 from reelspec.elements_chart import prepare as prepare_charts
@@ -370,6 +371,7 @@ def resolve(
         theme_findings += brand.fill_logos(data)
     layout.resolve_gaps(data)
     layout_findings = layout.relations(data)
+    layout_findings += no_box(data)
     data, flow_findings = expand_flows(data)
     flow_findings = layout_findings + flow_findings
     chart_refs(data)
