@@ -34,7 +34,7 @@ SETTINGS: Json = obj(
     ),
     angle=NUM,
     drift=_said(NUM, "Px a second it moves by itself."),
-    scale=POS,
+    scale={"type": "number", "minimum": 0.1, "maximum": 20},
     strength=SHARE,
     seed={"type": "integer", "minimum": 0},
 )

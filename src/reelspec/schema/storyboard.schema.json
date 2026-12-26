@@ -3924,7 +3924,8 @@
                       },
                       "scale": {
                         "type": "number",
-                        "exclusiveMinimum": 0
+                        "minimum": 0.1,
+                        "maximum": 20
                       },
                       "strength": {
                         "type": "number",
@@ -10336,7 +10337,8 @@
                       },
                       "scale": {
                         "type": "number",
-                        "exclusiveMinimum": 0
+                        "minimum": 0.1,
+                        "maximum": 20
                       },
                       "strength": {
                         "type": "number",

@@ -1,10 +1,12 @@
 """The bases `relief`, `light` and `texture`: a preset is only settings, a frame depends on t."""
 
+import io
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image
 
 from reelspec import timeline
 from reelspec.canvas import anim
@@ -125,3 +127,25 @@ def test_a_sun_rises_to_its_place_and_the_scene_waits_for_it(session: Session) -
         d = session.page.evaluate("() => document.querySelector('svg path').getAttribute('d')")
         tops.append(float(d.split("A")[0].split()[1]))
     assert tops == [250, 90, -70]
+
+
+@pytest.mark.parametrize("kind", BASES["relief"])
+def test_any_setting_at_its_end_draws(session: Session, kind: str) -> None:
+    for ends in ({"depth": 1, "vary": 1, "sharp": 1, "lean": 1}, {"depth": 0, "sharp": -1}):
+        _shots(session, [1], type="relief", kind=kind, **ends)
+    _shots(session, [1], type="shape", texture={"kind": "sand", "scale": 0.1})
+
+
+def test_a_lamp_brightens_what_is_under_it_and_darkens_the_rest(session: Session) -> None:
+    under = {"id": "u", "type": "shape", "fill": "#c04040", "at": [0, 0, 640, 360]}
+    lamp = {"id": "l", "type": "light", "kind": "glow", "color": "#4060ff", "amount": 1,
+            "dark": 0.5, "reach": 150, "at": [0, 0, 640, 360]}  # fmt: skip
+    board = _board(**lamp)
+    board["scenes"][0]["canvas"]["elements"] = [under, lamp]
+    timeline.load(session, resolve(board, Path(".")).board)
+    session.seek(1)
+    shot = Image.open(io.BytesIO(session.page.screenshot())).convert("RGB")
+    lit, dark = shot.getpixel((320, 180)), shot.getpixel((20, 20))
+    assert isinstance(lit, tuple) and isinstance(dark, tuple)
+    assert all(a >= b - 2 for a, b in zip(lit, (0xC0, 0x40, 0x40), strict=True)) and lit[2] > 200
+    assert all(a < b for a, b in zip(dark, (0xC0, 0x40, 0x40), strict=True))

@@ -65,7 +65,7 @@
   // Light that comes and goes on small spots: `size` from and to, `amount`, `twinkle` how much
   // each one goes out, `stretch` how long it lies.
   function glints(g, w, h, t, { size = [1, 3], amount = 0.4, twinkle = 0.8, stretch = 1, color }, seed, { x, y, scale, flat }) {
-    const cell = 46 * scale, rgb = R.bg.rgb(color || '#fff').join(','), low = cell * flat;
+    const cell = Math.max(12, 46 * scale), rgb = R.bg.rgb(color || '#fff').join(','), low = cell * flat;
     for (let j = Math.floor(-y / low) - 1; j <= (h - y) / low; j++) {
       for (let i = Math.floor(-x / cell) - 1; i <= (w - x) / cell; i++) {
         const r = (k) => draw(seed, 9, i * 7919 + j, k);
@@ -113,7 +113,8 @@
     const made = make(spec, seed), canvas = node.appendChild(document.createElement('canvas')), g = canvas.getContext('2d');
     canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
     let last = null;
-    return (t, w, h, path, own) => { // `own`: where a path of its own units is, and its scale
+    return (t, w, h, path, own, shown) => { // `own`: where a path of its own units is, and its scale
+      canvas.style.opacity = shown == null ? '' : String(shown); // as the fill of a shape that is being drawn
       const at = [made.still || t, w, h, path].join(' ');
       if (at === last || !(w > 0 && h > 0)) return;
       last = at;

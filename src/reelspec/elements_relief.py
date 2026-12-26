@@ -73,11 +73,14 @@ def relief_of(el: Json) -> Json:
 def resolve_bases(board: Json) -> None:
     """Put in each element of a base what the page draws it from."""
     for scene in board["scenes"]:
-        for _, el in elements_of(scene):
+        for path, el in elements_of(scene):
             if el.get("type") == "relief" and el.get("kind") in BASES["relief"]:
                 el["_of"] = relief_of(el)
             elif el.get("type") == "light" and el.get("kind") in BASES["light"]:
                 el["_of"] = light_of(el)
+                if not el["_of"]["disc"] and path[0] == "canvas" and "blend" not in el:
+                    el["blend"] = "hard-light"
+                    el["_of"]["blended"] = True
             elif "texture" in el:
                 el["_texture"] = texture_of(el["texture"])
 
