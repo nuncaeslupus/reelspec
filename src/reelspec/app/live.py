@@ -85,7 +85,31 @@ def _strings(node: Any) -> Iterator[str]:
 
 
 _PICTURES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
-_FILE = re.compile(r"(?!\w+:)[^\r\n\0]{1,250}\.\w{1,5}(#[\w-]+)?")
+_FILE = re.compile(r"[^\r\n\0]{1,250}\.\w{1,5}")
+_FROM = re.compile(r"\{\{\s*\w+:([^{}]+)\}\}")  # a value taken from a file, inside a text
+
+
+def _names(text: str, folder: Path) -> Iterator[str]:
+    """The files a text may name: `a.png`, `a.svg#part`, `json:package.json#/version`,
+    `{{count:shots/*.txt}}`, or anything that is there, as `Dockerfile`."""
+    for one in [text, *_FROM.findall(text)]:
+        name = re.sub(r"^\w{2,}:", "", one).partition("#")[0].strip()
+        if not 0 < len(name) <= 250 or name.startswith("//"):  # an address
+            continue
+        there = False
+        with suppress(OSError, ValueError):
+            there = _FILE.fullmatch(name) is None and (folder / name).is_file()
+        if there or "*" in name or _FILE.fullmatch(name):
+            yield name
+
+
+def _those_that_fit(folder: Path, name: str) -> list[Path]:
+    """What a name with `{{who}}` or `*` in it stands for, and the folder where more may come."""
+    some = re.sub(r"\{\{.*?\}\}", "*", glob.escape(name).replace("[{]", "{")).replace("[*]", "*")
+    near: list[Path] = []
+    with suppress(OSError, ValueError, NotImplementedError):
+        near = list(islice(folder.glob(some), 50))
+    return [*near, (folder / name).parent]
 
 
 def used_files(raw: Any, base: Path) -> set[Path]:
@@ -102,15 +126,12 @@ def used_files(raw: Any, base: Path) -> set[Path]:
     while named and len(found) < MOST_FILES:
         node, folder = named.pop()
         for text in _strings(node):
-            if not _FILE.fullmatch(text):
-                continue
-            name = text.partition("#")[0]
-            near = [folder / name, root / "media" / name]
-            if "{{" in name:  # `{{who}}.png`: any that fits
-                some = re.sub(r"\{\{.*?\}\}", "*", glob.escape(name).replace("[{]", "{"))
-                with suppress(OSError, ValueError, NotImplementedError):
-                    near = list(islice(folder.glob(some), 50))
-                near.append((folder / name).parent)
+            near: list[Path] = []
+            for name in _names(text, folder):
+                if "{{" in name or "*" in name:
+                    near += _those_that_fit(folder, name)
+                else:
+                    near += [folder / name, root / "media" / name]
             near += [p.with_suffix(".boxes.json") for p in near if p.suffix in _PICTURES]
             for path in near:
                 if path in found:
@@ -137,7 +158,7 @@ def _stamp(files: set[Path]) -> list[tuple[str, int, int]]:
     for path in sorted(files):
         try:
             info = path.stat()
-        except OSError:
+        except (OSError, ValueError):  # not there, or no name a file can have
             out.append((str(path), 0, 0))
         else:
             out.append((str(path), info.st_mtime_ns, info.st_size))
@@ -185,10 +206,15 @@ class Live(threading.Thread):
                 path, turn = self._now
                 if path is None or self._stop_now:
                     continue
-                now = _stamp({path} | self._files)
-                if turn != drawn or now != self._seen:
-                    self._seen, drawn = now, turn
-                    self._draw(path, turn)
+                try:
+                    now = _stamp({path} | self._files)
+                    if turn != drawn or now != self._seen:
+                        self._seen, drawn = now, turn
+                        self._draw(path, turn)
+                except Exception as exc:  # whatever it is, the next save must be looked at
+                    self._files = set()
+                    self._seen = _stamp({path})
+                    self._unforeseen(path, turn, exc)
         finally:
             model.VALID_SCENES = None
             self._drop()
@@ -223,9 +249,11 @@ class Live(threading.Thread):
             self._drop()
             self._problem(path, turn, [Finding("", "E-RUNTIME", "error", exc.message)])
         except Exception as exc:  # a board nobody foresaw must not end the window
-            self._problem(
-                path, turn, [Finding("", "E-RUNTIME", "error", f"{type(exc).__name__}: {exc}")]
-            )
+            self._unforeseen(path, turn, exc)
+
+    def _unforeseen(self, path: Path, turn: int, exc: Exception) -> None:
+        words = f"{type(exc).__name__}: {exc}".encode("utf-8", "replace").decode()
+        self._problem(path, turn, [Finding("", "E-RUNTIME", "error", words)])
 
     def _problem(self, path: Path, turn: int, findings: list[Finding]) -> None:
         self.tell(

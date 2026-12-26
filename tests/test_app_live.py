@@ -142,6 +142,88 @@ def test_files_that_come_later_or_are_named_by_others_redraw_it(
     assert ear.next("board")["board"]["theme"]["accent"] == "#445566"
 
 
+SHOWS = """\
+version: 1
+title: One
+scenes:
+  - id: a
+    split: {code: {file: %s}, result: {html: "<b>x</b>"}}
+"""
+SAYS = "version: 1\ntitle: One\nscenes:\n  - title: {text: %s}\n"
+
+
+def test_a_text_that_no_file_can_be_called_does_not_end_it(
+    heard: tuple[live.Live, Heard], tmp_path: Path
+) -> None:
+    worker, ear = heard
+    path = tmp_path / "one.yaml"
+    path.write_text(SAYS % r'"\ud83c\udfac Version 2.0"')  # half an emoji, then the other half
+    worker.show(path)
+    ear.events.get(timeout=40)
+    path.write_text(SAYS % "fixed")
+    assert "fixed" in json.dumps(ear.last("board")["board"])
+
+
+def test_a_look_that_fails_is_said_and_the_next_save_is_drawn(
+    heard: tuple[live.Live, Heard], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    worker, ear = heard
+    path = tmp_path / "one.yaml"
+    path.write_text(BOARD)
+
+    def fails(self: live.Live, path: Path, turn: int) -> None:
+        raise RuntimeError("nobody foresaw \ud83c this")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(live.Live, "_draw", fails)
+        worker.show(path)
+        assert "nobody foresaw" in ear.next("problem")["findings"][0]["message"]
+        time.sleep(4 * live.POLL)
+    assert ear.events.empty()  # said once
+    path.write_text(BOARD.replace("Hello", "Hola"))
+    assert "Hola" in json.dumps(ear.last("board")["board"])
+
+
+@pytest.mark.parametrize(
+    ("board", "file", "before", "after"),
+    [
+        (SHOWS % "App.svelte", "App.svelte", "one = 1", "two = 22"),
+        (SHOWS % "Dockerfile", "Dockerfile", "FROM one", "FROM twenty"),
+        (
+            "vars: {v: {from: 'json:package.json#/version'}}\n" + SAYS % '"v {{v}}"',
+            "package.json",
+            '{"version": "1.0"}',
+            '{"version": "2.0.1"}',
+        ),
+        (
+            "vars: {v: {from: 'count:shots/*.txt'}}\n" + SAYS % '"{{v}} shots"',
+            "shots/b.txt",
+            None,
+            "b",
+        ),
+    ],
+    ids=["long ending", "no ending", "a value of a file", "how many files"],
+)
+def test_every_kind_of_file_it_reads_redraws_it(
+    heard: tuple[live.Live, Heard],
+    tmp_path: Path,
+    board: str,
+    file: str,
+    before: str | None,
+    after: str,
+) -> None:
+    worker, ear = heard
+    (tmp_path / "shots").mkdir()
+    (tmp_path / "shots" / "a.txt").write_text("a")
+    if before is not None:
+        (tmp_path / file).write_text(before)
+    (tmp_path / "one.yaml").write_text(board)
+    worker.show(tmp_path / "one.yaml")
+    first = ear.next("board")["board"]
+    (tmp_path / file).write_text(after)
+    assert ear.next("board")["board"] != first
+
+
 def test_a_theme_a_style_or_a_picture_that_comes_later_is_noticed(
     heard: tuple[live.Live, Heard], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

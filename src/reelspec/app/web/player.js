@@ -32,8 +32,12 @@ class Frame {
 
   wait(key) {
     return new Promise((ok, no) => {
-      const late = setTimeout(() => { this.waits.delete(key); no(new Error('The video takes too long to draw.')); }, PATIENCE);
-      this.waits.set(key, (data) => { clearTimeout(late); ok(data); });
+      const got = (data) => { clearTimeout(late); ok(data); };
+      const late = setTimeout(() => {
+        if (this.waits.get(key) === got) this.waits.delete(key); // a later wait may have its place
+        no(new Error('The video takes too long to draw.'));
+      }, PATIENCE);
+      this.waits.set(key, got);
     });
   }
 
