@@ -418,3 +418,32 @@ def test_a_quick_change_after_a_removal_reaches_its_own_element(
     wait(page, lambda: "#0000aa" in path.read_text())
     assert "Hello" not in path.read_text() and "#777777" in path.read_text()
     assert '200], fill: "#0000aa"}' in path.read_text().split("id: last")[0]
+
+
+def test_a_double_click_goes_to_the_words(window: Opened) -> None:  # noqa: F811
+    page, _, path = window
+    box = page.locator(".picture").bounding_box()
+    assert box is not None
+    page.mouse.dblclick(box["x"] + HELLO[0] * box["width"], box["y"] + HELLO[1] * box["height"])
+    page.wait_for_selector("#side textarea:focus")
+    page.keyboard.type("Hola")
+    wait(page, lambda: "Hola" in path.read_text() and "Hello" not in path.read_text())
+
+
+def test_one_of_two_alike_stays_the_chosen_one(window: Opened) -> None:  # noqa: F811
+    page, _, path = window
+    twin = "  - title: {text: Same}\n"
+    path.write_text(BOARD + twin + twin)
+    wait(page, lambda: page.locator("#scenes > div").count() == 4)
+    page.locator("#scenes > div").nth(2).click()
+    page.wait_for_selector("#side h2:text-is('Scene 3')")
+    page.fill("#side textarea >> nth=0", "Other")
+    wait(page, lambda: "Other" in path.read_text())
+    page.keyboard.press("Escape")
+    page.locator("#scenes > div").nth(2).click()
+    page.wait_for_selector("#side h2:text-is('Scene 3')")
+    page.click("#undo")
+    wait(page, lambda: page.input_value("#side textarea >> nth=0") == "Same")
+    page.click("#redo")
+    wait(page, lambda: page.input_value("#side textarea >> nth=0") == "Other")
+    assert page.inner_text("#side h2") == "Scene 3"

@@ -233,9 +233,11 @@ function select(place, look) {
   panel.open(place, look).then(() => chat.about(panel.place && panel.found?.name));
 }
 let typing = false; // the second click of two goes to the words
+let last = { t: -1e9, x: 0, y: 0 };
 $('stage').addEventListener('pointerdown', (e) => {
   if (e.button || !player.front) return;
-  typing = e.detail > 1;
+  typing = e.timeStamp - last.t < 450 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 6;
+  last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
   player.pause();
   player.pick(e.clientX, e.clientY);
 });

@@ -197,3 +197,15 @@ def test_a_storyboard_of_the_agent_may_show_pictures(folder: Path) -> None:
     assert tools.create_board("two.yaml", text).startswith("saved")
     # the name of a file as mere words is no way in
     assert tools.edit_board("one.yaml", [{"old": "Bye", "new": "one.yaml"}]).startswith("saved")
+
+
+def test_another_value_of_a_file_the_user_shows_is_refused(folder: Path) -> None:
+    (folder / "config.json").write_text('{"title": "Hi", "api_key": "s3cret"}')
+    text = BOARD.replace("title: One", 'title: One\nvars: {t: {from: "json:config.json#/title"}}')
+    (folder / "one.yaml").write_text(text)
+    with pytest.raises(Refused, match="only the user"):
+        tools.edit_board("one.yaml", [{"old": "#/title", "new": "#/api_key"}])
+    with pytest.raises(Refused, match="only the user"):
+        tools.create_board("new/two.yaml", text)
+    assert not (folder / "new").exists()
+    assert tools.create_board("new/two.yaml", BOARD).startswith("saved")

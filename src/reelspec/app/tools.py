@@ -147,6 +147,7 @@ def _reads(text: str, path: Path) -> set[str]:
     opens: an agent that could add one would see its words in the picture of a frame. They are
     those really opened, for a storyboard has many ways to name a file."""
     from reelspec import model
+    from reelspec.app.live import _strings
     from reelspec.model import BoardError
     from reelspec.resolve import resolve
 
@@ -155,12 +156,15 @@ def _reads(text: str, path: Path) -> set[str]:
         _reads.listens = True  # type: ignore[attr-defined]
     _opened.names = set()
     try:
+        out = set()
         with contextlib.suppress(BoardError):
-            resolve(model.parse_text(text, path.name), path.parent, font_mode="offline")
+            raw = model.parse_text(text, path.name)
+            # another value of a file the user's own storyboard reads is new too
+            out = {s for _, s in _strings(raw) if s.startswith("json:")}
+            resolve(raw, path.parent, font_mode="offline")
         names = _opened.names
     finally:
         _opened.names = None
-    out = set()
     for name in names:
         full = Path(os.path.realpath(name))
         if full.is_relative_to(ROOT) and not _shows(inner := full.relative_to(ROOT).as_posix()):
@@ -193,6 +197,7 @@ def _keep(path: Path, text: str, before: str | None) -> str:
             f"you can't make a storyboard read {', '.join(sorted(reads))}: only the user can add "
             "that. Write the value itself, or ask for it; nothing was written",
         )
+    path.parent.mkdir(parents=True, exist_ok=True)
     write(path, text.encode("utf-8"))
     return _check(path)
 
@@ -232,7 +237,6 @@ def create_board(board: str, text: str) -> str:
     path = inside(board)
     if path.exists():
         raise Refused("UsageError", f"{board} exists: choose another name, or use `edit_board`")
-    path.parent.mkdir(parents=True, exist_ok=True)
     said = _keep(path, text, None)
     if MAY is not None:
         MAY.add(path)

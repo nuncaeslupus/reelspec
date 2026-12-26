@@ -23,11 +23,10 @@ function follow(place, before, after) {
     if (Array.isArray(before) && Array.isArray(after)) {
       const one = before[key], words = JSON.stringify(one);
       const same = (o) => (one?.id != null ? o?.id === one.id : JSON.stringify(o) === words);
-      if (!same(after[key])) {
-        const now = after.findIndex(same);
-        if (now >= 0) keys[i] = String(now);
-        else if (before.length !== after.length || one?.id != null) return '';
-      }
+      // with others just like it nobody can tell which of them it is now
+      const only = before.filter(same).length === 1 && after.filter(same).length === 1;
+      if (only) keys[i] = String(after.findIndex(same));
+      else if (before.length !== after.length) return '';
     }
     before = before?.[key];
     after = after?.[keys[i]];
@@ -72,7 +71,7 @@ export class Panel extends EventTarget {
     if (place && this.board) place = follow(place, this.board, event.board);
     this.board = event.board;
     if (this.place && !place) { this.dispatchEvent(new Event('close')); return; }
-    if (place !== this.place) this.player.choose(place);
+    if (place !== this.player.chosen) this.player.choose(place);
     await this.open(place, this.look, true);
   }
 
@@ -98,17 +97,24 @@ export class Panel extends EventTarget {
   async open(place, look = {}, again = false) {
     if (!again) await this.flush();
     const turn = (this.turn = (this.turn || 0) + 1);
+    // the thing was clicked in the video shown; the controls are those of the last one drawn
+    const { now, latest } = this.player;
+    const last = latest && !this.player.old.has(latest.version) ? latest : now;
+    if (!again) {
+      if (place && last !== now) place = follow(place, now.board, last.board);
+      this.board = last?.board;
+    }
     this.place = place;
     this.look = look;
     let found;
     try { found = await get('controls?' + encodeURIComponent(place)); } catch { return; } // the next video asks again
     if (turn !== this.turn || (again && this.busy && !this.moved)) return;
-    if (!again) this.board = this.player.now?.board;
     // what was just saved may not be drawn yet: these controls are still good for it
     const { old, saved, kept } = this.player;
     const late = old.has(found.version);
     this.version = kept && late ? saved : found.version;
-    this.stale = late; // the video of the save brings them anew
+    // the video of the save, or one drawn since the click, brings them anew
+    this.stale = late || (!again && found.version !== last?.version);
     if (!late) this.sent.clear();
     for (const f of found.fields) {
       const one = [...this.waiting.values()].find((w) => w.f.key === f.key && w.f.label === f.label);
