@@ -286,7 +286,7 @@ for _loader in (_Loader, _Fast):
 def _yaml(text: str) -> Any:
     if text.lstrip().startswith("{"):  # a script's `json.dumps`: YAML splits its emoji in two
         with contextlib.suppress(json.JSONDecodeError):
-            return json.loads(text)
+            return json.loads(text, parse_constant=str)  # NaN is no number here
     try:
         return yaml.load(text, _Fast)
     except yaml.YAMLError:  # it takes a little less than the other, with other messages
@@ -349,7 +349,8 @@ def parse(path: Path) -> Any:
 def parse_text(text: str, name: str) -> Any:
     """`parse` for the text of a storyboard file called `name`."""
     try:
-        return _settle(json.loads(text) if name.endswith(".json") else _yaml(text))
+        raw = name.endswith(".json")
+        return _settle(json.loads(text, parse_constant=str) if raw else _yaml(text))
     except _Shape as exc:
         raise BoardError(
             [Finding(_pointer(list(exc.path)), "E-SCHEMA", "error", f"{name}: {exc.why}")]

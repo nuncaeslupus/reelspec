@@ -694,7 +694,7 @@ def _arguments() -> dict[str, dict[str, Any]]:
         "every": {
             "description": "Seconds between tiles, e.g. 1; at most 60 tiles "
             "(default: a tile per scene).",
-            "exclusiveMinimum": 0,
+            "minimum": 0.05,
         },
         "draft": {
             "description": "A quick look: half the size, at most 15 frames a second, same layout "

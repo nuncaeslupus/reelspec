@@ -201,6 +201,7 @@ def test_what_a_move_brings_in_may_start_off_the_frame(
         ([], {"x": "t-2", "y": "0", "t": [0, 2], "unit": 50}, 200),
         ([{"at": 0, "action": "animate", "to": {"at": [500, 180]}}], [[520, 200], [700, 200]], 500),
         ([{"at": 0, "action": "slide-in"}], [[-60, 200], [400, 200]], 300),
+        ([{"at": 0, "action": "spotlight"}], [[-60, 200], [400, 200]], -80),
         ([{"at": 0, "action": "wipe-in"}], [[-60, 200], [400, 200]], -80),
         ([{"at": 1, "action": "animate", "to": {"rotate": 360}}], [[-60, 200], [400, 200]], -80),
         ([{"at": 0.5, "action": "set", "props": {"at": [500, 180]}}], [[-60, 9], [9, 9]], 500),
@@ -275,3 +276,5 @@ def test_a_board_printed_as_json_into_a_yaml_file_keeps_its_emoji(tmp_path: Path
     path = tmp_path / "b.yaml"
     path.write_text(json.dumps({"title": "\U0001f600"}))  # written \ud83d\ude00
     assert parse(path) == {"title": "\U0001f600"}
+    path.write_text('{"title": "t", "scenes": [{"dur": NaN}]}')
+    assert parse(path)["scenes"] == [{"dur": "NaN"}]  # for the schema to refuse
