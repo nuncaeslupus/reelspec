@@ -57,6 +57,7 @@ from reelspec.elements_diagram import arrow_lines, piece_names
 from reelspec.elements_diagram import targets as diagram_targets
 from reelspec.elements_run import index_errors, self_span
 from reelspec.model import Finding, _pointer
+from reelspec.paints import paint_errors
 from reelspec.presets import DEFAULT_PRESET, design_size, of_board
 from reelspec.resolvers import RESOLVERS
 from reelspec.templates import TEMPLATES
@@ -448,6 +449,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
             types[eid] = el["type"]
     for spot, apart in depth_errors(scene):
         err(spot, "E-ELEMENT", apart)
+    for spot, wrong in paint_errors(scene):
+        err(spot, "E-ACTION" if "timeline" in spot else "E-ELEMENT", wrong)
     placed = {el["id"]: el["in"] for _, el in elements_of(scene) if "id" in el and "in" in el}
     # `<diagram id>#<part>` and `<chart id>#<value>`, for target fields
     places = types | diagram_targets(scene) | chart_targets(scene)
@@ -602,6 +605,13 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
     dw, dh = canvas.get("size") or default
     moved = [e for e in entries if e["action"] == "along" and _comes_in(e["path"], dw, dh)]
     travels |= {t for e in moved for t in timing.targets_of(e) if isinstance(t, str)}
+    # larger than the canvas, so that a moving camera finds no edge of it; what a group holds too
+    deep = {
+        held
+        for el in canvas["elements"]
+        if el["type"] == "group" and "depth" in el
+        for held in el.get("items", ())
+    }
     out: list[Finding] = []
     for j, el in enumerate(canvas["elements"]):
         entry, at = ELEMENTS.get(el["type"]), el.get("at")
@@ -611,8 +621,8 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
             msg = "this text takes the room of the rest of the picture; make it shorter"
             ptr = _pointer(["scenes", i, "canvas", "elements", j])
             out.append(Finding(ptr, "E-OVERFLOW", "error", msg, scene=i))
-        if "depth" in el:
-            continue  # larger than the canvas, so that a moving camera finds no edge of it
+        if "depth" in el or el.get("id") in deep:
+            continue
         if "_bleed" in el:
             continue  # a screenshot meant to run off the picture's edge (shot, promo)
         if "in" in el or "_on" in el or el["type"] in ("cursor", "hand") or len(box) != 4:

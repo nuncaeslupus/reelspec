@@ -25,7 +25,7 @@ Load when things move in a canvas: which tool draws which movement, then how to 
 - people and voice: `person` + `pose`, `talking`; `waveform`, `ripple`;
   `frame-device` `screen: call`; a popup turning into a dialog: `morph`;
   a star turning into a heart: `morph` with `outline: true`
-- near and far layers, a camera that tilts: `depth`, `turn` ([depth.md](depth.md))
+- near and far layers, a camera that tilts: `depth`, `turn` (guide: `depth.md`)
 - many items as one: `group` (`marquee` for a looping strip, `clip: true`)
 - an agent run: `run` (`stops` with `outcome: allow|ask|block|pass|fail`, `detour`,
   `reroute`, ghosted `ends`); it times itself, so give it no timeline entries

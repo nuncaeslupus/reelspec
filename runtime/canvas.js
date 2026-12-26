@@ -161,6 +161,7 @@
     const layer = () => {
       const d = document.createElement('div');
       d.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;width:' + dw + 'px;height:' + dh + 'px';
+      d.dataset.layer = ''; // no element of its own (reelspec.js mixes across it)
       return stage.appendChild(d);
     };
     const world = layer(), fixed = layer();
@@ -219,6 +220,8 @@
     }
     // for reveal.js: a text whose `words` may change swaps its text nodes, not only its text
     for (const it of items) if (it.el.words || tl.some((x) => (x.e.words || (x.e.props && x.e.props.words)) && byId[x.key] === it)) it.node.dataset.worded = '';
+    // a text that is or turns to a gradient: the letters not read yet cannot be hidden one by one (reveal.js), so it is read as one
+    for (const it of items) if (it.el.type === 'text' && [it.el, ...tl.filter((x) => byId[x.key] === it).flatMap((x) => [x.e, x.e.to, x.e.props])].some((o) => o && R.gradient.is(o.color))) for (const x of it.node.querySelectorAll('[data-read]')) x.dataset.whole = '';
     // a warped element and its warp layer get compositor layers of their own from the start,
     // so warping never re-rasters (partially, so seek-order dependent) what lies around them
     for (const x of tl) if (actionOf(x.e.action).warp) byId[x.key].node.style.willChange = 'transform, opacity';
@@ -248,6 +251,16 @@
       d.appendChild(it.node);
       return { layer: d, node: it.node, f: share(it) };
     });
+    for (const it of items) if (it.el.blend) (planes.find((x) => x.node === it.node)?.layer || it.node).style.mixBlendMode = it.el.blend;
+    // The moving world hides from a blend what lies behind it, so the scene's background is
+    // drawn again inside it (backgrounds.js fills `behind`), where it stays still.
+    const behind = !tpl && items.some((it) => it.el.blend) && document.createElement('div');
+    if (behind) {
+      behind.dataset.behind = '';
+      behind.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;width:' + ctx.W + 'px;height:' + ctx.H + 'px';
+      if (stage.style.background) { const d = behind.appendChild(document.createElement('div')); d.style.cssText = 'position:absolute;left:' + ox + 'px;top:' + oy + 'px;width:' + dw * k + 'px;height:' + dh * k + 'px'; d.style.background = stage.style.background; }
+      world.prepend(behind);
+    }
     const owners = new Set(items.map((it) => it.node));
     const firsts = new Set();
     for (const x of tl) {
@@ -518,7 +531,7 @@
         ns.transform = 'translate(' + s1.tx + 'px,' + (s1.ty - lift) + 'px) ' + R.scaled(s1) + ' rotate(' + s1.rotate + 'deg)'
           + (s1.flip && s1.flip.deg ? ' perspective(1400px) rotate' + (s1.flip.axis === 'x' ? 'X' : 'Y') + '(' + s1.flip.deg + 'deg)' : '');
         ns.opacity = s1.opacity;
-        ns.filter = (s1.boil ? R.boil(s1.boil, dw, dh) + ' ' : '') + (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '') + (s1.pixels ? ' ' + R.pixels(s1.pixels) : '');
+        ns.filter = ((s1.props.filter ? R.looks.filter(it.node, s1.props.filter) + ' ' : '') + (s1.boil ? R.boil(s1.boil, dw, dh) + ' ' : '') + (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '') + (s1.pixels ? ' ' + R.pixels(s1.pixels) : '')).trim();
         ns.clipPath = s1.clip;
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';
@@ -532,6 +545,7 @@
         R.cutout(it.node, s1);
       });
       world.style.transform = 'translate(' + dw / 2 + 'px,' + dh / 2 + 'px) ' + (cam.rotate ? 'rotate(' + cam.rotate + 'deg) ' : '') + 'scale(' + cam.scale + ') translate(' + -cam.x + 'px,' + -cam.y + 'px)';
+      if (behind) behind.style.transform = 'translate(' + cam.x + 'px,' + cam.y + 'px) scale(' + 1 / cam.scale + ') ' + (cam.rotate ? 'rotate(' + -cam.rotate + 'deg) ' : '') + 'translate(' + (-dw / 2 - ox / k) + 'px,' + (-dh / 2 - oy / k) + 'px) scale(' + 1 / k + ')';
       // a plane at another depth: the camera's own transform undone, then its share of it
       for (const { layer: d, node, f } of planes) {
         const [jx, jy] = cam.jolt, x = dw / 2 + (cam.x - jx - dw / 2) * f + jx, y = dh / 2 + (cam.y - jy - dh / 2) * f + jy, z = Math.pow(cam.scale, f - 1);
@@ -552,6 +566,7 @@
           x += p.tx; y += p.ty - Math.max(0, Math.min(root.up.maxScroll, p.scroll));
         }
         it.warped = warps[st[j].warp.name](it.node, { ...it.box, x, y }, st[j]);
+        if (it.el.blend) it.warped.style.mixBlendMode = it.el.blend;
         // over the rest, as without a depth: in a layer of its own that goes with the element's
         const plane = planes.find((x) => x.node === root.node);
         if (plane) {

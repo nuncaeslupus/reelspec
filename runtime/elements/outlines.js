@@ -108,7 +108,7 @@
     if (!loops.length) loops = [{ pts: [[w / 2, h / 2], [w / 2, h / 2]], open: true }];
     if (cs.fill !== 'none') for (const l of loops) if (l.open) Object.assign(l, { open: false, gap: true }); // SVG fills it as if closed
     const stroke = solid(cs.stroke), dash = s.hasAttribute('pathLength') ? [] : (cs.strokeDasharray.match(/[\d.]+/g) || []).map((v) => v * k); // pathLength: `draw` at work
-    return { loops, shape: true, paint: { fill: solid(cs.fill), stroke, width: stroke === 'transparent' ? 0 : (parseFloat(cs.strokeWidth) || 0) * k, join: cs.strokeLinejoin, cap: cs.strokeLinecap, dash } };
+    return { loops, shape: true, paint: { fill: solid(cs.fill), turning: s._gradient && s._gradient.of, stroke, width: stroke === 'transparent' ? 0 : (parseFloat(cs.strokeWidth) || 0) * k, join: cs.strokeLinejoin, cap: cs.strokeLinecap, dash } };
   }
 
   // A line that must become a closed form, as one there and back.

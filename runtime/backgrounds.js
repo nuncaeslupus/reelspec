@@ -471,6 +471,7 @@
   };
 
   let layers = [];
+  let copies = []; // of them, for the canvases with a `blend`
 
   // One layer: a full-page canvas inside `host` (before `before`), drawn from spec at t;
   // on screen from `start` for `span` seconds (a video's clock and kenburns' progress).
@@ -581,10 +582,34 @@
       sc.el.style.backgroundColor = 'rgb(' + l.base.map(Math.round).join(',') + ')';
       layers.push(l);
     }
+    copies = [];
+    for (const sc of scenes) {
+      const to = sc.el.querySelector('[data-behind]');
+      if (to) copies.push(copy(sc, to, glowEl));
+    }
+  }
+
+  // The background behind a scene, drawn again inside its canvas for the elements that `blend`
+  // (canvas.js): what is on the page there, or a picture of the background's own layer.
+  function copy(sc, to, glowEl) {
+    const from = layers.find((l) => l.el === sc.el) || layers.find((l) => !l.el), base = document.createElement('div');
+    base.style.cssText = 'position:absolute;inset:0;overflow:hidden;background:' + (from ? '' : 'var(--bg)');
+    to.prepend(base);
+    if (!from) { if (glowEl) { const g = base.appendChild(glowEl.cloneNode()); g.style.display = ''; } return () => {}; }
+    const cv = base.appendChild(document.createElement('canvas'));
+    [cv.width, cv.height] = [from.cv.width, from.cv.height];
+    cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%';
+    return () => {
+      if (sc.el.style.visibility === 'hidden') return;
+      const g = cv.getContext('2d');
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.drawImage(from.cv, 0, 0);
+    };
   }
 
   function seek(t) {
     for (const l of layers) if (!l.el || l.el.style.visibility !== 'hidden') l.draw(t);
+    for (const draw of copies) draw();
   }
 
   R.bg = { get types() { return Object.keys(TYPES); }, mount, seek, rgb: (c, node) => within(node || document.documentElement, () => rgb(c)) };

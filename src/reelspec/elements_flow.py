@@ -136,7 +136,7 @@ def _expand(
          "at": out.nodes[str(n["id"])], "_node": True}
         for n in el["nodes"]
     ]  # fmt: skip
-    group: Json = {k: el[k] for k in ("in", "skin", "depth") if k in el}
+    group: Json = {k: el[k] for k in ("in", "skin", "depth", "filter", "blend") if k in el}
     group |= {
         "id": fid,
         "type": "group",
@@ -266,7 +266,7 @@ def expand_flows(board: Json) -> tuple[Json, list[Finding]]:
                 # the page scales and moves the nodes and bend points, laid out from (0, 0) at
                 # their own size, onto it (`_on`, layout.js)
                 spot = f"{fid}._box"
-                keep = {k: el[k] for k in ("in", "slot", "_rel") if k in el}
+                keep = {k: el[k] for k in ("in", "slot", "_rel", "depth") if k in el}
                 elements[parts[-1]] = {
                     **keep, "id": spot, "type": "overlay", "_spot": gen["size"],
                     "gap": 0, "pad": 0,

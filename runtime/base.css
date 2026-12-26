@@ -15,7 +15,7 @@ html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--bg
 .alone * { visibility: hidden !important }
 .alone [data-alone], .alone [data-alone] *, .alone mask * { visibility: visible !important }
 .alone [data-alone=bare] { mask: none !important }
-.no-bg .bgglow, .no-bg .bg-layer { display: none !important }
+.no-bg .bgglow, .no-bg .bg-layer, .no-bg [data-behind] { display: none !important }
 ::highlight(reelspec-hide) { color: transparent; text-shadow: none; -webkit-text-stroke-color: transparent } /* text not yet read (reveal.js) */
 .scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 56px; font-weight: var(--weight-body, 400) }
 .bgglow { position: absolute; inset: -20%; background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--ac) 22%, transparent), transparent 45%), radial-gradient(circle at 80% 90%, color-mix(in srgb, var(--ac2) 16%, transparent), transparent 45%) }

@@ -157,6 +157,8 @@ Agents: start from [`skills/reelspec/SKILL.md`](https://github.com/nuncaeslupus/
 - **UI kit and skins**: composer, modal, consent, toast, cards and more, styled by a skin.
 - **Cursor and camera**: cursor moves and clicks; camera `zoom-to`, `pan`, `follow`, `turn`,
   `shake`, and `depth` on elements, so that near things move more than far ones.
+- **Colour**: `filter` (blur, brightness, tint, black and white), `blend` modes and gradients on
+  shapes and text, all but the blend animated.
 - **Presets**: output sizes for READMEs, social, stores and blogs (`--preset`).
 - **Themes and fonts**: `default`, `calm` or a theme file; `google:` fonts are pinned by
   sha256 in `reelspec.fonts.lock` (`--offline` uses the cache, `--update-fonts` re-pins).
@@ -238,6 +240,7 @@ written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
 `examples/explainers/masks.yaml` (a picture inside a word, a star or a soft light),
 `examples/explainers/text-units.yaml` (text that enters and leaves by word or line),
 `examples/explainers/depth.yaml` (a camera that turns, near and far layers),
+`examples/explainers/colours.yaml` (filters, blend modes and gradients),
 `examples/explainers/effects.yaml` (confetti, snow, smoke, sparks, a comic burst, countdowns) and
 `examples/explainers/creator-blocks.yaml` (an opening hook, a name tag and a subscribe reminder).
 

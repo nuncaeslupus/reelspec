@@ -34,6 +34,19 @@ FIELDS: dict[str, tuple[str, Json]] = {
         " than far ones.",
         {"type": "image", "src": "hills.png", "at": [-200, 0, 1680, 720], "depth": 3},
     ),
+    "filter": (
+        "Blur, brightness, contrast, saturation, hue and tint of any element; `animate` moves it.",
+        {
+            "type": "image",
+            "src": "city.jpg",
+            "at": [0, 0, 1280, 720],
+            "filter": {"blur": 8, "brightness": 0.6},
+        },
+    ),
+    "blend": (
+        "How an element's colours mix with what is behind it: `multiply`, `screen`, `overlay`...",
+        {"type": "image", "src": "light.jpg", "at": [0, 0, 1280, 720], "blend": "screen"},
+    ),
 }
 TOP = 5
 DOC_CHARS = 170
@@ -124,6 +137,9 @@ USES: dict[str, str] = {
     "field:mask": "picture photo video inside a word letters text star circle round shape crop"
     " cut out hole knockout reveal through see",
     "field:depth": "parallax layers near far foreground background landscape scenery 3d",
+    "field:filter": "blur defocus out of focus brightness contrast saturation black and white"
+    " grayscale sepia tint colour grade look dark dim photo",
+    "field:blend": "multiply screen overlay mix blending light leak texture",
     "element:flow": "process flowchart pipeline boxes arrows how it works steps",
     "element:waveform": "audio voice sound podcast speaking",
     "element:ripple": "pulse signal broadcast",

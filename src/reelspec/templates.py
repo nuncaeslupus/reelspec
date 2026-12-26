@@ -545,6 +545,7 @@ def _canvas_defs() -> Json:
     from reelspec.depth import DEPTH
     from reelspec.elements import ELEMENTS
     from reelspec.layout import relation_schema, with_align_to
+    from reelspec.paints import BLEND, FILTER
 
     relation_props, relation_when = relation_schema()
 
@@ -578,6 +579,8 @@ def _canvas_defs() -> Json:
                 },
                 "mask": MASK,
                 "depth": DEPTH,
+                "filter": FILTER,
+                "blend": BLEND,
                 "variant": {**STR, "description": "A named style set from `styles: variants`."},
                 "style": {"description": "Style keys over every `styles:` rule (a mapping)."},
                 "slot": {

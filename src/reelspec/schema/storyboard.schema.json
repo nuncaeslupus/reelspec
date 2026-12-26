@@ -2991,6 +2991,80 @@
           "maximum": 20,
           "description": "How far behind the canvas it stands, for the camera: 1 moves half as much, 3 a quarter; -0.5 is in front and moves twice as much (default 0)."
         },
+        "filter": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "blur": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 200,
+              "description": "Px of blur."
+            },
+            "brightness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "1 as it is, 0 black, 2 twice as bright."
+            },
+            "contrast": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "1 as it is, 0 flat grey."
+            },
+            "saturation": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "1 as it is, 0 black and white."
+            },
+            "hue": {
+              "type": "number",
+              "description": "Degrees round the colour wheel."
+            },
+            "tint": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "color"
+              ],
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "description": "In shades of one `color`: all of it at `amount` 1 (default), half at 0.5."
+            }
+          },
+          "description": "How its colours look, and what it holds: `blur` px, `brightness`, `contrast`, `saturation`, `hue`, `tint`. `animate` moves it."
+        },
+        "blend": {
+          "enum": [
+            "multiply",
+            "screen",
+            "overlay",
+            "darken",
+            "lighten",
+            "color-dodge",
+            "color-burn",
+            "hard-light",
+            "soft-light",
+            "difference",
+            "exclusion",
+            "hue",
+            "saturation",
+            "color",
+            "luminosity"
+          ],
+          "description": "How its colours mix with what is behind it on the canvas (in a group or another element: with what that holds). `multiply` darkens, `screen` lightens."
+        },
         "variant": {
           "type": "string",
           "description": "A named style set from `styles: variants`."
@@ -3055,7 +3129,33 @@
                 "maximum": 900
               },
               "color": {
-                "type": "string"
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "gradient"
+                    ],
+                    "properties": {
+                      "gradient": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 8
+                      },
+                      "angle": {
+                        "type": "number",
+                        "description": "Its way in degrees: 0 to the right (default), 90 down."
+                      }
+                    }
+                  }
+                ],
+                "description": "A colour, or `{gradient: [colours], angle}` (0 to the right, 90 down)."
               },
               "font": {
                 "enum": [
@@ -3635,7 +3735,33 @@
                 "description": "SVG path data."
               },
               "fill": {
-                "type": "string"
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "gradient"
+                    ],
+                    "properties": {
+                      "gradient": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 8
+                      },
+                      "angle": {
+                        "type": "number",
+                        "description": "Its way in degrees: 0 to the right (default), 90 down."
+                      }
+                    }
+                  }
+                ],
+                "description": "A colour, or `{gradient: [colours], angle}` (0 to the right, 90 down)."
               },
               "width": {
                 "type": "number",
@@ -10785,13 +10911,65 @@
                     "maxItems": 2
                   },
                   "fill": {
-                    "type": "string"
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "gradient"
+                        ],
+                        "properties": {
+                          "gradient": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "minItems": 2,
+                            "maxItems": 8
+                          },
+                          "angle": {
+                            "type": "number",
+                            "description": "Its way in degrees: 0 to the right (default), 90 down."
+                          }
+                        }
+                      }
+                    ],
+                    "description": "A colour, or `{gradient: [colours], angle}` (0 to the right, 90 down)."
                   },
                   "stroke": {
                     "type": "string"
                   },
                   "color": {
-                    "type": "string"
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "gradient"
+                        ],
+                        "properties": {
+                          "gradient": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "minItems": 2,
+                            "maxItems": 8
+                          },
+                          "angle": {
+                            "type": "number",
+                            "description": "Its way in degrees: 0 to the right (default), 90 down."
+                          }
+                        }
+                      }
+                    ],
+                    "description": "A colour, or `{gradient: [colours], angle}` (0 to the right, 90 down)."
                   },
                   "opacity": {
                     "type": "number",
@@ -10864,6 +11042,58 @@
                     "additionalProperties": false,
                     "minProperties": 1,
                     "description": "Its `mask`, moved."
+                  },
+                  "filter": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "properties": {
+                      "blur": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 200,
+                        "description": "Px of blur."
+                      },
+                      "brightness": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "1 as it is, 0 black, 2 twice as bright."
+                      },
+                      "contrast": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "1 as it is, 0 flat grey."
+                      },
+                      "saturation": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "1 as it is, 0 black and white."
+                      },
+                      "hue": {
+                        "type": "number",
+                        "description": "Degrees round the colour wheel."
+                      },
+                      "tint": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "color": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          }
+                        },
+                        "description": "In shades of one `color`: all of it at `amount` 1 (default), half at 0.5.",
+                        "minProperties": 1
+                      }
+                    },
+                    "description": "Its `filter`, moved: the fields left out stay as they are."
                   },
                   "data": {
                     "anyOf": [

@@ -1,0 +1,81 @@
+# Colour: filters, blend modes and gradients, all of them moving
+# (skills/reelspec/references/colour.md).
+version: 1
+title: Colour
+preset: youtube
+theme: { bg: "#0d1020", ink: "#ffffff", accent: "#ff8a5c", accent2: "#5cc8ff" }
+defaults: { transition: cut, pace: hold }
+scenes:
+  # one picture, several looks: each label comes with its own
+  - id: filters
+    dur: 8
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: sea, type: svg, src: sea.svg, at: [0, 0, 1280, 720], filter: { blur: 24, brightness: 0.55 } }
+        - { id: blur, type: text, at: [80, 60], text: Out of focus, size: 72, weight: 800, shadow: true }
+        - { id: clear, type: text, at: [80, 60], text: In focus, size: 72, weight: 800, shadow: true }
+        - { id: gray, type: text, at: [80, 60], text: Black and white, size: 72, weight: 800, shadow: true }
+        - { id: sepia, type: text, at: [80, 60], text: An old photo, size: 72, weight: 800, shadow: true }
+        - { id: neon, type: text, at: [80, 60], text: Another world, size: 72, weight: 800, shadow: true }
+      timeline:
+        - { at: 0, target: sea, action: animate, to: { scale: 1.08 }, dur: 0 } # a blur fades at the edges: past the frame
+        - { at: 0, target: blur, action: fade-in, dur: 0.3 }
+        - { at: 1.2, target: sea, action: animate, to: { filter: { blur: 0, brightness: 1 } }, dur: 0.9, ease: in-out }
+        - { at: 1.2, target: blur, action: fade-out, dur: 0.3 }
+        - { at: 1.6, target: clear, action: fade-in, dur: 0.3 }
+        - { at: 2.9, target: sea, action: animate, to: { filter: { saturation: 0, contrast: 1.3 } }, dur: 0.7, ease: in-out }
+        - { at: 2.9, target: clear, action: fade-out, dur: 0.3 }
+        - { at: 3.2, target: gray, action: fade-in, dur: 0.3 }
+        - { at: 4.5, target: sea, action: animate, to: { filter: { tint: { color: "#ffcf8a" }, contrast: 1 } }, dur: 0.7, ease: in-out }
+        - { at: 4.5, target: gray, action: fade-out, dur: 0.3 }
+        - { at: 4.8, target: sepia, action: fade-in, dur: 0.3 }
+        - { at: 6.1, target: sea, action: animate, to: { filter: { tint: { amount: 0 }, saturation: 1.3, hue: -110 } }, dur: 1, ease: in-out }
+        - { at: 6.1, target: sepia, action: fade-out, dur: 0.3 }
+        - { at: 6.4, target: neon, action: fade-in, dur: 0.3 }
+  # inks on paper, then the same three as lights in the dark
+  - id: inks
+    dur: 3.4
+    canvas:
+      size: [1280, 720]
+      bg: "#f7f3ea"
+      elements:
+        - { id: c, type: shape, kind: ellipse, at: [60, 110, 300, 300], fill: "#00b7ee", blend: multiply }
+        - { id: m, type: shape, kind: ellipse, at: [920, 110, 300, 300], fill: "#ff3d9a", blend: multiply }
+        - { id: y, type: shape, kind: ellipse, at: [490, 780, 300, 300], fill: "#ffd800", blend: multiply }
+        - { type: text, at: [80, 600], text: "multiply: inks on paper", size: 48, weight: 700, color: "#1a1a2e" }
+      timeline:
+        - { at: 0.2, target: c, action: animate, to: { at: [390, 60] }, dur: 1.2, ease: in-out }
+        - { at: 0.35, target: m, action: animate, to: { at: [570, 60] }, dur: 1.2, ease: in-out }
+        - { at: 0.5, target: y, action: animate, to: { at: [480, 220] }, dur: 1.2, ease: in-out }
+        - { at: 2, target: camera, action: turn, rotate: 5, dur: 1.2, ease: in-out }
+  - id: lights
+    dur: 3.4
+    canvas:
+      size: [1280, 720]
+      bg: "#07080f"
+      elements:
+        - { id: r, type: shape, kind: ellipse, at: [390, 60, 300, 300], fill: "#ff2a2a", blend: screen, filter: { blur: 6 } }
+        - { id: g, type: shape, kind: ellipse, at: [590, 60, 300, 300], fill: "#1fe06a", blend: screen, filter: { blur: 6 } }
+        - { id: b, type: shape, kind: ellipse, at: [490, 220, 300, 300], fill: "#2a5bff", blend: screen, filter: { blur: 6 } }
+        - { type: text, at: [80, 600], text: "screen: lights in the dark", size: 48, weight: 700 }
+      timeline:
+        - { at: 0, target: [r, g, b], stagger: 0.25, action: fade-in, dur: 0.4 }
+        - { at: 1.2, target: [r, g, b], stagger: 0.12, action: wiggle, dur: 1.6 }
+  # a gradient on letters and on shapes, turning into others
+  - id: gradients
+    dur: 5
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: word, type: text, at: [80, 70], text: Any colour, size: 190, weight: 900, color: { gradient: ["#ff8a00", "#ff2e71", "#8a5cff"] } }
+        - { id: box, type: shape, at: [100, 400, 260, 220], radius: 36, fill: { gradient: ["#00e0a4", "#0a6cff"], angle: 45 } }
+        - { id: star, type: shape, kind: star, at: [510, 380, 260, 260], fill: { gradient: ["#ffd84d", "#ff5a36"], angle: 90 } }
+        - { id: disc, type: shape, kind: ellipse, at: [920, 390, 240, 240], fill: accent }
+      timeline:
+        - { at: 0.1, target: word, action: drop-in, dur: 1 }
+        - { at: 0.4, target: [box, disc], stagger: 0.2, action: pop-in, dur: 0.4 }
+        - { at: 1.6, target: word, action: animate, to: { color: { gradient: ["#5cc8ff", "#00e0a4", "#f4ff61"], angle: 60 } }, dur: 1, ease: in-out }
+        - { at: 1.8, target: disc, action: animate, to: { fill: { gradient: ["#ff5ca8", "#5c6bff"], angle: 120 } }, dur: 1, ease: in-out }
+        - { at: 2.8, target: box, action: morph, to: star, outline: true, dur: 1.1, ease: in-out }
+        - { at: 3.8, target: disc, action: animate, to: { fill: { gradient: ["#5cffe0", "#ff5ca8"], angle: 300 } }, dur: 0.9, ease: in-out }

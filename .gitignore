@@ -38,3 +38,7 @@ htmlcov/
 # tests/test_v01_compat.py writes these beside a board while it renders
 .*.hold.json
 examples/store/reelspec.fonts.lock
+
+# written by test runs
+/reelspec.fonts.lock
+/examples/logo/reelspec.fonts.lock

@@ -16,6 +16,7 @@ from typing import Any
 
 from reelspec.backgrounds import MEDIA_KNOBS
 from reelspec.elements import Element
+from reelspec.paints import PAINT
 from reelspec.templates import ASSET, BOOL, NUM, POS, STR, obj
 from reelspec.templates import ICONS as ICONS  # re-exported: defined beside the templates
 
@@ -112,7 +113,7 @@ BASIC_ELEMENTS: list[Element] = [
             text=STR,
             size=POS,
             weight=WEIGHT,
-            color=STR,
+            color=PAINT,
             font=FONT_ROLES,
             align=ALIGN,
             **TEXT_LOOK,
@@ -196,7 +197,7 @@ BASIC_ELEMENTS: list[Element] = [
             [],
             kind={"enum": ["rect", "ellipse", "line", "arc", "polygon", "star", "path"]},
             **FREE,
-            fill=STR,
+            fill=PAINT,
             width={"type": "number", "minimum": 0},
             radius=RADIUS,
             hand=BOOL,

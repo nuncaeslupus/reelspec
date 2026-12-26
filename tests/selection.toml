@@ -36,6 +36,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "runtime/actions/boil.js" = ["tests/test_boil.py"]
 "runtime/actions/cutout.js" = ["tests/test_masks.py"]
 "src/reelspec/depth.py" = ["tests/test_depth.py"]
+"src/reelspec/paints.py" = ["tests/test_filters.py"]
 "src/reelspec/cutout.py" = ["tests/test_masks.py"]
 "src/reelspec/checks/cutout.py" = ["tests/test_masks.py"]
 "src/reelspec/actions_boil.py" = ["tests/test_boil.py", "tests/test_docs.py"]
