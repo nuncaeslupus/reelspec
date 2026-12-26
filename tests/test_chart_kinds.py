@@ -454,6 +454,7 @@ def test_a_label_finds_the_least_and_the_most(session: Session, kind: str) -> No
     [
         {"kind": "line", "data": [1, 2], "highlight": {"max": "red"}},
         {"data": [1, 2], "highlight": {"7": "red"}},
+        {"data": [1, 2], "highlight": {"1": "red", "max": "blue"}},
         {"data": [1, 2], "highlight": {"most": "red"}},
         {"data": TWO, "highlight": {"max": "red"}},
     ],

@@ -21,7 +21,9 @@ def minutes(clock: float | str) -> float | None:
     if not isinstance(clock, str):
         return clock if 0 <= clock <= 24 * 60 else None
     hour, _, minute = clock.partition(":")
-    if not (clock.isascii() and hour.isdigit() and minute.isdigit() and len(minute) == 2):
+    if len(clock) > 5 or not (
+        clock.isascii() and hour.isdigit() and minute.isdigit() and len(minute) == 2
+    ):
         return None
     found = int(hour) * 60 + int(minute)
     return found if int(minute) < 60 and found <= 24 * 60 else None

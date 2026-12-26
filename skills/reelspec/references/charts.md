@@ -16,7 +16,7 @@ Load when a chart is a pie, a scatter or stacked, or its numbers change: the kin
 - One bar told apart: `highlight: max` (or `min`, or an index) dims the others. Several, each
   in its colour and from its own second: `highlight: { min: "#2a9d5c", max: { color: "#c22", at: 5 } }`.
 - Its label: `{ type: callout, target: "c#max", side: left, size: 34, text: "Dearest: {{= max(price)}}" }`.
-  It follows the bar when the numbers change (`c#min`, `c#4` the fifth value, `c#highlight`).
+  It stands at the bar whatever the file says; what `animate` moves later it does not follow (`c#min`, `c#4` the fifth value, `c#highlight`).
   No need to draw bars or labels by hand.
 - `values: true` writes each number, which counts with its bar; `percent` on a pie or donut.
   `text_size: 30` sizes the labels (18 px). `prefix`, `suffix` and `format` (a locale: `en-US` 9,000, `de-DE` 9.000) reach the axis too.

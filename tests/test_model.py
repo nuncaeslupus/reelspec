@@ -116,3 +116,7 @@ def test_finding_to_dict_omits_unset_fields() -> None:
 
 def test_a_bare_number_as_a_key_and_a_bare_date_are_text() -> None:
     assert parse_text("{0: red, day: 2026-12-03}", "b.yaml") == {"0": "red", "day": "2026-12-03"}
+
+
+def test_what_is_no_number_is_told() -> None:
+    assert parse_text("[.nan, .inf, 1.5]", "b.yaml") == ["nan", "inf", 1.5]

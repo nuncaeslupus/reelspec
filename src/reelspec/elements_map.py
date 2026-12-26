@@ -662,7 +662,12 @@ def _night(
         elif "{sunset}" in p.get("text", ""):
             wrong.append((["points", k, "text"], f"the sun does not set there on {day}"))
     middle = daylight.sunset(day, *to_lonlat(size[0] / 2, size[1] / 2), zone)
-    near = [*sets.values()] or [18 * 60.0 if middle is None else middle]
+    told = [at for k, at in sets.items() if "{sunset}" in el["points"][k].get("text", "")]
+    if told and max(told) - min(told) > 10 * 60 and not said.keys() & {"from", "to"}:
+        why = "the sun sets there too many hours apart for one night: tell those of one side"
+        wrong.append((["points"], f"{why} of the world, or give the night's `from` and `to`"))
+        return None, {}
+    near = told or [18 * 60.0 if middle is None else middle]
     ends = {"from": min(near) - 30, "to": max(near) + 60}
     for key in ends:
         if key in said:
@@ -685,6 +690,7 @@ def _night(
         if "{sunset}" not in text:
             continue
         clock_ = daylight.clock(at)
+        at += 24 * 60 * math.ceil((first - at) / (24 * 60))  # on whichever day it is
         if not first <= at <= last:
             why = f"the sun sets there at {clock_}, out of the night's `from` and `to`"
             wrong.append((["points", k, "text"], why))

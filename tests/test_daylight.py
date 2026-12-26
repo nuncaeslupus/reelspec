@@ -133,6 +133,19 @@ def test_a_night_goes_past_midnight_and_takes_bare_times() -> None:
         ({"night": {"date": "2026-12-03", "zone": "Mars/Base"}}, "/night/zone", "hours ahead"),
         ({"night": NIGHT | {"from": "9"}}, "/night/from", "no time"),
         ({"night": NIGHT | {"from": "19:00", "to": "18:00"}}, "/night/to", "12 hours"),
+        ({"night": NIGHT | {"from": "9" * 5000 + ":00"}}, "/night/from", "no time"),
+        (
+            {
+                "area": "world",
+                "night": {"date": "2026-12-03"},
+                "points": [
+                    {"lat": 35, "lon": 139, "text": "{sunset}"},
+                    {"lat": 34, "lon": -118, "text": "LA {sunset}"},
+                ],
+            },
+            "/points",
+            "one side",
+        ),
         ({"night": NIGHT | {"from": "1²:00"}}, "/night/from", "no time"),
         ({"night": NIGHT | {"zone": float("nan")}}, "/night/zone", "hours ahead"),
         ({"points": POINTS}, "/points", "night"),
@@ -142,3 +155,11 @@ def test_a_night_goes_past_midnight_and_takes_bare_times() -> None:
 def test_what_cannot_be_is_told(fields: dict[str, Any], where: str, said: str) -> None:
     found = resolve(_board(**fields), Path(".")).findings
     assert any(f.pointer.endswith(where) and said in f.message for f in found), found
+
+
+def test_a_sunset_after_midnight_by_a_far_clock_is_in_its_night() -> None:
+    point = {"lat": 34.05, "lon": -118.24, "text": "LA {sunset}"}
+    night = {"date": "2026-12-03", "zone": 1, "from": "1:00", "to": "3:00"}
+    out = resolve(_board(area="US", points=[point], night=night), Path("."))
+    assert out.findings == []
+    assert "LA 1:44" in out.board["scenes"][0]["canvas"]["elements"][0]["_svg"]

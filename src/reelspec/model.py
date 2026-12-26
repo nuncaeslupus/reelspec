@@ -3,6 +3,7 @@
 import copy
 import datetime as dt
 import json
+import math
 import re
 from dataclasses import asdict, dataclass
 from functools import cache
@@ -329,6 +330,8 @@ def _settle(node: Any, path: tuple[Any, ...] = (), open_: frozenset[int] = froze
         if path[-1] == "at" and path[-3:-2] in (("timeline",), ("leave",)):  # leave: a block's
             return str(node)
         return float(node) if "." in node else int(node)
+    if isinstance(node, float) and not math.isfinite(node):  # `.nan`, `.inf`: no number here
+        return str(node)
     if type(node) is dt.date:  # a bare 2026-12-03: the text it is
         return node.isoformat()
     return node
