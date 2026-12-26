@@ -30,7 +30,7 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
   the loop drives (`E-TIMELINE`): `fade-out` can follow a looped `pulse`, `pop-out` cannot.
 - Each pass starts over from where the entry began: `animate` jumps back, so repeat what
   returns to its start (`pulse`, `wiggle`, `glow`, `wave`, a closed `along`), or an entrance.
-- No `repeat` on `set`, `insert`, `remove`, `tick`, `send` (they change something once),
+- No `repeat` on `set`, `insert`, `remove`, `tick`, `send`, `become` (they change something once),
   `marquee`, `boil` and `follow` (they already run to the scene's end). `E-ACTION` says so.
 - On a `set` with a list, `stagger` is the wait, never a field of the targets.
 

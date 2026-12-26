@@ -292,8 +292,8 @@ Presentations: a story told in slides, written without coordinates.
 - **Story elements**: `kpi`, `growth`, `timeline`, `quote`, `team`, `logo-wall`,
   `feature-grid`, `before-after` and `cta`, each timing itself and taking the theme's colours.
 - **Diagrams**: a `diagram` scene or element draws a drawspec document and reveals it piece
-  by piece, traced, grown or drawn by hand; each piece can then move, change colour or leave
-  (`reelspec setup` installs `reelspec[drawspec]`); `weight: bold` gives it thick lines and large
+  by piece, traced, grown or drawn by hand; each piece can then move, change colour or leave,
+  and a diagram can turn into another (`reelspec setup` installs `reelspec[drawspec]`); `weight: bold` gives it thick lines and large
   text for video.
 - **Overlays for a video editor**: `render --format mov` leaves the background out (ProRes 4444
   with alpha, for Premiere and the like); `--format webm` is a small one for a web

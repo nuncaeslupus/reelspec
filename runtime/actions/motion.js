@@ -30,7 +30,7 @@
       }
       if (to.y != null) st.props.y = lerp(st.props.y, to.y, p); // a chart-ref's value (elements/chart.js)
       for (const k of ['fill', 'stroke', 'color']) if (to[k] != null) st[k] = mix(st[k], R.paint(to[k]), p);
-      const box = to.at && ctx.box(e.target); // design space, at rest; null while layout settles (no move then)
+      const box = to.at && ctx.box(e.target, e); // design space, at rest; null while layout settles (no move then)
       if (box) {
         st.tx = lerp(st.tx, to.at[0] - box.x, p);
         st.ty = lerp(st.ty, to.at[1] - box.y, p);
