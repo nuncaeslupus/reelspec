@@ -21,6 +21,7 @@ NO_REPEAT = {
     "send": "it empties the composer, so there is nothing to send again",
     "marquee": "it already runs to the scene's end",
     "boil": "it already runs to the scene's end",
+    "become": "it turns into the other diagram once; write an entry for each turn",
     "follow": "it already holds its target to the scene's end",
 }
 # actions that take no list of targets, so no `stagger`: these move the one camera

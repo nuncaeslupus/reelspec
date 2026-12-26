@@ -63,6 +63,15 @@ STAGE: dict[str, dict[str, Any]] = {
     "strip": {"type": "group", "items": ["word", "save"], "clip": True},
     "pop": {"type": "popup", "title": "Sign in", "url": "accounts.example.com"},
     "consent": {"type": "consent", "title": "Allow?", "items": ["Read"], "allow": "Yes"},
+    "job": {
+        "type": "diagram",
+        "dur": 0.6,
+        "spec": {
+            "kind": "flow",
+            "nodes": [{"id": "ask", "text": "Ask"}, {"id": "do", "text": "Do"}],
+            "edges": [{"from": "ask", "to": "do"}],
+        },
+    },
     "ana": {"type": "person", "pose": "stand"},
 }
 NO_AT = {"cursor", "tooltip", "connector", "group"}  # placed by their own fields
@@ -140,6 +149,9 @@ def element_board(name: str, example: dict[str, Any]) -> dict[str, Any]:
     return {**made, "theme": {"brand": {"logo": "logo.svg"}}} if name == "brand-logo" else made
 
 
+MADE = "diagram-piece"  # reelspec makes it, a board never has one
+
+
 def small_boards() -> dict[str, dict[str, Any]]:
     """A board for every element, action and template that the imported reelspec has."""
     from reelspec.actions import ACTIONS
@@ -147,7 +159,7 @@ def small_boards() -> dict[str, dict[str, Any]]:
     from reelspec.templates import TEMPLATES
 
     return {
-        **{f"element-{n}": element_board(n, e.example) for n, e in ELEMENTS.items()},
+        **{f"element-{n}": element_board(n, e.example) for n, e in ELEMENTS.items() if n != MADE},
         **{f"action-{n}": action_board(n, a.example) for n, a in ACTIONS.items()},
         **{f"template-{n}": board(n, **{n: t.example}) for n, t in TEMPLATES.items()},
     }

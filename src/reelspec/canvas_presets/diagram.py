@@ -11,6 +11,7 @@ from reelspec.templates import STR, Json, Template, obj
 
 REVEAL = 3.0  # s
 REVEALS = ("all", "nodes", "edges", "steps")  # as `elements_diagram` (imports would cycle)
+LOOK = ("spec", "src", "reveal", "order", "weight", "enter", "hand", "colors")
 ZOOM, HOLD = 0.8, 0.9  # s a camera move, s it stays on a node
 
 
@@ -20,7 +21,7 @@ def expand(fields: Json) -> tuple[Json, list[dict[str, str]]]:
     top = 130 if "title" in fields else 40
     start, dur = 0.3, fields.get("dur", REVEAL)
     el: Json = {"type": "diagram", "at": [80, top, 1120, 690 - top], "reveal": "steps"}
-    el |= {k: fields[k] for k in ("spec", "src", "reveal", "order", "weight") if k in fields}
+    el |= {k: fields[k] for k in LOOK if k in fields}
     el |= {"_tour": fields["tour"]} if "tour" in fields else {}  # checked against the nodes
     did = c.add(
         "",
@@ -28,6 +29,7 @@ def expand(fields: Json) -> tuple[Json, list[dict[str, str]]]:
         spec="/spec",
         src="/src",
         order="/order",
+        colors="/colors",
         _tour="/tour",
     )
     t = start + dur + 0.4
@@ -45,7 +47,7 @@ DIAGRAM = Template(
     "diagram",
     "A drawspec diagram (`spec` or `src`) under a `title`, revealed by `reveal` (default"
     " steps) in `order` over `dur` s, then a camera `tour` of its nodes at zoom `scale`;"
-    " `weight: bold` thick lines and large text.",
+    " `weight: bold` thick lines and large text; `enter`, `hand` and `colors` as the element's.",
     0.3 + REVEAL + 0.4 + 2 * ZOOM + HOLD,  # the example: reveal, one node toured, back out
     obj(
         [],
@@ -55,6 +57,9 @@ DIAGRAM = Template(
         reveal={"enum": list(REVEALS)},
         order={"type": "array", "items": STR},
         weight={"enum": ["normal", "bold"]},
+        enter={"enum": ["fade", "draw", "grow"]},
+        hand={"type": ["boolean", "integer"]},
+        colors={"type": "object", "additionalProperties": STR},
         dur={"type": "number", "minimum": 0},
         tour={"type": "array", "items": STR},
         scale={"type": "number", "exclusiveMinimum": 0},

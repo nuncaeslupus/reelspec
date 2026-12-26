@@ -190,8 +190,9 @@ def _only(img: Image.Image, part: tuple[int, ...]) -> Image.Image:
     return out
 
 
-# A chart's reference line is drawn by its chart, so it has nothing of its own to wipe.
-DRAWN_ELSEWHERE = {"chart-ref"}
+# A chart's reference line is drawn by its chart, so it has nothing of its own to wipe; a
+# diagram's piece is never written (tests/test_diagram_pieces.py).
+DRAWN_ELSEWHERE = {"chart-ref", "diagram-piece"}
 
 
 @pytest.mark.parametrize("name", sorted(set(ELEMENTS) - DRAWN_ELSEWHERE))

@@ -25,7 +25,7 @@ def folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def test_frame_baselines_cover_every_element_and_action(folder: Path) -> None:
     names = {p.stem for p in folder.glob("*-*.json")}
     assert names == {
-        *(f"element-{n}" for n in ELEMENTS),
+        *(f"element-{n}" for n in ELEMENTS if n != old_frames.MADE),
         *(f"action-{n}" for n in ACTIONS),
         *(f"template-{n}" for n in TEMPLATES),
     }

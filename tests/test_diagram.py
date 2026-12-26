@@ -194,7 +194,7 @@ def test_diagram_without_drawspec_gives_e_diagram_hint(monkeypatch: pytest.Monke
     monkeypatch.setitem(sys.modules, "drawspec", drawspec)
     monkeypatch.setattr(drawspec, "__version__", "0.6.0")
     out = _resolve(_board([_diagram()]))
-    assert [f.code for f in out.findings] == ["E-DIAGRAM"] and "0.7.0" in out.findings[0].message
+    assert [f.code for f in out.findings] == ["E-DIAGRAM"] and "0.8.0" in out.findings[0].message
 
 
 def test_diagram_errors_point_under_the_element(tmp_path: Path) -> None:

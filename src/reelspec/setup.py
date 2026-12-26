@@ -7,6 +7,9 @@ installs neither by hand:
 - a browser: Playwright's Chromium, downloaded when absent. When the download fails, the
   Chrome or Edge already on the computer (`runtime.launch`).
 
+A third, drawspec for the `diagram` element, is installed too when Python allows it; without it
+setup says so and goes on.
+
 Each check really does the job (a page drawn, a GIF and an MP4 written), so "ready" means a
 render works. What cannot be fixed is said in plain words with one thing to do. Exit 0 when
 ready, 1 when not. `--json` prints `{"ok", "checks": [{"name", "ok", "fixed", "message"}]}`.
@@ -16,11 +19,13 @@ ready, 1 when not. `--json` prints `{"ok", "checks": [{"name", "ok", "fixed", "m
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from dataclasses import asdict, dataclass
+from importlib import metadata
 from pathlib import Path
 
 from PIL import Image
@@ -30,6 +35,7 @@ from playwright.sync_api import sync_playwright
 from reelspec import encode, runtime, skill_install
 
 BROWSER = "chromium-headless-shell"
+DRAWSPEC = "drawspec>=0.8.0"  # `reelspec[drawspec]`
 INSTALL_TIMEOUT_S = 1800  # about 100 MB, on a slow line
 PAGE = "<body style='margin:0;background:#4CC9F0'>reelspec</body>"
 FFMPEG_HOW = {
@@ -160,13 +166,46 @@ def ffmpeg_check(frames: Path) -> Check:
     return Check("ffmpeg", True, f"ffmpeg works (the one {whose}).")
 
 
+def diagrams_check() -> Check:
+    """drawspec, which works out where a `diagram`'s pieces go: installed or brought up to
+    date beside reelspec. Without it everything but diagrams works, so it is never a problem."""
+    if diagrams_ready():
+        return Check("diagrams", True, "Diagrams work.")
+    without = "Everything works but `diagram`"
+    if sys.version_info < (3, 12):
+        return Check("diagrams", True, f"{without}, which needs Python 3.12 or later.")
+    uv = shutil.which("uv")
+    pip = [uv, "pip", "install", "--python"] if uv else []
+    command = [*pip, sys.executable] if uv else [sys.executable, "-m", "pip", "install"]
+    try:
+        done = subprocess.run([*command, DRAWSPEC], capture_output=True, text=True, timeout=300)
+        why = (
+            "" if done.returncode == 0 else (done.stderr.strip().splitlines() or ["no reason"])[-1]
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        why = str(exc)
+    if why:
+        hint = f"To try again: pip install '{DRAWSPEC}'"
+        message = f"{without}: drawspec could not be installed ({why}). {hint}"
+        return Check("diagrams", True, message)
+    return Check("diagrams", True, "Diagrams work: their helper, drawspec, is now installed.", True)
+
+
+def diagrams_ready() -> bool:
+    try:
+        version = metadata.version("drawspec")
+    except metadata.PackageNotFoundError:
+        return False
+    return tuple(int(p) for p in re.findall(r"\d+", version)[:2]) >= (0, 8)
+
+
 def checks() -> list[Check]:
     with tempfile.TemporaryDirectory(prefix="reelspec-setup-") as tmp:
         frame = Path(tmp) / (encode.FRAME_PATTERN % 1)
         browser = browser_check(frame)
         if not frame.is_file():  # ffmpeg is still worth checking
             Image.new("RGB", (64, 64)).save(frame)
-        return [browser, ffmpeg_check(Path(tmp))]
+        return [browser, ffmpeg_check(Path(tmp)), diagrams_check()]
 
 
 def skill_checks(skill: Path, force: bool) -> list[Check]:
