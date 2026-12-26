@@ -224,7 +224,9 @@ def self_span(el: Json) -> float:
         ends = [float(e["at"]) + EDIT_OP.get(e["op"], 0.5) for e in el.get("edits", [])]
         return max(ends, default=0.0)
     if el.get("type") in ("diagram", "map"):  # its reveal (`dur` is set as it is drawn)
-        return float(el.get("start", 0)) + float(el.get("dur", 0))
+        night = el.get("_night", {"at": 0, "dur": 0})
+        shown = float(el.get("start", 0)) + float(el.get("dur", 0))
+        return max(shown, float(night["at"]) + float(night["dur"]))
     if el.get("type") == "periods":
         grown = float(el.get("start", 0)) + float(el.get("dur", 1))
         return max(grown, float(el.get("highlight_at", 0)) + 0.4 if "highlight" in el else 0.0)

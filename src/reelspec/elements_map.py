@@ -12,10 +12,13 @@ targets in the same way, `runtime/elements/map.js` colours it, and every action,
 - The world is drawn in the Equal Earth projection, without Antarctica; anything smaller in
   Lambert's equal-area one about its own middle, so a country keeps its shape and its size
   beside its neighbours, which are drawn as far as the box goes.
+- `night` moves over it as it does on its date (`daylight.py`); `{sunset}` in a point's text is
+  the time the sun sets there, and the point shows as the night gets to it.
 - `highlight` colours countries one after another, then the `points` show, each route is drawn
   from one place to the next and the place it goes to shows as it arrives.
 """
 
+import datetime as dt
 import json
 import math
 from collections.abc import Callable, Iterable
@@ -24,6 +27,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from reelspec import daylight
 from reelspec.elements import Element, elements_of, timelines_of
 from reelspec.elements_basic import COMMON
 from reelspec.templates import BOOL, EASE, NUM, POS, STR, Json, obj
@@ -60,7 +64,9 @@ MAP = Element(
     "A map of the `area` (the world, a continent, a country or a list of them): countries to"
     " `highlight`, `points` by `lat` and `lon` or `country`, and `routes` between them, shown"
     " one by one over `dur` s from `start`. `<id>#ES`, `<id>#<point>` and `<id>#<from>-><to>`"
-    " are targets of actions, the camera and `along`. Countries by code (ES, JPN) or English name.",
+    " are targets of actions, the camera and `along`. `night: {date, zone}` darkens it as the sun"
+    " sets, over `dur` s from `at`: a point whose text has `{sunset}` gets that time and shows as"
+    " it comes. `water`: the sea's colour. Countries by code (ES, JPN) or English name.",
     obj(
         [],
         area={
@@ -104,6 +110,21 @@ MAP = Element(
         },
         fill={**STR, "description": "The land's colour."},
         stroke={**STR, "description": "The borders' colour."},
+        water={**STR, "description": "The colour of the sea, over the whole box."},
+        night={
+            **obj(
+                ["date"],
+                date=STR,
+                zone={"anyOf": [NUM, STR]},
+                at=SECONDS,
+                dur=POS,
+                color=STR,
+                **{"from": STR, "to": STR},
+            ),
+            "description": "The night of a `date` (2026-12-03) coming over the map, from `at` (0)"
+            " over `dur` s (6). `from`, `to`: the clock then (16:00), by default round the"
+            " points' sunsets. `zone`: that clock, Europe/Madrid or hours ahead of UTC (0).",
+        },
         width={"type": "number", "minimum": 0, "description": "The borders' width in px (1)."},
         around={
             **BOOL,
@@ -506,6 +527,8 @@ def draw(el: Json, size: XY, zoom: float = 1) -> tuple[Json, list[Wrong]]:
     if "world" in names:
         names = ["world"]
     points = el.get("points", [])
+    if any("{sunset}" in p.get("text", "") for p in points) and "night" not in el:
+        wrong.append((["points"], "`{sunset}` needs the map's `night: {date, zone}`"))
     sea = [(p["lon"], p["lat"]) for p in points if "lat" in p]
     if any(_round(r, points) for r in el.get("routes", [])):  # it leaves at the world's own sides
         sea += [(-180, 0), (180, 0)]
@@ -531,6 +554,17 @@ def draw(el: Json, size: XY, zoom: float = 1) -> tuple[Json, list[Wrong]]:
     body = [_piece(code, d) for code, d in paths.items() if code not in picked]
     body += [*(paths[code] for code in picked), *(_piece(code, paths[code]) for code in picked)]
     paint: dict[str, Json] = {code: {"fill": color} for code, color in picked.items()}
+    night, whens = _night(el, to_px, size, wrong)
+    if whens:
+        said = [p | whens[k][0] if k in whens else p for k, p in enumerate(points)]
+        el = el | {"points": said}
+    if night:
+        body += [
+            f'<polygon data-night="" points="{shapes[0]}" fill="none" stroke="none"/>'
+            for shapes in night["shapes"]
+        ]
+    if "water" in el:
+        body.insert(0, f'<rect data-water="" width="{size[0]:g}" height="{size[1]:g}"/>')
     spots, dots = _points(el, to_px, size, paths, paint, wrong)
     lines, trips = _routes(el, to_px, spots, paths, paint, wrong, names == ["world"])
     body += [*lines, *dots]
@@ -540,14 +574,88 @@ def draw(el: Json, size: XY, zoom: float = 1) -> tuple[Json, list[Wrong]]:
     reached = {to: k for k, (_, _, to) in reversed([*enumerate(trips)])}
     left = {start: k for k, (_, start, _) in reversed([*enumerate(trips)])}
     late = {p for p, k in reached.items() if k < left.get(p, len(trips))}
-    steps += [[name] for name in spots if name not in late]
+    numbers = _numbers(el.get("points", []), spots)
+    own = {name: whens[k][1] for name, k in numbers.items() if k in whens}
+    steps += [[name] for name in spots if name not in late and name not in own]
     for k, (name, _, to) in enumerate(trips):
         steps += [[name], *([[to]] if to in spots and to in late and reached[to] == k else [])]
     w, h = size
     parts = [*[c for c in paths if c not in picked], *picked, *[t[0] for t in trips], *spots]
     out: Json = {"_size": [w, h], "_steps": steps, "_paint": paint, "_parts": parts}
+    if night:
+        out |= {"_night": night, "_when": own}
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:g} {h:g}">'
     return out | {"_svg": f"{svg}{''.join(body)}</svg>"}, wrong
+
+
+def _numbers(points: list[Json], spots: dict[str, XY]) -> dict[str, int]:
+    """Each spot's place in `points` (`spots` has them in that order, by the names they got)."""
+    named = {p.get("id"): k for k, p in enumerate(points) if "id" in p}
+    texts = {f"point:{k}": k for k in range(len(points))}
+    for k, p in enumerate(points):
+        texts.setdefault(p.get("text") or p.get("country") or "", k)
+    return {name: named.get(name, texts.get(name, -1)) for name in spots}
+
+
+def _night(
+    el: Json, to_px: Projection, size: XY, wrong: list[Wrong]
+) -> tuple[Json | None, dict[int, tuple[Json, float]]]:
+    """What the page needs of the `night`, and for each point whose text says `{sunset}` its new
+    text and the second at which the sun sets there."""
+    said = el.get("night")
+    if not said:
+        return None, {}
+    try:
+        day = dt.date.fromisoformat(said["date"])
+    except ValueError:
+        wrong.append((["night", "date"], f"{said['date']!r} is no date such as 2026-12-03"))
+        return None, {}
+    zone = daylight.ahead(said.get("zone", 0), day)
+    if zone is None:
+        why = f"{said['zone']!r} is no time zone known here; give the hours ahead of UTC, as 1"
+        wrong.append((["night", "zone"], why))
+        return None, {}
+    sets: dict[int, float] = {}
+    for k, p in enumerate(el.get("points", [])):
+        code = country(p.get("country", ""))
+        if "lat" not in p and not code:
+            continue  # told where the points are drawn
+        lon, lat = (p["lon"], p["lat"]) if "lat" in p else world()["countries"][code]["at"]
+        at = daylight.sunset(day, lon, lat, zone)
+        if at is not None:
+            sets[k] = at
+        elif "{sunset}" in p.get("text", ""):
+            wrong.append((["points", k, "text"], f"the sun does not set there on {day}"))
+    box = daylight.seen(to_px, size)
+    middle = daylight.sunset(day, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, zone)
+    near = [*sets.values()] or [18 * 60.0 if middle is None else middle]
+    ends = {"from": min(near) - 30, "to": max(near) + 60}
+    for key in ends:
+        if key in said:
+            clock = daylight.minutes(said[key])
+            if clock is None:
+                wrong.append((["night", key], f"{said[key]!r} is no time such as 16:30"))
+                return None, {}
+            ends[key] = clock
+    first, last = ends["from"], ends["to"]
+    if last <= first:
+        wrong.append((["night", "to"], "`to` is after `from`"))
+        return None, {}
+    start, dur = said.get("at", 0), said.get("dur", 6)
+    whens: dict[int, tuple[Json, float]] = {}
+    for k, at in sets.items():
+        text = el["points"][k].get("text", "")
+        if "{sunset}" not in text:
+            continue
+        clock_ = daylight.clock(at)
+        if not first <= at <= last:
+            why = f"the sun sets there at {clock_}, out of the night's `from` and `to`"
+            wrong.append((["points", k, "text"], why))
+        second = start + dur * (at - first) / (last - first)
+        whens[k] = ({"text": text.replace("{sunset}", clock_)}, round(second, 3))
+    span = (first - zone * 60, last - zone * 60)
+    shapes = daylight.edges(day, span, box, to_px)
+    return {"at": start, "dur": dur, "shapes": shapes}, whens
 
 
 def _piece(name: str, drawn: str) -> str:

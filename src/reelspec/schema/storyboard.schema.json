@@ -9580,6 +9580,50 @@
                 "type": "string",
                 "description": "The borders' colour."
               },
+              "water": {
+                "type": "string",
+                "description": "The colour of the sea, over the whole box."
+              },
+              "night": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string"
+                  },
+                  "zone": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "at": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "dur": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "date"
+                ],
+                "description": "The night of a `date` (2026-12-03) coming over the map, from `at` (0) over `dur` s (6). `from`, `to`: the clock then (16:00), by default round the points' sunsets. `zone`: that clock, Europe/Madrid or hours ahead of UTC (0)."
+              },
               "width": {
                 "type": "number",
                 "minimum": 0,

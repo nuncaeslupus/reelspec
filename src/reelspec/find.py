@@ -173,7 +173,8 @@ USES: dict[str, str] = {
     "element:cta": "call to action subscribe button ending link",
     "element:diagram": "architecture system schema sequence graph how it works draws itself",
     "element:map": "world country countries continent europe geography place city location"
-    " where travel trip route flight journey offices customers",
+    " where travel trip route flight journey offices customers sunset night dark daylight sun"
+    " dusk gets darkness falls",
     "element:diagram-piece": "one node box arrow part of a diagram colour move highlight step",
     "action:fade-in": "appear show softly one word or line at a time",
     "action:fade-out": "disappear hide leave",
