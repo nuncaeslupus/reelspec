@@ -125,8 +125,8 @@ MAP = Element(
             ),
             "description": "The night of a `date` (2026-12-03) coming over the map, from `at` (0)"
             " over `dur` s (6). `from`, `to`: the clock then (16:00; 01:00 is past midnight), by"
-            " default round the points' sunsets. `zone`: that clock, Europe/Madrid or hours ahead of"
-            " UTC (0).",
+            " default round the points' sunsets. `zone`: that clock, Europe/Madrid or hours ahead"
+            " of UTC (0).",
         },
         width={"type": "number", "minimum": 0, "description": "The borders' width in px (1)."},
         around={
