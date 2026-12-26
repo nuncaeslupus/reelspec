@@ -13,6 +13,9 @@ Load when a chart is a pie, a scatter or stacked, or its numbers change: the kin
   0.6), `scatter` (`data` of `[x, y]`, or `[x, y, size]` for bubbles; `labels` name the points).
 - Numbers in a file: `data: prices.csv` in the board, `data: "{{price}}"` here, and the texts'
   figures worked out from it (project-inputs.md).
+- One bar told apart, with its label: `highlight: max` (or `min`, or an index) dims the others,
+  and `{ type: callout, target: "c#highlight", text: "Dearest: {{= max(price)}}" }` follows it
+  when the numbers change; `c#4` is the fifth value. No need to draw bars by hand.
 - `values: true` writes each number, which counts with its bar; `percent` on a pie or donut.
   `text_size: 30` sizes the labels (18 px). `prefix`, `suffix` and `format` (a locale: `en-US` 9,000, `de-DE` 9.000) reach the axis too.
 - `stack: true` puts the series of a `column` or `bar` on each other; `legend: true` writes the

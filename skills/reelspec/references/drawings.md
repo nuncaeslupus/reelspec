@@ -24,7 +24,8 @@ that suits it.
    has no such parts (a snail, a car) or a look that changes altogether.
 4. For more than one scene write one small script that prints the drawings and the board as
    JSON: a function per character, and variables for the scenery that scenes repeat. Write all
-   of it in one go, then look and correct.
+   of it in one go, then look and correct. Charts, maps, labels and figures stay reelspec's own
+   parts (`find`), and figures stay in the board's `data:` file, not in the script.
 
 ## Drawings
 

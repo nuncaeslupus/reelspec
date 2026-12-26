@@ -58,6 +58,7 @@ CLAUSE_CHARS = 70
 EXAMPLE_CHARS = 330
 WEIGHTS = {"name": 3.0, "uses": 2.5, "tags": 1.5, "doc": 1.0}
 LEAST = 0.25  # of the need's weight that the best part must cover, else nothing fits
+UNKNOWN = 0.4  # what a word that no part has counts, against one that some part has
 CLOSE = 0.4  # of the best part's score: below it a part is not worth listing
 ICONS_AT_MOST = 3  # of 2,200, among the parts found
 ICON = 0.6  # an icon counts for less than a part of the same name: `phone` is a frame first
@@ -150,7 +151,8 @@ USES: dict[str, str] = {
     "element:waveform": "audio voice sound podcast speaking",
     "element:ripple": "pulse signal broadcast",
     "element:chart": "graph columns year plot data line bars trend growth statistics pie"
-    " donut slices share percent scatter points stacked sales revenue",
+    " donut slices share percent scatter points stacked sales revenue prices hours values bar"
+    " picked highlighted csv file figures",
     "element:person": "people speaker human character mascot robot animal cartoon"
     " talking conversation office phone call",
     "element:svg": "own drawing character animal scenery cartoon illustration vector",
@@ -237,8 +239,9 @@ KINDS = ("template", "block", "element", "action", "transition", "background", "
          "icon")  # fmt: skip
 # Words that say nothing of which part is meant.
 STOP_WORDS = """
-a an and any are as ask at be by can do effect for from has have having how i in into is it its let
-like make me my need of on one or our over per please scene screen show some something that the
+a an and any are as ask at be by can do each effect for from get gets has have having how i in into
+is it its let
+like make me my need of on one or our out over per please scene screen show some something that the
 their them then this to up us use using video want wants we when which with you your
 """
 STOP = frozenset(STOP_WORDS.split())
@@ -264,7 +267,11 @@ def _stem(word: str) -> str:
 def words(text: str) -> list[str]:
     """The words of `text` that can tell parts apart, each in its plain form."""
     raw = re.findall(r"[^\W_]+", text.lower())
-    return [_stem(SAME.get(w, SAME.get(w.removesuffix("s"), w))) for w in raw if w not in STOP]
+    return [
+        _stem(SAME.get(w, SAME.get(w.removesuffix("s"), w)))
+        for w in raw
+        if w not in STOP and not w.isdigit()
+    ]
 
 
 @dataclass(frozen=True)
@@ -359,8 +366,9 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
     # (that there are 2,200 icons does not make a word common)
     parts = [row for row in rows if row[0] != "icon"]
     holds = {w: sum(any(w in f for f in row[4].values()) for row in parts) for w in wanted}
-    # a word that no part has still counts: the need is then covered less
-    rare = {w: math.log(1 + len(parts) / (1 + n)) for w, n in holds.items()}
+    unknown = UNKNOWN if sum(map(bool, holds.values())) > 1 else 1
+    # a word that no part has still counts, but less, as most of a whole sentence is such words
+    rare = {w: math.log(1 + len(parts) / (1 + n)) * (1 if n else unknown) for w, n in holds.items()}
     whole = sum(rare.values()) * WEIGHTS["uses"]
     found = []
     for kind, name, doc, example, fields in rows:

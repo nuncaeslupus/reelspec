@@ -195,3 +195,8 @@ def test_a_group_as_json(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["find", "people", "--json"]) == 0
     parts = json.loads(capsys.readouterr().out)["people"]
     assert [f"{p['kind']}:{p['name']}" for p in parts] == GROUPS["people"].parts()
+
+
+def test_a_whole_sentence_finds_its_part() -> None:
+    needs = ["chart of 24 hourly prices with one bar picked out", "map gets dark from east to west"]
+    assert [_names(n)[0] for n in needs] == ["element:chart", "element:map"]
