@@ -634,12 +634,12 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
         if not all(isinstance(v, int | float) for v in box):
             continue  # "n%" coordinates stay inside by construction
         x, y, w, h = box
-        if x <= 0 and y <= 0 and x + w >= dw and y + h >= dh:
-            continue  # scenery behind it all, larger so that a camera shake shows no edge
         if x < -EDGE or y < -EDGE or x + w > dw + EDGE or y + h > dh + EDGE:
             where = "a canvas without `size`" if "size" not in canvas else "this canvas"
             msg = f"element box [{x:g}, {y:g}, {w:g}, {h:g}] runs past the {dw}x{dh} design"
             msg += f" space ({where} on {name}); move it inside or set canvas `size`"
+            if x <= 0 and y <= 0 and x + w >= dw and y + h >= dh:
+                msg += "; scenery that is larger on purpose takes `depth: 0`"
             at_ptr = _pointer(["scenes", i, "canvas", "elements", j, "at"])
             out.append(Finding(at_ptr, "E-OVERFLOW", "error", msg, scene=i))
     return out

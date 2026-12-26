@@ -220,11 +220,13 @@ def test_what_goes_along_a_path_first_waits_where_it_starts(
     assert left * design_size(preset("readme-gif"))[0] / size[0] == pytest.approx(x, abs=1)
 
 
-def test_scenery_larger_than_the_frame_is_no_overflow() -> None:
-    land = {"type": "shape", "at": [-20, -12, 840, 474]}  # a shake shows no edge
+def test_scenery_larger_than_the_frame_is_told_of_depth() -> None:
+    land = {"type": "shape", "at": [-20, -12, 840, 474]}  # so that a shake shows no edge
     strip = {"type": "shape", "at": [-20, 400, 840, 80]}
-    assert canvas.canvas_checks(_canvas_board([land])) == []
-    assert [f.code for f in canvas.canvas_checks(_canvas_board([strip]))] == ["E-OVERFLOW"]
+    told = [canvas.canvas_checks(_canvas_board([el]))[0] for el in (land, strip)]
+    assert [f.code for f in told] == ["E-OVERFLOW"] * 2
+    assert ["depth: 0" in f.message for f in told] == [True, False]
+    assert canvas.canvas_checks(_canvas_board([{**land, "depth": 0}])) == []
 
 
 def test_one_scene_shows_at_a_cut(tmp_path: Path) -> None:
