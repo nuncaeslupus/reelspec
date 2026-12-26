@@ -226,7 +226,11 @@ def test_another_value_of_a_file_the_user_shows_is_refused(folder: Path) -> None
             "work.json",
             '{"columns": ["Now"], "steps": ["One"], "cards": [], "notes": "s3cret"}',
         ),
-        ("chat: {user: Hi, agent: Sure, result: page.html}", "page.html", "<!-- s3cret --><b>Hi</b>"),
+        (
+            "chat: {user: Hi, agent: Sure, result: page.html}",
+            "page.html",
+            "<!-- s3cret --><b>Hi</b>",
+        ),
         ("terminal: {lines: log.txt}", "log.txt", "one"),
     ],
 )
