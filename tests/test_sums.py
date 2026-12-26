@@ -54,6 +54,7 @@ def test_a_sum(text: str, value: Any) -> None:
         ("name[0] * 2", "needs a number"),
         ("1 / 0", "division by zero"),
         ("1e300 * 1e300", "no finite value"),
+        ("round(1e300) * round(1e300)", "no finite value"),
         ("9 ** 9", "use +"),
         ("().__class__", "nothing is called"),
         ("open('x')", "use +"),
@@ -176,3 +177,40 @@ def test_charts_write_numbers_in_the_board_s_language(tmp_path: Path) -> None:
     res = resolve(raw | {"scenes": [{"canvas": {"elements": charts}}]}, tmp_path)
     got = [e.get("format") for e in res.board["scenes"][0]["canvas"]["elements"]]
     assert (got, res.findings) == (["es", "en-US", None], [])
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["{{= max(hour) | fixed:2 | percent}}", "{{= max({hour}) }}", "a {{= max(hour) }", "{{= }}"],
+)
+def test_a_malformed_sum_is_told(tmp_path: Path, text: str) -> None:
+    _, found = _resolve(tmp_path, [text])
+    assert [code for code, _ in found] == ["E-VAR"]
+
+
+def test_a_var_may_hold_a_sum(tmp_path: Path) -> None:
+    texts, found = _resolve(
+        tmp_path,
+        ["{{low}} €", "{{twice}}", "{{= twice * 2}}"],
+        defaults={"numbers": "es"},
+        vars={
+            "low": "{{= min(eur_per_kWh) | fixed:2}}",
+            "twice": {"value": "{{= 2 * max(hour)}}", "type": "number"},
+        },
+    )
+    assert (texts, found) == (["0,20 €", "4", "8"], [])
+    _, found = _resolve(tmp_path, ["{{low}}"], vars={"low": "{{= min(nope)}}"})
+    assert [code for code, _ in found] == ["E-VAR"]
+
+
+def test_a_sum_given_to_a_block_is_in_the_board_s_language(tmp_path: Path) -> None:
+    style = tmp_path / "reelspec" / "kits" / "mine"
+    style.mkdir(parents=True)
+    (style / "kit.yaml").write_text(
+        "blocks:\n  price:\n    params: {t: {required: true}}\n    elements:\n"
+        '      - {id: t, type: text, at: [80, 80], text: "{{t}} €"}\n',
+        encoding="utf-8",
+    )
+    raw = {"version": 1, "title": "t", "kit": "mine", "data": {"p": [0.4]}}
+    raw |= {"defaults": {"numbers": "es"}, "scenes": [{"price": {"t": "{{= p[0]}}"}}]}
+    assert "0,4 €" in str(resolve(raw, tmp_path).board["scenes"])

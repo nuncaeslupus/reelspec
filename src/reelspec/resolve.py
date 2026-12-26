@@ -109,7 +109,14 @@ def _coerce(data: Any, whole: list[Ptr], locale: str = "en") -> Any:
         swap(path, lambda v: _number(v) if isinstance(v, str) else None)
     for path in number_fields(data, ("string",)):
         if any(path[:n] in filled for n in range(1, len(path) + 1)):
-            swap(path, lambda v: written(v, locale) if type(v) in (int, float) else None)
+            swap(
+                path,
+                lambda v: (
+                    written(v, locale)
+                    if isinstance(v, int | float) and not isinstance(v, bool)
+                    else None
+                ),
+            )
     return data
 
 

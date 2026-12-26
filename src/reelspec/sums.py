@@ -18,7 +18,8 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
-SUM = re.compile(r"\{\{=\s*([^{}|]+?)\s*(?:\|\s*([^{}|]+?)\s*)?\}\}")
+SUM = re.compile(r"\{\{=\s*([^|]*?)\s*(?:\|\s*(.*?)\s*)?\}\}", re.DOTALL)
+OPEN = "{{="  # one that SUM does not match is not closed
 LONGEST = 200  # characters of a sum
 MOST = 100_000  # cells of a file
 
@@ -130,9 +131,9 @@ def work_out(text: str, values: Mapping[str, Any]) -> Any:
         raise SumError("a division by zero") from None
     except (SyntaxError, RecursionError, MemoryError, OverflowError):
         raise SumError(HELP) from None
+    if type(found) in (int, float) and number(found) is None:
+        raise SumError("it has no finite value")
     if isinstance(found, float):
-        if not math.isfinite(found):
-            raise SumError("it has no finite value")
         tidy = float(f"{found:.12g}")  # 0.1 + 0.2
         return int(tidy) if tidy.is_integer() and abs(tidy) < 1e15 else tidy
     return found

@@ -12,6 +12,7 @@ import math
 import os
 import re
 from collections.abc import Callable, Collection, Iterable, Mapping
+from dataclasses import replace
 from typing import Any
 
 from reelspec import sums
@@ -98,7 +99,7 @@ def _localised(text: str, locale: str) -> str:
 
 def written(value: float, locale: str) -> str:
     """A number as text, with the decimal sign of `locale`: 0.25 or 0,25."""
-    return _localised(str(value), locale)
+    return _localised(repr(value) if type(value) is int else repr(float(value)), locale)
 
 
 def numbers_locale(raw: Any) -> str:
@@ -272,6 +273,21 @@ def data_columns(header: Any) -> tuple[dict[str, Any], list[Finding]]:
     return found, findings
 
 
+class _Sum(float):
+    """What a sum came to, as text in the board's language wherever it becomes one."""
+
+    locale = "en"
+
+    def __str__(self) -> str:
+        return written(self, self.locale)
+
+
+def _sum(value: float, locale: str) -> _Sum:
+    found = _Sum(value)
+    found.locale = locale
+    return found
+
+
 def substitute(
     data: Any, values: Mapping[str, Any], failed: Collection[str] = (), locale: str = "en"
 ) -> tuple[Any, list[Finding], list[Ptr]]:
@@ -291,7 +307,7 @@ def substitute(
         try:
             value = sums.work_out(source, values)
             if fmt is None and alone:
-                return value
+                return _sum(value, locale) if isinstance(value, float) else value
             if isinstance(value, list):
                 raise sums.SumError("a list must be a field's whole value")
             if isinstance(value, str):
@@ -313,6 +329,8 @@ def substitute(
                 whole.append(path)
             return value
         s = sums.SUM.sub(lambda m: str(worked_out(m, path, False)), s)
+        if sums.OPEN in sums.SUM.sub("", s):
+            findings.append(finding("E-VAR", path, f"a sum in {s!r} is not closed with }}}}"))
         match = PLACEHOLDER.fullmatch(s.strip())
         if match and match.group(1) in values:
             whole.append(path)
@@ -373,15 +391,35 @@ def _used(node: Any) -> list[str]:
     return [name for item in items for name in _used(item)]
 
 
+def _header_sums(
+    header: Any, columns: Mapping[str, Any], broken: list[Finding], raw: Any
+) -> tuple[Any, list[Finding]]:
+    """The `vars` header with its own sums worked out from the data and the vars above each."""
+    if not isinstance(header, dict):
+        return header, []
+    known, out, findings = dict(columns), dict(header), []
+    for name, entry in header.items():
+        value = entry.get("value") if isinstance(entry, dict) else entry
+        if isinstance(value, str) and sums.OPEN in value:
+            value, found, _ = substitute(
+                value, known, {"data"} if broken else (), numbers_locale(raw)
+            )
+            findings += [replace(f, pointer=_pointer(["vars", name])) for f in found]
+            out[name] = entry | {"value": value} if isinstance(entry, dict) else value
+        if isinstance(value, str | int | float | list):
+            known[name] = value
+    return out, findings
+
+
 def resolve_vars(
     raw: Any, overrides: Mapping[str, Any] | None = None
 ) -> tuple[Any, list[Finding], list[Ptr]]:
     """Collect the vars, then fill every placeholder of the board."""
     board = raw if isinstance(raw, dict) else {}
     columns, data_findings = data_columns(board.get("data"))
-    values, failed, findings = collect(
-        board.get("vars"), overrides, _used(raw), locale=numbers_locale(raw)
-    )
+    header, sum_findings = _header_sums(board.get("vars"), columns, data_findings, raw)
+    values, failed, findings = collect(header, overrides, _used(raw), locale=numbers_locale(raw))
+    findings += sum_findings
     if data_findings:
         failed = failed | {"data"}
     data, use_findings, whole = substitute(raw, columns | values, failed, numbers_locale(raw))
