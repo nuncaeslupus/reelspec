@@ -60,8 +60,9 @@ No `reelspec` command: `uv tool install reelspec` (or `pipx install reelspec`), 
    propose a saved style that fits (`reelspec kit list`).
 2. **Find the parts**, all the scenes in one call:
    `reelspec find "show a number growing" "point at a button in a screenshot"`.
-   Ask in English for what is seen. Then get the fields of the chosen parts, also in one
-   call: `reelspec describe element:kpi element:callout`.
+   Ask in English for what is seen. The best part comes with its fields, an example and its
+   guide; another's fields: `reelspec describe element:kpi`. `find people` (or data,
+   screens, text, effects) lists a group.
 3. **Write the board** (below).
 4. **Check**: `reelspec check demo.yaml --json` (exit 0 ok, 1 errors, 2 usage). Each finding
    says what is wrong at its `pointer`; fix it and repeat until `ok`.

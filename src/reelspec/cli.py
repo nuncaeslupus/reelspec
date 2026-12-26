@@ -4,9 +4,10 @@ import argparse
 import glob
 import json
 import math
+import re
 import shlex
 import sys
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -526,9 +527,22 @@ def print_findings(
         return
     for line in boxes or []:
         print(line)
-    lines = [f"{f.severity} {f.code} {f.pointer or '/'}: {f.message}" for f in findings]
-    for line in dict.fromkeys(lines):  # each once
+    for line in _told(findings):
         print(line, file=sys.stderr)
+
+
+def _told(findings: Iterable[Finding]) -> list[str]:
+    """A line per finding, each once; the same one on many items of a list is one line."""
+    same: dict[tuple[str, ...], list[str]] = {}
+    for f in findings:
+        where = re.sub(r"/\d+(?=/|$)", "/*", f.pointer)
+        same.setdefault((f.severity, f.code, where, f.message), []).append(f.pointer or "/")
+    lines = []
+    for (severity, code, _, message), pointers in same.items():
+        first, *rest = dict.fromkeys(pointers)
+        more = f" (and {len(rest)} more like it, to {rest[-1]})" if rest else ""
+        lines.append(f"{severity} {code} {first}: {message}{more}")
+    return lines
 
 
 def _has_stores(path: Path) -> bool:
