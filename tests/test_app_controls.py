@@ -447,3 +447,43 @@ def test_one_of_two_alike_stays_the_chosen_one(window: Opened) -> None:  # noqa:
     page.click("#redo")
     wait(page, lambda: page.input_value("#side textarea >> nth=0") == "Other")
     assert page.inner_text("#side h2") == "Scene 3"
+
+
+@pytest.mark.parametrize("part", ["all", "middle"])
+def test_what_is_being_typed_stays_where_it_was_when_the_video_comes(
+    window: Opened,  # noqa: F811
+    part: str,
+) -> None:
+    """The controls are drawn anew with each video, also under the hand of the user."""
+    page, _, path = window
+    click(page, HELLO)
+    page.wait_for_selector("#side h2:text-is('Text')")
+    page.evaluate(
+        """part => { window.box = document.querySelector('#side textarea'); box.focus();
+        if (part === 'all') box.select(); else box.setSelectionRange(2, 3); }""",
+        part,
+    )
+    path.write_text(BOARD.replace("#00aa00", "#0000aa"))  # another program, or the chat
+    wait(page, lambda: page.evaluate("!box.isConnected"))
+    page.keyboard.insert_text("Hola")
+    new = "Hola" if part == "all" else "HeHolalo"
+    both = BOARD.replace("#00aa00", "#0000aa").replace("Hello", new)
+    wait(page, lambda: "Hello" not in path.read_text())
+    assert path.read_text() == both
+
+
+def test_a_number_that_is_marked_is_replaced_after_the_video_comes(
+    window: Opened,  # noqa: F811
+) -> None:
+    page, _, path = window
+    click(page, HELLO)
+    page.wait_for_selector("#side h2:text-is('Text')")
+    page.evaluate(
+        """() => { window.box = document.querySelector("#side input[type=number][data-key^=size]");
+        box.focus(); box.select(); }"""
+    )
+    path.write_text(BOARD.replace("#00aa00", "#0000aa"))  # another program, or the chat
+    wait(page, lambda: page.evaluate("!box.isConnected"))
+    page.keyboard.insert_text("70")
+    wait(page, lambda: "size: 90" not in path.read_text())
+    assert path.read_text() == BOARD.replace("#00aa00", "#0000aa").replace("size: 90", "size: 70")

@@ -16,6 +16,16 @@ function hex(color) {
   return m ? '#' + m.slice(1).map((n) => Number(n).toString(16).padStart(2, '0')).join('') : c.fillStyle.slice(0, 7);
 }
 
+/** What is marked in a box, or where its caret is: a function that does the same in another one. */
+function mark(box) {
+  if (box.type === 'number') { // it does not say where its caret is
+    const all = box.value !== '' && getSelection().toString() === box.value;
+    return (to) => { if (all) to.select(); };
+  }
+  const { selectionStart: from, selectionEnd: end, selectionDirection: way } = box;
+  return from == null ? null : (to) => to.setSelectionRange(from, end, way);
+}
+
 /** The place in `after` of what is at `place` in `before`, or '' when nobody can say. */
 function follow(place, before, after) {
   const keys = place.split('/').slice(1);
@@ -139,9 +149,11 @@ export class Panel extends EventTarget {
     }
     this.found = found;
     if (!found.at) this.place = '';
-    const at = this.home.contains(document.activeElement) && document.activeElement.dataset.key;
+    const hand = this.home.contains(document.activeElement) && document.activeElement;
+    const marked = hand && mark(hand);
     this.draw(found);
-    if (again && at) [...this.home.querySelectorAll('[data-key]')].find((e) => e.dataset.key === at)?.focus();
+    const next = again && hand && hand.dataset.key && [...this.home.querySelectorAll('[data-key]')].find((e) => e.dataset.key === hand.dataset.key);
+    if (next) { next.focus(); marked?.(next); }
   }
 
   draw(found) {
@@ -167,7 +179,7 @@ export class Panel extends EventTarget {
     const make = { text: 'words', color: 'color', number: 'number', choice: 'choice', switch: 'onoff' }[f.kind];
     const control = this[make](f);
     const id = 'c' + f.at.replace(/\W/g, '-') + f.key;
-    const main = control.matches('input, textarea, select') ? control : control.querySelector('input, textarea, select');
+    const main = control.matches('input, textarea, select') ? control : control.querySelector('[type=number]') || control.querySelector('input, textarea, select');
     main.id = id;
     main.dataset.at = f.at;
     main.dataset.key = f.key + ' ' + f.label;
