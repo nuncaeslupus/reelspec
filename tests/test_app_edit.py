@@ -1,8 +1,10 @@
 """Edits of one value in a storyboard's text (`reelspec.app.edit`)."""
 
 import json
+import os
 import random
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +15,10 @@ from reelspec.model import BoardError, parse_text
 
 ROOT = Path(__file__).resolve().parents[1]
 PARTS = 8  # so that the boards are shared out among pytest's workers
-PER_BOARD = 12  # places tried in each board, picked with a fixed seed
+# REELSPEC_EVERY_EDIT=1 tries every place (some minutes)
+PER_BOARD = (
+    10**6 if os.environ.get("REELSPEC_EVERY_EDIT") else 12
+)  # places tried in each board, picked with a fixed seed
 VALUES: list[Any] = [
     'He said: "x # y", é 🎬\nand [more] {too}',
     "plain words",
@@ -34,6 +39,11 @@ def boards() -> list[Path]:
             if path.suffix in (".yaml", ".json") and path.stat().st_size < 60_000:
                 found.append(path)
     return found
+
+
+def as_json(path: Path, text: str, data: Any) -> tuple[Path, str, Any]:
+    """The same board as a JSON file, as programs write them: `\\u` for what is not ASCII."""
+    return path.with_suffix(".json"), json.dumps(data, indent=2, default=str), data
 
 
 def read(path: Path) -> tuple[str, Any] | None:
@@ -78,8 +88,10 @@ def expected(data: Any, path: tuple[str, ...], value: Any) -> Any:
     return data
 
 
-def comments(text: str) -> list[str]:
-    return re.findall(r"(?m)^\s*#.*$", text)
+def comments(text: str) -> Counter[str]:
+    """Every comment, whole lines and ends of lines, but those with a quote or a bracket: they
+    may be part of a text."""
+    return Counter(re.findall(r"(?m)(?:^|\s)(#[^\"'}\]\n]*)$", text))
 
 
 @pytest.mark.parametrize("part", range(PARTS))
@@ -93,7 +105,10 @@ def test_edit_every_value_keeps_the_rest(part: int) -> None:
         if got is None:
             continue
         text, data = got
-        shares = re.search(r"[&*]\w", text) is not None
+        if pick.random() < 0.25 or path.suffix == ".json":
+            path, text, data = as_json(path, text, data)
+            data = parse_text(text, path.name)
+        shares = path.suffix != ".json" and re.search(r"[&*]\w", text) is not None
         spots = places(data)
         for spot in pick.sample(spots, min(PER_BOARD, len(spots))):
             node: Any = data
@@ -115,8 +130,8 @@ def test_edit_every_value_keeps_the_rest(part: int) -> None:
                 done += 1
                 same = parse_text(new, path.name) == expected(data, where, value)
                 leaf = not isinstance(node, dict | list)
-                block = isinstance(node, str) and "\n" in node  # a `#` line inside a text
-                kept = not leaf or block or comments(new) == comments(text)
+                text_with_hash = isinstance(node, str) and "#" in node
+                kept = not leaf or text_with_hash or not comments(text) - comments(new)
                 if not same or not kept:
                     damaged.append(label)
     assert damaged == []
@@ -204,7 +219,7 @@ def test_json_stays_json() -> None:
 
 def test_shared_value_is_refused_and_a_merged_one_overridden() -> None:
     shared = "a: &x {n: 1}\nb: *x\n"
-    with pytest.raises(EditError, match="without touching the rest"):
+    with pytest.raises(EditError, match="without changing more"):
         apply(shared, [("/b/n", 2)])
     merged = "a: &x {n: 1}\nb:\n  <<: *x\n  m: 1\n"
     assert parse_text(apply(merged, [("/b/n", 2)]), "b.yaml")["b"]["n"] == 2
@@ -216,6 +231,46 @@ def test_unknown_place_is_refused(at: str) -> None:
         apply(BOARD, [(at, 1)])
 
 
-def test_unreadable_file_is_refused() -> None:
+@pytest.mark.parametrize("text", ["a: [", "a: 1\nb: 2026-99-99"])
+def test_unreadable_file_is_refused(text: str) -> None:
     with pytest.raises(EditError, match=r"board\.yaml can't be read"):
-        apply("a: [", [("/a", 1)])
+        apply(text, [("/a", 1)])
+
+
+@pytest.mark.parametrize(
+    "value", [float("nan"), float("inf"), "\ud83c", {1, 2}, [[{"a": float("-inf")}]]]
+)
+@pytest.mark.parametrize("name", ["b.yaml", "b.json"])
+def test_value_no_file_can_hold_is_refused(value: Any, name: str) -> None:
+    with pytest.raises(EditError, match="can't be written"):
+        apply('{"a": 1}', [("/a", value)], name)
+
+
+def test_json_with_escapes_the_yaml_parser_refuses() -> None:
+    text = '{"a": "\\ud83c\\udfac \x7f", "' + "k" * 1100 + '": [1, 2], "b": {}}'
+    new = apply(text, [("/a", "x"), ("/b/c", None), ("/" + "k" * 1100 + "/0", DROP)], "b.json")
+    assert json.loads(new) == {"a": "x", "k" * 1100: [2], "b": {"c": None}}
+
+
+@pytest.mark.parametrize(
+    ("text", "at", "value", "new"),
+    [
+        ("l: [\n  a, # about a\n  b\n]\n", "/l/1", DROP, "l: [\n  a # about a\n\n]\n"),
+        ("l: [\n  a, # about a\n  b\n]\n", "/l/0", DROP, "l: [\n  # about a\n  b\n]\n"),
+        ("l: [\n  a,\n  b\n]\n", "/l/0", DROP, "l: [\n  b\n]\n"),
+        ("c: |  # why\n  x\n  y\nd: 1\n", "/c", "z", 'c: "z"  # why\nd: 1\n'),
+        ("c: |  # why\n  x\nd: 1\n", "/c", "z\nw\n", "c: |  # why\n  z\n  w\nd: 1\n"),
+        ("l:\n  -\n  - b\n", "/l/0", "a", "l:\n  - a\n  - b\n"),
+        ("l:\n  -  # one - two\n    x: 1\n", "/l/-", "b", None),
+        ("\ufeffa: 1\n", "/a", 2, "\ufeffa: 2\n"),
+        ("l:\n- a\nb: 1\n", "/l/0", DROP, "l: []\nb: 1\n"),
+    ],
+)
+def test_comments_and_odd_places(text: str, at: str, value: Any, new: str | None) -> None:
+    new = new or text + "  - b\n"
+    assert apply(text, [(at, value)]) == new
+
+
+def test_key_without_a_colon_is_refused() -> None:
+    with pytest.raises(EditError):
+        apply("m: {a}\nn: 1\n", [("/m/a", 2)])

@@ -313,7 +313,7 @@ def parse_text(text: str, name: str) -> Any:
     except RecursionError as exc:  # the YAML or JSON parser itself, before `_settle`
         msg = f"cannot parse {name}: nested too deeply"
         raise BoardError([Finding("", "E-SCHEMA", "error", msg)]) from exc
-    except (json.JSONDecodeError, yaml.YAMLError) as exc:
+    except (ValueError, yaml.YAMLError) as exc:  # bad JSON, or a date such as 2026-99-99
         raise BoardError(
             [Finding("", "E-SCHEMA", "error", f"cannot parse {name}: {exc}\n{QUOTE_HINT}")]
         ) from exc

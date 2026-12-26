@@ -38,10 +38,21 @@ class EditError(ValueError):
 
 def apply(text: str, edits: Iterable[Edit], name: str = "board.yaml") -> str:
     """`text` with every edit made, in order; a pointer sees the edits before it."""
+    mark = "\ufeff" if text.startswith("\ufeff") else ""  # some Windows editors put one first
+    text = text.removeprefix(mark)
     data = _read(text, name)
     for pointer, value in edits:
+        if value is not DROP:
+            _writable(value, pointer)
         text, data = _one(text, data, pointer, value, name)
-    return text
+    return mark + text
+
+
+def _writable(value: Any, pointer: str) -> None:
+    try:
+        json.dumps(value, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except (ValueError, TypeError, RecursionError) as exc:  # NaN, half an emoji, a cycle
+        raise EditError(f"that value can't be written at {pointer}") from exc
 
 
 def _read(text: str, name: str) -> Any:
@@ -62,7 +73,11 @@ def _one(text: str, data: Any, pointer: str, value: Any, name: str) -> tuple[str
     want = _wanted(data, path, value, pointer)
     if repr(want) == repr(data):
         return text, data
-    root = yaml.compose(text, _COMPOSER)
+    root: Node | None
+    if name.endswith(".json"):
+        root, _ = _json(text, 0)
+    else:
+        root = yaml.compose(text, _COMPOSER)
     assert root is not None  # `_wanted` found the parent in it
     parent = _node(root, path[:-1], pointer)
     for new in _tries(text, parent, path[-1], value, as_json=name.endswith(".json")):
@@ -72,11 +87,11 @@ def _one(text: str, data: Any, pointer: str, value: Any, name: str) -> tuple[str
             continue
         if repr(got) == repr(want):  # repr, for 1 is not 1.0 or true, and keys keep their order
             return new, got
-    raise EditError(f"{pointer} can't be changed without touching the rest of {name}")
+    raise EditError(f"{pointer} can't be changed here without changing more of {name}")
 
 
 def _index(items: Sequence[Any], key: str, pointer: str) -> int:
-    if not re.fullmatch(r"0|[1-9]\d*", key) or int(key) >= len(items):
+    if not re.fullmatch(r"0|[1-9]\d{0,8}", key) or int(key) >= len(items):
         raise EditError(f"{pointer} is not in the storyboard")
     return int(key)
 
@@ -131,6 +146,49 @@ def _pair(node: Node, key: str) -> tuple[Node, Node] | None:
     return None
 
 
+_SPACE = re.compile(r"[ \t\r\n]*")
+_QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
+_WORD = re.compile(r"[^\s,\]}]+")
+
+
+def _json(text: str, at: int) -> tuple[Node, int]:
+    """The value of JSON text at `at`, as the YAML parser would give it, and where it ends. That
+    parser can't be used: it refuses some JSON, such as an emoji written `\\ud83c\\udfac`. The
+    text was read as JSON before, so it is well formed."""
+
+    def mark(i: int) -> yaml.Mark:
+        return yaml.Mark("", i, 0, 0, None, 0)
+
+    def skip(i: int) -> int:
+        found = _SPACE.match(text, i)
+        assert found
+        return found.end()
+
+    start = skip(at)
+    if text[start] in "{[":
+        items: list[Any] = []
+        i = skip(start + 1)
+        while text[i] not in "}]":
+            item, i = _json(text, i)
+            if text[start] == "{":
+                value, i = _json(text, skip(i) + 1)
+                items.append((item, value))
+            else:
+                items.append(item)
+            i = skip(i)
+            i = skip(i + 1) if text[i] == "," else i
+        kind: Any = MappingNode if text[start] == "{" else SequenceNode
+        return kind("", items, mark(start), mark(i + 1), flow_style=True), i + 1
+    if text[start] == '"':
+        quoted = _QUOTED.match(text, start)
+        assert quoted
+        end = quoted.end()
+        return ScalarNode("", json.loads(quoted[0]), mark(start), mark(end), style='"'), end
+    word = _WORD.match(text, start)
+    assert word
+    return ScalarNode("", word[0], mark(start), mark(word.end())), word.end()
+
+
 # --- the new text ------------------------------------------------------------------------------
 
 
@@ -142,7 +200,13 @@ def _tries(text: str, parent: Node, key: str, value: Any, as_json: bool) -> Iter
         elif value is DROP:
             yield from _cut(text, parent, int(key))
         else:
-            yield from _replace(text, parent.value[int(key)], value, as_json)
+            item = parent.value[int(key)]
+            if item.start_mark.index == item.end_mark.index:  # `-` with nothing after it
+                dash = _spans(text, parent)[int(key)][0]
+                for new in _written(value, as_json):
+                    yield f"{text[: dash + 1]} {new}{text[dash + 1 :]}"
+            else:
+                yield from _replace(text, item, value, as_json)
         return
     pair = _pair(parent, key)
     if pair is None:
@@ -151,25 +215,27 @@ def _tries(text: str, parent: Node, key: str, value: Any, as_json: bool) -> Iter
     elif value is DROP:
         yield from _cut(text, parent, [k for k, _ in parent.value].index(pair[0]))
     elif pair[1].start_mark.index == pair[1].end_mark.index:  # `key:` with nothing after it
-        colon = text.index(":", pair[0].end_mark.index) + 1
-        for new in _written(value, as_json):
-            yield f"{text[:colon]} {new}{text[colon:]}"
+        colon = re.compile(r"\s*:").match(text, pair[0].end_mark.index)
+        for new in _written(value, as_json) if colon else ():
+            assert colon
+            yield f"{text[: colon.end()]} {new}{text[colon.end() :]}"
     else:
         yield from _replace(text, pair[1], value, as_json)
 
 
 def _replace(text: str, node: Node, value: Any, as_json: bool) -> Iterable[str]:
     start, end = node.start_mark.index, _end(node)
-    tail = ""
+    note = ""
     if isinstance(node, ScalarNode) and node.style in ("|", ">"):
+        head = re.compile(r"[|>][-+\d]*([^\r\n]*)").match(text, start)
+        note = head[1].rstrip() if head else ""  # the comment of `code: |  # why`
         while end > start and text[end - 1] in "\r\n":  # the line ends after it stay
             end -= 1
-        tail = text[end:]
         if isinstance(value, str) and "\n" in value:
-            yield text[:start] + _block(text, start, value) + tail
+            yield text[:start] + _block(text, start, value, note) + text[end:]
     for new in _written(value, as_json, node):
-        yield text[:start] + new + text[end:]
-        yield from _after_colon(text, start, new, text[end:])
+        yield text[:start] + new + note + text[end:]
+        yield from _after_colon(text, start, new + note, text[end:])
 
 
 def _after_colon(text: str, start: int, new: str, rest: str) -> Iterable[str]:
@@ -180,13 +246,13 @@ def _after_colon(text: str, start: int, new: str, rest: str) -> Iterable[str]:
         yield f"{head} {new}{rest}"
 
 
-def _block(text: str, start: int, value: str) -> str:
+def _block(text: str, start: int, value: str, note: str) -> str:
     """`value` as a `|` block, as far in as the lines of the one it replaces."""
     lines = text[start:].splitlines()[1:]
     first = next((line for line in lines if line.strip()), "  ")
     pad = first[: len(first) - len(first.lstrip())]
     eol = _eol(text)
-    head = "|" if value.endswith("\n") else "|-"
+    head = ("|" if value.endswith("\n") else "|-") + note
     body = value.removesuffix("\n").split("\n")
     return head + "".join(eol + (pad + line if line else "") for line in body)
 
@@ -283,7 +349,7 @@ def _append(text: str, parent: Node, name: str, values: list[str], as_json: bool
         first = items[0][0] if isinstance(items[0], tuple) else items[0]
         start = first.start_mark.index
         if not name:  # the dash before the first item
-            start = text.rfind("-", 0, start)
+            start = _spans(text, parent)[0][0]
         pad = " " * (start - _line(text, start))
         at = _next_line(text, _end(parent))
         eol = _eol(text)
@@ -291,31 +357,53 @@ def _append(text: str, parent: Node, name: str, values: list[str], as_json: bool
         yield f"{text[:at]}{before}{pad}{name or '- '}{value}{eol}{text[at:]}"
 
 
-def _cut(text: str, parent: Node, i: int) -> Iterable[str]:
-    """`parent` without its item or key number `i`."""
+def _spans(text: str, parent: Node) -> list[tuple[int, int]]:
+    """Where each item or key of `parent` starts, its dash included, and ends."""
+    spans: list[tuple[int, int]] = []
     assert isinstance(parent, MappingNode | SequenceNode)
-    spans = []
     for item in parent.value:
         if isinstance(item, tuple):
             spans.append((item[0].start_mark.index, max(_end(item[1]), item[0].end_mark.index)))
         elif parent.flow_style:
             spans.append((item.start_mark.index, _end(item)))
-        else:
-            spans.append((text.rfind("-", 0, item.start_mark.index), _end(item)))
+        else:  # the first dash after the item before, in the same column: comments may hold some
+            first = spans[0][0] if spans else parent.start_mark.index
+            pad = first - _line(text, first)
+            dash = re.compile(rf"^ {{{pad}}}-(?=\s|$)", re.M)
+            found = dash.search(text, spans[-1][1]) if spans else None
+            start = found.end() - 1 if found else item.start_mark.index
+            start = first if not spans and text[first] == "-" else start
+            spans.append((start, max(_end(item), start + 1)))
+    return spans
+
+
+def _cut(text: str, parent: Node, i: int) -> Iterable[str]:
+    """`parent` without its item or key number `i`."""
+    assert isinstance(parent, MappingNode | SequenceNode)
+    spans = _spans(text, parent)
     start, end = spans[i]
+    line = _line(text, start)
+    alone = not text[line:start].strip()  # nothing before it on its line
     if len(spans) == 1:
         empty = "{}" if isinstance(parent, MappingNode) else "[]"
         first, last = parent.start_mark.index, _end(parent)
         eol = _eol(text) if text[last - 1 : last] == "\n" else ""
         yield text[:first] + empty + eol + text[last:]
         yield from _after_colon(text, first, empty, eol + text[last:])
-    elif parent.flow_style and i + 1 < len(spans):
-        yield text[:start] + text[spans[i + 1][0] :]
     elif parent.flow_style:
-        yield text[: spans[i - 1][1]] + text[end:]
-    else:
-        line = _line(text, start)
-        if not text[line:start].strip():  # it has its lines to itself
-            yield text[:line] + text[_next_line(text, end) :]
-        elif i + 1 < len(spans):  # the first key of a list item, on the line of the dash
-            yield text[:start] + text[spans[i + 1][0] :]
+        comma = re.compile(r"[ \t]*,[ \t]*").match(text, end)
+        if i + 1 < len(spans) and comma:
+            stop = comma.end()
+            rest = re.compile(r"\r?\n").match(text, stop)
+            yield text[:line] + text[rest.end() :] if alone and rest else text[:start] + text[stop:]
+        elif i + 1 == len(spans):  # the comma before it goes too, and a comment there stays
+            before = spans[i - 1][1]
+            gap = text[before:start]
+            if gap.strip() == ",":
+                yield text[:before] + text[end:]
+            elif gap.lstrip().startswith(","):
+                yield text[:before] + gap.replace(",", "", 1).rstrip(" \t") + text[end:]
+    elif alone:
+        yield text[:line] + text[_next_line(text, end) :]
+    elif i + 1 < len(spans):  # the first key of a list item, on the line of the dash
+        yield text[:start] + text[spans[i + 1][0] :]
