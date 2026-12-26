@@ -21,6 +21,7 @@ from typing import Any
 import yaml
 
 from reelspec import mcp_server as base
+from reelspec.app.edit import EditError, _compose
 from reelspec.app.history import write
 from reelspec.mcp_server import Refused
 
@@ -67,16 +68,17 @@ def _board_text(path: Path) -> str:
 
 def _scenes(text: str) -> list[tuple[int, int]]:
     """Where the text of each scene starts and ends."""
+    mark = text.startswith("\ufeff")  # some Windows editors put one first; it is not counted
     try:
-        root = yaml.compose(text, yaml.SafeLoader)
-    except (yaml.YAMLError, ValueError, RecursionError):
+        root = _compose(text[mark:], "")
+    except (EditError, AssertionError, RecursionError):
         return []
     pairs = root.value if isinstance(root, yaml.MappingNode) else []
     items: Any = next((v.value for k, v in pairs if k.value == "scenes"), [])
     if not isinstance(items, list) or not all(isinstance(i, yaml.Node) for i in items):
         return []
-    starts = [text.rfind("\n", 0, i.start_mark.index) + 1 for i in items]
-    return [(s, max(s, i.end_mark.index)) for s, i in zip(starts, items, strict=True)]
+    starts = [text.rfind("\n", 0, i.start_mark.index + mark) + 1 for i in items]
+    return [(s, max(s, i.end_mark.index + mark)) for s, i in zip(starts, items, strict=True)]
 
 
 @base._tool
@@ -251,12 +253,28 @@ def create_board(board: str, text: str) -> str:
     return said
 
 
-def look(board: str, t: float) -> Any:
-    """See the frame at `t` seconds. Pictures cost the user much more than text: look once, at
-    the end, and only when the change is about how it looks."""
+@base._tool
+def design_guide() -> str:
+    """How to make a video look good, with a whole example: read it once in a conversation,
+    before you make a new video or a better looking one."""
+    return Path(__file__).with_name("design.md").read_text(encoding="utf-8")
+
+
+def look(board: str, t: float | None = None) -> Any:
+    """See the frame at `t` seconds; without `t`, the whole video in one picture, a moment every
+    second or so. Pictures cost the user much more than text: look once, at the end, and only
+    when the change is about how it looks."""
     path = inside(board)
     _board_text(path)
-    return base.render_still(str(path), t, None, None, True)
+    if t is not None:
+        return base.render_still(str(path), t, None, None, True)
+    for every in (1, 3, 10, 60):
+        try:
+            return base.render_sheet(str(path), None, None, True, every=every)
+        except Refused as exc:
+            if "a sheet holds" not in str(exc):  # too long for so many moments: fewer, then
+                raise
+    return base.render_sheet(str(path), None, None, True)  # one for each scene
 
 
 look.__name__ = "render_still"
@@ -266,7 +284,7 @@ ARGUMENTS: dict[str, dict[str, Any]] = {
     "scene": {"description": "Its number, from 0.", "minimum": 0},
     "edits": {"description": "Exact replacements, in order."},
     "text": {"description": "The storyboard."},
-    "t": {"description": "Seconds from the start.", "minimum": 0},
+    "t": {"description": "Seconds from the start. Without it, all the video.", "minimum": 0},
 }
 TOOLS: base.Tools = (
     (base.find_parts, "Find the parts for a need", base._READS),
@@ -274,7 +292,8 @@ TOOLS: base.Tools = (
     (read_board, "Read a storyboard", base._READS),
     (edit_board, "Change a storyboard", base._CREATES),
     (create_board, "Create a storyboard", base._CREATES),
-    (look, "See one frame", base._CHECKS),
+    (design_guide, "Read how to make it look good", base._READS),
+    (look, "See the video", base._CHECKS),
 )
 NAMES = [fn.__name__ for fn, _, _ in TOOLS]
 

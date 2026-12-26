@@ -6,6 +6,7 @@ const DOING = {
   read_board: 'Reading the video',
   find_parts: 'Looking for the right parts',
   describe_scene: 'Looking for the right parts',
+  design_guide: 'Thinking of the design',
   edit_board: 'Changing the video',
   create_board: 'Making the video',
   render_still: 'Looking at the result',
