@@ -548,12 +548,13 @@ def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
 def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> list[Finding]:
     """E-OVERFLOW for each top-level canvas element (no `in`) placed with px `at` whose box
     runs past the design space (a cursor or hand may start off it, and so may what an
-    `animate` moves to another `at`)."""
+    `animate` moves to another `at` or an `along` carries: a leaf blown in from the side)."""
     canvas = scene.get("canvas")
     if not isinstance(canvas, dict):
         return []
     entries = [e for _, tl in timelines_of(scene) for e in tl]
-    moved = [e for e in entries if e["action"] == "animate" and "at" in e["to"]]
+    moved = [e for e in entries if e["action"] == "along"]
+    moved += [e for e in entries if e["action"] == "animate" and "at" in e["to"]]
     travels = {t for e in moved for t in timing.targets_of(e) if isinstance(t, str)}
     dw, dh = canvas.get("size") or default
     out: list[Finding] = []

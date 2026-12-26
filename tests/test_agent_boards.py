@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from reelspec import render
+from reelspec import canvas, render
 from reelspec.checks.static import static_checks
 from reelspec.model import validate
 from reelspec.presets import design_size, preset
@@ -164,6 +164,30 @@ def test_the_skills_first_boards_check_clean(tmp_path: Path) -> None:
     for doc in (whole, head + "".join(f"  {line}\n" for line in scene.splitlines())):
         board.write_text(doc)
         assert render.check(board).findings == []
+
+
+@pytest.mark.parametrize("guide", ["drawings.md", "canvas.md"])
+def test_the_board_of_a_guide_checks_clean(tmp_path: Path, guide: str) -> None:
+    text = (Path(__file__).parents[1] / "skills/reelspec/references" / guide).read_text()
+    board = tmp_path / "board.yaml"
+    board.write_text("version: 1" + text.split("```yaml\nversion: 1", 1)[1].split("```", 1)[0])
+    assert render.check(board).findings == []
+
+
+@pytest.mark.parametrize(
+    ("move", "codes"),
+    [
+        ({"action": "along", "path": [[-60, 200], [400, 200]]}, []),
+        ({"action": "animate", "to": {"at": [300, 200]}}, []),
+        ({"action": "fade-in"}, ["E-OVERFLOW"]),
+    ],
+)
+def test_what_a_move_brings_in_may_start_off_the_frame(
+    move: dict[str, Any], codes: list[str]
+) -> None:
+    shape = {"id": "leaf", "type": "shape", "at": [-90, 180, 40, 40]}
+    board = _canvas_board([shape], [{"at": 0.5, "target": "leaf", "dur": 1, **move}])
+    assert [f.code for f in canvas.canvas_checks(board)] == codes
 
 
 def test_inline_text_in_a_letterboxed_canvas_is_not_clipped_early(tmp_path: Path) -> None:

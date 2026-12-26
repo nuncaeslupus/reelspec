@@ -53,6 +53,7 @@ GUIDES = {  # `reelspec guide TOPIC`, under SKILL_DIR
     "layouts": "references/story-layouts.md",
     "styles": "references/styles.md",
     "canvas": "references/canvas.md",
+    "drawings": "references/drawings.md",
     "elements": "references/elements.md",
     "motion": "references/motion.md",
     "charts": "references/charts.md",
@@ -307,12 +308,18 @@ def describe_any(name: str) -> Json | None:
     return None
 
 
+# What every element or action takes: said once in the canvas guide, not in each answer.
+COMMON_FIELDS = {
+    "element": frozenset({"type", "id", "at", "in", "skin"}),
+    "action": frozenset({"at", "target", "action", "repeat", "stagger"}),
+}
+
+
 def _print_described(info: Json) -> None:
     if "template" in info:
         print(f"{info['template']}: {info['doc']} (animation {info['anim_seconds']}s)")
     elif "element" in info:
         print(f"{info['element']}: {info['doc']} (actions: {', '.join(info['actions']) or '-'})")
-        print(f"  place without at: {', '.join(info['place'])}")
         _print_source(info)
     elif "resolver" in info:
         print(f"{info['resolver']}: {info['doc']} ({info['source']})")
@@ -327,9 +334,16 @@ def _print_described(info: Json) -> None:
     else:
         print(yaml.safe_dump(info, sort_keys=False), end="")
         return
-    for f in info["fields"]:
-        need = "required" if f["required"] else f"default: {f['default'] or '-'}"
-        print(f"  {f['name']}: {f['type']}  ({need})")
+    known = COMMON_FIELDS.get(next(iter(info)), frozenset())
+    # `at[]` says nothing that `at: list[number]` has not said; `items[].text` does
+    rows = [f for f in info["fields"] if not f["name"].endswith("[]") and f["name"] not in known]
+    for f in sorted(rows, key=lambda f: "." not in f["name"] and not f["required"]):
+        if f["required"]:
+            parent = f["name"].rpartition(".")[0].removesuffix("[]")
+            where = f" in `{parent}`" if parent else ""
+            print(f"  {f['name']}: {f['type']}  (required{where})")
+        else:
+            print(f"  {f['name']}: {f['type']}" + (f" = {f['default']}" if f["default"] else ""))
     if info.get("example"):
         print(f"  example: {json.dumps(info['example'])}")
     for other in info.get("also", []):
@@ -736,9 +750,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     describe = sub.add_parser("describe", help="fields of any registered name, with defaults")
     describe.add_argument(
-        "template",
+        "names",
+        nargs="+",
         metavar="name",
-        help="bg:TYPE for a background; template:, element: or action: picks a shared name",
+        help="one or more; bg:TYPE for a background; template:, element: or action: picks a "
+        "shared name",
     )
     describe.add_argument("--json", action="store_true", help="machine-readable output")
     sub.add_parser("schema", help="print the storyboard JSON Schema")
@@ -931,14 +947,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.verb == "scenes":
         sys.stdout.write(scenes_text(args.kind))
     elif args.verb == "describe":
-        info = describe_any(args.template)
-        if info is None:
-            print(f"reelspec: {unknown(args.template)}", file=sys.stderr)
-            return 2
-        if args.json:
-            print(json.dumps(info, indent=2))
-        else:
-            _print_described(info)
+        found = {name: describe_any(name) for name in args.names}
+        for name in (n for n, info in found.items() if info is None):
+            print(f"reelspec: {unknown(name)}", file=sys.stderr)
+        infos = {n: info for n, info in found.items() if info is not None}
+        if args.json and infos:  # one name: its object, as before; several: one object by name
+            print(json.dumps(infos if len(found) > 1 else next(iter(infos.values())), indent=2))
+        elif not args.json:
+            for info in infos.values():
+                _print_described(info)
+        return 2 if len(infos) < len(found) else 0
     elif args.verb == "schema":
         print(json.dumps(build_schema(), indent=2))
     elif args.verb == "example":

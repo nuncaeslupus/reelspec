@@ -1,6 +1,6 @@
 # Findings
 
-What each code of `reelspec check` means and how to fix it.
+Load, or `grep` one code here, when a check message is not enough: what each code of `reelspec check` means and how to fix it.
 
 ## Findings
 

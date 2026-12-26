@@ -126,8 +126,8 @@ MOTION_ACTIONS: list[Action] = [
         "animate",
         "Tween: the keys of `to` (`at`, `size`, `fill`, `stroke`, `color`, `opacity`,"
         " `rotate`, `scale`, `level`; `y` on a chart's `<id>.ref`, `data` on a chart) from their"
-        " value at its start; colours mix in OKLab; `rotate` turns about"
-        " `origin` (default center).",
+        " value at its start; `at` is the top-left corner; colours mix in OKLab; `rotate`"
+        " turns about `origin` (default center).",
         obj(["to"], to={**TO, "minProperties": 1}, origin=ORIGIN),
         0.4,
         example={"at": 1, "target": "box", "action": "animate", "to": {"rotate": 30}},
@@ -136,9 +136,9 @@ MOTION_ACTIONS: list[Action] = [
     ),
     Action(
         "along",
-        "Motion along `path` (a connector id, `<svg id>#<path id>`, `[[x, y], ...]` or"
-        " `{circle: [cx, cy, r], from: 0, to: 360}`, or formulas of t `{x: 2^t - 1, y: 0,"
-        " t: [0, 3], unit: 185}`: px from its place, y up), `dur` a pass; `trail` (s) draws a"
+        "Moves the element's centre along `path` (a connector id, `<svg id>#<path id>`,"
+        " `[[x, y], ...]` or `{circle: [cx, cy, r], from: 0, to: 360}`, or formulas of t"
+        " `{x: 2^t - 1, y: 0, t: [0, 3], unit: 185}`: px from its place, y up), `dur` a pass; `trail` (s) draws a"
         " fading tail; `rotate: auto` turns it to the tangent.",
         obj(
             ["path"],

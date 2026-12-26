@@ -11,7 +11,7 @@ from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.cli import main
 from reelspec.elements import ELEMENTS
-from reelspec.find import KINDS, TOP, USES, find, text
+from reelspec.find import ICON_USES, KINDS, TOP, USES, find, text
 from reelspec.templates import TEMPLATES
 
 # What a person asks for: the parts of which one must be among the answers.
@@ -61,6 +61,8 @@ NEEDS = {
     "play a clip I recorded": {"element:video", "background:video"},
     "hand drawn cartoon look": {"action:boil"},
     "dim everything but one thing": {"action:spotlight", "element:highlight"},
+    "a house": {"icon:house"},
+    "robot": {"icon:bot"},
     "three columns of benefits with icons": {"element:feature-grid", "template:features"},
 }
 
@@ -88,7 +90,7 @@ def test_every_use_names_a_real_part() -> None:
     known = {f"template:{n}" for n in TEMPLATES} | {f"element:{n}" for n in ELEMENTS}
     known |= {f"action:{n}" for n in ACTIONS} | {f"block:{n}" for n in kits.shipped()}
     parts = catalog.catalogue(Path.cwd())
-    known |= {f"{k}:{e.name}" for k in KINDS[4:] for e in parts[k].entries}
+    known |= {f"{k}:{e.name}" for k in KINDS[4:-1] for e in parts[k].entries}
     assert set(USES) - known == set()
 
 
@@ -113,3 +115,15 @@ def test_find_as_json(capsys: pytest.CaptureFixture[str]) -> None:
 def test_a_word_no_part_knows_is_named() -> None:
     assert "no part knows: music" in text(["background music"])
     assert "no part knows" not in text(["a process with boxes and arrows"])
+
+
+def test_an_icon_is_found_by_its_name_and_by_what_people_call_it() -> None:
+    icons = ELEMENTS["icon"].schema["properties"]["name"]["enum"]
+    assert set(ICON_USES) - set(icons) == set()
+    (server, *_) = find("server")
+    assert (server.kind, server.example) == ("icon", "- {type: icon, name: server}")
+    assert _names("phone")[0] != "icon:phone"  # a phone frame says more than its symbol
+
+
+def test_what_must_be_drawn_points_at_the_guide() -> None:
+    assert "reelspec guide drawings" in text(["a sleepy dragon"])

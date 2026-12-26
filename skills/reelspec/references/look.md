@@ -1,6 +1,6 @@
 # Look
 
-Themes, dials, palettes, backgrounds, own styles and own parts.
+Load when a theme and a palette are not enough: dials, backgrounds, fonts, own styles and own parts.
 
 ## Look
 

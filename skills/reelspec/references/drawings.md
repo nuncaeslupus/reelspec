@@ -1,0 +1,96 @@
+# Drawn stories: own characters, scenery and props
+
+Load before a tale, a cartoon, a joke or any scene whose things reelspec has no part for.
+reelspec moves the drawings; the drawings are SVG files written for the video, in the style
+that suits it.
+
+## Contents
+
+- Plan
+- Drawings
+- A scene that works
+- Movements
+- Before the render
+
+## Plan
+
+1. Split the text into beats, one short line each. A beat is what is said and what is seen to
+   happen; aim for 2 to 4 s.
+2. Keep beats in one place in one long `canvas` scene. A new place is a new scene; repeat its
+   scenery elements there, since scenes share nothing.
+3. List the drawings: one for the scenery, one per prop, one per *pose* of a character. Two to
+   four poses tell most stories (calm, trying, surprised, the end).
+4. With many drawings or repeated moves, write a small script that prints the board.
+
+## Drawings
+
+- One file each beside the board (`src: assets/fox-calm.svg`); short ones go inline
+  (`src: { html: '<svg ...>' }`). Give every file a `viewBox` and an `at` box of the same
+  proportions.
+- Draw all the poses of a character on the same `viewBox`, body in the same place, so a swap
+  does not jump.
+- Choose one line colour, one line width and five or six flat colours for everything, and
+  repeat them in the theme's palette.
+- What moves alone is a file alone: pupils over the eyes, a hat, a door. A character facing
+  the other way is another file, its content inside `<g transform="translate(W 0) scale(-1 1)">`.
+- Leave the sky to the theme's background colour and keep the sun, clouds and roofs away from
+  the line of text.
+
+## A scene that works
+
+It shows the mechanics; choose the story's own colours, shapes and layout.
+
+```yaml
+version: 1
+title: The chick and the bush
+preset: youtube
+theme: { name: playful, palette: { bg: "#BFE6EE", ink: "#2B2333", accent: "#B5301F" }, background: { type: solid } }
+defaults: { transition: cut, pace: hold }
+scenes:
+  - dur: 6
+    canvas:
+      size: [1920, 1080]
+      elements:                 # drawn in this order: the bush hides what is behind it
+        - { id: land, type: svg, at: [0, 0, 1920, 1080], src: { html: '<svg viewBox="0 0 1920 1080"><circle cx="1700" cy="180" r="90" fill="#FFC94D"/><path d="M0 800Q960 700 1920 800V1080H0Z" fill="#7FB069"/></svg>' } }
+        - { id: line, type: text, text: "One day a chick went for a walk.", at: [110, 90, 1500, 120], size: 84, weight: 800, font: heading }
+        - { id: walk, type: svg, at: [200, 620, 260, 260], src: { html: '<svg viewBox="0 0 100 100"><path d="M40 82v14M58 82v14" stroke="#E07B2E" stroke-width="5"/><circle cx="50" cy="50" r="36" fill="#FFD84D" stroke="#2B2333" stroke-width="4"/><circle cx="64" cy="42" r="4" fill="#2B2333"/><path d="M84 46l14 5-14 6z" fill="#E07B2E"/></svg>' } }
+        - { id: gulp, type: svg, at: [1100, 620, 260, 260], src: { html: '<svg viewBox="0 0 100 100"><path d="M40 82v14M58 82v14" stroke="#E07B2E" stroke-width="5"/><circle cx="50" cy="50" r="36" fill="#FFD84D" stroke="#2B2333" stroke-width="4"/><circle cx="62" cy="40" r="10" fill="#fff" stroke="#2B2333" stroke-width="3"/><circle cx="64" cy="40" r="4" fill="#2B2333"/><ellipse cx="86" cy="54" rx="6" ry="9" fill="#E07B2E"/></svg>' } }
+        - { id: bush, type: svg, at: [1300, 720, 480, 260], src: { html: '<svg viewBox="0 0 240 130"><path d="M10 126C-12 80 40 50 70 62C80 8 160 8 172 58C214 44 252 90 228 126Z" fill="#4F8F4B" stroke="#2B2333" stroke-width="4"/></svg>' } }
+        - { id: leaf, type: svg, at: [-120, 500, 70, 50], src: { html: '<svg viewBox="0 0 70 50"><path d="M4 25C20 0 50 4 66 25C50 46 20 50 4 25Z" fill="#4F8F4B"/></svg>' } }
+      timeline:
+        - { at: 0.2, target: line, action: pop-in, unit: word, dur: 1 }
+        - { at: 0.6, target: walk, action: along, dur: 2.4, ease: linear, path: { x: t, y: "0.4*abs(sin(t*pi))", t: [0, 6], unit: 150 } }
+        - { at: 3, target: walk, action: fade-out, dur: 0.04 }
+        - { at: 3, target: gulp, action: fade-in, dur: 0.04 }
+        - { at: 3.2, target: bush, action: wiggle, dur: 0.4, repeat: 2 }
+        - { at: 3.4, target: leaf, action: along, dur: 1.8, rotate: auto, path: [[-80, 520], [700, 430], [1400, 560], [2020, 420]] }
+        - { at: 4.2, target: gulp, action: animate, to: { at: [1400, 710] }, dur: 0.7 }
+```
+
+## Movements
+
+| To show | Write |
+|---------|-------|
+| a change of pose | both drawings in the same place; at the same second `fade-out` one and `fade-in` the other, `dur: 0.04` |
+| walking in hops | `along` with `path: { x: t, y: "0.4*abs(sin(t*pi))", t: [0, 6], unit: 150 }`: 6 hops of 150 px; for a jump on the spot `x: 0`, `t: [0, 1]` |
+| gliding, falling, crouching | `animate` `to: { at: [x, y] }`; `ease: ease-in` to fall, `{ bounce: 0.3 }` to land |
+| hiding behind something | list the bush after the character, then move the character down |
+| flying off | `along` through points that leave the frame, plus `animate` `to: { rotate: 700, scale: 0.5 }` for the same seconds |
+| coming in from outside | start with `along`, or with `animate` `to: { at }`: only then may `at` be outside the frame |
+| looking at something | `animate` the pupils' drawing 6 to 10 px |
+| effort, fear, a laugh | `wiggle` with `repeat`; `boil` for a hand-drawn tremble |
+| a hit | a fast `animate` to the target, then in the same second `shake` on `camera` and `pop-in` of a splash drawing with `ease: { elastic: 0.5 }` |
+| trees in the wind | `animate` `to: { rotate: 12 }`, `origin: bottom`, and back with `ease: elastic` |
+| speech | a `balloon` with a `target` point just above the head (its tail ends there), or a `text` that pops in |
+| things growing out of the ground | `pop-in`, `origin: bottom` |
+
+In a formula path, x and y count from the element's own place, y upwards, times `unit` px; in a
+list of points they are places on the canvas. `along` puts the element's **centre** there; `at`, in `animate` too, is its **top-left**
+corner. Two entries may run at once on one element when they drive different things (`along`
+and `rotate`), never the same one (`E-TIMELINE`).
+
+## Before the render
+
+`check` measures text, not drawings: it cannot tell that feet show under a bush or that a
+character covers a word. Draw a `still` in the middle of every beat and at each swap, then
+one `--draft`, and look for those.

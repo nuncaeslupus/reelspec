@@ -5,6 +5,7 @@ fixture entries. The canvas defect boards in `examples/defects/canvas/` are writ
 against them (each starts with `# expect: CODE POINTER`).
 """
 
+import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -205,6 +206,20 @@ def test_scenes_kind_and_describe_any_name(capsys: pytest.CaptureFixture[str]) -
     out = capsys.readouterr().out
     assert "scale" in out and "camera" in out
     assert main(["describe", "nope"]) == 2
+
+
+def test_describe_takes_several_names(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["describe", "element:text", "action:along"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("text: ") and "\nalong: " in out
+    assert "  text: string  (required)" in out and "default: -" not in out
+    assert "\n  at[]" not in out and "\n  id:" not in out  # said once, in the canvas guide
+    assert main(["describe", "element:text", "action:along", "--json"]) == 0
+    both = json.loads(capsys.readouterr().out)
+    assert both["element:text"]["element"] == "text" and both["action:along"]["action"] == "along"
+    assert main(["describe", "nope", "action:along"]) == 2
+    got = capsys.readouterr()
+    assert "'nope'" in got.err and got.out.startswith("along: ")
 
 
 def test_scenes_default_lists_templates(capsys: pytest.CaptureFixture[str]) -> None:
