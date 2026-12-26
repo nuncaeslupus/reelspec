@@ -506,6 +506,7 @@ def _cut(scene: Json) -> None:
     targets += [e.get("to") for _, tl in timelines_of(scene) for e in tl if e["action"] == "follow"]
     named = {t for t in targets if isinstance(t, str) and "#" in t}
     found = [(parts, el) for parts, el in elements_of(scene) if el.get("_parts") and "id" in el]
+    found = [(parts, el) for parts, el in found if "_cut" not in el]  # (a map after a diagram)
     for parts, el in found:
         mine = [p for p in el["_parts"] if f"{el['id']}#{p}" in named]
         holder: Any = scene
@@ -614,11 +615,11 @@ def _tour(el: Json, tour: list[str], scene: Json, at: list[Any], err: Any) -> No
 
 
 def targets(scene: Json) -> dict[str, str]:
-    """`<diagram id>#<part>` -> `diagram` for each rendered diagram of the scene."""
+    """`<id>#<part>` -> `diagram` for each drawn diagram and map of the scene."""
     return {
         f"{el['id']}#{p}": "diagram"
         for _, el in elements_of(scene)
-        if el.get("type") == "diagram" and "id" in el
+        if el.get("type") in ("diagram", "map") and "id" in el
         for p in el.get("_parts", [])
     }
 

@@ -27,6 +27,7 @@ LINES: dict[str, tuple[Json, str]] = {
     "callout": ({"text": "Here", "target": "box"}, "line"),
     "balloon": ({"text": "Hello", "target": "box"}, "path"),
     "icon": ({"name": "check", "at": [600, 100, 96, 96]}, "svg"),
+    "map": ({"area": "spain", "at": [600, 100, 300, 300]}, "path"),
 }
 WIDTH = """([sel]) => { const n = document.querySelector("[data-el='x'] " + sel);
   return parseFloat(getComputedStyle(n).strokeWidth); }"""

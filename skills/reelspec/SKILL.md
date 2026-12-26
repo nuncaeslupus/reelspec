@@ -42,6 +42,7 @@ Open these only when the question comes up ([the index](references/_index.md) sa
 - [diagrams.md](references/diagrams.md): a diagram that draws itself or moves piece by piece
 - [effects.md](references/effects.md): confetti, snow, smoke, a shine, a "Bang!", a countdown
 - [colour.md](references/colour.md): blur, tint, black and white, blend modes, gradients
+- [maps.md](references/maps.md): a map of the world or a country, places, routes
 - [depth.md](references/depth.md): near and far layers, a camera that turns
 - [look.md](references/look.md): dials, backgrounds, fonts, `styles:`, a plugin
 - [project-inputs.md](references/project-inputs.md): live numbers, screenshots of a real UI,

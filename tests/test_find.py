@@ -54,6 +54,8 @@ NEEDS = {
     "ten seconds left clock": {"element:countdown"},
     "near things move faster than far ones": {"field:depth"},
     "parallax background": {"field:depth"},
+    "show a route between two cities": {"element:map"},
+    "highlight a country on a world map": {"element:map"},
     "make a photo black and white": {"field:filter"},
     "blur the background": {"field:filter"},
     "mix two layers like ink": {"field:blend"},
@@ -141,7 +143,7 @@ def test_an_icon_is_found_by_its_name_and_by_what_people_call_it() -> None:
 
 def test_what_must_be_drawn_points_at_the_guide() -> None:
     assert "reelspec guide drawings" in text(["a sleepy dragon"])
-    alone = text(["a map of Spain"])  # an icon is no map
+    alone = text(["a house on a hill"])  # an icon is no drawing
     assert "only line icons matched" in alone and "reelspec guide drawings" in alone
 
 

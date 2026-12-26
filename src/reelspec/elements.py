@@ -70,6 +70,7 @@ from reelspec.elements_effects import EFFECT_ELEMENTS  # noqa: E402
 from reelspec.elements_extra import EXTRA_ELEMENTS  # noqa: E402
 from reelspec.elements_flow import FLOW_ELEMENTS  # noqa: E402
 from reelspec.elements_frames import FRAMES  # noqa: E402
+from reelspec.elements_map import MAP_ELEMENTS  # noqa: E402
 
 # v0.5 T12: people, the illustrated hand, the `pose` action and the vendored icons
 from reelspec.elements_people import (  # noqa: E402
@@ -93,6 +94,7 @@ for _e in [
     *BRAND_ELEMENTS, *VOICE_ELEMENTS, *CHART_ELEMENTS, *RUN_ELEMENTS,
     *PEOPLE_ELEMENTS, *LAYOUT_ELEMENTS, *STORY_ELEMENTS,
     *DIAGRAM_ELEMENTS,
+    *MAP_ELEMENTS,
 ]:  # fmt: skip
     _e = with_emphasis(replace(_e, style_keys=_e.style_keys or builtin_style_keys(_e.name)))
     _api.element(with_icons(_e) if _e.name == "icon" else _e)

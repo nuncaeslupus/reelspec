@@ -122,7 +122,7 @@
   }
 
   // One drawing of the diagram in `root`: its pieces and the layers it is cut in.
-  function drawing(root, el) {
+  function drawing(root, el, dress) {
     const doc = new DOMParser().parseFromString(el._svg, 'image/svg+xml');
     if (doc.documentElement.namespaceURI !== 'http://www.w3.org/2000/svg') return null;
     const svg = document.importNode(doc.documentElement, true);
@@ -170,8 +170,12 @@
       else if (n.matches('polygon') && EDGE.test(n.closest('[data-id]').dataset.id)) n.dataset.head = '';
     }
     for (const [id, c] of Object.entries(el.colors || {})) for (const g of groups.get(id) || []) coloured(g, R.paint(c));
+    if (dress) dress(svg, groups);
     return { groups, cuts: cut(svg, groups, el._cut || []) };
   }
+  // where a piece is; a country's far lands (map.js) don't count
+  const rect = (g) => ('id' in g.dataset && g.querySelector('[data-far]') ? g.firstElementChild : g).getBoundingClientRect();
+  R.pieces = { drawing, traced, grown, rect };
 
   R.element('diagram', {
     span: (el) => (+el.start || 0) + (+el.dur || 0),
@@ -278,7 +282,7 @@
           for (let n = holder; n; n = n.parentElement) if (n.style.transform) { turned.push([n, n.style.transform]); n.style.transform = ''; }
           for (const sheet of sheets) {
             const under = sheet[0].parentElement.parentElement, cs = getComputedStyle(under), W = parseFloat(cs.width), H = parseFloat(cs.height), o = under.getBoundingClientRect(), z = o.width / W || 1;
-            const rs = sheet.flatMap((s) => [...s.querySelectorAll('[data-cut]')]).map((g) => g.getBoundingClientRect());
+            const rs = sheet.flatMap((s) => [...s.querySelectorAll('[data-cut]')]).map(R.pieces.rect);
             const l = Math.floor((Math.min(...rs.map((r) => r.left)) - o.left) / z - AIR), t = Math.floor((Math.min(...rs.map((r) => r.top)) - o.top) / z - AIR);
             const w = Math.ceil((Math.max(...rs.map((r) => r.right)) - o.left) / z + AIR) - l, h = Math.ceil((Math.max(...rs.map((r) => r.bottom)) - o.top) / z + AIR) - t;
             places.set(drawn.indexOf(sheet), [l, t, w, h]);
