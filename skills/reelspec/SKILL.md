@@ -61,7 +61,7 @@ Do not read these ahead, only when `find` was not enough ([the index](references
 - [effects.md](references/effects.md): confetti, snow, smoke, "Bang!", a countdown
 - [colour.md](references/colour.md): blur, tint, black and white, blend modes, gradients
 - [maps.md](references/maps.md): a map of the world or a country, places, routes
-- [places.md](references/places.md): sea, dunes, clouds; wood, sand
+- [places.md](references/places.md): sea, dunes; sun, lamp; wood
 - [depth.md](references/depth.md): near and far layers
 - [look.md](references/look.md): dials, backgrounds, fonts, `styles:`, a plugin
 - [project-inputs.md](references/project-inputs.md): live numbers, screenshots of a real UI,

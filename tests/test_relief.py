@@ -1,4 +1,4 @@
-"""The bases `relief` and `texture`: a preset is only settings, and a frame only depends on t."""
+"""The bases `relief`, `light` and `texture`: a preset is only settings, a frame depends on t."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -7,6 +7,8 @@ from typing import Any
 import pytest
 
 from reelspec import timeline
+from reelspec.canvas import anim
+from reelspec.elements_light import light_of
 from reelspec.elements_relief import PLAIN, RELIEF, alive, relief_of
 from reelspec.model import validate
 from reelspec.resolve import resolve
@@ -98,3 +100,28 @@ def test_a_path_keeps_its_texture_inside(session: Session) -> None:
           return [any(20), any(c.width / 2)]; }"""
     )
     assert (left, middle) == (False, True)
+
+
+@pytest.mark.parametrize("kind", BASES["light"])
+def test_a_light_adds_and_is_the_same_from_any_side(session: Session, kind: str) -> None:
+    assert validate(_board(type="light", kind=kind, **BASES["light"][kind])) == []
+    a, b, again = _shots(session, [0.5, 2, 0.5], type="light", kind=kind)
+    assert a == again
+    board = resolve(_board(type="light", kind=kind), Path(".")).board
+    assert (a != b) == moves_on(board["scenes"][0])
+
+
+def test_a_sun_rises_to_its_place_and_the_scene_waits_for_it(session: Session) -> None:
+    el = {"type": "light", "kind": "sun", "place": [0.5, 1], "to": [0.5, 0], "start": 1, "dur": 4}
+    board = _board(**el)
+    del board["scenes"][0]["dur"]
+    out = resolve(board, Path("."))
+    assert light_of(el)["reach"] == BASES["light"]["sun"]["reach"]
+    assert session.anims(out.board) == [pytest.approx(anim(out.board["scenes"][0]))] == [5]
+    timeline.load(session, out.board)
+    tops = []
+    for t in (0, 3, 5):
+        session.seek(t)
+        d = session.page.evaluate("() => document.querySelector('svg path').getAttribute('d')")
+        tops.append(float(d.split("A")[0].split()[1]))
+    assert tops == [250, 90, -70]

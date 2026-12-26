@@ -1,7 +1,7 @@
-# Places and materials
+# Places, light and materials
 
-Load this for a sea, a desert, hills, mountains, snow or clouds, and for what a shape is made
-of. Nothing here needs a drawing: a preset is a set of numbers, and any of them can be changed.
+Load this for a sea, a desert, hills, mountains, snow or clouds, for a sun, a lamp or a fire,
+and for what a shape is made of. Nothing here needs a drawing: a preset is a set of numbers, and any of them can be changed.
 Example: `examples/explainers/places.yaml`.
 
 ## `relief`
@@ -31,6 +31,23 @@ from the nearest one and change what the words ask for:
 
 Several overlap in the order of the list: mountains, then a lake in front. `seed` gives another
 one of the same kind.
+
+## `light`
+
+It falls on what is listed before it, so list a sun before the land and a lamp after the room.
+`kind`: `sun`, `sunset`, `moon`, `lamp`, `beam`, `fire`, `window`, `glow`.
+
+```yaml
+- { type: light, kind: sun, place: [0.7, 0.9], to: [0.7, 0.2], dur: 5, at: [0, 0, 1920, 1080] }  # it rises
+- { type: light, kind: beam, place: [0.8, 0.3], turn: 40, dark: 0.7, at: [0, 0, 1920, 1080] }    # a lighthouse
+```
+
+- `place` in parts of its box, and `to` where it goes over `dur` s from `start`.
+- `color`, `amount` 0 to 1, `reach` px, `soft` 0 to 1, `flicker` 0 to 1 (a flame).
+- `disc` px of its face, `rays` how many, `phase` 0 to 1 of a moon (1 full).
+- `angle` (0 right, 90 down) and `spread` degrees of a cone, `turn` degrees a second.
+- `panes: [across, down]` and `size` px of a window's light, which leans by `angle`.
+- `dark` 0 to 1: how dark it is where it does not reach, in the colour `night`.
 
 ## `texture`
 

@@ -53,6 +53,7 @@ ignore = ["status/*", "arsenal/*", "claude-arsenal/*", ".claude/*", "tmp/*", "ev
 "runtime/elements/map.js" = ["tests/test_map.py"]
 "src/reelspec/daylight.py" = ["tests/test_daylight.py"]
 "src/reelspec/elements_relief.py" = ["tests/test_relief.py"]
+"src/reelspec/elements_light.py" = ["tests/test_relief.py"]
 "src/reelspec/textures.py" = ["tests/test_relief.py"]
 "runtime/texture.js" = ["tests/test_relief.py"]
 "src/reelspec/elements_periods.py" = ["tests/test_periods.py"]

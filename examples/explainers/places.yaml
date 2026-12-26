@@ -1,32 +1,32 @@
 version: 1
-title: One base, several places
+title: Places from settings
 scenes:
-  - dur: 4
-    canvas: &sky
-      size: [1920, 1080]
-      bg: {type: gradient, angle: 90, colors: ["#8ecbe8", "#f2f7fb"], motion: none}
-      elements:
-        - {id: a, type: relief, kind: sea, at: [0, 380, 1920, 700]}
-        - {id: t, type: text, text: "kind: sea", at: [80, 60, 1200, 90], size: 64, color: "#0b3b5c"}
-  - dur: 4
+  - dur: 5
     canvas:
       size: [1920, 1080]
-      bg: {type: gradient, angle: 90, colors: ["#3b5b86", "#cfd8e2"], motion: none}
+      bg: { type: gradient, angle: 90, colors: ["#f0a96b", "#fdebd0"], motion: none }
       elements:
-        - {id: a, type: relief, kind: storm, at: [0, 330, 1920, 750]}
-        - {id: t, type: text, text: "kind: storm", at: [80, 60, 1700, 90], size: 56, color: "#ffffff"}
-  - dur: 4
+        - { id: sun, type: light, kind: sun, place: [0.68, 0.75], to: [0.68, 0.2], dur: 4, at: [0, 0, 1920, 1080] }
+        - { id: land, type: relief, kind: dunes, at: [0, 380, 1920, 700] }
+  - dur: 5
     canvas:
       size: [1920, 1080]
-      bg: {type: gradient, angle: 90, colors: ["#f0a96b", "#fdebd0"], motion: none}
+      bg: { type: gradient, angle: 90, colors: ["#16213f", "#3c4f78"], motion: none }
       elements:
-        - {id: a, type: relief, kind: dunes, at: [0, 380, 1920, 700]}
-        - {id: t, type: text, text: "kind: dunes", at: [80, 60, 1200, 90], size: 64, color: "#5a2e12"}
-  - dur: 4
+        - { id: moon, type: light, kind: moon, place: [0.2, 0.18], at: [0, 0, 1920, 1080] }
+        - { id: sea, type: relief, kind: storm, at: [0, 400, 1920, 680] }
+        - { id: rock, type: shape, kind: path, path: "M0 60L18 22L40 8L70 14L92 40L100 60Z", fill: "#2a2f3c", texture: stone, at: [1400, 700, 520, 320] }
+        - { id: tower, type: shape, kind: path, path: "M3 100L7 0H21L25 100Z", fill: "#e8e4da", texture: stone, at: [1610, 330, 110, 420] }
+        - { id: lantern, type: shape, fill: "#ffe9a8", radius: 10, at: [1636, 280, 58, 56] }
+        - { id: beam, type: light, kind: beam, place: [0.867, 0.285], angle: 150, turn: 12, dark: 0.35, at: [0, 0, 1920, 1080] }
+  - dur: 5
     canvas:
       size: [1920, 1080]
-      bg: {type: gradient, angle: 90, colors: ["#8fb6dc", "#eef4fa"], motion: none}
+      bg: { type: solid, colors: ["#d9c3a5"], motion: none }
       elements:
-        - {id: m, type: relief, kind: mountains, at: [0, 230, 1920, 850]}
-        - {id: c, type: relief, kind: clouds, height: 60, at: [0, 700, 1920, 380]}
-        - {id: t, type: text, text: "kind: mountains, over kind: clouds", at: [80, 60, 1500, 90], size: 64, color: "#1f3450"}
+        - { id: wall, type: shape, fill: "#cdb394", texture: paper, at: [0, 0, 1920, 760] }
+        - { id: floor, type: shape, fill: "#8a5a35", texture: wood, at: [0, 760, 1920, 320] }
+        - { id: sofa, type: shape, fill: "#b5485a", texture: fabric, radius: 40, at: [300, 540, 760, 330] }
+        - { id: seat, type: shape, fill: "#c65a6c", texture: fabric, radius: 30, at: [360, 700, 640, 120] }
+        - { id: window, type: light, kind: window, place: [0.72, 0.36], at: [0, 0, 1920, 1080] }
+        - { id: fire, type: light, kind: fire, place: [0.95, 0.85], dark: 0.35, at: [0, 0, 1920, 1080] }

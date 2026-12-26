@@ -21,3 +21,13 @@ relief:
   canyon: { colors: ["#e3a06f", "#a5492a"], layers: 3, height: 300, length: 620, sharp: 0.7, steps: 5, vary: 0.7, shade: 0.8, texture: { lines: { gap: 17, width: 3, wave: 0.3, amount: 0.2, broken: 0.3 }, grain: { size: [1, 5], amount: 0.3 } }, depth: 0.45 }
   snow: { colors: ["#e6effa", "#ffffff"], layers: 4, height: 110, length: 820, sharp: 0.1, vary: 0.8, shade: 0.35, texture: snow, depth: 0.5 }
   clouds: { colors: ["#c3d3e6", "#ffffff"], light: { amount: 0.3 }, layers: 4, height: 90, length: 210, sharp: -1, vary: 0.9, drift: 14, depth: 0.5 }
+
+light:
+  sun: { color: "#ffe39a", disc: 70, reach: 800, rays: 14, amount: 0.8, place: [0.75, 0.22] }
+  sunset: { color: "#ffa34d", disc: 120, reach: 1300, amount: 0.85, place: [0.5, 0.45] }
+  moon: { color: "#f2f5ff", disc: 60, reach: 420, amount: 0.45, phase: 0.3, place: [0.75, 0.22] }
+  lamp: { color: "#ffdf9e", reach: 800, angle: 90, spread: 70, soft: 0.4, amount: 0.6, dark: 0.5, place: [0.5, 0.1] }
+  beam: { color: "#fff6d8", reach: 1600, angle: 20, spread: 16, soft: 0.5, amount: 0.8, dark: 0.6, place: [0.1, 0.3] }
+  fire: { color: "#ff8f3f", reach: 560, flicker: 0.45, amount: 0.8, dark: 0.55, place: [0.5, 0.75] }
+  window: { color: "#fff0c4", panes: [2, 3], size: [420, 520], angle: -28, soft: 0.25, amount: 0.55, place: [0.5, 0.5] }
+  glow: { color: "accent", reach: 360, amount: 0.6, place: [0.5, 0.5] }

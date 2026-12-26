@@ -3,6 +3,8 @@ Drawn by `runtime/elements/relief.js` from what `resolve_bases` puts in `_of`.""
 
 from reelspec.elements import Element, elements_of
 from reelspec.elements_basic import COMMON
+from reelspec.elements_light import alive as shining
+from reelspec.elements_light import light_of
 from reelspec.templates import NUM, POS, STR, Json, obj
 from reelspec.textures import BASES, SHARE, TEXTURE, moves, over, texture_of
 
@@ -74,12 +76,16 @@ def resolve_bases(board: Json) -> None:
         for _, el in elements_of(scene):
             if el.get("type") == "relief" and el.get("kind") in BASES["relief"]:
                 el["_of"] = relief_of(el)
+            elif el.get("type") == "light" and el.get("kind") in BASES["light"]:
+                el["_of"] = light_of(el)
             elif "texture" in el:
                 el["_texture"] = texture_of(el["texture"])
 
 
 def alive(el: Json) -> bool:
     """Whether a resolved element of a base moves by itself all the time."""
+    if el.get("type") == "light" and "_of" in el:
+        return shining(el["_of"])
     of, texture = el.get("_of") or {}, el.get("_texture") or (el.get("_of") or {}).get("texture")
     return bool(of.get("drift") or of.get("swell") or (texture and moves(texture)))
 

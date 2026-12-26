@@ -22,6 +22,7 @@ import yaml
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
+from reelspec.elements_light import example as light_example
 from reelspec.elements_relief import example as relief_example
 from reelspec.groups import GROUPS, MADE
 from reelspec.icons import names as icon_names
@@ -166,6 +167,15 @@ USES: dict[str, str] = {
     "relief:canyon": "mesa rock desert steps stepped cliffs terraces",
     "relief:snow": "snowfield snowy winter arctic ice",
     "relief:clouds": "sky above banks of cloud fog",
+    "element:light": "lighting illuminate bright shadow dark night",
+    "light:sun": "sunny sunrise morning day sky rays rises",
+    "light:sunset": "dusk evening dawn golden sky",
+    "light:moon": "night crescent moonlight full sky",
+    "light:lamp": "lamp streetlight ceiling bulb spotlight cone room",
+    "light:beam": "lighthouse torch flashlight searchlight headlights projector",
+    "light:fire": "campfire bonfire candle fireplace flame flicker",
+    "light:window": "sunlight through a window blinds on the wall floor",
+    "light:glow": "halo shining soft aura",
     "texture:water": "ripples pool wet",
     "texture:sand": "grains beach glints",
     "texture:snow": "ice frost sparkle",
@@ -367,6 +377,8 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
         yield "field", name, doc, (), example
     for name in BASES["relief"]:
         yield "relief", name, "A `relief`, whose settings change it.", (), relief_example(name)
+    for name in BASES["light"]:
+        yield "light", name, "A `light`, whose settings change it.", (), light_example(name)
     for name in BASES["texture"]:
         yield "texture", name, "What a `shape` or a `relief` is made of.", (), texture_example(name)
 
@@ -432,7 +444,11 @@ def _more(part: Found) -> str:
     """The best part with what a board needs to use it: `describe` in three lines."""
     from reelspec.cli import COMMON_FIELDS, describe_any
 
-    whole = {"relief": "element:relief", "texture": "element:shape"}  # a preset's element
+    whole = {
+        "relief": "element:relief",
+        "light": "element:light",
+        "texture": "element:shape",
+    }  # a preset's element
     info = describe_any(whole.get(part.kind, f"{part.kind}:{part.name}")) or {}
     if part.kind in whole:
         info = info | {"doc": part.doc}

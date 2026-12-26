@@ -30,7 +30,7 @@ GROUPS = {
         action="pose walk jump look talk gesture",
     ),
     "places": Group(
-        "maps and routes; sea, dunes, hills, mountains, clouds", "maps", element="map relief"
+        "maps and routes; sea, dunes, hills, clouds; sun, lamp", "maps", element="map relief light"
     ),
     "objects": Group(
         "drawings, pictures, shapes and icons",
