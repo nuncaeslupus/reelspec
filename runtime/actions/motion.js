@@ -136,7 +136,13 @@
   }
 
   const TRAIL = 8; // ghosts in a trail
+  // Actions that leave an element in its place; `set` and `animate` do too, unless they name another `at`.
+  const STAYS = ['fade-in', 'pop-in', 'scale-in', 'blur-in', 'wipe-in', 'flip-in', 'pixelate-in', 'scatter-in', 'explode-in', 'scramble-in', 'drop-in', 'dust-in', 'draw', 'typewriter', 'type', 'count', 'grow',
+    'pulse', 'wiggle', 'wave', 'glow', 'spotlight', 'burst', 'boil', 'flip', 'glitch', 'become', 'pose', 'look', 'talk', 'gesture'];
+  const stays = (e) => STAYS.includes(e.action) || (e.action === 'set' && !(e.props || {}).at) || (e.action === 'animate' && !e.to.at);
   R.action('along', {
+    // what nothing moved before waits where the path starts: in its own place it would show, then jump
+    comes: (e, before) => (Array.isArray(e.path) || !!e.path.pts) && before.every(stays),
     dur: 1, ease: 'linear', late: true, repeats: true, warp: true, // its trail runs back over its passes
     apply(st, p, e, ctx, since) {
       const dur = e.dur != null ? e.dur : 1, passes = e.repeat === 'loop' ? Infinity : e.repeat || 1;

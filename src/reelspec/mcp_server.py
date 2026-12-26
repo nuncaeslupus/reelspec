@@ -367,11 +367,13 @@ def render_sheet(
     force: bool = False,
     vars: dict[str, str] | None = None,
     offline: bool = False,
+    every: float | None = None,
 ) -> Any:
     """See the whole storyboard as one contact sheet, a labelled tile per scene, in the reply.
 
-    Look at it after `validate_storyboard` passes and before the slower `render_video`; for one
-    exact moment use `render_still`. The reply is JSON `{ok, files, findings}` and a PNG, or a
+    Look at it after `validate_storyboard` passes and before the slower `render_video`; with
+    `every` it shows a moment every so many seconds, for motion and drawn scenes. For one exact
+    moment use `render_still`. The reply is JSON `{ok, files, findings}` and a PNG, or a
     JPEG when large, at most 1568 px on its longest side. Nothing is saved unless `out` names a
     file, which is written full size, replacing any file there. A board with errors is refused
     with its findings, unless `force`. Takes seconds."""
@@ -379,7 +381,7 @@ def render_sheet(
 
     path, size = _board(board), _named(preset)
     return _draw_picture(
-        lambda dest: sheet(path, dest, size, force, vars or {}, _fonts(offline)), out
+        lambda dest: sheet(path, dest, size, force, vars or {}, _fonts(offline), every=every), out
     )
 
 
@@ -688,6 +690,11 @@ def _arguments() -> dict[str, dict[str, Any]]:
         "formats": {
             "description": "Comma list of `gif`, `mp4`, `mov` (ProRes 4444, to lay over footage)"
             " and `webm` (for a web page), both without background. Default: the preset's formats."
+        },
+        "every": {
+            "description": "Seconds between tiles, e.g. 1; at most 60 tiles "
+            "(default: a tile per scene).",
+            "minimum": 0.05,
         },
         "draft": {
             "description": "A quick look: half the size, at most 15 frames a second, same layout "

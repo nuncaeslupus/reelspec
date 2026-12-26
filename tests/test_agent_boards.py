@@ -18,7 +18,7 @@ import pytest
 
 from reelspec import canvas, render
 from reelspec.checks.static import static_checks
-from reelspec.model import validate
+from reelspec.model import parse, validate
 from reelspec.presets import design_size, preset
 from reelspec.resolve import resolve
 
@@ -193,6 +193,60 @@ def test_what_a_move_brings_in_may_start_off_the_frame(
     assert [f.code for f in canvas.canvas_checks(board)] == codes
 
 
+@pytest.mark.parametrize(
+    ("before", "path", "x"),
+    [
+        ([], [[-60, 200], [400, 200]], -80),  # out of sight, not in its own place
+        ([{"at": 0, "action": "pop-in"}], [[-60, 200], [400, 200]], -80),
+        ([], {"x": "t-2", "y": "0", "t": [0, 2], "unit": 50}, 200),
+        ([{"at": 0, "action": "animate", "to": {"at": [500, 180]}}], [[520, 200], [700, 200]], 500),
+        ([{"at": 0, "action": "slide-in"}], [[-60, 200], [400, 200]], 300),
+        ([{"at": 0, "action": "spotlight"}], [[-60, 200], [400, 200]], -80),
+        ([{"at": 0, "action": "wipe-in"}], [[-60, 200], [400, 200]], -80),
+        ([{"at": 1, "action": "animate", "to": {"rotate": 360}}], [[-60, 200], [400, 200]], -80),
+        ([{"at": 0.5, "action": "set", "props": {"at": [500, 180]}}], [[-60, 9], [9, 9]], 500),
+    ],
+)
+def test_what_goes_along_a_path_first_waits_where_it_starts(
+    tmp_path: Path, before: list[dict[str, Any]], path: Any, x: float
+) -> None:
+    shape = {"id": "leaf", "type": "shape", "at": [300, 180, 40, 40]}
+    moves = [*before, {"at": 1, "action": "along", "path": path}]
+    timeline = [{"target": "leaf", "dur": 0.4, **m} for m in moves]
+    size = preset("readme-gif").size
+    board = render.page_board(
+        resolve(_canvas_board([shape], timeline), tmp_path).board, preset("readme-gif")
+    )
+    with render.Session(size) as page:
+        page.load(board)
+        box = page.boxes(0.9)[0]["box"]
+    left = box["x"] if isinstance(box, dict) else box[0]
+    assert left * design_size(preset("readme-gif"))[0] / size[0] == pytest.approx(x, abs=1)
+
+
+def test_scenery_larger_than_the_frame_is_told_of_depth() -> None:
+    land = {"type": "shape", "at": [-20, -12, 840, 474]}  # so that a shake shows no edge
+    strip = {"type": "shape", "at": [-20, 400, 840, 80]}
+    told = [canvas.canvas_checks(_canvas_board([el]))[0] for el in (land, strip)]
+    assert [f.code for f in told] == ["E-OVERFLOW"] * 2
+    assert ["depth: 0" in f.message for f in told] == [True, False]
+    assert canvas.canvas_checks(_canvas_board([{**land, "depth": 0}])) == []
+
+
+@pytest.mark.parametrize(
+    "durs",  # by a rounding step, frame 525 was in two scenes and frame 393 in none
+    [[2.9, 10.8, 3.8, 5.6, 7.2, 3.6], [1.3, 1.2, 1.3, 9.3, 7.9, 1.1]],
+)
+def test_one_scene_shows_at_a_cut(tmp_path: Path, durs: list[float]) -> None:
+    text = {"id": "t", "type": "text", "text": "Hi", "at": [50, 50]}
+    scenes = [{"dur": d, "canvas": {"elements": [text]}} for d in durs]
+    board = {"version": 1, "title": "t", "defaults": {"transition": "cut"}, "scenes": scenes}
+    with render.Session((640, 360)) as page:
+        total = page.load(resolve(board, tmp_path).board)["total"]
+        times = [i / 30 for i in range(int(total * 30) + 1)]
+        assert {len(view["on"]) for view in page.views(times)} == {1}
+
+
 def test_inline_text_in_a_letterboxed_canvas_is_not_clipped_early(tmp_path: Path) -> None:
     # the canvas is scaled 1.6x onto the 1280 px frame: a clipping ancestor's client size
     # is layout px and must be scaled like its page rect
@@ -216,3 +270,12 @@ def test_signal_colours_read_on_light_and_dark_frames(tmp_path: Path, skin: str)
     ]  # fmt: skip
     out = render.check(_write(tmp_path, _canvas_board(elements)))
     assert [(f.pointer, f.message) for f in out.findings] == []
+
+
+def test_a_board_printed_as_json_into_a_yaml_file_keeps_its_emoji(tmp_path: Path) -> None:
+    path = tmp_path / "b.yaml"
+    path.write_text(json.dumps({"title": "\U0001f600"}))  # written \ud83d\ude00
+    assert parse(path) == {"title": "\U0001f600"}
+    path = tmp_path / "b.json"
+    path.write_text('{"title": "t", "scenes": [{"dur": NaN}]}')
+    assert parse(path)["scenes"] == [{"dur": "NaN"}]  # for the schema to refuse

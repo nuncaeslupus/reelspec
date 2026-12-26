@@ -638,6 +638,8 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
             where = "a canvas without `size`" if "size" not in canvas else "this canvas"
             msg = f"element box [{x:g}, {y:g}, {w:g}, {h:g}] runs past the {dw}x{dh} design"
             msg += f" space ({where} on {name}); move it inside or set canvas `size`"
+            if x <= 0 and y <= 0 and x + w >= dw and y + h >= dh:
+                msg += "; scenery that is larger on purpose takes `depth: 0`"
             at_ptr = _pointer(["scenes", i, "canvas", "elements", j, "at"])
             out.append(Finding(at_ptr, "E-OVERFLOW", "error", msg, scene=i))
     return out

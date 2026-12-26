@@ -13,7 +13,7 @@ Load for a verb, flag or preset the skill does not name: every command and its o
 | `reelspec guide [promo\|skill\|canvas\|drawings\|elements\|…]`, `reelspec example [template\|walkthrough]` | this skill's guides from the installed package (default: the promo guide; also `inputs`, `layouts`, `styles`, `motion`, `look`, `findings`, `verbs`, `pictures`); a full example board, or one for a template |
 | `reelspec check <board> [--json] [--info]` | findings (every locale); exit 0 / 1 / 2; `--info` adds `info` findings |
 | `reelspec still <board> --t <s> -o f.png` | PNG of the frame at time t |
-| `reelspec sheet <board> -o f.png` | contact sheet, one tile per scene |
+| `reelspec sheet <board> [--every S or --t 1,2.5] -o f.png` | contact sheet, one tile per scene, or per moment |
 | `reelspec pictures <board> [--store chrome,snap] [-o DIR] [--sheet f.png]` | store pictures: a picture per scene at each store's size; without a board, the stores (store-pictures reference) |
 | `reelspec styles <board> -o f.png` | the board in every built-in theme, a tile each |
 | `reelspec render <board> [-o base] [--format gif,mp4,mov,webm]` | `<base>.gif` / `.mp4`; without background, `.mov` (ProRes 4444: to lay over footage in an editor) and `.webm` (for a web page; `still --transparent` for a PNG) |

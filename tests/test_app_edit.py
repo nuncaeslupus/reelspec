@@ -240,6 +240,13 @@ def test_json_stays_json() -> None:
     assert new == text.replace('"Old"', '"plain"').replace('"dur": 1', '"dur": 1, "id": "x"')
 
 
+def test_a_key_goes_into_json_with_emoji_in_a_yaml_file() -> None:
+    board = {"title": "\U0001f600", "scenes": [{"title": {"text": "\U0001f600"}}]}
+    text = apply(json.dumps(board), [("/scenes/0/dur", 3)], "b.yaml")
+    board["scenes"][0]["dur"] = 3  # type: ignore[index]
+    assert parse_text(text, "b.yaml") == board
+
+
 def test_shared_value_is_refused_and_a_merged_one_overridden() -> None:
     shared = "a: &x {n: 1}\nb: *x\n"
     with pytest.raises(EditError, match="without changing more"):

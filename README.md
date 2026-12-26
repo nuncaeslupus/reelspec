@@ -129,7 +129,7 @@ reelspec example > demo.yaml          # a full board to start from
 reelspec find "show a number growing" # the parts that fit, ready to paste
 reelspec scenes                       # templates; `reelspec describe terminal` for fields
 reelspec check demo.yaml --json       # findings with pointer and code; exit 1 on errors
-reelspec sheet demo.yaml -o sheet.png # one tile per scene, to look at
+reelspec sheet demo.yaml -o sheet.png # one tile per scene (--every 1: per second), to look at
 reelspec render demo.yaml -o demo     # demo.gif and demo.mp4
 reelspec render demo.yaml --var version=1.4.0 --preset readme-mp4
 ```

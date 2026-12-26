@@ -267,14 +267,37 @@ class _Plus(str):
 
 
 class _Loader(yaml.SafeLoader):
-    """SafeLoader that reads plain `+s` scalars as text, so a timeline `at: +0.2` means
-    "0.2 s after the previous entry" (YAML would read a number); `_settle` turns every
-    other one back into the number YAML would give."""
+    """SafeLoader that reads plain `+s` scalars as text, so a timeline `at: +0.2` means "0.2 s
+    after the previous entry" (YAML would read a number); `_settle` turns every other one back
+    into the number YAML would give."""
 
 
-_Loader.add_implicit_resolver("tag:reelspec:plus", re.compile(r"^\+\d+(\.\d+)?$"), ["+"])
-_Loader.yaml_implicit_resolvers["+"].insert(0, _Loader.yaml_implicit_resolvers["+"].pop())
-_Loader.add_constructor("tag:reelspec:plus", lambda loader, node: _Plus(node.value))
+class _Fast(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):  # type: ignore[misc]
+    """The same in C, several times faster, where there is one."""
+
+
+for _loader in (_Loader, _Fast):
+    _loader.add_implicit_resolver("tag:reelspec:plus", re.compile(r"^\+\d+(\.\d+)?$"), ["+"])
+    _loader.yaml_implicit_resolvers["+"].insert(0, _loader.yaml_implicit_resolvers["+"].pop())
+    _loader.add_constructor("tag:reelspec:plus", lambda loader, node: _Plus(node.value))
+
+
+def _whole(loader: yaml.SafeLoader, node: yaml.ScalarNode) -> str:
+    """A text whose emoji, written as two escapes (`json.dumps` does), are one character."""
+    halves = re.compile("[\ud800-\udbff][\udc00-\udfff]")
+    return halves.sub(
+        lambda m: m[0].encode("utf-16", "surrogatepass").decode("utf-16"), str(node.value)
+    )
+
+
+_Loader.add_constructor("tag:yaml.org,2002:str", _whole)
+
+
+def _yaml(text: str) -> Any:
+    try:
+        return yaml.load(text, _Fast)
+    except yaml.YAMLError:  # it takes no `\ud83d\ude00` (`json.dumps`), and has other messages
+        return yaml.load(text, _Loader)
 
 
 MAX_DEPTH = 100  # deeper than any board needs, shallow enough for the recursive checks
@@ -333,7 +356,8 @@ def parse(path: Path) -> Any:
 def parse_text(text: str, name: str) -> Any:
     """`parse` for the text of a storyboard file called `name`."""
     try:
-        return _settle(json.loads(text) if name.endswith(".json") else yaml.load(text, _Loader))
+        raw = name.endswith(".json")
+        return _settle(json.loads(text, parse_constant=str) if raw else _yaml(text))
     except _Shape as exc:
         raise BoardError(
             [Finding(_pointer(list(exc.path)), "E-SCHEMA", "error", f"{name}: {exc.why}")]

@@ -9,6 +9,7 @@ from PIL import Image
 
 from reelspec import render, sheet
 from reelspec.cli import main
+from reelspec.render import UsageError
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "examples" / "readme-demo.yaml"
@@ -86,3 +87,30 @@ def test_cli_sheet_writes_png(tmp_path: Path) -> None:
     assert main(["sheet", str(board), "-o", str(dest)]) == 0
     with Image.open(dest) as im:
         assert im.format == "PNG"
+
+
+def test_sheet_of_moments(tmp_path: Path) -> None:
+    board = tmp_path / "b.yaml"
+    board.write_text(
+        "version: 1\ntitle: t\nscenes: [{title: {text: hi}, dur: 2}, {title: {text: ho}, dur: 2}]\n"
+    )
+    dest = tmp_path / "s.png"
+    assert main(["sheet", str(board), "--every", "0.25", "-o", str(dest)]) == 0
+    with Image.open(dest) as im:
+        many = im.size
+    assert main(["sheet", str(board), "--t", "0.5,3", "-o", str(dest)]) == 0
+    with Image.open(dest) as im:
+        two = im.size
+    assert many[0] > two[0] and many[1] > two[1]  # a row of two, and rows of six
+    assert main(["sheet", str(board), "--t", "0.5,9", "-o", str(dest)]) == 2  # past the end
+    assert main(["sheet", str(board), "--every", "0.05", "-o", str(dest)]) == 2  # too many
+
+
+def test_sheet_moments_are_in_the_middle_of_their_steps() -> None:
+    assert sheet._moments(3.2, 1, ()) == [0.5, 1.5, 2.5, 3.2]  # its end too
+    assert sheet._moments(3 * 1.1, 1.1, ()) == [0.55, 1.65, 2.75]
+    for every in (0, -1, 1e-9, float("inf")):
+        with pytest.raises(UsageError, match="every"):
+            sheet._moments(3.2, every, ())
+    assert sheet._moments(0.3, 1, ()) == [0.3]
+    assert sheet._moments(3.2, None, [0, 3.2]) == [0, 3.2]
