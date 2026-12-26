@@ -764,7 +764,10 @@ def _seconds(value: str) -> float:
 
 
 def _times(value: str) -> list[float]:
-    return [float(t) for t in value.split(",")]
+    try:
+        return [float(t) for t in value.split(",")]
+    except ValueError:
+        raise argparse.ArgumentTypeError("seconds with commas between, such as 0.5,3") from None
 
 
 def _fps(value: str) -> int:

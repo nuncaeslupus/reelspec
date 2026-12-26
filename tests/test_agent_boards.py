@@ -276,5 +276,6 @@ def test_a_board_printed_as_json_into_a_yaml_file_keeps_its_emoji(tmp_path: Path
     path = tmp_path / "b.yaml"
     path.write_text(json.dumps({"title": "\U0001f600"}))  # written \ud83d\ude00
     assert parse(path) == {"title": "\U0001f600"}
+    path = tmp_path / "b.json"
     path.write_text('{"title": "t", "scenes": [{"dur": NaN}]}')
     assert parse(path)["scenes"] == [{"dur": "NaN"}]  # for the schema to refuse

@@ -1,6 +1,5 @@
 """Load a storyboard (YAML or JSON), check its version and validate it against the schema."""
 
-import contextlib
 import copy
 import json
 import re
@@ -283,13 +282,21 @@ for _loader in (_Loader, _Fast):
     _loader.add_constructor("tag:reelspec:plus", lambda loader, node: _Plus(node.value))
 
 
+def _whole(loader: yaml.SafeLoader, node: yaml.ScalarNode) -> str:
+    """A text whose emoji, written as two escapes (`json.dumps` does), are one character."""
+    halves = re.compile("[\ud800-\udbff][\udc00-\udfff]")
+    return halves.sub(
+        lambda m: m[0].encode("utf-16", "surrogatepass").decode("utf-16"), str(node.value)
+    )
+
+
+_Loader.add_constructor("tag:yaml.org,2002:str", _whole)
+
+
 def _yaml(text: str) -> Any:
-    if text.lstrip().startswith("{"):  # a script's `json.dumps`: YAML splits its emoji in two
-        with contextlib.suppress(json.JSONDecodeError):
-            return json.loads(text, parse_constant=str)  # NaN is no number here
     try:
         return yaml.load(text, _Fast)
-    except yaml.YAMLError:  # it takes a little less than the other, with other messages
+    except yaml.YAMLError:  # it takes no `\ud83d\ude00` (`json.dumps`), and has other messages
         return yaml.load(text, _Loader)
 
 
