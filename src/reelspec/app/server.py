@@ -291,12 +291,13 @@ def frame_html(nonce: str) -> str:
     return html.replace("<script>", f'<script nonce="{nonce}">')
 
 
-def serve(app: App, server: Server) -> None:
-    """Answer until the window, or Ctrl+C, ends it."""
+def serve(app: App, server: Server, ready: Callable[[], object] = lambda: None) -> None:
+    """Answer until the window, or Ctrl+C, ends it; `ready` is called once it answers."""
     app.live.start()
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
+        ready()
         while not app.quit.wait(0.5):
             pass
         time.sleep(0.2)  # the answer to `quit` goes out

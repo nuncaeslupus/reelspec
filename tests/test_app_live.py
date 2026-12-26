@@ -3,6 +3,7 @@
 import io
 import json
 import queue
+import shutil
 import threading
 import time
 from collections.abc import Iterator
@@ -47,6 +48,13 @@ class Heard:
         got, data = self.events.get(timeout=40)
         assert got == kind, data
         return data
+
+    def last(self, kind: str) -> Any:
+        """The next of this kind: a file saved in two steps may be told of twice."""
+        while True:
+            got, data = self.events.get(timeout=40)
+            if got == kind:
+                return data
 
 
 @pytest.fixture
@@ -134,6 +142,44 @@ def test_files_that_come_later_or_are_named_by_others_redraw_it(
     assert ear.next("board")["board"]["theme"]["accent"] == "#445566"
 
 
+def test_a_theme_a_style_or_a_picture_that_comes_later_is_noticed(
+    heard: tuple[live.Live, Heard], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
+    worker, ear = heard
+    base = tmp_path / "project"
+    base.mkdir()
+    (base / "reelspec.toml").write_text("")
+    path = base / "one.yaml"
+    words = BOARD.replace("scenes:", "theme: acme\nscenes:", 1)
+    path.write_text(words)
+    worker.show(path)
+    assert "acme" in ear.next("problem")["findings"][0]["message"]
+    (base / "reelspec" / "themes").mkdir(parents=True)
+    (base / "reelspec" / "themes" / "acme.yaml").write_text(
+        "acme: {extends: calm, accent: '#112233'}\n"
+    )
+    board = ear.last("board")
+    assert board["board"]["theme"]["accent"] == "#112233"
+
+    path.write_text(BOARD.replace("scenes:", "kit: mine\nscenes:", 1))
+    assert "mine" in ear.last("problem")["findings"][0]["message"]
+    kit = base / "reelspec" / "kits" / "mine"
+    kit.mkdir(parents=True)
+    (kit / "kit.yaml").write_text("theme: {extends: calm, accent: '#445566'}\n")
+    assert ear.last("board")["board"]["theme"]["accent"] == "#445566"
+
+    path.write_text(
+        "version: 1\ntitle: P\nvars: {n: p}\nscenes:\n  - canvas:\n      elements:\n"
+        "        - {type: image, src: '{{n}}.png', at: [0, 0, 64, 64]}\n"
+    )
+    ear.last("problem")
+    Image.effect_noise((64, 64), 90).save(base / "p.png")
+    first = ear.last("board")
+    Image.effect_noise((64, 64), 40).save(base / "p.png")
+    assert ear.last("board")["assets"] != first["assets"]
+
+
 @pytest.mark.parametrize("how", ["ends", "crashes"])
 def test_a_browser_that_ends_is_replaced(
     how: str, heard: tuple[live.Live, Heard], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -177,10 +223,13 @@ def boards() -> list[Path]:
 
 @pytest.mark.parametrize("part", range(4))
 def test_known_scenes_change_no_finding_of_a_resolved_board(
-    part: int, monkeypatch: pytest.MonkeyPatch
+    part: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """`resolve` changes the board it is given: what was learnt from it must not."""
     for path in boards()[part::4]:
+        # a copy, for `resolve` may write a font lock beside the board
+        folder = Path(shutil.copytree(path.parent, tmp_path / str(len(list(tmp_path.iterdir())))))
+        path = folder / path.name
         plain = resolve(model.parse(path), path.parent, font_mode="offline").findings
         monkeypatch.setattr(model, "VALID_SCENES", {})
         for _ in range(2):

@@ -36,7 +36,5 @@ def run(args: argparse.Namespace) -> int:
     if path.is_file():
         app.open(path.name)
     print(f"reelspec app: {server.url}\nCtrl+C here, or Quit in the window, ends it.", flush=True)
-    if not args.no_open:
-        webbrowser.open(server.url)
-    serve(app, server)
+    serve(app, server, lambda: None if args.no_open else webbrowser.open(server.url))
     return 0

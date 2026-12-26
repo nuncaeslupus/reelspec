@@ -8,6 +8,7 @@ Long strings (pictures, fonts, the frames of clips) would make every edit slow, 
 out with a short mark in the place of each, and the window asks once for the ones it lacks.
 """
 
+import glob
 import hashlib
 import json
 import os
@@ -18,6 +19,7 @@ import tomllib
 from collections.abc import Callable, Iterator
 from contextlib import suppress
 from dataclasses import asdict
+from itertools import islice
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +27,7 @@ from playwright.sync_api import Error as PlaywrightError
 
 from reelspec import kits, model, plugins, timeline, trust
 from reelspec.model import BoardError, Finding
-from reelspec.parts import CONFIG, find_config, folder_of
+from reelspec.parts import CONFIG, climb, find_config, folder_of
 from reelspec.render import UsageError, page_board, pick_preset
 from reelspec.resolve import Resolved, resolve
 from reelspec.runtime import BrowserMissing, PageError, Session
@@ -88,7 +90,8 @@ _FILE = re.compile(r"(?!\w+:)[^\r\n\0]{1,250}\.\w{1,5}(#[\w-]+)?")
 
 def used_files(raw: Any, base: Path) -> set[Path]:
     """The files whose change must redraw the video: those the board names, there or not yet,
-    those that these name (a theme over another one), and all of the project's own parts."""
+    those that these name (a theme over another one), and all of the project's own parts, with
+    their folders, which change when a part is added."""
     config = find_config(base)
     root = config.parent if config else base
     found = {base / CONFIG, root / CONFIG, trust.where()}
@@ -103,6 +106,11 @@ def used_files(raw: Any, base: Path) -> set[Path]:
                 continue
             name = text.partition("#")[0]
             near = [folder / name, root / "media" / name]
+            if "{{" in name:  # `{{who}}.png`: any that fits
+                some = re.sub(r"\{\{.*?\}\}", "*", glob.escape(name).replace("[{]", "{"))
+                with suppress(OSError, ValueError, NotImplementedError):
+                    near = list(islice(folder.glob(some), 50))
+                near.append((folder / name).parent)
             near += [p.with_suffix(".boxes.json") for p in near if p.suffix in _PICTURES]
             for path in near:
                 if path in found:
@@ -111,12 +119,13 @@ def used_files(raw: Any, base: Path) -> set[Path]:
                 if path.suffix in (".yaml", ".yml"):
                     with suppress(BoardError, OSError, ValueError):
                         named.append((model.parse(path), path.parent))
-    homes = [root / "media", base / "i18n"]
+    homes = [root / "media", base / "i18n", kits.home()]
+    homes += [f / "reelspec" / "kits" for f in climb(base)]
     homes.append((folder_of(config) if config else None) or root / "reelspec")
-    if isinstance(raw, dict) and isinstance(raw.get("kit"), str):  # it may be the user's own
-        homes += [f for f in [kits.found(base).get(raw["kit"])] if f]
     for home in homes:
+        found.add(home)  # it may come later
         for folder_name, _, files in os.walk(home):
+            found.add(Path(folder_name))
             found.update(Path(folder_name) / f for f in files[: MOST_FILES - len(found)])
             if len(found) >= MOST_FILES:
                 return found
@@ -200,11 +209,12 @@ class Live(threading.Thread):
                     raise
                 self._drop()  # its browser ended, not the board's fault: once more
                 self._ready(path, turn)
-        except BoardError as exc:
+        except (BoardError, FileNotFoundError) as exc:
             time.sleep(POLL)
             if _stamp({path}) != [s for s in self._seen if s[0] == str(path)]:
                 return  # it was read half written; `run` reads it again
-            self._problem(path, turn, exc.findings)
+            mistakes = [Finding("", "E-RUNTIME", "error", f"{path.name} is not there")]
+            self._problem(path, turn, exc.findings if isinstance(exc, BoardError) else mistakes)
         except (UsageError, BrowserMissing, OSError) as exc:
             self._problem(path, turn, [Finding("", "E-RUNTIME", "error", str(exc))])
         except PageError as exc:

@@ -81,12 +81,12 @@ export class Player extends EventTarget {
     if (this.busy) return;
     this.busy = true;
     while (this.next) {
-      const one = this.next;
+      const one = this.next, age = this.age;
       this.next = null;
       try {
         await this.draw(one);
       } catch (err) {
-        if (!this.next) this.dispatchEvent(new CustomEvent('trouble', { detail: err.message }));
+        if (!this.next && age === this.age) this.dispatchEvent(new CustomEvent('trouble', { detail: err.message }));
       }
     }
     this.busy = false;
