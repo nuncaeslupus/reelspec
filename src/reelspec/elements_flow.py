@@ -136,7 +136,7 @@ def _expand(
          "at": out.nodes[str(n["id"])], "_node": True}
         for n in el["nodes"]
     ]  # fmt: skip
-    group: Json = {k: el[k] for k in ("in", "skin") if k in el}
+    group: Json = {k: el[k] for k in ("in", "skin", "depth") if k in el}
     group |= {
         "id": fid,
         "type": "group",

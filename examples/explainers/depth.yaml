@@ -1,0 +1,45 @@
+# A camera that turns, and things at several depths: near ones move more than far ones
+# (skills/reelspec/references/depth.md).
+version: 1
+title: Depth
+preset: youtube
+theme: { bg: "#0d1020", ink: "#ffffff", accent: "#ff8a5c", accent2: "#5cc8ff" }
+defaults: { transition: cut, pace: hold }
+scenes:
+  # a valley: the far hills hardly move, the trees in front rush by
+  - id: valley
+    dur: 6
+    bg: { type: gradient, colors: ["#1b2a4e", "#f2a071"] }
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { type: shape, kind: ellipse, at: [820, 190, 170, 170], fill: "#ffe3b0", depth: 12 }
+        - { type: shape, kind: path, path: "M0 40L18 14L30 28L48 4L66 30L82 12L100 34V60H0Z", at: [-320, 90, 1920, 700], fill: "#6d5f86", depth: 4 }
+        - { type: shape, kind: path, path: "M0 26Q20 4 42 20T84 14T120 24V60H0Z", at: [-420, 250, 2120, 700], fill: "#43507a", depth: 1.5 }
+        - { type: shape, kind: path, path: "M0 16Q30 2 60 12T120 8V42H0Z", at: [-560, 440, 2400, 736], fill: "#26335a", depth: 0 }
+        - { id: house, type: shape, kind: path, path: "M50 0L100 40H88V96H12V40H0Z", at: [560, 400, 130, 126], fill: "#f2dfc0" }
+        - { id: tree1, type: shape, kind: path, path: "M50 0L82 40H68L94 78H60V100H40V78H6L32 40H18Z", at: [60, 260, 330, 480], fill: "#111a33", depth: -0.45 }
+        - { id: tree2, type: shape, kind: path, path: "M50 0L82 40H68L94 78H60V100H40V78H6L32 40H18Z", at: [980, 330, 290, 420], fill: "#111a33", depth: -0.4 }
+      timeline:
+        - { at: 0.2, target: camera, action: pan, by: [320, 0], dur: 3, ease: in-out }
+        - { at: 3.4, target: camera, action: zoom-to, to: house, scale: 1.7, dur: 2, ease: in-out }
+  # the camera turns
+  - id: turn
+    dur: 4.6
+    canvas:
+      size: [1280, 720]
+      elements:
+        - id: plan
+          type: diagram
+          at: [440, 40, 400, 640]
+          spec:
+            kind: flow
+            nodes: [{ id: idea, text: Idea }, { id: board, text: Storyboard }, { id: clip, text: Video }]
+            edges: [{ from: idea, to: board }, { from: board, to: clip }]
+      timeline:
+        - { at: 0.4, target: camera, action: zoom-to, to: "plan#idea", scale: 2.2, dur: 0.9 }
+        - { at: 0.4, target: camera, action: turn, rotate: -8, dur: 0.9 }
+        - { at: 1.7, target: camera, action: pan, to: "plan#clip", dur: 1.2 }
+        - { at: 1.7, target: camera, action: turn, rotate: 8, dur: 1.2 }
+        - { at: 3.2, target: camera, action: zoom-to, to: [640, 360], scale: 1, dur: 1 }
+        - { at: 3.2, target: camera, action: turn, rotate: 0, dur: 1 }

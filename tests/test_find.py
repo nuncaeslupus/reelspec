@@ -52,6 +52,9 @@ NEEDS = {
     "confetti when we reach the goal": {"element:particles"},
     "snow falling over the scene": {"element:particles"},
     "ten seconds left clock": {"element:countdown"},
+    "near things move faster than far ones": {"field:depth"},
+    "parallax background": {"field:depth"},
+    "rotate the camera": {"action:turn"},
     "a comic bang": {"element:bang"},
     "rays of light behind the prize": {"element:shine"},
     "sea with moving water": {"background:waves"},
@@ -137,3 +140,12 @@ def test_what_must_be_drawn_points_at_the_guide() -> None:
     assert "reelspec guide drawings" in text(["a sleepy dragon"])
     alone = text(["a map of Spain"])  # an icon is no map
     assert "only line icons matched" in alone and "reelspec guide drawings" in alone
+
+
+def test_describe_knows_every_field_that_find_suggests() -> None:
+    from reelspec.cli import describe_any
+
+    for name in FIELDS:
+        told = describe_any(f"field:{name}")
+        assert told is not None
+        assert told["takes"]["description"]

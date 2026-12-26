@@ -44,7 +44,7 @@
 // box (the elements `in` it) is scrolled, letters: [effects] (actions/letters.js), flip: {axis, deg} and
 // pixels: block px (actions/flip.js), boil: {copy, by} (actions/boil.js), home: [x, y] its rest point in design space,
 // props}; props is a deep copy of the element, so in-place edits never outlive the seek)
-// and the camera's ({x, y, scale}: the design point at the frame centre), then
+// and the camera's ({x, y, scale, rotate}: the design point at the frame centre), then
 // applies every entry that has started, at eased progress p, in start order. An element
 // whose first entry (`set`, `animate` and `boil` aside) is an `enter` action gets that entry at p = 0 until it starts; an
 // `enter` entry after an `exit` one starts from the state the exit began from.
@@ -55,7 +55,7 @@
   const elements = {}, actions = {}, warps = {};
   const CAMERA = 'camera';
   const TWEENS = ['set', 'animate', 'boil']; // never an element's first entry for hiding it (below)
-  const CURSOR_MOVES = ['move', 'swipe'], CAMERA_MOVES = ['zoom-to', 'pan', 'follow']; // checked by motion()
+  const CURSOR_MOVES = ['move', 'swipe'], CAMERA_MOVES = ['zoom-to', 'pan', 'follow', 'turn']; // checked by motion()
   const DEFAULT_EASE = 'out';
   // Theme colour tokens (as the theme accepts them), drawspec's aliases, and `card` (a
   // canvas background on the panel colour, spec §5).
@@ -233,6 +233,21 @@
       }
       for (let n = it && it.content; n; n = n === it.node ? null : n.parentElement) n.dataset.scrolls = ''; // content up to node
     }
+    // What the camera's travel and zoom come to for an element, from its `depth` or that of what
+    // holds it (depth.py): each element so placed gets a layer of its own, in its place.
+    const share = (it) => { for (; it; it = it.up) if (it.el.depth) return 1 / (1 + it.el.depth); return 1; };
+    // what an overlay's entry points at by a pointer takes its place's depth
+    for (const it of items) {
+      const at = it.implicit && typeof it.el.target === 'string' && items.find((x) => x.ptr && (it.el.target === x.ptr || it.el.target.startsWith(x.ptr + '/')));
+      if (at && share(at) !== 1) it.el = { ...it.el, depth: 1 / share(at) - 1 };
+    }
+    const planes = items.filter((it) => it.node.parentNode === world && share(it) !== 1).map((it) => {
+      const d = world.insertBefore(layer(), it.node);
+      d.style.pointerEvents = 'none';
+      it.node.style.pointerEvents ||= 'auto'; // the checks still find what it paints
+      d.appendChild(it.node);
+      return { layer: d, node: it.node, f: share(it) };
+    });
     const owners = new Set(items.map((it) => it.node));
     const firsts = new Set();
     for (const x of tl) {
@@ -423,8 +438,14 @@
       probe.remove();
       return { x: c.x, y: c.y, w: at.w / k, h: at.h / k, seen: st.opacity };
     };
+    // The camera's way to centre c, a point of `ref`: further for what moves less than it does.
+    const aim = (ref, c) => {
+      const it = typeof ref !== 'string' ? null : ref.startsWith('/') ? items.find((x) => x.ptr && (ref === x.ptr || ref.startsWith(x.ptr + '/'))) : byId[owner(ref)];
+      const f = it ? share(it) : 1;
+      return f === 1 ? c : { x: dw / 2 + (c.x - dw / 2) / f, y: dh / 2 + (c.y - dh / 2) / f };
+    };
     const makeActx = (sp) => ({
-      live,
+      live, aim,
       W: sizeIn(sp)[0], H: sizeIn(sp)[1],
       // (a diagram's piece: its first place, or with an entry e where it is as e starts)
       box: (id, e) => { const t = e ? (tl.find((y) => y.e === e) || { start: -1 }).start : -1; if (partBox(id)) return conv(partBox(id, t), byId[owner(id)].sp, sp); if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return conv(byId[id].box, byId[id].sp, sp); },
@@ -455,7 +476,7 @@
       const states = new Map(items.map((it, j) => [it.key, st[j]]));
       const prev = cur;
       cur = st;
-      const cam = { x: dw / 2, y: dh / 2, scale: 1 };
+      const cam = { x: dw / 2, y: dh / 2, scale: 1, rotate: 0, jolt: [0, 0] };
       for (const pass of ['element', 'late', 'camera']) {
         const onCam = pass === 'camera';
         for (const x of tl) {
@@ -482,7 +503,7 @@
     function update(t) {
       if (tpl) tpl(t);
       const { st, cam } = frame(t);
-      if (update.still) Object.assign(cam, { x: dw / 2, y: dh / 2, scale: 1 });
+      if (update.still) Object.assign(cam, { x: dw / 2, y: dh / 2, scale: 1, rotate: 0, jolt: [0, 0] });
       // at rest for measure(), an element an exit hid, and nothing showed again, stands where
       // it was last shown, not where the exit carried it (a sheet that slides out past the
       // frame is not E-OVERFLOW)
@@ -510,7 +531,13 @@
         R.mask(it.node, s1.mask); // last: its px follow the size drawn now
         R.cutout(it.node, s1);
       });
-      world.style.transform = 'translate(' + dw / 2 + 'px,' + dh / 2 + 'px) scale(' + cam.scale + ') translate(' + -cam.x + 'px,' + -cam.y + 'px)';
+      world.style.transform = 'translate(' + dw / 2 + 'px,' + dh / 2 + 'px) ' + (cam.rotate ? 'rotate(' + cam.rotate + 'deg) ' : '') + 'scale(' + cam.scale + ') translate(' + -cam.x + 'px,' + -cam.y + 'px)';
+      // a plane at another depth: the camera's own transform undone, then its share of it
+      for (const { layer: d, node, f } of planes) {
+        const [jx, jy] = cam.jolt, x = dw / 2 + (cam.x - jx - dw / 2) * f + jx, y = dh / 2 + (cam.y - jy - dh / 2) * f + jy, z = Math.pow(cam.scale, f - 1);
+        d.style.transform = x === cam.x && y === cam.y && z === 1 ? '' : 'translate(' + cam.x + 'px,' + cam.y + 'px) scale(' + z + ') translate(' + -x + 'px,' + -y + 'px)';
+        d.style.zIndex = node.style.zIndex;
+      }
       for (const it of items) if (it.after) it.after(st[it.j], t, actxOf(it.sp)); // what follows others, now that they are drawn
       // A warp (genie) draws its element as copies in a layer on top of its root layer
       // (world or fixed: not clipped by a parent), which it hides; once every element is
@@ -525,7 +552,14 @@
           x += p.tx; y += p.ty - Math.max(0, Math.min(root.up.maxScroll, p.scroll));
         }
         it.warped = warps[st[j].warp.name](it.node, { ...it.box, x, y }, st[j]);
-        root.node.parentNode.appendChild(it.warped);
+        // over the rest, as without a depth: in a layer of its own that goes with the element's
+        const plane = planes.find((x) => x.node === root.node);
+        if (plane) {
+          const top = world.appendChild(plane.layer.cloneNode());
+          top.style.zIndex = it.warped.style.zIndex;
+          top.appendChild(it.warped);
+          it.warped = top;
+        } else root.node.parentNode.appendChild(it.warped);
         it.node.style.opacity = 0;
       });
     }
@@ -536,14 +570,14 @@
     // counts (fixed elements: the letterbox only).
     function textScales() {
       const at = [0, ...tl.flatMap((x) => Array.from({ length: 9 }, (_, i) => x.start + (x.end - x.start) * i / 8))];
-      const zoom = Math.min(...at.map((t) => frame(t).cam.scale));
+      const zooms = at.map((t) => frame(t).cam.scale), zoom = (it) => Math.min(...zooms.map((z) => Math.pow(z, share(it))));
       update(ctx.settle);
       const owners = new Set(items.map((it) => it.node)), out = new Map();
       const ownerOf = (n) => { while (!owners.has(n)) n = n.parentElement; return n; };
       const texty = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim());
       for (const it of items) {
         if (it.implicit) continue;
-        const z = (it.def.fixed ? k : k * zoom) * zoomOf(it.sp);
+        const z = (it.def.fixed ? k : k * zoom(it)) * zoomOf(it.sp);
         out.set(it.node, z); // the element's own: for text it redraws (a chart's labels)
         const whole = it.node.querySelector(':scope > [data-whole]');
         if (whole) { // many small boxes that read as one text (math), its smallest size counting
@@ -574,17 +608,17 @@
         const a = frame(x.start), b = frame(passes(x.e) === Infinity ? x.end - 1e-6 : x.end), zoom = Math.max(a.cam.scale, b.cam.scale);
         let px;
         if (onCam) {
-          px = Math.hypot(b.cam.x - a.cam.x, b.cam.y - a.cam.y) * k * zoom + Math.abs(Math.log(b.cam.scale / a.cam.scale)) * ctx.W / 2;
+          px = Math.hypot(b.cam.x - a.cam.x, b.cam.y - a.cam.y) * k * zoom + Math.abs(Math.log(b.cam.scale / a.cam.scale)) * ctx.W / 2 + Math.abs(b.cam.rotate - a.cam.rotate) * Math.PI / 180 * ctx.W / 2;
         } else {
           const j = items.indexOf(byId[x.key]), at = (f) => [f.st[j].home[0] + f.st[j].tx, f.st[j].home[1] + f.st[j].ty];
           const [p, q] = [at(a), at(b)];
-          px = Math.hypot(q[0] - p[0], q[1] - p[1]) * kz * zoomOf(items[j].sp) * (items[j].def.fixed ? 1 : zoom);
+          px = Math.hypot(q[0] - p[0], q[1] - p[1]) * kz * zoomOf(items[j].sp) * (items[j].def.fixed ? 1 : Math.pow(zoom, share(items[j])));
         }
         out.push({ pointer: ctx.scenePtr + x.ptr, action: x.e.action, cursor: !onCam, dur: passes(x.e) === 1 ? x.end - x.start : baseDur(x.e), px });
       }
       return out;
     }
-    Object.assign(update, { layout, items, onCanvas: (it) => conv(it.box, it.sp, null), textScales, motion, safe, size: [dw, dh], k: kz, still: false, cam: null });
+    Object.assign(update, { layout, share, items, onCanvas: (it) => conv(it.box, it.sp, null), textScales, motion, safe, size: [dw, dh], k: kz, still: false, cam: null });
     return update;
   }
   const build = (s, sceneEl, ctx) => engine(s, sceneEl, ctx, null);
@@ -602,7 +636,7 @@
       for (const it of sc.upd.items) {
         if (!it.el.id) continue;
         const r = it.node.getBoundingClientRect(), tip = it.node.querySelector('[data-tip]');
-        const scale = sc.upd.k * (it.def.fixed ? 1 : sc.upd.cam.scale) * (it.sp ? it.sp.zk : 1);
+        const scale = sc.upd.k * (it.def.fixed ? 1 : Math.pow(sc.upd.cam.scale, sc.upd.share(it))) * (it.sp ? it.sp.zk : 1);
         const row = { scene: i, target: it.el.id, box: { x: r.left, y: r.top, w: r.width, h: r.height }, scale };
         if (tip) { const q = tip.getBoundingClientRect(); row.tip = { x: q.left, y: q.top }; }
         if (it.content !== it.node) { const c = it.content.getBoundingClientRect(); row.content = { x: c.left, y: c.top, w: c.width, h: c.height }; }

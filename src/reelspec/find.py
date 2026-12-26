@@ -29,6 +29,11 @@ FIELDS: dict[str, tuple[str, Json]] = {
         "Any element shown only inside a shape or a text; `animate` moves, turns and zooms it.",
         {"type": "video", "src": "sea.mp4", "at": [0, 0, 1280, 720], "mask": {"text": "SEA"}},
     ),
+    "depth": (
+        "How far behind the canvas an element stands: a moving camera shifts near things more"
+        " than far ones.",
+        {"type": "image", "src": "hills.png", "at": [-200, 0, 1680, 720], "depth": 3},
+    ),
 }
 TOP = 5
 DOC_CHARS = 170
@@ -118,6 +123,7 @@ USES: dict[str, str] = {
     "element:group": "move several together",
     "field:mask": "picture photo video inside a word letters text star circle round shape crop"
     " cut out hole knockout reveal through see",
+    "field:depth": "parallax layers near far foreground background landscape scenery 3d",
     "element:flow": "process flowchart pipeline boxes arrows how it works steps",
     "element:waveform": "audio voice sound podcast speaking",
     "element:ripple": "pulse signal broadcast",
@@ -161,6 +167,7 @@ USES: dict[str, str] = {
     "action:pan": "camera travel move across",
     "action:follow": "camera track",
     "action:shake": "impact earthquake",
+    "action:turn": "camera rotate tilt roll angle lean",
     "action:animate": "move resize change colour rotate tween position fall walk",
     "action:along": "move on a path orbit curve trajectory follow route jump hop fly travel",
     "action:marquee": "ticker scrolling logos text news loop",

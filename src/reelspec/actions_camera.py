@@ -4,11 +4,12 @@ The camera is the design point at the frame centre and a zoom scale (1: the canv
 laid out). `zoom-to` and `pan` ease it to the centre of `to` (an element id, a field
 pointer, [x, y] or [x, y, w, h]) as laid out; `follow` eases onto an element and then
 tracks it live (a cursor: its tip) until a later camera entry moves the camera elsewhere;
+`turn` turns the picture about the frame's centre, beside any of these;
 `shake` jitters it from a seed, so frame = f(t) holds.
 """
 
 from reelspec.actions import Action
-from reelspec.templates import POS, TARGET, XY, obj
+from reelspec.templates import NUM, POS, TARGET, XY, obj
 
 SEED = {"type": "integer", "minimum": 0}
 
@@ -52,6 +53,17 @@ CAMERA_ACTIONS: list[Action] = [
         example=_example("follow", to="ptr", scale=1.4),
         targets=("to",),
         drives=("camera",),
+    ),
+    Action(
+        "turn",
+        "Camera: turns the picture to `rotate` degrees (clockwise; 0 is level) about the middle"
+        " of the frame, beside a `zoom-to`, `pan` or `follow`. Zoom in a little so that no edge"
+        " of what fills the canvas shows.",
+        obj(["rotate"], rotate=NUM),
+        0.9,
+        camera=True,
+        example=_example("turn", rotate=-6),
+        drives=("turn",),
     ),
     Action(
         "shake",

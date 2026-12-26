@@ -59,6 +59,7 @@ GUIDES = {  # `reelspec guide TOPIC`, under SKILL_DIR
     "charts": "references/charts.md",
     "diagrams": "references/diagrams.md",
     "effects": "references/effects.md",
+    "depth": "references/depth.md",
     "look": "references/look.md",
     "findings": "references/findings.md",
     "verbs": "references/verbs.md",
@@ -273,6 +274,9 @@ def describe_any(name: str) -> Json | None:
     for part_kind in KINDS:
         if part := project.get(part_kind, name):
             return {part_kind: name, "source": part.source, "data": part.entry}
+    if name.startswith("field:") and (known := find.FIELDS.get(name[6:])):
+        takes = build_schema()["$defs"]["element"]["properties"][name[6:]]
+        return {"field": name[6:], "use": known[0], "takes": takes, "example": known[1]}
     if name.startswith("bg:"):
         return backgrounds.describe(name[3:])
     if res := resolvers.lookup(name):
