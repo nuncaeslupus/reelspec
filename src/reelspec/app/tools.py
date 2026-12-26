@@ -139,14 +139,22 @@ _opened = threading.local()
 def _note_open(event: str, args: tuple[Any, ...]) -> None:
     names = getattr(_opened, "names", None)
     if event == "open" and names is not None and isinstance(args[0], str | bytes | os.PathLike):
-        names.add(os.fsdecode(args[0]))
+        way, frame = [], sys._getframe(1).f_back
+        while frame and frame.f_code is not _reads.__code__:
+            if str(frame.f_globals.get("__name__")).startswith("reelspec."):
+                way.append(f"{frame.f_code.co_qualname}:{frame.f_lineno}")
+            frame = frame.f_back
+        names.add((os.fsdecode(args[0]), " ".join(way)))
 
 
-def _reads(text: str, path: Path) -> set[str]:
+def _reads(text: str, path: Path) -> set[tuple[str, str]]:
     """The files of the project, other than what `_shows` allows, that drawing this storyboard
-    opens: an agent that could add one would see its words in the picture of a frame. They are
-    those really opened, for a storyboard has many ways to name a file."""
+    opens, each with the way through the program that opened it: an agent that could add one
+    would see its words in the picture of a frame, and a page drawn from a file, or one value of
+    it, is not its source. They are those really opened, for a storyboard has many ways to name
+    a file."""
     from reelspec import model
+    from reelspec.app.live import _strings
     from reelspec.model import BoardError
     from reelspec.resolve import resolve
 
@@ -155,16 +163,19 @@ def _reads(text: str, path: Path) -> set[str]:
         _reads.listens = True  # type: ignore[attr-defined]
     _opened.names = set()
     try:
+        out: set[tuple[str, str]] = set()
         with contextlib.suppress(BoardError):
-            resolve(model.parse_text(text, path.name), path.parent, font_mode="offline")
+            raw = model.parse_text(text, path.name)
+            # another value of a file the user's own storyboard reads is new too
+            out = {(s, "") for _, s in _strings(raw) if s.startswith("json:")}
+            resolve(raw, path.parent)  # as `_check` does it
         names = _opened.names
     finally:
         _opened.names = None
-    out = set()
-    for name in names:
+    for name, way in names:
         full = Path(os.path.realpath(name))
         if full.is_relative_to(ROOT) and not _shows(inner := full.relative_to(ROOT).as_posix()):
-            out.add(inner)
+            out.add((inner, way))
     return out
 
 
@@ -188,11 +199,13 @@ def _keep(path: Path, text: str, before: str | None) -> str:
         if new := [f for f in wrong if (f.pointer, f.code) not in old]:
             raise BoardError(new)  # nothing was written
     if reads := _reads(text, path) - (_reads(before, path) if before is not None else set()):
+        names = ", ".join(sorted({name for name, _ in reads}))
         raise Refused(
             "UsageError",
-            f"you can't make a storyboard read {', '.join(sorted(reads))}: only the user can add "
+            f"you can't make a storyboard read {names}: only the user can add "
             "that. Write the value itself, or ask for it; nothing was written",
         )
+    path.parent.mkdir(parents=True, exist_ok=True)
     write(path, text.encode("utf-8"))
     return _check(path)
 
@@ -232,7 +245,6 @@ def create_board(board: str, text: str) -> str:
     path = inside(board)
     if path.exists():
         raise Refused("UsageError", f"{board} exists: choose another name, or use `edit_board`")
-    path.parent.mkdir(parents=True, exist_ok=True)
     said = _keep(path, text, None)
     if MAY is not None:
         MAY.add(path)

@@ -197,3 +197,50 @@ def test_a_storyboard_of_the_agent_may_show_pictures(folder: Path) -> None:
     assert tools.create_board("two.yaml", text).startswith("saved")
     # the name of a file as mere words is no way in
     assert tools.edit_board("one.yaml", [{"old": "Bye", "new": "one.yaml"}]).startswith("saved")
+
+
+def test_another_value_of_a_file_the_user_shows_is_refused(folder: Path) -> None:
+    (folder / "config.json").write_text('{"title": "Hi", "api_key": "s3cret"}')
+    text = BOARD.replace("title: One", 'title: One\nvars: {t: {from: "json:config.json#/title"}}')
+    (folder / "one.yaml").write_text(text)
+    with pytest.raises(Refused, match="only the user"):
+        tools.edit_board("one.yaml", [{"old": "#/title", "new": "#/api_key"}])
+    last = "  - {title: {text: Bye}, dur: 2}"
+    for whole in (
+        "{split: {code: {file: config.json}, result: {html: hi}}}",
+        "{terminal: {lines: config.json}}",
+    ):
+        with pytest.raises(Refused, match="only the user"):
+            tools.edit_board("one.yaml", [{"old": last, "new": f"{last}\n  - {whole}"}])
+    with pytest.raises(Refused, match="only the user"):
+        tools.create_board("new/two.yaml", text)
+    assert not (folder / "new").exists()
+    assert tools.create_board("new/two.yaml", BOARD).startswith("saved")
+
+
+@pytest.mark.parametrize(
+    ("shown", "file", "words"),
+    [
+        (
+            "board: {data: work.json}",
+            "work.json",
+            '{"columns": ["Now"], "steps": ["One"], "cards": [], "notes": "s3cret"}',
+        ),
+        (
+            "chat: {user: Hi, agent: Sure, result: page.html}",
+            "page.html",
+            "<!-- s3cret --><b>Hi</b>",
+        ),
+        ("terminal: {lines: log.txt}", "log.txt", "one"),
+    ],
+)
+def test_what_is_drawn_from_a_file_does_not_open_its_source(
+    folder: Path, shown: str, file: str, words: str
+) -> None:
+    (folder / file).write_text(words)
+    scene = f"  - {{{shown}, dur: 3}}\n"
+    (folder / "one.yaml").write_text(BOARD + scene)
+    assert tools.edit_board("one.yaml", [{"old": "Bye", "new": "Hi"}]).startswith("saved")
+    source = f"  - {{split: {{code: {{file: {file}}}, result: {{html: hi}}}}}}\n"
+    with pytest.raises(Refused, match="only the user"):
+        tools.edit_board("one.yaml", [{"old": scene, "new": scene + source}])

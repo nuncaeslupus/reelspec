@@ -93,6 +93,15 @@ A chat that only runs on the web needs to be allowed to install programs.
 Do you often make the same kind of video? Ask your agent to save your style: your colours,
 fonts and blocks, such as titles and hand-drawn notes, ready for the next one.
 
+### In a window, with a chat
+
+`reelspec app` (from 0.14) opens your video in the browser. Click anything in it to change it,
+undo, see it over your own footage, export it, or ask for changes in a chat that uses your
+own Claude Code. The [short guide](https://github.com/nuncaeslupus/reelspec/blob/main/docs/app.md)
+is for people who make videos, not code.
+
+[![The window of reelspec app: the video, the controls of what was clicked, and the chat](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/docs/app.webp)](https://github.com/nuncaeslupus/reelspec/blob/main/docs/app.md)
+
 ### By hand
 
 ```bash
