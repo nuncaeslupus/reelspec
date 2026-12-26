@@ -345,7 +345,7 @@
       for (const it of items.filter((x) => x.parts)) {
         const many = it.parts();
         it.partBoxes = (Array.isArray(many) ? many : [many]).map((parts, k) => ({ at: k ? tl.find((x) => byId[x.key] === it && x.e._k && x.e._k[it.el._key] === k).start : -1, boxes: new Map([...parts].map(([id, gs]) => {
-          const rs = gs.map((g) => g.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
+          const rs = gs.map(R.pieces.rect), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
           return [id, boxOf({ left: l, top: t, width: Math.max(...rs.map((r) => r.right)) - l, height: Math.max(...rs.map((r) => r.bottom)) - t }, it.sp)];
         })), groups: parts }));
       }
@@ -427,7 +427,7 @@
       const i = ref.indexOf('#'), whole = byId[ref], it = whole || byId[ref.slice(0, i)], st = it && cur[it.j];
       if (!st) return null;
       const box = (els) => {
-        const rs = els.map((e) => e.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
+        const rs = els.map(R.pieces.rect), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
         const w = Math.max(...rs.map((r) => r.right)) - l, h = Math.max(...rs.map((r) => r.bottom)) - t;
         return { x: l + w / 2, y: t + h / 2, w, h };
       };

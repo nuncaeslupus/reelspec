@@ -223,7 +223,7 @@ def self_span(el: Json) -> float:
     if el.get("type") == "edit-list":
         ends = [float(e["at"]) + EDIT_OP.get(e["op"], 0.5) for e in el.get("edits", [])]
         return max(ends, default=0.0)
-    if el.get("type") == "diagram":  # its reveal (`elements_diagram` sets `dur`)
+    if el.get("type") in ("diagram", "map"):  # its reveal (`dur` is set as it is drawn)
         return float(el.get("start", 0)) + float(el.get("dur", 0))
     if el.get("type") == "countdown":
         return float(el.get("start", 0)) + float(el["dur"] if "dur" in el else el["from"])

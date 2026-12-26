@@ -178,7 +178,7 @@ def _path_ok(path: str, types: dict[str, str], lines: list[str]) -> bool:
     """An `along` path string names a connector, a path inside an svg element, or an arrow of a
     diagram that is drawn as a line."""
     eid, sep, pid = path.partition("#")
-    if types.get(eid) == "diagram":
+    if types.get(eid) in ("diagram", "map"):
         return pid in lines
     return types.get(eid) == ("svg" if sep else "connector") and (not sep or bool(pid))
 

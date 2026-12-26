@@ -11,6 +11,7 @@ Load one when its line matches the task.
   turns into another.
 - `effects.md`: load this for confetti, snow, smoke, sparks, wind, a shine, a comic burst or a countdown.
 - `depth.md`: load this when near and far layers move apart as the camera travels, or the camera tilts.
+- `maps.md`: load this for a map: countries, places on it, routes between them.
 - `colour.md`: load this for a blur, a tint or black and white, for layers that mix like inks or
   lights, and for gradients.
 - `project-inputs.md`: load this when a board takes live numbers, screenshots of a real UI or

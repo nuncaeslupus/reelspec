@@ -1,0 +1,66 @@
+// map (see elements_map.py): el._svg is the map, a [data-id] group for each country, route and
+// point; it joins the page as a diagram's drawing does (diagram.js), so its pieces are cut out
+// and moved in the same way. Here it takes its colours (el._paint: piece -> colour of its own),
+// and shows el._steps one by one from `start` over `dur`: a country takes its colour, a point
+// grows from its place, a route, for twice as long, is drawn from one end to the other.
+'use strict';
+(() => {
+  const R = window.reelspec;
+  const { clamp } = R.util;
+  const FADE = 0.4; // s
+
+  R.element('map', {
+    span: (el) => (+el.start || 0) + (+el.dur || 0),
+    build(node, el) {
+      const root = node.appendChild(document.createElement('div'));
+      const boxed = el.at && el.at.length === 4, [w, h] = el._size || [960, 540];
+      root.style.cssText = 'color:var(--ink);' + (boxed ? 'width:100%;height:100%' : 'width:' + w + 'px;height:' + h + 'px');
+      if (!el._svg) return {};
+      const land = el.fill ? R.paint(el.fill) : 'color-mix(in srgb, var(--ink) 20%, var(--bg))';
+      const border = el.stroke ? R.paint(el.stroke) : 'var(--bg)';
+      const borders = [], width = el.width ?? 1;
+      const made = R.pieces.drawing(root, el, (svg, groups) => {
+        borders.push(...svg.querySelectorAll('path[stroke=border]'));
+        svg.style.overflow = 'hidden'; // each layer too: the land goes on past the box
+        for (const n of svg.querySelectorAll('path[fill=land]')) n.style.cssText = 'fill:' + land + ';stroke:' + border;
+        for (const [id, own] of Object.entries(el._paint)) {
+          for (const n of groups.get(id)[0].children) {
+            if (n.matches('text')) n.style.cssText += ';fill:var(--ink);stroke:var(--bg);stroke-width:.22em;stroke-linejoin:round;paint-order:stroke';
+            else if (own.fill) n.style.fill = R.paint(own.fill);
+            if (n.matches('circle')) n.style.stroke = 'var(--bg)';
+            if (own.stroke) n.style.stroke = R.paint(own.stroke);
+          }
+        }
+      });
+      if (!made) return {};
+      const { groups, cuts } = made;
+      for (const layers of cuts.values()) for (const own of layers) own.style.overflow = 'visible'; // it may leave the map
+      if (el.edge !== 'cut') {
+        const fade = (to) => 'linear-gradient(to ' + to + ', transparent, #000 5%, #000 95%, transparent)';
+        for (const layer of root.querySelectorAll('svg')) if (layer.style.overflow === 'hidden') Object.assign(layer.style, { maskImage: fade('right') + ', ' + fade('bottom'), maskComposite: 'intersect' });
+      }
+      node.cuts = new Map([...cuts].map(([id, layers]) => [id, [layers]]));
+      const steps = (el._steps || []).filter((s) => s.length).map(([id]) => {
+        const g = groups.get(id)[0], dot = g.querySelector('circle');
+        return { g, route: !!el._paint[id].stroke, at: dot && [[+dot.getAttribute('cx'), +dot.getAttribute('cy')]] };
+      });
+      const whole = steps.reduce((n, s) => n + 1 + s.route, 0);
+      return {
+        parts: () => groups,
+        update(st, t) {
+          for (const n of borders) n.style.strokeWidth = R.tween.width(st, width);
+          const unit = whole ? (+el.dur || 0) / whole : 0, ease = R.tween.ease(el.ease ?? 'in-out');
+          let a = +el.start || 0;
+          for (const { g, route, at } of steps) {
+            const each = unit * (1 + route), long = route ? each : Math.min(FADE, each);
+            const q = long > 0 ? clamp((t - a) / long) : +(t >= a), p = q < 1 ? ease(q) : null;
+            if (route) R.pieces.traced(g, p);
+            else if (at) R.pieces.grown(g, p, at);
+            else g.style.opacity = p == null ? '' : String(p);
+            a += each;
+          }
+        },
+      };
+    },
+  });
+})();

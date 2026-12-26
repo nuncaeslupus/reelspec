@@ -28,6 +28,7 @@ from reelspec.elements_diagram import resolve_diagrams
 from reelspec.elements_extra import qr_matrices
 from reelspec.elements_flow import expand_flows
 from reelspec.elements_frames import resolve_skins, trim_sources
+from reelspec.elements_map import resolve_maps
 from reelspec.elements_story import prepare as story_prepare
 from reelspec.fonts import FontMode, embed
 from reelspec.formula import expand_formulas
@@ -385,7 +386,7 @@ def resolve(
     qr_findings = qr_matrices(data)
     skin_findings = resolve_skins(data, base) + trim_sources(data, base, _media_file)
     skin_findings += media.resolve_media(data, base, _file)
-    skin_findings += resolve_diagrams(data, base, _file)
+    skin_findings += resolve_diagrams(data, base, _file) + resolve_maps(data)
     resolve_boxes(data, base, _media_file)
     board, asset_findings = inline_assets(data, base, font_mode)
     if localised:

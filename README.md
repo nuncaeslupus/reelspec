@@ -159,6 +159,9 @@ Agents: start from [`skills/reelspec/SKILL.md`](https://github.com/nuncaeslupus/
   `shake`, and `depth` on elements, so that near things move more than far ones.
 - **Colour**: `filter` (blur, brightness, tint, black and white), `blend` modes and gradients on
   shapes and text, all but the blend animated.
+- **Maps**: `map` draws the world, a continent or any country, colours countries one by one,
+  names places and draws the routes between them; the camera zooms to a country and anything
+  can travel along a route.
 - **Presets**: output sizes for READMEs, social, stores and blogs (`--preset`).
 - **Themes and fonts**: `default`, `calm` or a theme file; `google:` fonts are pinned by
   sha256 in `reelspec.fonts.lock` (`--offline` uses the cache, `--update-fonts` re-pins).
@@ -241,6 +244,7 @@ written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
 `examples/explainers/text-units.yaml` (text that enters and leaves by word or line),
 `examples/explainers/depth.yaml` (a camera that turns, near and far layers),
 `examples/explainers/colours.yaml` (filters, blend modes and gradients),
+`examples/explainers/maps.yaml` (countries, routes and a plane on its way),
 `examples/explainers/effects.yaml` (confetti, snow, smoke, sparks, a comic burst, countdowns) and
 `examples/explainers/creator-blocks.yaml` (an opening hook, a name tag and a subscribe reminder).
 
