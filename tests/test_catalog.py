@@ -129,7 +129,7 @@ def test_options_json_lists_every_part_with_sources(
     data = json.loads(_out(capsys, "options", "element", "--json"))
     ticket = next(e for e in data["parts"]["element"]["entries"] if e["name"] == "ticket")
     assert ticket["source"] == str(FIXTURES / "plugin_pkg" / "ticketing")
-    assert "element (81): ticket, `options element`" in _out(capsys, "options")
+    assert "element (85): ticket, `options element`" in _out(capsys, "options")
 
 
 def test_tune_board_under_600_tokens_lists_three_alternatives_per_part(

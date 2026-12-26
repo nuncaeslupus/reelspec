@@ -8,6 +8,7 @@ hand-placed elements. Slides: `story-layouts.md`. Own drawings: `drawings.md`.
 - Canvas (the `canvas:` scene key)
 - An explainer that works
 - Explainers
+- Masks (an element inside a shape or a text)
 
 ## Canvas (`canvas:` scene key)
 

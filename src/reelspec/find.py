@@ -109,6 +109,11 @@ USES: dict[str, str] = {
     "element:qr": "scan code link phone",
     "element:sparkle": "celebrate magic stars success",
     "element:sticker": "label fun tag",
+    "element:particles": "confetti snow snowflakes smoke fog fire sparks wind breeze weather"
+    " winter celebrate party explosion fireworks magic dust falling",
+    "element:shine": "light rays glow sunburst shining halo beams attention alarm around prize",
+    "element:bang": "comic burst explosion boom pow crash hit cartoon starburst surprise",
+    "element:countdown": "timer clock seconds left 3 2 1 go launch deadline stopwatch",
     "element:connector": "join link two boxes line arrow between",
     "element:group": "move several together",
     "field:mask": "picture photo video inside a word letters text star circle round shape crop"

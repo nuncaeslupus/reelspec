@@ -37,8 +37,10 @@ Open these only when the question comes up ([the index](references/_index.md) sa
 
 - [motion.md](references/motion.md): repeats, staggered starts, bounces, paths, text by word
   or line, a faster or slower reading pace
+- [canvas.md](references/canvas.md), its section Masks: a picture inside a word or a shape
 - [charts.md](references/charts.md): a pie, a scatter, stacked bars, numbers that change
 - [diagrams.md](references/diagrams.md): a diagram that draws itself or moves piece by piece
+- [effects.md](references/effects.md): confetti, snow, smoke, a shine, a "Bang!", a countdown
 - [look.md](references/look.md): dials, backgrounds, fonts, `styles:`, a plugin
 - [project-inputs.md](references/project-inputs.md): live numbers, screenshots of a real UI,
   brand kits, many outputs or languages

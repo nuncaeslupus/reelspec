@@ -225,6 +225,8 @@ def self_span(el: Json) -> float:
         return max(ends, default=0.0)
     if el.get("type") == "diagram":  # its reveal (`elements_diagram` sets `dur`)
         return float(el.get("start", 0)) + float(el.get("dur", 0))
+    if el.get("type") == "countdown":
+        return float(el.get("start", 0)) + float(el["dur"] if "dur" in el else el["from"])
     if el.get("type") == "frame-terminal" and "cps" in el:
         return terminal_span(el)
     return 0.0

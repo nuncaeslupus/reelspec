@@ -235,7 +235,8 @@ written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
 `examples/explainers/text-settings.yaml` (letter spacing, outlines, shadows, coloured words),
 `examples/explainers/shapes.yaml` (stars, polygons, arcs, your own paths, one turning into another),
 `examples/explainers/masks.yaml` (a picture inside a word, a star or a soft light),
-`examples/explainers/text-units.yaml` (text that enters and leaves by word or line) and
+`examples/explainers/text-units.yaml` (text that enters and leaves by word or line),
+`examples/explainers/effects.yaml` (confetti, snow, smoke, sparks, a comic burst, countdowns) and
 `examples/explainers/creator-blocks.yaml` (an opening hook, a name tag and a subscribe reminder).
 
 ## v0.6
