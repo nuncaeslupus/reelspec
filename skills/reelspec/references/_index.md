@@ -9,6 +9,7 @@ Load one when its line matches the task.
 - `charts.md`: load this when a chart is a pie, a donut, a scatter or stacked, or its numbers change.
 - `diagrams.md`: load this when a diagram draws itself, its pieces move one by one, or it
   turns into another.
+- `effects.md`: load this for confetti, snow, smoke, sparks, wind, a shine, a comic burst or a countdown.
 - `project-inputs.md`: load this when a board takes live numbers, screenshots of a real UI or
   a brand kit, when rendering many outputs or locales, or when a font fails on RTL or CJK text.
 - `styles.md`: load this when the user makes videos of one kind again and again (a channel, a

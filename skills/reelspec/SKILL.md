@@ -124,8 +124,8 @@ Containers place the elements, so nothing needs coordinates or drifts on another
 An element shows from the start unless its first action is an enter one. Load
 [references/canvas.md](references/canvas.md) before a cursor, the camera or `at`, and
 [references/motion.md](references/motion.md) before repeats, staggered starts or a path;
-`references/charts.md` for charts, `references/diagrams.md` for diagrams; for several numbers, a process or
-an app window, [references/story-layouts.md](references/story-layouts.md).
+`references/charts.md` for charts, `references/diagrams.md` for diagrams, `references/effects.md`
+for effects; for numbers, a process or an app window, `references/story-layouts.md`.
 
 ## Look
 

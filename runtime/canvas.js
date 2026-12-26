@@ -28,7 +28,8 @@
 //                          overlay layer around its update, and the overlay timeline's seconds
 //
 // An element's build may also return fit(anchors, {safe, at, W, H}) -> [x, y, w, h] | null:
-// its box from its targets' boxes (def `targets`: field names) or the safe area, and
+// its box from its targets' boxes (def `targets`: field names) or the safe area (`room`: the
+// size `at` gives), after(st, t, ctx): drawn once all the others are (ctx.live), and
 // home(box) -> [x, y]: its rest point (default the box centre; a cursor's tip). A def with
 // holds: <field> (a group) holds the elements that field names: they are built in its
 // content like `in` children (laid out in the design space, not its content box), and its
@@ -180,7 +181,7 @@
       if (el.mask != null) node.dataset.masked = ctx.scenePtr + spec.ptr; // for the check of what it hides
       const made = def.build(node, el, ctx, ctx.scenePtr + spec.ptr) || {};
       if (el._style) R.styles.element(node, el._style);
-      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
+      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, after: made.after, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
       item.sp = item.up ? (item.up.def.space ? item.up : item.up.sp) : null;
       items.push(item);
       if (item.key != null) byId[item.key] = item;
@@ -293,6 +294,7 @@
         const at = it.el.at || [0, 0], size = (!it.def.container && Array.isArray(it.el.size) && it.el.size) || it.def.size || [];
         it.at = [coord(at[0], pw), coord(at[1], ph)];
         const w = at.length === 4 ? coord(at[2], pw) : size[0], h = at.length === 4 ? coord(at[3], ph) : size[1];
+        it.room = at.length === 4 ? [w, h] : null; // the size `at` gives, if any
         const st = it.node.style;
         st.left = it.at[0] + 'px'; st.top = it.at[1] + 'px';
         if (w != null) st.width = w + 'px';
@@ -317,7 +319,7 @@
         it.partBoxes = (Array.isArray(many) ? many : [many]).map((parts, k) => ({ at: k ? tl.find((x) => byId[x.key] === it && x.e._k && x.e._k[it.el._key] === k).start : -1, boxes: new Map([...parts].map(([id, gs]) => {
           const rs = gs.map((g) => g.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
           return [id, boxOf({ left: l, top: t, width: Math.max(...rs.map((r) => r.right)) - l, height: Math.max(...rs.map((r) => r.bottom)) - t }, it.sp)];
-        })) }));
+        })), groups: parts }));
       }
       const placing = new Set(), placed = new Set();
 
@@ -352,7 +354,7 @@
         const anchors = {};
         for (const f of it.implicit ? ['target'] : it.def.targets || []) if (it.el[f] != null) anchors[f] = anchor(it.el[f], it.sp);
         if (it.def.holds) anchors[it.def.holds] = it.el[it.def.holds].map((id) => place(byId[id]));
-        const box = (it.fit && it.fit(anchors, { safe: safeIn(it.sp), at: it.at, W: sizeIn(it.sp)[0], H: sizeIn(it.sp)[1] })) || (anchors.target && [anchors.target.x, anchors.target.y, anchors.target.w, anchors.target.h]);
+        const box = (it.fit && it.fit(anchors, { safe: safeIn(it.sp), at: it.at, room: it.room, W: sizeIn(it.sp)[0], H: sizeIn(it.sp)[1] })) || (anchors.target && [anchors.target.x, anchors.target.y, anchors.target.w, anchors.target.h]);
         if (box) {
           const st = it.node.style;
           // a placed flow's group sits in the flow's container: its box is from there
@@ -388,7 +390,41 @@
       const r = zoomOf(it.sp) / zoomOf(sp);
       return { ...s, tx: s.tx * r, ty: s.ty * r };
     };
+    // Where `ref` (an element, or a diagram's part) is drawn now, whatever carries it there (its
+    // own actions, a group, its parent, its diagram): {x, y: its middle, w, h, seen: its opacity} in the px of
+    // `node` as it would be with no transform of its own. Null for a box, a pointer or a point.
+    // Read off the page, so only from an element's `after`, once all are drawn.
+    const live = (ref, node) => {
+      if (typeof ref !== 'string' || /^(\/|box:)/.test(ref)) return null;
+      const i = ref.indexOf('#'), whole = byId[ref], it = whole || byId[ref.slice(0, i)], st = it && cur[it.j];
+      if (!st) return null;
+      const box = (els) => {
+        const rs = els.map((e) => e.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
+        const w = Math.max(...rs.map((r) => r.right)) - l, h = Math.max(...rs.map((r) => r.bottom)) - t;
+        return { x: l + w / 2, y: t + h / 2, w, h };
+      };
+      let at;
+      if (whole) {
+        at = box([it.node]);
+        const q = st.rotate * Math.PI / 180, [cos, sin] = [Math.abs(Math.cos(q)), Math.abs(Math.sin(q))], flat = (it.node.offsetHeight * st.sy) / (it.node.offsetWidth * st.sx);
+        if (q && flat > 0 && flat < Infinity) { at.w /= cos + sin * flat; at.h = at.w * flat; } // its own box, not the one around it turned
+      }
+      else {
+        // in a diagram that turns into another: on its way from its place there to its place here
+        const b = st.become || { to: 0, p: 1 }, of = (k) => { const gs = it.partBoxes[k] && it.partBoxes[k].groups.get(ref.slice(i + 1)); return gs && box(gs); };
+        const to = of(b.to) || of(b.to - 1) || it.partBoxes.map((_, k) => of(k)).find(Boolean), from = of(b.to - 1) || to;
+        at = Object.fromEntries(Object.keys(to).map((k) => [k, from[k] + (to[k] - from[k]) * b.p]));
+      }
+      const own = node.style.transform, probe = node.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+      probe.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px';
+      node.style.transform = 'none';
+      const m = probe.getScreenCTM(), c = new DOMPoint(at.x, at.y).matrixTransform(m.inverse()), k = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+      node.style.transform = own;
+      probe.remove();
+      return { x: c.x, y: c.y, w: at.w / k, h: at.h / k, seen: st.opacity };
+    };
     const makeActx = (sp) => ({
+      live,
       W: sizeIn(sp)[0], H: sizeIn(sp)[1],
       // (a diagram's piece: its first place, or with an entry e where it is as e starts)
       box: (id, e) => { const t = e ? (tl.find((y) => y.e === e) || { start: -1 }).start : -1; if (partBox(id)) return conv(partBox(id, t), byId[owner(id)].sp, sp); if (!byId[id]) throw new Error('no element ' + JSON.stringify(id)); return conv(byId[id].box, byId[id].sp, sp); },
@@ -474,6 +510,8 @@
         R.mask(it.node, s1.mask); // last: its px follow the size drawn now
         R.cutout(it.node, s1);
       });
+      world.style.transform = 'translate(' + dw / 2 + 'px,' + dh / 2 + 'px) scale(' + cam.scale + ') translate(' + -cam.x + 'px,' + -cam.y + 'px)';
+      for (const it of items) if (it.after) it.after(st[it.j], t, actxOf(it.sp)); // what follows others, now that they are drawn
       // A warp (genie) draws its element as copies in a layer on top of its root layer
       // (world or fixed: not clipped by a parent), which it hides; once every element is
       // drawn, so a parent's copies show its children now. Its box: the rest box moved as
@@ -490,7 +528,6 @@
         root.node.parentNode.appendChild(it.warped);
         it.node.style.opacity = 0;
       });
-      world.style.transform = 'translate(' + dw / 2 + 'px,' + dh / 2 + 'px) scale(' + cam.scale + ') translate(' + -cam.x + 'px,' + -cam.y + 'px)';
     }
     // For measure(): tags each element's text nodes with the element's pointer (at the
     // settled frame; text drawn inside an SVG picture, such as a logo's wordmark, is part of

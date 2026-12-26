@@ -11,7 +11,8 @@ from reelspec.templates import POS, obj
 EXTRA_ACTIONS: list[Action] = [
     Action(
         "burst",
-        "Enter: a sparkle's stars fly out from its centre, grow, spin and fade away.",
+        "Enter: a sparkle's stars fly out from its centre, grow, spin and fade away; a bang"
+        " shoots its spikes out and stays.",
         obj([]),
         0.9,
         enter=True,

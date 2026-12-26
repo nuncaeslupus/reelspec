@@ -1,0 +1,66 @@
+# Effects: particles, light around a thing, a comic burst and countdowns
+# (skills/reelspec/references/elements.md).
+version: 1
+title: Effects
+preset: youtube
+theme: { bg: "#0d1020", ink: "#ffffff", accent: "#ff8a5c", accent2: "#5cc8ff" }
+defaults: { transition: cut, pace: hold }
+scenes:
+  # three seconds in three looks
+  - id: count
+    dur: 4.1
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: digits, type: countdown, from: 3, end: "GO!", at: [110, 200, 300, 300] }
+        - { id: ring, type: countdown, kind: ring, from: 3, end: "GO!", at: [490, 200, 300, 300] }
+        - { id: clock, type: countdown, kind: clock, from: 3, end: "GO!", at: [870, 200, 300, 300] }
+        - { type: particles, kind: sparks, target: ring, start: 3, count: 90, colors: [accent, accent2, ink] }
+  # something to celebrate
+  - id: party
+    dur: 4.2
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: rays, type: shine, target: medal, reach: 230 }
+        - { id: medal, type: shape, kind: ellipse, fill: bg, at: [450, 170, 380, 380] }
+        - { id: total, type: kpi, value: 100000, format: en-US, label: subscribers, start: 0.1, dur: 1.4, at: [440, 260, 400, 200] }
+        - { type: particles, kind: confetti, target: [40, 700], angle: -62, spread: 40, start: 1.5, seed: 1 }
+        - { type: particles, kind: confetti, target: [1240, 700], angle: -118, spread: 40, start: 1.5, seed: 2 }
+      timeline:
+        - { at: 0, target: rays, action: fade-in, dur: 0.6 }
+  # weather
+  - id: winter
+    dur: 4
+    bg: { type: gradient, colors: ["#27476e", "#8fb3cf"] }
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: hill, type: shape, kind: path, path: "M0 10Q64 -8 128 10V23H0Z", fill: "#eef4fa", at: [0, 500, 1280, 220] }
+        - { id: roof, type: shape, kind: path, path: "M50 0L100 44L0 44Z", fill: "#b5533c", at: [470, 240, 340, 150] }
+        - { id: chimney, type: shape, kind: rect, fill: "#7d3a2b", at: [700, 235, 44, 100] }
+        - { id: wall, type: shape, kind: rect, fill: "#f2dfc0", at: [505, 388, 270, 190] }
+        - { id: door, type: shape, kind: rect, fill: "#7d3a2b", at: [600, 460, 76, 118] }
+        - { type: particles, kind: smoke, target: [710, 230, 24, 4], size: 60, drift: 45, colors: ["#ffffff", "#dfe7ef"] }
+        - { type: particles, kind: snow, drift: 60 }
+        - { type: particles, kind: wind, colors: ["#ffffff"] }
+  # a diagram in trouble
+  - id: trouble
+    dur: 4.6
+    canvas:
+      size: [1280, 720]
+      elements:
+        - id: plan
+          type: diagram
+          at: [340, 40, 400, 640]
+          spec:
+            kind: flow
+            nodes: [{ id: app, text: App }, { id: server, text: Server }, { id: data, text: Data }]
+            edges: [{ from: app, to: server }, { from: server, to: data }]
+        - { id: alarm, type: shine, kind: lines, target: "plan#server" }
+        - { type: particles, kind: sparks, target: "plan#server", start: 1.2, dur: 1.2, count: 160 }
+        - { type: particles, kind: smoke, target: "plan#server", start: 2.4 }
+        - { id: boom, type: bang, text: "Bang!", at: [780, 180, 440, 320] }
+      timeline:
+        - { at: 0.6, target: alarm, action: fade-in, dur: 0.3 }
+        - { at: 2.4, target: boom, action: burst }

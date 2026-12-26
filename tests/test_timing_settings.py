@@ -341,7 +341,12 @@ def test_bad_strength_gives_e_schema(ease: Any) -> None:
     assert "E-SCHEMA" in [f.code for f in validate(board)]
 
 
-TIMED = [n for n, e in ELEMENTS.items() if {"dur", "step"} & set(e.schema.get("properties", {}))]
+# particles: `dur` is how long they are let go, each on its own way; no motion to ease
+TIMED = [
+    n
+    for n, e in ELEMENTS.items()
+    if {"dur", "step"} & set(e.schema.get("properties", {})) and n != "particles"
+]
 
 
 def test_every_timed_element_has_ease() -> None:
