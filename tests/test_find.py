@@ -2,6 +2,7 @@
 
 import functools
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -9,9 +10,10 @@ import yaml
 
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
-from reelspec.cli import main
+from reelspec.cli import GUIDES, main
 from reelspec.elements import ELEMENTS
 from reelspec.find import FIELDS, ICON_USES, KINDS, TOP, USES, find, text
+from reelspec.groups import GROUPS, MADE
 from reelspec.icons import lucide
 from reelspec.icons import names as icon_names
 from reelspec.templates import TEMPLATES
@@ -160,3 +162,25 @@ def test_describe_knows_every_field_that_find_suggests() -> None:
         told = describe_any(f"field:{name}")
         assert told is not None
         assert told["takes"]["description"]
+
+
+def test_every_part_is_in_one_group() -> None:
+    grouped = [p for g in GROUPS.values() for p in g.parts()]
+    known = {f"template:{n}" for n in TEMPLATES} | {f"element:{n}" for n in ELEMENTS}
+    known |= {f"action:{n}" for n in ACTIONS}
+    assert sorted([*grouped, *MADE]) == sorted(known)
+    assert {g.guide for g in GROUPS.values()} <= set(GUIDES)
+
+
+def test_a_group_s_name_lists_its_parts() -> None:
+    for name, group in GROUPS.items():
+        told = text([name])
+        assert all(re.search(rf"\b{p.partition(':')[2]}\b", told) for p in group.parts())
+        assert len(told) < 3000
+
+
+def test_the_best_part_comes_ready_to_use() -> None:
+    told = text(["an old man walking"])
+    for needed in ("action: walk", "type: person", "gait: walk|run|sneak", "guide characters"):
+        assert needed in told
+    assert "data: list[number]" in text(["sales as a donut"])

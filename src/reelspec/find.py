@@ -4,7 +4,8 @@ An agent that knows what a scene must do, but not what reelspec calls it, asks h
 reading whole lists. Everything a board can name is ranked on the words of the need: a part's
 name, the words people use for it (`USES`), its tags and its docs line, rarer words counting
 more. Local, no network, no model: the same words always give the same answer, and a need that
-nothing fits says so.
+nothing fits says so. The best part comes with its whole docs line, its fields and the guide to
+read, so nothing else has to be asked; a group's name (`people`, `data`: groups.py) lists its parts.
 """
 
 import argparse
@@ -21,6 +22,7 @@ import yaml
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
+from reelspec.groups import GROUPS
 from reelspec.icons import names as icon_names
 from reelspec.templates import TEMPLATES, Json
 
@@ -50,7 +52,9 @@ FIELDS: dict[str, tuple[str, Json]] = {
     ),
 }
 TOP = 5
-DOC_CHARS = 170
+DOC_CHARS = 100
+TYPE_CHARS = 60  # a longer type is told by the docs line or `describe`
+CLAUSE_CHARS = 70
 EXAMPLE_CHARS = 330
 WEIGHTS = {"name": 3.0, "uses": 2.5, "tags": 1.5, "doc": 1.0}
 LEAST = 0.25  # of the need's weight that the best part must cover, else nothing fits
@@ -387,11 +391,61 @@ def unknown_words(need: str, root: Path | None = None) -> list[str]:
     return [w for w in re.findall(r"[^\W_]+", need) if (own := words(w)) and own[0] not in known]
 
 
+def _more(part: Found) -> str:
+    """The best part with what a board needs to use it: `describe` in three lines."""
+    from reelspec.cli import COMMON_FIELDS, describe_any
+
+    info = describe_any(f"{part.kind}:{part.name}") or {}
+    known = COMMON_FIELDS.get(part.kind, frozenset())
+    fields, seen = [], set()
+    for f in sorted(info.get("fields", []), key=lambda f: not f["required"]):
+        name = f["name"].partition(".")[0].partition("[")[0]
+        if f["name"] in known or f["name"] != name or name in seen:
+            continue
+        seen.add(name)
+        kind = f["type"] if len(f["type"]) <= TYPE_CHARS else "..."
+        must = " (required)" if f["required"] else ""
+        fields.append(f"{name}: {kind}{must}")
+    lines = [f"{part.kind} {part.name}: {info.get('doc', part.doc)}", f"    {part.example}"]
+    if part.kind == "action":  # what it moves, when that is one element's own action
+        on = next((n for n in re.findall(r"`([a-z-]+)`", lines[0]) if n in ELEMENTS), "")
+        if on:
+            lines.append(f"    on: {_pasted('element', on, ELEMENTS[on].example)}")
+    if fields:
+        lines.append(f"    fields: {'; '.join(fields)}")
+    if guide := next((g.guide for g in GROUPS.values() if _key(part) in g.parts()), ""):
+        lines.append(f"    more: `reelspec guide {guide}`")
+    return "\n".join(lines)
+
+
+def _key(part: Found) -> str:
+    return f"{part.kind}:{part.name}"
+
+
+def group_text(name: str) -> str:
+    """A group's parts: what each template and element is, and its actions by name."""
+    group, lines = GROUPS[name], [f"# {name}: {GROUPS[name].use}"]
+    for kind, registry in (("template", TEMPLATES), ("element", ELEMENTS)):
+        lines += [f"{kind} {n}: {_first(registry[n].doc)}" for n in getattr(group, kind).split()]
+    if group.action:
+        lines.append(f"actions: {', '.join(group.action.split())}")
+    return "\n".join([*lines, f"more: `reelspec guide {group.guide}`"])
+
+
+def _first(doc: str) -> str:
+    """The first clause of a docs line."""
+    clause = re.split(r"[.;:](?= |$)|,? \(", doc, maxsplit=1)[0]
+    return clause if len(clause) <= CLAUSE_CHARS else clause[:CLAUSE_CHARS].rsplit(" ", 1)[0]
+
+
 def text(needs: Iterable[str], root: Path | None = None, top: int = TOP) -> str:
     out = []
     for need in needs:
+        if need.strip().lower() in GROUPS:
+            out.append(group_text(need.strip().lower()))
+            continue
         found = find(need, root, top)
-        lines = [f"# {need}"] + [f.text() for f in found]
+        lines = [f"# {need}"] + [_more(f) if i == 0 else f.text() for i, f in enumerate(found)]
         if lost := unknown_words(need, root):
             lines.append(f"no part knows: {', '.join(lost)}")
         if found and all(f.kind == "icon" for f in found):
@@ -400,8 +454,9 @@ def text(needs: Iterable[str], root: Path | None = None, top: int = TOP) -> str:
             lines.append(f"nothing fits these words. {DRAW}")
         out.append("\n".join(lines))
     return (
-        "\n\n".join(out) + "\n\nall the fields: `reelspec describe element:NAME action:NAME` "
-        "(or template:, bg:TYPE)\n"
+        "\n\n".join(out)
+        + "\n\nanother part's fields: `reelspec describe element:NAME` (or action:, "
+        f"template:, bg:TYPE). All of a kind: `reelspec find {'|'.join(GROUPS)}`\n"
     )
 
 
