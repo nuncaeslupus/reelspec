@@ -40,7 +40,7 @@ CANARY: reelspec-loaded-2026-12-22-4c1b9b80716af447
 
 ## Pick the guide
 
-After `find`, read the one row that fits the video, then write.
+After `find`, read the one row that fits, then write.
 
 | Load | Guide | The video is made with |
 |------|-------|------------------------|
