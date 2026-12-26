@@ -102,6 +102,7 @@ V05_EXAMPLES = [
     "examples/explainers/shapes.yaml",
     "examples/explainers/masks.yaml",
     "examples/explainers/effects.yaml",
+    "examples/explainers/depth.yaml",
     "examples/explainers/text-units.yaml",
     "examples/explainers/creator-blocks.yaml",
 ]

@@ -35,7 +35,7 @@ Actions:
 | Voice and morph | `waveform` (`bars: 24`, `level: 0.6`; `level: 0` draws flat bars; `animate` `to: {level: 0}` tweens it), `ripple` (`rings: 3`, `period: 1.5` s); `frame-device` `screen: call`, `caller`, `timer` (s at t = 0, counts with t); `morph` (`{ target: pop, action: morph, to: consent, dur: 0.5 }`): box, radius and fill tween while the contents crossfade, `to` hidden until the end |
 | Extras | `burst` (sparkle, bang), `stick` (sticker, bang) |
 | Cursor | `move`, `hover`, `click`, `tap`, `swipe`, `type`, `scroll` |
-| Camera (`target: camera`) | `zoom-to`, `pan`, `follow`, `shake` |
+| Camera (`target: camera`) | `zoom-to`, `pan`, `follow`, `turn`, `shake` |
 
 Skins (`skin:` on a frame): OS windows `macos-light`, `macos-dark`, `windows-light`,
 `windows-dark`, `gnome-light`, `gnome-dark`, `kde-light`, `kde-dark`, `ios-light`,

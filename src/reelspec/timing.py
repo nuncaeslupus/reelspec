@@ -25,7 +25,9 @@ NO_REPEAT = {
     "follow": "it already holds its target to the scene's end",
 }
 # actions that take no list of targets, so no `stagger`: these move the one camera
-NO_STAGGER = {name: "a scene has one camera" for name in ("zoom-to", "pan", "follow", "shake")}
+NO_STAGGER = {
+    name: "a scene has one camera" for name in ("zoom-to", "pan", "follow", "turn", "shake")
+}
 
 
 def is_list(target: Any) -> bool:

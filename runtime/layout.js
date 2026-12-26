@@ -293,7 +293,8 @@
     // without layout); the root and its slots stay empty
     for (const [n, mark] of marks) mark.replaceWith(n);
     for (const n of boxes) {
-      const r = rects.get(n), p = n.parentElement, q = rects.get(p);
+      const r = rects.get(n), p = n.parentElement;
+      const q = rects.get(p) || p.getBoundingClientRect(); // (the layer of an element with a `depth`)
       n.dataset.frozen = '';
       Object.assign(n.style, {
         position: 'absolute', boxSizing: 'border-box', margin: '0', flex: 'none', gridArea: '',

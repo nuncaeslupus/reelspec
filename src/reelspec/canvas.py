@@ -46,6 +46,7 @@ from reelspec.actions import ACTIONS
 from reelspec.actions_inplace import set_props
 from reelspec.actions_motion import TO
 from reelspec.canvas_presets.build import Space
+from reelspec.depth import depth_errors
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
 from reelspec.elements_basic import KIND_FIELDS
 from reelspec.elements_chart import data_misfit
@@ -445,6 +446,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
             err([*parts, "id"], "E-DUP-ID", f"duplicate element id {eid!r} in this scene")
         elif eid is not None:
             types[eid] = el["type"]
+    for spot, apart in depth_errors(scene):
+        err(spot, "E-ELEMENT", apart)
     placed = {el["id"]: el["in"] for _, el in elements_of(scene) if "id" in el and "in" in el}
     # `<diagram id>#<part>` and `<chart id>#<value>`, for target fields
     places = types | diagram_targets(scene) | chart_targets(scene)
@@ -608,6 +611,8 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
             msg = "this text takes the room of the rest of the picture; make it shorter"
             ptr = _pointer(["scenes", i, "canvas", "elements", j])
             out.append(Finding(ptr, "E-OVERFLOW", "error", msg, scene=i))
+        if "depth" in el:
+            continue  # larger than the canvas, so that a moving camera finds no edge of it
         if "_bleed" in el:
             continue  # a screenshot meant to run off the picture's edge (shot, promo)
         if "in" in el or "_on" in el or el["type"] in ("cursor", "hand") or len(box) != 4:

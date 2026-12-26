@@ -2985,6 +2985,12 @@
             }
           ]
         },
+        "depth": {
+          "type": "number",
+          "minimum": -0.8,
+          "maximum": 20,
+          "description": "How far behind the canvas it stands, for the camera: 1 moves half as much, 3 a quarter; -0.5 is in front and moves twice as much (default 0)."
+        },
         "variant": {
           "type": "string",
           "description": "A named style set from `styles: variants`."
@@ -10579,6 +10585,28 @@
             },
             "required": [
               "to"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "turn"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "rotate": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "rotate"
             ]
           }
         },

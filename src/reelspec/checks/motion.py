@@ -1,7 +1,7 @@
 """Motion checks (R19): motion too fast to follow.
 
-- `W-MOTION-FAST` (browser): a cursor `move` or `swipe`, or a camera `zoom-to`, `pan` or
-  `follow`, travels faster than `MAX_WIDTHS_PER_S` frame widths a second on screen (its
+- `W-MOTION-FAST` (browser): a cursor `move` or `swipe`, or a camera `zoom-to`, `pan`,
+  `follow` or `turn`, travels faster than `MAX_WIDTHS_PER_S` frame widths a second on screen (its
   start-to-end travel over its dur, from the page's `motion()`; a zoom counts the half
   frame width per e-fold of scale), or a cursor `move` lasts under `MIN_MOVE_S`.
 - `W-MOTION-CUTS` (static): more than `MAX_CUTS_PER_S` scene changes a second in some
