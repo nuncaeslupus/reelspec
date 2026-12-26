@@ -19,7 +19,7 @@ function hex(color) {
 /** What is marked in a box, or where its caret is: a function that does the same in another one. */
 function mark(box) {
   if (box.type === 'number') { // it does not say where its caret is
-    const all = box.value !== '' && getSelection().toString() === box.value;
+    const all = getSelection().toString() === box.value; // or it was just emptied, to write another
     return (to) => { if (all) to.select(); };
   }
   const { selectionStart: from, selectionEnd: end, selectionDirection: way } = box;
@@ -231,6 +231,7 @@ export class Panel extends EventTarget {
     const high = f.high ?? (f.time || f.unit === 's' ? Math.max(this.player.total, Number(start) || 0) : null);
     if (f.low != null && high != null) {
       const slide = el('input', { type: 'range', min: f.low, max: Math.max(high, Number(start) || 0), step: f.step, value: start === '' ? f.low : start, tabIndex: -1 });
+      slide.dataset.key = `${f.key} ${f.label} slider`;
       slide.oninput = () => { box.value = slide.value; set(slide.valueAsNumber); };
       box.oninput = () => { slide.value = box.value; say(); };
       parts.push(slide);
