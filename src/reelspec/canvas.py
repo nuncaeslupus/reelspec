@@ -39,7 +39,7 @@ from typing import Any
 import yaml
 from jsonschema import Draft202012Validator
 
-from reelspec import layout, timing
+from reelspec import cutout, layout, timing
 from reelspec.actions import ACTIONS
 from reelspec.actions_inplace import set_props
 from reelspec.actions_motion import TO
@@ -307,6 +307,8 @@ def _misfit(
             if props.get("kind", el.get("kind", "rect")) != el.get("kind", "rect"):
                 return [], "`set` cannot change a shape's `kind`; `morph` with `outline: true` does"
             return [], _kind_misfit(el | props)[1]
+    elif action == "animate" and "mask" in entry["to"] and not _has_mask(scene, target):
+        return ["to", "mask"], f"{target!r} has no `mask` to move"
     elif action == "animate" and "data" in entry["to"]:
         el = next((e for p, e in elements_of(scene) if target in (e.get("id"), _pointer(p))), {})
         why = data_misfit(el, entry["to"]["data"])
@@ -329,6 +331,10 @@ def _misfit(
     ):
         field = "size" if "size" in entry["to"] else "at"
         return ["to", field], "a diagram's piece has no size to set; use `scale`"
+    elif action in cutout.AROUND and kind.startswith("element:"):
+        el = next((e for p, e in elements_of(scene) if target in (e.get("id"), _pointer(p))), {})
+        why = f"the `mask` of {target!r} cuts away what `{action}` draws around it"
+        return ["action"], why if cutout.inside(el) else ""
     elif action == "flip" and "text" in entry and not _redraws_text(kind):
         return ["text"], f"{target!r} has no `text` that a flip can change"
     elif (
@@ -339,6 +345,12 @@ def _misfit(
         where = "a field (" + ", ".join(TYPED) + ")"
         return ["action"], f"{target!r} types before a click on {where}"
     return [], ""
+
+
+def _has_mask(scene: Json, target: Any) -> bool:
+    return any(
+        "mask" in el and target in (el.get("id"), _pointer(p)) for p, el in elements_of(scene)
+    )
 
 
 NO_LINE = "{!r} has no line whose width can change (a shape needs a `stroke`)"
@@ -452,6 +464,9 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         field, why = chart_misfit(el) if el["type"] == "chart" else _kind_misfit(el)
         if why:
             err([*parts, *field], "E-ELEMENT", why)
+        bad, why = cutout.misfit(el)
+        if why:
+            err([*parts, "mask", *bad], "E-ELEMENT", why)
         for word in lost_words(el, _said(el.get("id"), el.get("text"), scene)):
             err([*parts, "words", word], "E-TARGET", LOST_WORD.format(word))
         for rel, why in index_errors(el):

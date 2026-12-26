@@ -21,8 +21,15 @@ import yaml
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
-from reelspec.templates import TEMPLATES
+from reelspec.templates import TEMPLATES, Json
 
+# fields that every element takes, each with an element that has it
+FIELDS: dict[str, tuple[str, Json]] = {
+    "mask": (
+        "Any element shown only inside a shape or a text; `animate` moves, turns and zooms it.",
+        {"type": "video", "src": "sea.mp4", "at": [0, 0, 1280, 720], "mask": {"text": "SEA"}},
+    ),
+}
 TOP = 5
 DOC_CHARS = 170
 EXAMPLE_CHARS = 330
@@ -98,6 +105,8 @@ USES: dict[str, str] = {
     "element:sticker": "label fun tag",
     "element:connector": "join link two boxes line arrow between",
     "element:group": "move several together",
+    "field:mask": "picture photo video inside a word letters text star circle round shape crop"
+    " cut out hole knockout reveal through see",
     "element:flow": "process flowchart pipeline boxes arrows how it works steps",
     "element:waveform": "audio voice sound podcast speaking",
     "element:ripple": "pulse signal broadcast",
@@ -230,7 +239,7 @@ def _pasted(kind: str, name: str, example: Any) -> str:
         text = f"- {_flow({name: example})}"
         verb = "example " if kind == "template" else "describe block:"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec {verb}{name}`"
-    if kind in ("element", "action"):
+    if kind in ("element", "action", "field"):
         text = f"- {_flow(example)}"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec describe {kind}:{name}`"
     return {
@@ -259,6 +268,8 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
         else:
             for entry in listed[kind].entries:
                 yield kind, entry.name, entry.doc, entry.tags, None
+    for name, (doc, example) in FIELDS.items():
+        yield "field", name, doc, (), example
 
 
 def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:

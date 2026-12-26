@@ -222,6 +222,8 @@ function of t.
   cartoon (`rate`: how fast, `by`: how far, `versions`).
 - **Text effects**: a word spins into another (`flip` with `text`); letters scatter, explode,
   scramble, drop, blow away as dust, ride a `wave` or `glitch`; anything can `pixelate`.
+- **Masks**: `mask: star`, or `mask: {text: SEA}`, shows any element only inside a shape or a text,
+  which can move, turn, zoom and have a soft edge.
 - **Maths**: `math` writes `\frac{1}{x+1}`, `x^2`, `\sqrt{x}` and sums in the text's own font.
 
 Examples: `examples/explainers/flow.yaml`, `examples/explainers/chart.yaml`, `examples/explainers/charts.yaml`, `examples/explainers/diagram-pieces.yaml`,
@@ -231,8 +233,9 @@ written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
 `examples/explainers/line-width.yaml`,
 `examples/explainers/directions.yaml` (elements that appear and grow in any direction),
 `examples/explainers/text-settings.yaml` (letter spacing, outlines, shadows, coloured words),
-`examples/explainers/shapes.yaml` (stars, polygons, arcs, your own paths, one turning into another) and
-`examples/explainers/text-units.yaml` (text that enters and leaves by word or line),
+`examples/explainers/shapes.yaml` (stars, polygons, arcs, your own paths, one turning into another),
+`examples/explainers/masks.yaml` (a picture inside a word, a star or a soft light),
+`examples/explainers/text-units.yaml` (text that enters and leaves by word or line) and
 `examples/explainers/creator-blocks.yaml` (an opening hook, a name tag and a subscribe reminder).
 
 ## v0.6

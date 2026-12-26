@@ -11,6 +11,10 @@
 html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-weight: var(--weight-body, 400) }
 #root { position: absolute; inset: 0; overflow: hidden }
 .no-bg, .no-bg body, .no-bg .scene, .no-bg .scene > .canvas-stage { background: transparent !important } /* render --format mov, still --transparent */
+/* one masked element by itself, and without its mask (checks/cutout.py) */
+.alone * { visibility: hidden !important }
+.alone [data-alone], .alone [data-alone] *, .alone mask * { visibility: visible !important }
+.alone [data-alone=bare] { mask: none !important }
 .no-bg .bgglow, .no-bg .bg-layer { display: none !important }
 ::highlight(reelspec-hide) { color: transparent; text-shadow: none; -webkit-text-stroke-color: transparent } /* text not yet read (reveal.js) */
 .scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 56px; font-weight: var(--weight-body, 400) }

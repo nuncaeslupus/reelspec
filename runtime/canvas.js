@@ -177,6 +177,7 @@
       node.style.position = 'absolute';
       if (el.id) node.dataset.el = el.id;
       parent.appendChild(node);
+      if (el.mask != null) node.dataset.masked = ctx.scenePtr + spec.ptr; // for the check of what it hides
       const made = def.build(node, el, ctx, ctx.scenePtr + spec.ptr) || {};
       if (el._style) R.styles.element(node, el._style);
       const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
@@ -471,6 +472,7 @@
         R.tween.paint(it.node, s1, owners);
         if (s1.letters) R.letters.draw(it.node, s1);
         R.mask(it.node, s1.mask); // last: its px follow the size drawn now
+        R.cutout(it.node, s1);
       });
       // A warp (genie) draws its element as copies in a layer on top of its root layer
       // (world or fixed: not clipped by a parent), which it hides; once every element is
