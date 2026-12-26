@@ -279,6 +279,7 @@ def describe_scene(name: str) -> str:
     _load_plugins(Path.cwd())
     if (info := describe_any(_word(name))) is None:
         raise Refused("UsageError", _with_plugins(_calls(unknown(name))))
+    info["doc"] = _calls(str(info.get("doc", "")))
     return json.dumps(info, indent=2) + "\n"
 
 

@@ -400,7 +400,7 @@ def _more(part: Found) -> str:
     info = describe_any(f"{part.kind}:{part.name}") or {}
     known = COMMON_FIELDS.get("element" if part.kind == "icon" else part.kind, frozenset())
     fields, seen = [], set()
-    for f in sorted(info.get("fields", []), key=lambda f: not f["required"]):
+    for f in sorted(info.get("fields", []), key=lambda f: ("." in f["name"], not f["required"])):
         name = f["name"].partition(".")[0].partition("[")[0]
         inner = f["name"] != name
         if (
@@ -414,7 +414,8 @@ def _more(part: Found) -> str:
         name, kind = f["name"], f["type"]
         if len(kind) > TYPE_CHARS:
             kind = kind[:TYPE_CHARS].rsplit("|", 1)[0].rstrip() + "|..."
-        must = " (required)" if f["required"] else ""
+        parent = name.rpartition(".")[0].removesuffix("[]")
+        must = (f" (required in `{parent}`)" if inner else " (required)") if f["required"] else ""
         fields.append(f"{name}: {kind}{must}")
     lines = [f"{part.kind} {part.name}: {info.get('doc', part.doc)}", f"    {part.example}"]
     if part.kind == "action":  # what it moves, when that is one element's own action
