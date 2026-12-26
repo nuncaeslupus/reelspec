@@ -9,6 +9,8 @@ import pytest
 
 from reelspec import daylight, timeline
 from reelspec.canvas import anim
+from reelspec.elements_map import _view
+from reelspec.model import parse_text
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
 
@@ -80,16 +82,48 @@ def test_the_scene_lasts_as_long_as_the_night(session: Session) -> None:
     assert session.anims(board) == [pytest.approx(anim(board["scenes"][0]))] == [7]
 
 
-@pytest.mark.parametrize("area", ["world", "europe", "AU", "antarctica", ["US", "JP"]])
-def test_any_area_has_a_night(session: Session, area: Any) -> None:
-    out = resolve(_board(area=area, water="#bcd", night=NIGHT | {"zone": 0}), Path("."))
+@pytest.mark.parametrize(
+    "area", ["world", "europe", "US", "CA", "AU", "antarctica", ["FJ", "NZ"], ["US", "JP"]]
+)
+def test_the_night_is_where_the_sun_is_down(session: Session, area: Any) -> None:
+    night = NIGHT | {"zone": 0, "from": "17:00", "to": "20:00", "dur": 3, "at": 0}
+    if area in ("AU", "antarctica", ["FJ", "NZ"]):
+        night |= {"from": "7:00", "to": "10:00"}
+    out = resolve(_board(area=area, water="#bcd", night=night), Path("."))
     assert out.findings == []
     timeline.load(session, out.board)
-    session.seek(3)
-    drawn = session.page.evaluate(
-        "() => [...document.querySelectorAll('[data-night]')].map((n) => n.getAttribute('points'))"
+    session.seek(1)
+    to_px = _view(area if isinstance(area, list) else [area], (1000, 620))[0]
+    lon0, tilt = daylight.sun(dt.date(2026, 12, 3), (18 if night["from"] == "17:00" else 8) * 60)
+    spots, down = [], []
+    for lat in range(-87, 88, 3):
+        for lon in range(-180, 180, 3):
+            at = to_px(lon, lat)
+            off = abs(abs((lon - lon0 + 180) % 360 - 180) - daylight.half_day(lat, tilt))
+            if at and 0 < at[0] < 1000 and 0 < at[1] < 620 and off > 2:
+                spots.append(at)
+                down.append(abs((lon - lon0 + 180) % 360 - 180) > daylight.half_day(lat, tilt))
+    inside = """(spots) => {
+      const n = document.querySelector('[data-night]'), p = n.ownerSVGElement.createSVGPoint();
+      return spots.map(([x, y]) => { p.x = x; p.y = y; return n.isPointInFill(p); });
+    }"""
+    drawn = session.page.evaluate(inside, spots)
+    assert len(spots) > 40
+    wrong = [p for p, a, b in zip(spots, drawn, down, strict=True) if a != b]
+    assert len(wrong) <= len(spots) / 200, wrong[:5]
+
+
+def test_a_night_goes_past_midnight_and_takes_bare_times() -> None:
+    board = parse_text(
+        "version: 1\ntitle: t\nscenes:\n- canvas:\n    size: [1280, 720]\n    elements:\n"
+        "    - {id: m, type: map, at: [0, 0, 1000, 620], area: IS,"
+        " points: [{lat: 64.1, lon: -21.9, text: 'R {sunset}'}],"
+        " night: {date: 2026-06-21, from: 22:00, to: 02:00}}",
+        "b.yaml",
     )
-    assert len(drawn) == 3 and "NaN" not in "".join(drawn)
+    out = resolve(board, Path("."))
+    assert out.findings == []
+    assert "R 0:03" in out.board["scenes"][0]["canvas"]["elements"][0]["_svg"]
 
 
 @pytest.mark.parametrize(
@@ -98,7 +132,9 @@ def test_any_area_has_a_night(session: Session, area: Any) -> None:
         ({"night": {"date": "3 December"}}, "/night/date", "no date"),
         ({"night": {"date": "2026-12-03", "zone": "Mars/Base"}}, "/night/zone", "hours ahead"),
         ({"night": NIGHT | {"from": "9"}}, "/night/from", "no time"),
-        ({"night": NIGHT | {"from": "19:00", "to": "18:00"}}, "/night/to", "after"),
+        ({"night": NIGHT | {"from": "19:00", "to": "18:00"}}, "/night/to", "12 hours"),
+        ({"night": NIGHT | {"from": "1²:00"}}, "/night/from", "no time"),
+        ({"night": NIGHT | {"zone": float("nan")}}, "/night/zone", "hours ahead"),
         ({"points": POINTS}, "/points", "night"),
         ({"points": POINTS[:1], "night": NIGHT | {"from": "18:00"}}, "/points/0/text", "17:23"),
     ],

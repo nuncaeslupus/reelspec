@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from reelspec.model import SCHEMA_PATH, BoardError, Finding, load, validate
+from reelspec.model import SCHEMA_PATH, BoardError, Finding, load, parse_text, validate
 from reelspec.templates import TEMPLATES, build_schema
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,3 +112,7 @@ def test_finding_to_dict_omits_unset_fields() -> None:
         "message": "bad",
     }
     assert Finding("/x", "E-OVERFLOW", "error", "m", locale="en", scene=2).to_dict()["scene"] == 2
+
+
+def test_a_bare_number_as_a_key_and_a_bare_date_are_text() -> None:
+    assert parse_text("{0: red, day: 2026-12-03}", "b.yaml") == {"0": "red", "day": "2026-12-03"}

@@ -1,23 +1,27 @@
 """Where the night is: the `night` of a `map`. The sun's place comes from the date and the time
-(NOAA's short formulas, good to about a minute), and from it the edge of the night at each
-latitude and the time of sunset at a place."""
+(NOAA's short formulas, good to about a minute), and from it the time of sunset at a
+place. The page (`runtime/night.js`) draws the edge of the night from the same numbers."""
 
 import datetime as dt
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
+from typing import Any
 from zoneinfo import ZoneInfo
 
 XY = tuple[float, float]
+Json = dict[str, Any]
 SUNSET = -0.833  # degrees of the sun's centre at sunset: its half width, and the air's bending
 DUSK = (SUNSET, -3.0, -6.0)  # the night comes on in these steps, down to the end of twilight
-ROWS = 24  # latitudes at which its edge is worked out
-FRAMES = 12  # moments worked out; the page moves the edge evenly between two of them
+MOST = 14  # hours a clock can be ahead of UTC
+CELLS = 40  # squares along a map's longer side, in which the page looks for its edge
 
 
-def minutes(clock: str) -> float | None:
-    """`17:30` as minutes of the day, or None."""
+def minutes(clock: float | str) -> float | None:
+    """`17:30` as minutes of the day, or None. Without quotes YAML reads it as 1050: the same."""
+    if not isinstance(clock, str):
+        return clock if 0 <= clock <= 24 * 60 else None
     hour, _, minute = clock.partition(":")
-    if not (hour.isdigit() and minute.isdigit() and len(minute) == 2):
+    if not (clock.isascii() and hour.isdigit() and minute.isdigit() and len(minute) == 2):
         return None
     found = int(hour) * 60 + int(minute)
     return found if int(minute) < 60 and found <= 24 * 60 else None
@@ -33,26 +37,12 @@ def ahead(zone: float | str, day: dt.date) -> float | None:
     """How many hours a clock of `zone` (hours, or a name as Europe/Madrid) is ahead of UTC in the
     evening of `day`; None for a name that is not known here."""
     if not isinstance(zone, str):
-        return float(zone)
+        return float(zone) if -MOST <= zone <= MOST else None
     try:
         off = dt.datetime.combine(day, dt.time(18), ZoneInfo(zone)).utcoffset()
     except (KeyError, ValueError, OSError):
         return None
     return off.total_seconds() / 3600 if off is not None else None
-
-
-def seen(to_px: Callable[[float, float], XY | None], size: XY) -> tuple[float, float, float, float]:
-    """West, south, east, north of what a map of `size` px shows, and a little more."""
-    found = [
-        (lon, lat)
-        for lon in range(-180, 181, 2)
-        for lat in range(-88, 89, 2)
-        if (p := to_px(lon, lat)) and -20 <= p[0] <= size[0] + 20 and -20 <= p[1] <= size[1] + 20
-    ] or [(0, 0)]
-    lons, lats = [p[0] for p in found], [p[1] for p in found]
-    return max(-180, min(lons) - 4), max(-89, min(lats) - 4), min(180, max(lons) + 4), min(
-        89, max(lats) + 4
-    )  # fmt: skip
 
 
 def sun(day: dt.date, utc: float) -> XY:
@@ -91,31 +81,15 @@ def sunset(day: dt.date, lon: float, lat: float, zone: float) -> float | None:
     return at + zone * 60
 
 
-def edges(
-    day: dt.date,
-    span: tuple[float, float],
-    box: tuple[float, float, float, float],
-    to_px: Callable[[float, float], XY | None],
-) -> list[list[str]]:
-    """The night over the west, south, east, north `box`, for each step of dusk its outline at
-    `FRAMES` + 1 even moments of `span` (minutes by UTC), as points for an SVG polygon."""
-    west, south, east, north = box
-    rows = [south + (north - south) * k / ROWS for k in range(ROWS + 1)]
-    out: list[list[str]] = []
-    for height in DUSK:
-        shapes = []
-        for n in range(FRAMES + 1):
-            over, tilt = sun(day, span[0] + (span[1] - span[0]) * n / FRAMES)
-            mid = (west + east) / 2
-            over += 360 * round((mid - over) / 360)  # the noon nearest to the map
-            shape: list[XY | None] = []
-            for turn in (-360, 0):  # the night before that noon, and the one after it
-                sides: Sequence[list[XY | None]] = ([], [])
-                for lat in rows:
-                    wide = half_day(lat, tilt, height)
-                    for side, lon in zip(sides, (wide, 360 - wide), strict=True):
-                        side.append(to_px(min(east, max(west, over + turn + lon)), lat))
-                shape += [*sides[0], *reversed(sides[1])]
-            shapes.append(" ".join(f"{p[0]:.1f},{p[1]:.1f}" for p in shape if p))
-        out.append(shapes)
-    return out
+def grid(size: XY, to_lonlat: Callable[[float, float], XY]) -> Json:
+    """The longitude and latitude under even points of a map of `size` px, `step` px apart from
+    one step out of its corner: the page finds the edge of the night between them."""
+    step = max(size) / CELLS
+    across, down = (math.ceil(side / step) + 3 for side in size)
+    spots = [to_lonlat((i - 1) * step, (j - 1) * step) for j in range(down) for i in range(across)]
+    return {
+        "step": step,
+        "across": across,
+        "lon": [round(lon, 3) for lon, _ in spots],
+        "lat": [round(lat, 3) for _, lat in spots],
+    }

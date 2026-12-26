@@ -9,7 +9,6 @@
   const { clamp } = R.util;
   const FADE = 0.4; // s
   const NIGHT = '#0a1030', DEEP = 0.36; // each of its steps of dusk lets this much less through
-  const numbers = (points) => points.split(' ').map((p) => p.split(',').map(Number));
 
   R.element('map', {
     span: (el) => Math.max((+el.start || 0) + (+el.dur || 0), el._night ? el._night.at + el._night.dur : 0),
@@ -54,16 +53,12 @@
         const g = groups.get(id)[0], dot = g.querySelector('circle');
         return { g, route: !!el._paint[id].stroke, at: dot && [[+dot.getAttribute('cx'), +dot.getAttribute('cy')]] };
       });
-      const night = el._night && { ...el._night, shapes: el._night.shapes.map((all) => all.map(numbers)), drawn: [...root.querySelectorAll('[data-night]')] };
+      const night = el._night && { ...el._night, drawn: [...root.querySelectorAll('[data-night]')] };
       const whens = Object.entries(el._when || {}).filter(([id]) => groups.has(id)).map(([id, at]) => ({ g: groups.get(id)[0], at }));
-      // the edge of the night between two of the moments worked out for it
       const darken = (t) => {
-        const q = clamp((t - night.at) / night.dur);
-        night.drawn.forEach((n, k) => {
-          const all = night.shapes[k % night.shapes.length], x = q * (all.length - 1), i = Math.min(all.length - 2, Math.floor(x)), f = x - i;
-          const a = all[i], b = all[i + 1];
-          n.setAttribute('points', a.map((p, j) => (a.length === b.length ? [p[0] + (b[j][0] - p[0]) * f, p[1] + (b[j][1] - p[1]) * f] : p).map((v) => v.toFixed(1)).join(',')).join(' '));
-        });
+        const q = clamp((t - night.at) / night.dur), [from, to] = night.suns;
+        const high = R.night.heights(night, from.map((v, k) => v + (to[k] - v) * q));
+        night.drawn.forEach((n, k) => n.setAttribute('d', R.night.path(night, high, night.dusk[k % night.dusk.length])));
       };
       const whole = steps.reduce((n, s) => n + 1 + s.route, 0);
       return {

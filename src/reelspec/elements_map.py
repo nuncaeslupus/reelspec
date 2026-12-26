@@ -35,6 +35,8 @@ from reelspec.templates import BOOL, EASE, NUM, POS, STR, Json, obj
 XY = tuple[float, float]
 Bounds = tuple[float, float, float, float]  # west, south, east, north (or px)
 Projection = Callable[[float, float], XY | None]  # lon, lat -> x, y; None: not on the map
+Back = Callable[[float, float], XY]  # x, y -> lon, lat
+CLOCK: Json = {"anyOf": [STR, {"type": "integer", "minimum": 0}]}  # 17:30 bare is 1050 in YAML
 Wrong = tuple[list[Any], str]  # path in the element, why
 WORLD = Path(__file__).with_name("assets") / "world.json"
 SIZE = (960.0, 540.0)
@@ -119,11 +121,12 @@ MAP = Element(
                 at=SECONDS,
                 dur=POS,
                 color=STR,
-                **{"from": STR, "to": STR},
+                **{"from": CLOCK, "to": CLOCK},
             ),
             "description": "The night of a `date` (2026-12-03) coming over the map, from `at` (0)"
-            " over `dur` s (6). `from`, `to`: the clock then (16:00), by default round the"
-            " points' sunsets. `zone`: that clock, Europe/Madrid or hours ahead of UTC (0).",
+            " over `dur` s (6). `from`, `to`: the clock then (16:00; 01:00 is past midnight), by"
+            " default round the points' sunsets. `zone`: that clock, Europe/Madrid or hours ahead of"
+            " UTC (0).",
         },
         width={"type": "number", "minimum": 0, "description": "The borders' width in px (1)."},
         around={
@@ -264,6 +267,33 @@ def _equal_earth(lon: float, lat: float) -> XY | None:
     return x, -a * (1.340264 - 0.081106 * a2 + 0.000893 * a6 + 0.003796 * a6 * a2)
 
 
+def _from_equal_earth(x: float, y: float) -> XY:
+    a = max(-math.pi / 3, min(math.pi / 3, -y / 1.2))
+    for _ in range(8):  # Newton's method
+        a2 = a * a
+        a6 = a2**3
+        down = 9 * 0.003796 * a6 * a2 + 7 * 0.000893 * a6 - 3 * 0.081106 * a2 + 1.340264
+        a -= (a * (1.340264 - 0.081106 * a2 + 0.000893 * a6 + 0.003796 * a6 * a2) + y) / down
+        a = max(-math.pi / 3, min(math.pi / 3, a))  # the poles
+    lon = x * 3 * down / (2 * math.sqrt(3) * math.cos(a))
+    return math.degrees(lon), math.degrees(math.asin(2 / math.sqrt(3) * math.sin(a)))
+
+
+def _from_about(lon0: float, lat0: float) -> Back:
+    """The way back from `_about`."""
+    p0 = math.radians(lat0)
+
+    def at(x: float, y: float) -> XY:
+        far = max(1e-12, math.hypot(x, y))
+        c = 2 * math.asin(min(1.0, far / 2))
+        up = -y / far * math.sin(c)
+        lat = math.asin(max(-1.0, min(1.0, math.cos(c) * math.sin(p0) + up * math.cos(p0))))
+        d = math.atan2(x / far * math.sin(c), math.cos(c) * math.cos(p0) - up * math.sin(p0))
+        return lon0 + math.degrees(d), math.degrees(lat)
+
+    return at
+
+
 def _about(lon0: float, lat0: float) -> Projection:
     """Lambert's azimuthal equal-area projection about a point."""
     l0, p0 = math.radians(lon0), math.radians(lat0)
@@ -307,12 +337,13 @@ def _side_by_side(boxes: list[Bounds]) -> list[Bounds]:
     return best if span < e - w - 1e-6 else boxes
 
 
-def _view(names: list[str], size: XY, sea: Iterable[XY] = ()) -> tuple[Projection, set[str]]:
-    """lon, lat -> px in a box of `size`, for the area; and the countries it names. Countries that
-    no side of the globe shows together are on the world's projection. A map of the world has
-    room for `sea`, points far from land."""
+def _view(names: list[str], size: XY, sea: Iterable[XY] = ()) -> tuple[Projection, set[str], Back]:
+    """lon, lat -> px in a box of `size`, for the area; the countries it names; and px -> lon, lat.
+    Countries that no side of the globe shows together are on the world's projection. A map of
+    the world has room for `sea`, points far from land."""
     names = ["antarctica" if country(n) == "AQ" else n for n in names]  # it is seen from the pole
     project: Projection
+    back: Back = _from_equal_earth
     if names == ["world"]:
         codes = {k for k in world()["countries"] if k != "AQ"}
         edge = [(-160.0, 20.0), (180.0, -17.0), (0.0, -56.0), (0.0, 83.5)]  # its land, not its seas
@@ -333,10 +364,11 @@ def _view(names: list[str], size: XY, sea: Iterable[XY] = ()) -> tuple[Projectio
                 boxes.append((w - more, s - more, e + more, n + more))
         w, s, e, n = _around(near := _side_by_side(boxes))
         pole = names == ["antarctica"]
-        project = _about((w + e) / 2, -90.0 if pole else (s + n) / 2)
+        middle = (w + e) / 2, -90.0 if pole else (s + n) / 2
+        project, back = _about(*middle), _from_about(*middle)
         edge = [q for b in near for q in _edge(*b)]
         if len(names) > 1 and not all(project(*q) for q in edge):
-            project = _equal_earth
+            project, back = _equal_earth, _from_equal_earth
             edge = [(max(-180.0, min(180.0, x)), y) for b in boxes for x, y in _edge(*b)]
     x0, y0, x1, y1 = _box(q for q in (project(*p) for p in edge) if q)
     room = 1 - 2 * (PAD / 3 if project is _equal_earth else PAD)
@@ -347,7 +379,10 @@ def _view(names: list[str], size: XY, sea: Iterable[XY] = ()) -> tuple[Projectio
         q = project(lon, lat)
         return q and (size[0] / 2 + (q[0] - cx) * k, size[1] / 2 + (q[1] - cy) * k)
 
-    return to_px, codes
+    def to_lonlat(x: float, y: float) -> XY:
+        return back((x - size[0] / 2) / k + cx, (y - size[1] / 2) / k + cy)
+
+    return to_px, codes, to_lonlat
 
 
 def _thin(line: list[XY], off: float) -> list[int]:
@@ -532,7 +567,7 @@ def draw(el: Json, size: XY, zoom: float = 1) -> tuple[Json, list[Wrong]]:
     sea = [(p["lon"], p["lat"]) for p in points if "lat" in p]
     if any(_round(r, points) for r in el.get("routes", [])):  # it leaves at the world's own sides
         sea += [(-180, 0), (180, 0)]
-    to_px, codes = _view(names, size, sea)
+    to_px, codes, to_lonlat = _view(names, size, sea)
     around = el.get("around", True)
     shown = [c for c in world()["countries"] if c in codes or c in picked or around]
     if (
@@ -554,14 +589,14 @@ def draw(el: Json, size: XY, zoom: float = 1) -> tuple[Json, list[Wrong]]:
     body = [_piece(code, d) for code, d in paths.items() if code not in picked]
     body += [*(paths[code] for code in picked), *(_piece(code, paths[code]) for code in picked)]
     paint: dict[str, Json] = {code: {"fill": color} for code, color in picked.items()}
-    night, whens = _night(el, to_px, size, wrong)
+    night, whens = _night(el, to_lonlat, size, wrong)
     if whens:
         said = [p | whens[k][0] if k in whens else p for k, p in enumerate(points)]
         el = el | {"points": said}
     if night:
         body += [
-            f'<polygon data-night="" points="{shapes[0]}" fill="none" stroke="none"/>'
-            for shapes in night["shapes"]
+            '<path data-night="" d="M0 0" fill="none" stroke="none" fill-rule="evenodd"/>'
+            for _ in daylight.DUSK
         ]
     if "water" in el:
         body.insert(0, f'<rect data-water="" width="{size[0]:g}" height="{size[1]:g}"/>')
@@ -598,7 +633,7 @@ def _numbers(points: list[Json], spots: dict[str, XY]) -> dict[str, int]:
 
 
 def _night(
-    el: Json, to_px: Projection, size: XY, wrong: list[Wrong]
+    el: Json, to_lonlat: Back, size: XY, wrong: list[Wrong]
 ) -> tuple[Json | None, dict[int, tuple[Json, float]]]:
     """What the page needs of the `night`, and for each point whose text says `{sunset}` its new
     text and the second at which the sun sets there."""
@@ -626,8 +661,7 @@ def _night(
             sets[k] = at
         elif "{sunset}" in p.get("text", ""):
             wrong.append((["points", k, "text"], f"the sun does not set there on {day}"))
-    box = daylight.seen(to_px, size)
-    middle = daylight.sunset(day, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, zone)
+    middle = daylight.sunset(day, *to_lonlat(size[0] / 2, size[1] / 2), zone)
     near = [*sets.values()] or [18 * 60.0 if middle is None else middle]
     ends = {"from": min(near) - 30, "to": max(near) + 60}
     for key in ends:
@@ -638,8 +672,11 @@ def _night(
                 return None, {}
             ends[key] = clock
     first, last = ends["from"], ends["to"]
-    if last <= first:
-        wrong.append((["night", "to"], "`to` is after `from`"))
+    if last <= first and "to" in said:
+        last += 24 * 60  # past midnight
+    if not 0 < last - first <= 12 * 60:
+        why = "the night lasts up to 12 hours: `to` comes that long after `from`, at most"
+        wrong.append((["night", "to" if "to" in said else "from"], why))
         return None, {}
     start, dur = said.get("at", 0), said.get("dur", 6)
     whens: dict[int, tuple[Json, float]] = {}
@@ -653,9 +690,9 @@ def _night(
             wrong.append((["points", k, "text"], why))
         second = start + dur * (at - first) / (last - first)
         whens[k] = ({"text": text.replace("{sunset}", clock_)}, round(second, 3))
-    span = (first - zone * 60, last - zone * 60)
-    shapes = daylight.edges(day, span, box, to_px)
-    return {"at": start, "dur": dur, "shapes": shapes}, whens
+    suns = [daylight.sun(day, t - zone * 60) for t in (first, last)]
+    grid = daylight.grid(size, to_lonlat)
+    return {"at": start, "dur": dur, "suns": suns, "dusk": daylight.DUSK, **grid}, whens
 
 
 def _piece(name: str, drawn: str) -> str:
