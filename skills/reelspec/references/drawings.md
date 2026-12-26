@@ -83,7 +83,7 @@ scenes:
 | coming in from outside | `along` a list of points that starts outside the frame: until then the element waits there, unseen. Its own `at` may be outside too |
 | looking at something | `animate` the pupils' drawing 6 to 10 px |
 | effort, fear, a laugh | `wiggle` with `repeat`; `boil` for a hand-drawn tremble |
-| a hit | a fast `animate` to the target, then in the same second `shake` on `camera` and `pop-in` of a splash drawing with `ease: { elastic: 0.5 }` |
+| a hit | a fast `animate` to the target, then in the same second `shake` on `camera` and `pop-in` of a splash drawing with `ease: { elastic: 0.5 }`; make the scenery larger than the frame (`at: [-40, -22, 2000, 1125]`), or the shake shows its edge |
 | trees in the wind | `animate` `to: { rotate: 12 }`, `origin: bottom`, and back with `ease: elastic` |
 | speech | a `balloon` with a `target` point just above the head (its tail ends there), or a `text` that pops in |
 | things growing out of the ground | `pop-in`, `origin: bottom` |

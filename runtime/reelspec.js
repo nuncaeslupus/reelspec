@@ -289,8 +289,9 @@
   // at that very time the frame falls.
   const clock = (x) => { const r = Math.round(x * 1e7) / 1e7 + 0; return [r, Math.sign(x - r)]; };
   // On screen at its own time lt. The last scene stays to the end: total - start can come out a
-  // rounding step above its dur, which left the video's last frame empty.
-  const shown = (lt, sc, last) => lt >= 0 && (last || lt < sc.dur);
+  // rounding step above its dur, which left the video's last frame empty. At a cut the scene goes
+  // once the next one starts: its own time can come out a step below its dur, and both showed.
+  const shown = (t, sc, next) => t - sc.start >= 0 && (!next || (t - sc.start < sc.dur && (next.tr > 0 || t < next.start)));
 
   function seek(t) {
     const { scenes, loop, total } = state;
@@ -300,7 +301,7 @@
     window.reelspec.reveal.clear();
     scenes.forEach((sc, i) => {
       const lt = t - sc.start, last = i === scenes.length - 1;
-      const on = shown(lt, sc, last);
+      const on = shown(t, sc, scenes[i + 1]);
       sc.el.style.visibility = on ? 'visible' : 'hidden';
       if (!on) { sc.el.style.opacity = 0; return; }
       let style = { opacity: 1, transform: '', clip: '' };
@@ -345,8 +346,8 @@
     return times.map((at) => {
       const t = Math.max(0, Math.min(total, at)), on = [];
       scenes.forEach((sc, i) => {
-        const lt = t - sc.start, last = i === scenes.length - 1, next = scenes[i + 1];
-        if (!shown(lt, sc, last)) return;
+        const lt = t - sc.start, next = scenes[i + 1];
+        if (!shown(t, sc, next)) return;
         on.push({
           scene: i, at: clock(lt), enter: sc.tr > 0 && lt < sc.tr ? [sc.kind, sc.tr] : null,
           leave: next && next.tr > 0 && t >= next.start ? [next.kind, next.tr, clock(t - next.start)] : null,

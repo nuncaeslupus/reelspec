@@ -4,6 +4,7 @@ import argparse
 import glob
 import json
 import math
+import shlex
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from importlib.resources import files
@@ -427,7 +428,10 @@ def _example_note(example: Any) -> str:
 
 
 def unknown(name: str) -> str:
-    return f"unknown name {name!r}; see `reelspec scenes --kind ...`"
+    bare = name.partition(":")[2] or name
+    return (
+        f"unknown name {name!r}; try `reelspec find {shlex.quote(bare)}`, or see `reelspec scenes`"
+    )
 
 
 def _var(text: str) -> tuple[str, str]:

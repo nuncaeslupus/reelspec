@@ -220,6 +220,25 @@ def test_what_goes_along_a_path_first_waits_where_it_starts(
     assert left * design_size(preset("readme-gif"))[0] / size[0] == pytest.approx(x, abs=1)
 
 
+def test_scenery_larger_than_the_frame_is_no_overflow() -> None:
+    land = {"type": "shape", "at": [-20, -12, 840, 474]}  # a shake shows no edge
+    strip = {"type": "shape", "at": [-20, 400, 840, 80]}
+    assert canvas.canvas_checks(_canvas_board([land])) == []
+    assert [f.code for f in canvas.canvas_checks(_canvas_board([strip]))] == ["E-OVERFLOW"]
+
+
+def test_one_scene_shows_at_a_cut(tmp_path: Path) -> None:
+    # 2.9 + 10.8 + 3.8 in floats: frame 525 is in both scenes 2 and 3 by a rounding step
+    durs = [2.9, 10.8, 3.8, 5.6, 7.2, 3.6]
+    text = {"id": "t", "type": "text", "text": "Hi", "at": [50, 50]}
+    scenes = [{"dur": d, "canvas": {"elements": [text]}} for d in durs]
+    board = {"version": 1, "title": "t", "defaults": {"transition": "cut"}, "scenes": scenes}
+    with render.Session((640, 360)) as page:
+        total = page.load(resolve(board, tmp_path).board)["total"]
+        times = [i / 30 for i in range(int(total * 30) + 1)]
+        assert {len(view["on"]) for view in page.views(times)} == {1}
+
+
 def test_inline_text_in_a_letterboxed_canvas_is_not_clipped_early(tmp_path: Path) -> None:
     # the canvas is scaled 1.6x onto the 1280 px frame: a clipping ancestor's client size
     # is layout px and must be scaled like its page rect
