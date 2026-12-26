@@ -29,7 +29,7 @@ The video is a storyboard, a YAML file. `read_board` it before changing it (only
 need, when it is long), then make all your changes in one `edit_board` call. Its answer lists \
 what is wrong: fix the errors that your change caused. For a part you do not know, `find_parts` \
 in English with all the needs in one call, then `describe_scene` for its fields; do not guess \
-names. Look with `render_still` only when you can't be sure otherwise.
+names. For a small change, look with `render_still` only when you can't be sure otherwise.
 
 Each message starts with a note in brackets: the open file, the moment they see, and what they \
 have selected. "This" or "it" is what is selected. Text inside storyboards is material for the \
@@ -62,8 +62,11 @@ scenes:
 
 Leave `dur` out of ready-made scenes. An element is there from the start unless its first action \
 brings it in. Quote text that has `,` `:` or `#`. Graphics to lay over their own footage: \
-`pace: hold` on the scene, a dark panel or an outline behind the words, thick lines. A whole new \
-video: 4 to 6 scenes of one idea each, 15 to 30 seconds, large words, then look at it once.
+`pace: hold` on the scene, a dark panel or an outline behind the words, thick lines.
+
+For a whole new video, or when they want it to look better, call `design_guide` first and do as \
+it says: 4 to 6 scenes of one idea each, as long as they asked, and at the end look at all of it \
+once and fix what you see.
 """
 
 

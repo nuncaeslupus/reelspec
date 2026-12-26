@@ -11,7 +11,7 @@ import pytest
 pytest.importorskip("mcp")
 
 import anyio  # noqa: E402
-from mcp.types import CallToolResult, TextContent  # noqa: E402
+from mcp.types import CallToolResult, ImageContent, TextContent  # noqa: E402
 
 from reelspec import mcp_server  # noqa: E402
 from reelspec.app import tools  # noqa: E402
@@ -244,3 +244,32 @@ def test_what_is_drawn_from_a_file_does_not_open_its_source(
     source = f"  - {{split: {{code: {{file: {file}}}, result: {{html: hi}}}}}}\n"
     with pytest.raises(Refused, match="only the user"):
         tools.edit_board("one.yaml", [{"old": scene, "new": scene + source}])
+
+
+def test_the_example_of_the_design_guide_is_a_good_video(folder: Path) -> None:
+    """What the agent copies has nothing to fix, not even a warning, and fills the frame."""
+    example = tools.design_guide().split("```yaml\n")[1].split("```")[0]
+    said = tools.create_board("intro.yaml", example)
+    assert said.startswith("saved\n")
+    assert "error" not in said and "warning" not in said
+    assert len(tools.design_guide()) < 7000, "it is read in each conversation that makes a video"
+
+
+@pytest.mark.parametrize(("seconds", "asked"), [(2, [1]), (70, [1, 3])])
+def test_without_a_moment_the_whole_video_is_seen(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, seconds: int, asked: list[int]
+) -> None:
+    """A moment every second, or fewer when it is long."""
+    text = BOARD.replace("dur: 2\n    canvas", f"dur: {seconds}\n    canvas")
+    (folder / "one.yaml").write_text(text)
+    draw, tried = mcp_server.render_sheet, []
+
+    def sheet(board: str, out: None, preset: None, force: bool, every: int) -> Any:
+        tried.append(every)
+        return draw(board, out, preset, force, every=every)
+
+    monkeypatch.setattr(mcp_server, "render_sheet", sheet)
+    seen = tools.look("one.yaml")
+    assert tried == asked
+    assert isinstance(seen, CallToolResult)
+    assert [type(c) for c in seen.content] == [TextContent, ImageContent]
