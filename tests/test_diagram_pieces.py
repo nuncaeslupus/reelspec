@@ -7,7 +7,9 @@ Gate: `kinds_revealed_by_piece >= 49` of drawspec's 50.
 from collections.abc import Iterator
 from copy import deepcopy
 from io import BytesIO
+from itertools import pairwise
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 import pytest
@@ -15,7 +17,7 @@ from PIL import Image, ImageChops
 
 from reelspec import timeline
 from reelspec.checks.static import static_checks
-from reelspec.elements_diagram import REST
+from reelspec.elements_diagram import REST, arrow_lines
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
 
@@ -589,3 +591,144 @@ def test_a_piece_turned_about_a_side_does_not_jump(session: Session, side: str) 
     for t in (2, 3):
         (x, y), (u, v) = (_middle(session, t + d, "b") for d in (-0.001, 0.001))
         assert abs(x - u) < 3 and abs(y - v) < 3, (t, x, y, u, v)
+
+
+@pytest.mark.parametrize(
+    "more", [{}, {"weight": "bold"}, {"hand": True}, {"at": [60, 40, 300, 500]}]
+)
+def test_an_element_travels_along_an_arrow(session: Session, more: dict[str, Any]) -> None:
+    dot = {"id": "dot", "type": "shape", "kind": "ellipse", "fill": "#c00", "at": [0, 0, 20, 20]}
+    board = _board(
+        [
+            {"at": 0, "target": "dot", "action": "along", "path": "d#a->b", "dur": 1},
+            {"at": 0, "target": "d", "action": "animate", "to": {"at": [100, 90]}, "dur": 0.2},
+            {"at": 3, "target": "d#a->b", "action": "pulse"},
+        ],
+        **more,
+    )
+    board["scenes"][0]["canvas"]["elements"].append(dot)
+    out = resolve(board, Path("."))
+    assert out.ok, out.findings
+    timeline.load(session, out.board)
+    ask = """(s) => {
+      const line = document.querySelector('[data-el=d] [data-id="a->b"] path[fill=none]');
+      const at = line.getPointAtLength(line.getTotalLength() * s);
+      const q = at.matrixTransform(line.getScreenCTM());
+      const r = document.querySelector('[data-el=dot]').getBoundingClientRect();
+      return Math.hypot(q.x - r.x - r.width / 2, q.y - r.y - r.height / 2);
+    }"""
+    for t in (0.3, 0.6, 0.9):
+        session.seek(t)
+        assert session.page.evaluate(ask, t) < 1.5, t
+
+
+def test_only_an_arrow_drawn_as_a_line_is_a_path() -> None:
+    def codes(spec: Any, path: str) -> list[str]:
+        go = {"at": 0, "target": "dot", "action": "along", "path": path}
+        board = _board([go], spec=spec)
+        board["scenes"][0]["canvas"]["elements"].append({"id": "dot", "type": "text", "text": "o"})
+        out = resolve(board, Path("."))
+        return [f.code for f in static_checks(out.board) if f.pointer.endswith("/path")]
+
+    assert codes(CYCLE, "d#a->b") == []
+    band = {
+        "kind": "sankey",
+        "unit": "MW",
+        "nodes": [{"id": "a", "text": "A"}, {"id": "b", "text": "B"}],
+        "flows": [{"from": "a", "to": "b", "amount": 2}],
+    }
+    assert codes(CYCLE, "d#a") == codes(CYCLE, "d#a->z") == codes(band, "d#a->b") == ["E-TARGET"]
+
+
+def _walk(
+    session: Session, path: str, elements: list[Any], n: int = 25
+) -> list[tuple[float, float]]:
+    """Where a dot is at `n` even steps of its way `along` `path`."""
+    dot = {"id": "dot", "type": "shape", "kind": "ellipse", "fill": "#c00", "at": [0, 0, 20, 20]}
+    go = {"at": 0, "target": "dot", "action": "along", "path": path, "dur": 1, "ease": "linear"}
+    board = _board([go])
+    board["scenes"][0]["canvas"]["elements"] = [*elements, dot]
+    out = resolve(board, Path("."))
+    assert out.ok, out.findings
+    timeline.load(session, out.board)
+    ask = """() => { const r = document.querySelector('[data-el=dot]').getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2]; }"""
+    spots = []
+    for i in range(n):
+        session.seek(0.999 * i / (n - 1))
+        x, y = session.page.evaluate(ask)
+        spots.append((x, y))
+    return spots
+
+
+@pytest.mark.parametrize("hand", [False, True])
+@pytest.mark.parametrize("kind", ["entities", "sequence", "familytree", "flow", "automaton"])
+def test_a_head_or_a_second_stroke_is_no_part_of_the_way(
+    session: Session, kind: str, hand: bool
+) -> None:
+    el = {"id": "d", "type": "diagram", "at": BOX, "spec": _spec(kind), "hand": hand}
+    scene = _resolved(spec=_spec(kind), hand=hand)["scenes"][0]
+    names = list(dict.fromkeys(arrow_lines(scene, "d#")))
+    assert names
+    for name in names:
+        spots = _walk(session, f"d#{name}", [el])
+        steps = [((a - x) ** 2 + (b - y) ** 2) ** 0.5 for (a, b), (x, y) in pairwise(spots)]
+        assert max(steps) < 1.6 * median(steps) + 2, (name, steps)
+
+
+def test_the_way_goes_on_after_a_cut(session: Session) -> None:
+    """A network's line to the third net is cut where it crosses the second."""
+    nets = [{"id": i, "text": i, "address": f"10.0.{n}.0/24"} for n, i in enumerate("xyz")]
+    hosts = [{"id": "r", "text": "router", "networks": [{"network": i} for i in "xyz"]}]
+    spec = {"kind": "network", "networks": nets, "hosts": hosts}
+    el = {"id": "d", "type": "diagram", "at": BOX, "spec": spec}
+    spots = _walk(session, "d#r->z", [el])
+    ask = """() => [...document.querySelectorAll('[data-el=d] [data-id="r->z"] path[data-line]')]
+      .flatMap((n) => [0, n.getTotalLength()].map((d) => {
+        const q = n.getPointAtLength(d).matrixTransform(n.getScreenCTM());
+        return [q.x, q.y];
+      }))"""
+    ends = session.page.evaluate(ask)
+    assert len(ends) == 4
+    assert spots[0] == pytest.approx(ends[0], abs=2)
+    assert spots[-1] == pytest.approx(ends[-1], abs=2)
+
+
+def test_the_way_goes_on_after_a_cut_at_a_bend(session: Session) -> None:
+    texts = {"start": "A report arrives", "ask": "Does it reproduce?", "fix": "Schedule a fix"}
+    nodes = [{"id": i, "text": t} for i, t in texts.items()]
+    nodes[0]["role"], nodes[1]["role"] = "start", "decision"
+    edges = [{"from": "start", "to": "ask"}, {"from": "ask", "to": "fix", "label": "yes"}]
+    edges.append({"from": "fix", "to": "start", "label": "no"})
+    edges += [{"from": "start", "to": "ask", "label": w} for w in ("x", "no", "x", "x")]
+    spec = {"kind": "flow", "nodes": nodes, "edges": edges}
+    el = {"id": "d", "type": "diagram", "at": BOX, "spec": spec}
+    x, y = _walk(session, "d#start->ask#4", [el], 2)[-1]
+    ask = """() => { const g = document.querySelector('[data-el=d] [data-id="start->ask#4"]');
+      const r = g.querySelector('[data-head]').getBoundingClientRect();
+      return [g.querySelectorAll('path[data-line]').length, r.x, r.y, r.right, r.bottom]; }"""
+    parts, left, top, right, bottom = session.page.evaluate(ask)
+    assert parts == 3
+    assert left - 2 < x < right + 2
+    assert top - 2 < y < bottom + 2
+
+
+@pytest.mark.parametrize(
+    ("inner", "ends"),
+    [
+        (
+            '<svg x="50" y="50" width="50" height="50" viewBox="0 0 10 10">'
+            '<path id="p" d="M0 0L10 10" fill="none"/></svg>',
+            [(200, 200), (400, 400)],
+        ),
+        ('<path id="p" data-id="p" d="M0 0L100 100" fill="none"/>', [(0, 0), (400, 400)]),
+    ],
+)
+def test_a_path_of_an_svg_element_is_found_by_its_id(
+    session: Session, inner: str, ends: list[tuple[float, float]]
+) -> None:
+    drawn = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">{inner}</svg>'
+    el = {"id": "s", "type": "svg", "src": {"html": drawn}, "at": [0, 0, 400, 400]}
+    spots = _walk(session, "s#p", [el], 2)
+    assert spots[0] == pytest.approx(ends[0], abs=1)
+    assert spots[1] == pytest.approx(ends[1], abs=1)

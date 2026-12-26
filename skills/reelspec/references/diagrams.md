@@ -11,6 +11,9 @@ A `diagram` is a drawspec document; reelspec draws and moves its pieces.
 - A piece takes any entrance, exit and emphasis, `draw`, and `animate` with `stroke`, `fill`,
   `color` (its words too), `width`, `opacity`, `scale` or `at`. One with an entrance of its own
   waits for it, out of `reveal`.
+- `{ target: dot, action: along, path: "job#api->queue", repeat: loop }` sends an element down an
+  arrow (one drawn as a line, not a band), where the diagram draws it: an arrow moved as a
+  piece is not followed.
 - `hand: true` draws it by hand (a number: another hand); `boil` keeps the lines alive.
   `colors: {api: accent2}` colours a piece from the start.
 - `{ action: become, target: job, spec: { … }, at: 4 }` turns the diagram into another (`src` for a

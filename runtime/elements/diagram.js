@@ -128,6 +128,7 @@
     const svg = document.importNode(doc.documentElement, true);
     clean(svg); // before it joins the page
     root.appendChild(svg);
+    svg.diagram = true; // for `along` one of its arrows
     svg.style.cssText = 'display:block;width:100%;height:100%;overflow:visible';
     for (const t of svg.querySelectorAll('text')) t.style.fontFamily = font(t);
     const groups = new Map();

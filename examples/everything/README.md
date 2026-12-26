@@ -20,5 +20,5 @@ ffmpeg -y -i full.mp4 -vf "scale=1280:-2:flags=lanczos" -c:v libx264 -preset slo
 ffmpeg -y -i full.mp4 -vf "fps=12,scale=800:-1:flags=lanczos" -c:v libwebp_anim -quality 50 -compression_level 2 -loop 0 everything.webp
 ```
 
-The six diagrams that move piece by piece were laid out with drawspec and written as shapes.
+The six diagrams are drawspec documents in the board, and each piece moves on its own.
 `sources.sha256` holds the board's hash; `tests/test_docs.py` prints the new one after a change.
