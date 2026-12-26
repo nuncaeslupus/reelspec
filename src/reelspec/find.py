@@ -22,7 +22,7 @@ import yaml
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
-from reelspec.groups import GROUPS
+from reelspec.groups import GROUPS, MADE
 from reelspec.icons import names as icon_names
 from reelspec.templates import TEMPLATES, Json
 
@@ -328,6 +328,8 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
                 yield kind, name, f"Ready-made: {block['use']}", (), kits.example(block)
         elif kind in coded:
             for name, part in coded[kind].items():
+                if f"{kind}:{name}" in MADE:
+                    continue
                 yield kind, name, part.doc, (), part.example
         else:
             for entry in listed[kind].entries:
@@ -396,14 +398,22 @@ def _more(part: Found) -> str:
     from reelspec.cli import COMMON_FIELDS, describe_any
 
     info = describe_any(f"{part.kind}:{part.name}") or {}
-    known = COMMON_FIELDS.get(part.kind, frozenset())
+    known = COMMON_FIELDS.get("element" if part.kind == "icon" else part.kind, frozenset())
     fields, seen = [], set()
     for f in sorted(info.get("fields", []), key=lambda f: not f["required"]):
         name = f["name"].partition(".")[0].partition("[")[0]
-        if f["name"] in known or f["name"] != name or name in seen:
+        inner = f["name"] != name
+        if (
+            f["name"] in known
+            or f["name"] in seen
+            or f["name"].endswith("[]")
+            or (inner and not f["required"])
+        ):
             continue
-        seen.add(name)
-        kind = f["type"] if len(f["type"]) <= TYPE_CHARS else "..."
+        seen.add(f["name"])
+        name, kind = f["name"], f["type"]
+        if len(kind) > TYPE_CHARS:
+            kind = kind[:TYPE_CHARS].rsplit("|", 1)[0].rstrip() + "|..."
         must = " (required)" if f["required"] else ""
         fields.append(f"{name}: {kind}{must}")
     lines = [f"{part.kind} {part.name}: {info.get('doc', part.doc)}", f"    {part.example}"]
@@ -460,6 +470,16 @@ def text(needs: Iterable[str], root: Path | None = None, top: int = TOP) -> str:
     )
 
 
+def _json(need: str, top: int) -> list[dict[str, Any]]:
+    group = GROUPS.get(need.strip().lower())
+    if group is None:
+        return [vars(f) for f in find(need, top=top)]
+    registries: dict[str, Mapping[str, Any]]
+    registries = {"template": TEMPLATES, "element": ELEMENTS, "action": ACTIONS}
+    parts = [p.split(":") for p in group.parts()]
+    return [{"kind": k, "name": n, "doc": _short(registries[k][n].doc)} for k, n in parts]
+
+
 def _count(value: str) -> int:
     if (number := int(value)) < 1:
         raise argparse.ArgumentTypeError("1 or more")
@@ -475,7 +495,7 @@ def add_parser(sub: Any) -> None:
 
 def run(args: argparse.Namespace) -> int:
     if args.json:
-        doc = {need: [vars(f) for f in find(need, top=args.n)] for need in args.need}
+        doc = {need: _json(need, args.n) for need in args.need}
         print(json.dumps(doc, indent=2))
     else:
         print(text(args.need, top=args.n), end="")

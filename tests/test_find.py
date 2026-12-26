@@ -10,7 +10,7 @@ import yaml
 
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
-from reelspec.cli import GUIDES, main
+from reelspec.cli import GUIDES, describe_any, main
 from reelspec.elements import ELEMENTS
 from reelspec.find import FIELDS, ICON_USES, KINDS, TOP, USES, find, text
 from reelspec.groups import GROUPS, MADE
@@ -156,8 +156,6 @@ def test_what_must_be_drawn_points_at_the_guide() -> None:
 
 
 def test_describe_knows_every_field_that_find_suggests() -> None:
-    from reelspec.cli import describe_any
-
     for name in FIELDS:
         told = describe_any(f"field:{name}")
         assert told is not None
@@ -184,3 +182,16 @@ def test_the_best_part_comes_ready_to_use() -> None:
     for needed in ("action: walk", "type: person", "gait: walk|run|sneak", "guide characters"):
         assert needed in told
     assert "data: list[number]" in text(["sales as a donut"])
+    (part,) = find("steps", top=1)
+    inside = [
+        f["name"]
+        for f in (describe_any(f"{part.kind}:{part.name}") or {})["fields"]
+        if f["required"] and "[]." in f["name"]
+    ]
+    assert inside and all(f"{name}: " in text(["steps"]) for name in inside)
+
+
+def test_a_group_as_json(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["find", "people", "--json"]) == 0
+    parts = json.loads(capsys.readouterr().out)["people"]
+    assert [f"{p['kind']}:{p['name']}" for p in parts] == GROUPS["people"].parts()

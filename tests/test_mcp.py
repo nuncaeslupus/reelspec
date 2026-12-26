@@ -91,7 +91,7 @@ def test_mcp_lists_the_contract_tools() -> None:
     async def names() -> set[str]:
         return {t.name for t in await mcp_server.server(every=True).list_tools()}
 
-    assert anyio.run(names) == TOOLS
+    assert anyio.run(names) == {*TOOLS, "more_tools"}  # which the introduction names
 
 
 def test_mcp_shows_the_main_tools_and_the_others_on_demand(tmp_path: Path) -> None:
@@ -119,6 +119,8 @@ def test_mcp_find_names_calls_and_not_commands() -> None:
     told = _call("find_parts", needs=["sales as a donut", "an old man walking", "people"])
     assert "`reelspec " not in told and "`guide:charts`" in told
     assert _call("describe_scene", name="guide:charts").startswith("# Charts")
+    assert "reelspec " not in _refused("describe_scene", name="nope")["message"]
+    assert "reelspec " not in _call("find_parts", needs=["mars"])
     assert _refused("describe_scene", name="guide:nope")["error"] == "InvalidArgument"
 
 

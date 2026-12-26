@@ -219,15 +219,22 @@ def find_parts(needs: list[str]) -> str:
 
     Call it first, once, with a need per scene in plain English, e.g. `["show a number growing",
     "point at a button in a screenshot"]`; it searches scenes, elements, actions, icons,
-    transitions, backgrounds and themes. The best part comes with all its fields; for another
-    one's use `describe_scene`. A group's name as a need (people, places, objects, data, process,
-    text, screens, layout, effects, moves) lists its parts. Plain text, about 900 characters a
-    need; says when nothing fits. Local and quick, writes nothing."""
+    transitions, backgrounds and themes. The best part comes with its fields; for another
+    one's, or every nested one, use `describe_scene`. A group's name as a need (people, places,
+    objects, data, process, text, screens, layout, effects, moves) lists its parts. Plain text,
+    about 900 characters a need; says when nothing fits. Local and quick, writes nothing."""
     from reelspec.find import text
 
     _load_plugins(Path.cwd())
-    told = text([_word(n) for n in needs])
-    for said, meant in (  # what it says of the command line, as this server's calls
+    return _calls(text([_word(n) for n in needs]))
+
+
+def _calls(told: str) -> str:
+    """What a text says of the command line, as this server's calls."""
+    for said, meant in (
+        (r"`reelspec find '([^`]+)'`", r"`find_parts` needs `\1`"),
+        (r"`reelspec find`", "`find_parts`"),
+        (r"or see `reelspec scenes`", "a group such as `screens`"),
         (r"`reelspec guide (\w+)`", r"`describe_scene` name `guide:\1`"),
         (r"`reelspec describe ([^`]+)`", r"`describe_scene` name `\1`"),
         (r"`reelspec example ([^`]+)`", r"`more_tools` tool `get_example`, name `\1`"),
@@ -271,7 +278,7 @@ def describe_scene(name: str) -> str:
         return (SKILL_DIR / GUIDES[topic]).read_text(encoding="utf-8")
     _load_plugins(Path.cwd())
     if (info := describe_any(_word(name))) is None:
-        raise Refused("UsageError", _with_plugins(unknown(name)))
+        raise Refused("UsageError", _with_plugins(_calls(unknown(name))))
     return json.dumps(info, indent=2) + "\n"
 
 
@@ -315,7 +322,7 @@ def get_example(name: str | None = None) -> str:
     from reelspec.cli import example_text, unknown
 
     if (board := example_text(_word(name) if name else None)) is None:
-        raise Refused("UsageError", unknown(str(name)))
+        raise Refused("UsageError", _calls(unknown(str(name))))
     return board
 
 
@@ -817,7 +824,8 @@ def server(
     every: bool = False,
 ) -> "MCPServer":
     """The server of `tools`; `arguments` go before what `_arguments` says of theirs. With
-    `every`, or tools of one's own, all are listed; else `MAIN` and `more_tools`."""
+    `every`, or tools of one's own, all are listed; else `MAIN` and `more_tools`, which runs
+    the others."""
     from mcp.server.mcpserver import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError
     from mcp.types import CallToolResult, TextContent, Tool, ToolAnnotations
@@ -856,7 +864,7 @@ def server(
         mcp.add_tool(
             fn, title=title, description=text, annotations=ToolAnnotations.model_validate(hints)
         )
-    if not whole:
+    if tools is TOOLS:
         rest = _more_tools(mcp, tools)
         mcp.add_tool(
             rest,

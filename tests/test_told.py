@@ -12,3 +12,6 @@ def test_the_same_finding_on_a_list_s_items_is_one_line() -> None:
         "error E-FONT-MIN /scenes/0/labels/3: smaller",
     ]
     assert _told([Finding("", "E-YAML", "error", "bad")]) == ["error E-YAML /: bad"]
+    scenes = [Finding(f"/scenes/{i}", "W-X", "warning", "same") for i in (0, 3)]
+    apart = [Finding(f"/scenes/{i}/text", "W-X", "warning", "same") for i in (0, 3)]
+    assert len(_told(scenes)) == len(_told(apart)) == 2

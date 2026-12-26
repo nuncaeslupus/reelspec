@@ -535,7 +535,7 @@ def _told(findings: Iterable[Finding]) -> list[str]:
     """A line per finding, each once; the same one on many items of a list is one line."""
     same: dict[tuple[str, ...], list[str]] = {}
     for f in findings:
-        where = re.sub(r"/\d+(?=/|$)", "/*", f.pointer)
+        where = re.sub(r"(?<!^/scenes)/\d+$", "/*", f.pointer)
         same.setdefault((f.severity, f.code, where, f.message), []).append(f.pointer or "/")
     lines = []
     for (severity, code, _, message), pointers in same.items():

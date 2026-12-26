@@ -310,6 +310,8 @@ def substitute(
         source, fmt = (part and part.strip() for part in match.groups())
         try:
             value = sums.work_out(source, values)
+            if _holds_sum(value):
+                raise sums.SumError(NO_SUM)
             if fmt is None and alone:
                 return _sum(value, locale) if isinstance(value, float) else copy.deepcopy(value)
             if isinstance(value, list):
@@ -344,6 +346,9 @@ def substitute(
         if sums.OPEN in sums.SUM.sub("", s):
             findings.append(finding("E-VAR", path, f"a sum in {s!r} is not closed with }}}}"))
         match = PLACEHOLDER.fullmatch(s.strip())
+        for name in dict.fromkeys(PLACEHOLDER.findall(s)):
+            if _holds_sum(values.get(name)):
+                findings.append(finding("E-VAR", path, f"{name}: {NO_SUM}"))
         if match and match.group(1) in values:
             whole.append(path)
             # its own copy: the schema may want one column as numbers here and as text there
@@ -404,6 +409,9 @@ def _used(node: Any) -> list[str]:
     return [name for item in items for name in _used(item)]
 
 
+NO_SUM = "a var or a data file holds no sum; write it in the scene, where its figure shows"
+
+
 def _holds_sum(value: Any) -> bool:
     cells = value if isinstance(value, list) else [value]
     return any(isinstance(c, str) and sums.OPEN in c for c in cells)
@@ -418,12 +426,10 @@ def resolve_vars(
     values, failed, findings = collect(
         board.get("vars"), overrides, _used(raw), locale=numbers_locale(raw)
     )
-    for header, known in (("vars", values), ("data", columns)):
-        for name in [n for n, v in known.items() if _holds_sum(v)]:
-            why = f"`{header}` holds no sum; write it in the scene, where its figure shows"
-            findings.append(finding("E-VAR", [header, name], f"{name}: {why}"))
-            failed = failed | {name}
-    values = {n: v for n, v in values.items() if not _holds_sum(v)}
+    for name in [n for n, v in values.items() if _holds_sum(v)]:
+        findings.append(finding("E-VAR", ["vars", name], f"{name}: {NO_SUM}"))
+        failed = failed | {name}
+    values = {n: v for n, v in values.items() if n not in failed or not _holds_sum(v)}
     columns = {n: v for n, v in columns.items() if n not in failed}
     if data_findings:
         failed = failed | {"data"}
