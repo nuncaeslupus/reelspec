@@ -29,6 +29,7 @@ from reelspec.parts import CONFIG, climb, find_config, folder_of
 from reelspec.render import UsageError, page_board, pick_preset
 from reelspec.resolve import Resolved, resolve
 from reelspec.runtime import BrowserMissing, PageError, Session
+from reelspec.vars import PLACEHOLDER
 
 LONG = 2048  # characters; a longer string goes apart
 MARK = "\0reelspec-asset:"  # no storyboard holds one: YAML and JSON files can't have a raw \0
@@ -153,6 +154,18 @@ def _those_that_fit(folder: Path, name: str) -> set[Path]:
     return out
 
 
+def _known(raw: Any) -> dict[str, str]:
+    """The variables whose value the storyboard itself says."""
+    given = raw.get("vars") if isinstance(raw, dict) else None
+    out = {}
+    for name, value in (given if isinstance(given, dict) else {}).items():
+        if isinstance(value, dict):
+            value = value.get("value", value.get("fallback"))
+        if isinstance(value, str | int | float):
+            out[str(name)] = str(value)
+    return out
+
+
 def used_files(raw: Any, base: Path) -> set[Path]:
     """The files whose change must redraw the video: those the board names, there or not yet,
     those that these name (a theme over another one), and all of the project's own parts, with
@@ -164,6 +177,7 @@ def used_files(raw: Any, base: Path) -> set[Path]:
     if config:  # the plugins it lists
         with suppress(OSError, ValueError):
             named.append((tomllib.loads(config.read_text(encoding="utf-8")), root))
+    known = _known(raw)
     while named and len(found) < MOST_FILES:
         node, folder = named.pop()
         for key, text in _strings(node):
@@ -172,7 +186,9 @@ def used_files(raw: Any, base: Path) -> set[Path]:
                 if one.startswith("count:") and len(one) <= 250:
                     with suppress(OSError, ValueError):
                         near += _counted(folder, one.removeprefix("count:").strip())
-            for name in _names(text, folder, sure=key == "file"):
+            told = PLACEHOLDER.sub(lambda m: known.get(m[1], m[0]), text)
+            names = {n for one in (text, told) for n in _names(one, folder, sure=key == "file")}
+            for name in sorted(names):
                 if "{{" in name:
                     with suppress(OSError, ValueError):
                         near += _those_that_fit(folder, name)

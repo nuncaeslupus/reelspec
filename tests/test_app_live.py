@@ -240,6 +240,11 @@ def test_every_kind_of_file_it_reads_redraws_it(
     assert kind == "problem" or now != first["board"]
 
 
+def test_a_variable_may_be_a_whole_folder(tmp_path: Path) -> None:
+    board = {"vars": {"dir": "img/set", "n": {"value": 2}}, "src": "{{dir}}/{{ n }}.svg"}
+    assert tmp_path / "img" / "set" / "2.svg" in live.used_files(board, tmp_path)
+
+
 def test_a_text_full_of_patterns_takes_no_time(tmp_path: Path) -> None:
     (tmp_path / ("a" * 60 + ".txt")).write_text("")
     texts = ["*a" * 14 + " z", "{{x}}a" * 14 + "z.png", "{{x}}a" * 14 + ".txt"]
