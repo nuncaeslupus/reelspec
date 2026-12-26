@@ -61,13 +61,35 @@
     run: { hip: 38, knee: 92, duty: 0.32, arm: 48, bend: 78, lean: 13, hop: 9 },
     sneak: { hip: 32, knee: 74, duty: 0.5, arm: 10, bend: 70, lean: 16, hop: 0 },
   };
+  // A way of walking from a few words: energy, weight, stiff, bent, limp, arms (each 0 to 1).
+  function gaitOf(o) {
+    const { energy: n = 0.5, weight: w = 0, stiff: f = 0, bent: b = 0, limp = 0, arms = 0 } = o;
+    const fast = Math.max(0, n - 0.7) / 0.3; // at 1 it runs
+    return { hip: (12 + 26 * n) * (1 - 0.35 * b), knee: (22 + 56 * n) * (1 - 0.75 * f) + 30 * w + 14 * fast, duty: Math.min(0.5, 0.5 - 0.18 * fast + 0.12 * w * fast),
+      arm: (8 + 36 * n) * (1 - 0.6 * b), bend: 10 + 24 * n + 60 * f + 40 * b, lean: 3 + 34 * b + 6 * w, hop: 9 * fast,
+      sway: 9 * w, stiff: f, limp, out: arms, bent: b };
+  }
+  // A machine goes in jerks: how many steps it has made when an even walk has made `c`.
+  function jerked(g, c) {
+    const k = 8, u = c * k, v = Math.floor(u), r = clamp((u - v) * 2.5);
+    return g.stiff ? lerp(c, (v + r * r * (3 - 2 * r)) / k, g.stiff) : c;
+  }
   function step(g, c) {
+    const q = cycle(g, c);
+    if (g.sway === undefined) return q;
+    const s = sin(TAU * c);
+    q.lean += g.sway * s + g.limp * 9 * Math.max(0, s);
+    q.head = -g.lean * 0.35 - g.sway * 0.6 * s + (g.bent ? 6 * g.bent : 0);
+    if (g.out) { q.left = [lerp(q.left[0], 62, g.out) + 8 * s, lerp(q.left[1], 30, g.out)]; q.right = [lerp(q.right[0], 62, g.out) - 8 * s, lerp(q.right[1], 30, g.out)]; }
+    return q;
+  }
+  function cycle(g, c) {
     const arm = g.arm * Math.cos(TAU * c), half = (c % 1 + 1) % 0.5, reach = sin(rad(g.hip));
-    const leg = (at) => {
+    const leg = (at, lift = 1) => {
       const k = ((at % 1) + 1) % 1, s = (k - g.duty) / (1 - g.duty), x = s < 0 ? 1 - 2 * k / g.duty : -Math.cos(Math.PI * s);
-      return [Math.asin(reach * x) * 180 / Math.PI + 3, 6 + (s < 0 ? 0 : g.knee * sin(Math.PI * s ** 0.8) ** 1.5)];
+      return [Math.asin(reach * x) * 180 / Math.PI + 3, 6 + (s < 0 ? 0 : g.knee * lift * sin(Math.PI * s ** 0.8) ** 1.5)];
     };
-    return { legs: [...leg(c), ...leg(c + 0.5)], left: [6 + arm, -g.bend], right: [6 + arm, g.bend], lean: g.lean, head: -g.lean / 2,
+    return { legs: [...leg(c), ...leg(c + 0.5, 1 - 0.75 * (g.limp || 0))], left: [6 + arm, -g.bend], right: [6 + arm, g.bend], lean: g.lean, head: -g.lean / 2,
       up: half > g.duty ? g.hop * sin(Math.PI * (half - g.duty) / (0.5 - g.duty)) : 0, look: [0.8, 0], swing: 0 };
   }
   // The middle of what a param names, where it is by now, and how wide it is.
@@ -95,9 +117,10 @@
         const [fx, fy] = place('from');
         go(st, fx, fy); dx -= fx; dy -= fy;
       }
-      const g = GAITS[e.gait || 'walk'], long = Math.hypot(dx, dy), { unit, leg } = ctx.rig(e.target);
+      const g = typeof e._gait === 'object' ? gaitOf(e._gait) : GAITS[e._gait || e.gait || 'walk'], long = Math.hypot(dx, dy), { unit, leg } = ctx.rig(e.target);
       const stride = 2 * leg * unit * sin(rad(g.hip)) / g.duty, steps = Math.max(1, Math.round(long / stride * 2)) / 2;
       const edge = 0.5 / steps / 2, on = clamp(Math.min(p, 1 - p) / edge);
+      p = jerked(g, steps * p) / steps;
       go(st, dx * p, dy * p);
       if (Math.abs(dx) > 0.5) st.props._face = dx < 0 ? -1 : 1;
       if (long > 0.5) blend(st, step(g, steps * p), on * on * (3 - 2 * on));

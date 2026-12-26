@@ -24,6 +24,7 @@ from reelspec.actions import Action
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
 from reelspec.templates import ASSET, BOOL, POS, STR, TARGET, XY, Json, obj
+from reelspec.textures import BASES, SHARE
 
 ASSETS = Path(__file__).parent / "assets"
 PEOPLE: Json = yaml.safe_load((ASSETS / "people.yaml").read_text())
@@ -37,6 +38,24 @@ GESTURES = (
     *("nod", "no", "wave", "clap", "shrug", "point", "think", "cheer", "laugh", "dance"),
     "shiver",
 )
+GAIT: Json = {
+    "anyOf": [
+        {"enum": [*GAITS, *BASES["gait"]]},
+        obj(
+            [],
+            kind={"enum": list(BASES["gait"])},
+            energy=SHARE,
+            weight=SHARE,
+            stiff=SHARE,
+            bent=SHARE,
+            limp=SHARE,
+            arms=SHARE,
+        ),
+    ],
+    "description": f"{', '.join([*GAITS, *BASES['gait']])}; or `{{kind, energy, weight, stiff,"
+    " bent, limp, arms}`, each 0 to 1 and over the `kind` if there is one: energy long quick"
+    " steps, weight heavy ones that sway, arms held out in front.",
+}
 PALETTE: Json = {"type": "array", "items": STR, "minItems": 1, "maxItems": 3}
 HAND_ACTIONS = ("move", "hover", "click", "tap")  # the cursor actions a hand takes
 DATA_LINE = re.compile(r"^  const DATA = .*$", re.M)
@@ -46,6 +65,18 @@ def data_line() -> str:
     """people.js's `DATA` line: people.yaml."""
     blob = json.dumps({"people": PEOPLE}, separators=(",", ":"), sort_keys=True)
     return f"  const DATA = {blob}; // python -m reelspec.elements_people"
+
+
+def gait_of(said: str | Json) -> str | Json:
+    """A way of walking as the page takes it: one of its own by name, or all the settings."""
+    if isinstance(said, str):
+        return BASES["gait"].get(said, said)  # type: ignore[no-any-return]
+    return {**BASES["gait"].get(said.get("kind"), {}), **said}
+
+
+def gait_example(kind: str) -> Json:
+    """How a way of walking is written on a timeline."""
+    return {"at": 0, "target": "ana", "action": "walk", "by": [300, 0], "gait": kind, "dur": 2.5}
 
 
 PERSON_ACTIONS = ("pose", "walk", "jump", "look", "talk", "gesture")
@@ -107,7 +138,7 @@ PEOPLE_ACTIONS = [
         "walk",
         "A `person` walks `from` or `to` a place: left or right (out of the picture), [x, y] of its"
         " box, or beside an element; or `by` [dx, dy] px. `from` alone: it comes in to its `at`."
-        " `gait: walk`, `run` or `sneak`. It turns the way it goes, and its steps fit it."
+        " `gait` is its way of walking. It turns the way it goes, and its steps fit it."
         " Natural: 1 to 2 s for a way as long as it is tall.",
         {
             **obj(
@@ -115,7 +146,7 @@ PEOPLE_ACTIONS = [
                 **{"from": {"anyOf": [XY, TARGET]}},
                 to={"anyOf": [XY, TARGET]},
                 by=XY,
-                gait={"enum": list(GAITS)},
+                gait=GAIT,
             ),
             "anyOf": [{"required": [k]} for k in ("from", "to", "by")],
             "not": {"required": ["to", "by"]},

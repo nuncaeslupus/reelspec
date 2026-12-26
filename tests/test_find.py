@@ -42,6 +42,8 @@ NEEDS = {
     "a lighthouse at night": {"light:beam", "light:moon"},
     "the sun rises": {"light:sun"},
     "a campfire flickering": {"light:fire"},
+    "an old man walking": {"gait:old"},
+    "a robot that walks": {"gait:robot", "action:walk"},
     "brushed steel plate": {"texture:metal"},
     "name and role of the person talking": {"block:name-tag"},
     "an opening line that grabs attention": {"block:hook"},
@@ -216,7 +218,7 @@ def test_the_word_video_alone_finds_it() -> None:
 
 def test_the_best_part_comes_ready_to_use() -> None:
     told = text(["an old man walking"])
-    for needed in ("action: walk", "type: person", "gait: walk|run|sneak", "guide characters"):
+    for needed in ("action: walk", "type: person", "gait: old", "guide characters"):
         assert needed in told
     assert "data: list[number]" in text(["sales as a donut"])
     for name in ("type", "stream", "flip", "show-tooltip"):  # `text` is a field of theirs

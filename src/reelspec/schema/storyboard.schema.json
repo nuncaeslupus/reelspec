@@ -13225,11 +13225,74 @@
                 "maxItems": 2
               },
               "gait": {
-                "enum": [
-                  "walk",
-                  "run",
-                  "sneak"
-                ]
+                "anyOf": [
+                  {
+                    "enum": [
+                      "walk",
+                      "run",
+                      "sneak",
+                      "old",
+                      "tired",
+                      "limping",
+                      "robot",
+                      "soldier",
+                      "monster",
+                      "zombie",
+                      "heavy",
+                      "hurried"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "old",
+                          "tired",
+                          "limping",
+                          "robot",
+                          "soldier",
+                          "monster",
+                          "zombie",
+                          "heavy",
+                          "hurried"
+                        ]
+                      },
+                      "energy": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "weight": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "stiff": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "bent": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "limp": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "arms": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "walk, run, sneak, old, tired, limping, robot, soldier, monster, zombie, heavy, hurried; or `{kind, energy, weight, stiff, bent, limp, arms}`, each 0 to 1 and over the `kind` if there is one: energy long quick steps, weight heavy ones that sway, arms held out in front."
               }
             },
             "not": {

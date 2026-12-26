@@ -31,3 +31,15 @@ light:
   fire: { color: "#ff8f3f", reach: 560, flicker: 0.45, amount: 0.8, dark: 0.55, place: [0.5, 0.75] }
   window: { color: "#fff0c4", panes: [2, 3], size: [420, 520], angle: -28, soft: 0.25, amount: 0.55, place: [0.5, 0.5] }
   glow: { color: "accent", reach: 360, amount: 0.6, place: [0.5, 0.5] }
+
+# ways of walking: every setting is 0 to 1
+gait:
+  old: { bent: 1, energy: 0.15, limp: 0.35 }
+  tired: { bent: 0.55, energy: 0.2, weight: 0.3 }
+  limping: { limp: 1, energy: 0.35 }
+  robot: { stiff: 1, energy: 0.35 }
+  soldier: { stiff: 0.5, energy: 0.7 }
+  monster: { weight: 1, energy: 0.55, arms: 1 }
+  zombie: { limp: 0.8, energy: 0.2, arms: 1, stiff: 0.35, bent: 0.25 }
+  heavy: { weight: 1, energy: 0.4 }
+  hurried: { energy: 1 }

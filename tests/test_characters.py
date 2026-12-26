@@ -12,6 +12,7 @@ from reelspec.canvas import canvas_checks
 from reelspec.elements_people import GAITS, GESTURES, MOODS, POSES
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
+from reelspec.textures import BASES
 
 EXAMPLES = Path(__file__).parents[1] / "examples" / "explainers"
 SIZE = (1280, 720)
@@ -83,8 +84,8 @@ def test_a_gesture_moves_and_goes_back(page: Session, kind: str, src: str | None
     assert _shot(page, 2.6) == rest
 
 
-@pytest.mark.parametrize("gait", GAITS)
-def test_a_foot_on_the_ground_stays_where_it_is(page: Session, gait: str) -> None:
+@pytest.mark.parametrize("gait", [*GAITS, *BASES["gait"], {"kind": "old", "limp": 1}, {}])
+def test_a_foot_on_the_ground_stays_where_it_is(page: Session, gait: Any) -> None:
     """While a foot is on the ground it hardly moves, however fast the figure goes."""
     _load(page, _go("walk", by=[600, 0], dur=3, gait=gait, ease="linear"))
     page.seek(0)

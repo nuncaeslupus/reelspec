@@ -18,8 +18,12 @@ Example: `examples/explainers/characters.yaml` (with `robot.svg` and `monster.sv
 All take `at`, `dur`, a list of targets, `stagger`; two at once add up (talk and walk).
 
 - `{ target: ana, action: walk, from: left, dur: 2.5 }` comes in to its `at`; `to: right` leaves;
-  `to: robot` stops beside it; `to: [x, y]` and `by: [300, 0]` too. `gait: run` or `sneak`. The
+  `to: robot` stops beside it; `to: [x, y]` and `by: [300, 0]` too. The
   steps fit the way, so give a time that suits it: about 1.5 s for a character's own height.
+- Its `gait` is a way of walking: `walk`, `run`, `sneak`, `old`, `tired`, `limping`, `robot`,
+  `soldier`, `monster`, `zombie`, `heavy`, `hurried`. For any other, settings from 0 to 1, over a
+  `kind` or alone: `gait: { kind: old, energy: 0.4 }`. `energy` long quick steps, `weight` heavy
+  ones that sway, `stiff` jerks like a machine, `bent` over, `limp` one leg drags, `arms` held out.
 - `{ action: jump, height: 80, times: 2, by: [200, 0] }`.
 - `{ action: look, to: robot }`: an element (followed as it moves), a point, or `left`, `right`,
   `up`, `down`, `front`. It keeps looking there.

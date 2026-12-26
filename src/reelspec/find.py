@@ -23,6 +23,7 @@ from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.elements_light import example as light_example
+from reelspec.elements_people import gait_example
 from reelspec.elements_relief import example as relief_example
 from reelspec.groups import GROUPS, MADE
 from reelspec.icons import names as icon_names
@@ -176,6 +177,15 @@ USES: dict[str, str] = {
     "light:fire": "campfire bonfire candle fireplace flame flicker",
     "light:window": "sunlight through a window blinds on the wall floor",
     "light:glow": "halo shining soft aura",
+    "gait:old": "elderly aged senior grandfather grandmother bent man woman person walking walks",
+    "gait:tired": "exhausted weary sad slow walking walks",
+    "gait:limping": "limp hurt injured lame walking walks",
+    "gait:robot": "machine stiff jerky mechanical walking walks",
+    "gait:soldier": "march marching military parade walking walks",
+    "gait:monster": "ogre giant creature frankenstein walking walks",
+    "gait:zombie": "undead mummy walking walks",
+    "gait:heavy": "fat big stomping elephant walking walks",
+    "gait:hurried": "hurry rush late child quick fast walking walks",
     "texture:water": "ripples pool wet",
     "texture:sand": "grains beach glints",
     "texture:snow": "ice frost sparkle",
@@ -379,6 +389,8 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
         yield "relief", name, "A `relief`, whose settings change it.", (), relief_example(name)
     for name in BASES["light"]:
         yield "light", name, "A `light`, whose settings change it.", (), light_example(name)
+    for name in BASES["gait"]:
+        yield "gait", name, "A way of walking of a `person`.", (), gait_example(name)
     for name in BASES["texture"]:
         yield "texture", name, "What a `shape` or a `relief` is made of.", (), texture_example(name)
 
@@ -447,12 +459,14 @@ def _more(part: Found) -> str:
     whole = {
         "relief": "element:relief",
         "light": "element:light",
+        "gait": "action:walk",
         "texture": "element:shape",
     }  # a preset's element
     info = describe_any(whole.get(part.kind, f"{part.kind}:{part.name}")) or {}
     if part.kind in whole:
         info = info | {"doc": part.doc}
-    known = COMMON_FIELDS.get("element" if part.kind == "icon" else part.kind, frozenset())
+    kind = whole.get(part.kind, "element" if part.kind == "icon" else part.kind).partition(":")[0]
+    known = COMMON_FIELDS.get(kind, frozenset())
     fields, seen = [], set()
     for f in sorted(info.get("fields", []), key=lambda f: ("." in f["name"], not f["required"])):
         name = f["name"].partition(".")[0].partition("[")[0]
@@ -472,7 +486,7 @@ def _more(part: Found) -> str:
         must = (f" (required in `{parent}`)" if inner else " (required)") if f["required"] else ""
         fields.append(f"{name}: {kind}{must}")
     lines = [f"{part.kind} {part.name}: {info.get('doc', part.doc)}", f"    {part.example}"]
-    if part.kind == "action":  # what it moves, when that is one element's own action
+    if part.kind in ("action", "gait"):  # what it moves, when that is one element's own action
         own = {f["name"] for f in info.get("fields", [])}  # `text` that `type` types is its field
         told = re.findall(r"`([a-z-]+)`", lines[0])
         on = next((n for n in told if n in ELEMENTS and n not in own), "")
@@ -482,7 +496,7 @@ def _more(part: Found) -> str:
         lines.append(f"    fields: {'; '.join(fields)}")
     if guide := next(
         (g.guide for g in GROUPS.values() if _key(part) in g.parts()),
-        "places" if part.kind in BASES else "",
+        {"gait": "characters"}.get(part.kind, "places") if part.kind in BASES else "",
     ):
         lines.append(f"    more: `reelspec guide {guide}`")
     return "\n".join(lines)

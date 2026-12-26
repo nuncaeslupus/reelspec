@@ -1,7 +1,7 @@
 """`relief`: layers of one wavy line, which its settings make a sea, dunes, mountains or clouds.
 Drawn by `runtime/elements/relief.js` from what `resolve_bases` puts in `_of`."""
 
-from reelspec.elements import Element, elements_of
+from reelspec.elements import Element, elements_of, timelines_of
 from reelspec.elements_basic import COMMON
 from reelspec.elements_light import alive as shining
 from reelspec.elements_light import light_of
@@ -71,8 +71,14 @@ def relief_of(el: Json) -> Json:
 
 
 def resolve_bases(board: Json) -> None:
-    """Put in each element of a base what the page draws it from."""
+    """Put in each element of a base what the page draws it from, and in each walk its gait."""
+    from reelspec.elements_people import gait_of
+
     for scene in board["scenes"]:
+        for _, line in timelines_of(scene):
+            for entry in line:
+                if entry.get("action") == "walk" and "gait" in entry:
+                    entry["_gait"] = gait_of(entry["gait"])
         for path, el in elements_of(scene):
             if el.get("type") == "relief" and el.get("kind") in BASES["relief"]:
                 el["_of"] = relief_of(el)
