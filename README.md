@@ -2,6 +2,13 @@
 
 <!-- mcp-name: io.github.nuncaeslupus/reelspec -->
 
+**Full promotional videos, or graphics for your YouTube videos: your AI agent writes a short
+text file, and reelspec checks it and turns it into a GIF or MP4.**
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/docs/hero.png" width="100%" alt="reelspec engineering sheet: the logo and wordmark, a YAML storyboard in a code window, and on a film strip the frames reelspec renders from it, in the default, paper and retro-terminal themes">
+</p>
+
 [![CI](https://github.com/nuncaeslupus/reelspec/actions/workflows/ci.yml/badge.svg)](https://github.com/nuncaeslupus/reelspec/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nuncaeslupus/reelspec/badge)](https://scorecard.dev/viewer/?uri=github.com/nuncaeslupus/reelspec)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18483/badge)](https://www.bestpractices.dev/projects/18483)
@@ -10,23 +17,15 @@
 [![reelspec MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nuncaeslupus/reelspec/badges/score.svg)](https://glama.ai/mcp/servers/nuncaeslupus/reelspec)
 [![reelspec on mcprush](https://mcprush.com/badge/reelspec-mcp/score.svg)](https://mcprush.com/to/reelspec-mcp?ref=badge)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/nuncaeslupus/reelspec/blob/main/LICENSE)
-
 <!-- claude-arsenal:attribution: added by claude-arsenal's /init. Delete this block to drop it (it is not put back), or set `attribution = false` in the arsenal config.toml. -->
 [![Built with claude-arsenal](https://img.shields.io/badge/built%20with-claude--arsenal-d97756)](https://github.com/nuncaeslupus/claude-arsenal)
 <!-- /claude-arsenal:attribution -->
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/docs/hero.png" width="100%" alt="reelspec engineering sheet: the logo and wordmark, a YAML storyboard in a code window, and on a film strip the frames reelspec renders from it, in the default, paper and retro-terminal themes">
-</p>
-
-**Full promotional videos, or graphics for your YouTube videos: your AI agent writes a short
-text file, and reelspec checks it and turns it into a GIF or MP4. Free and open source.**
 
 [![reelspec demo: titles, code that comes alive, an app promo, graphics over a YouTube video, charts, animated diagrams, people, hand-drawn lines and one file filled with variables, then the YAML file that made it all](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/examples/everything/everything.webp)](https://github.com/nuncaeslupus/reelspec/blob/main/examples/everything/everything.mp4)
 
 This video ([full quality](https://github.com/nuncaeslupus/reelspec/blob/main/examples/everything/everything.mp4)) was made with reelspec from
 [one YAML file](https://github.com/nuncaeslupus/reelspec/blob/main/examples/everything/board.yaml) that an AI wrote, with
-a logo and a short clip beside it.
+a logo and a short clip beside it. reelspec is free and open source.
 
 ## Why reelspec
 
