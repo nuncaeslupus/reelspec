@@ -118,7 +118,7 @@ is used first. `render` draws frames on several browser pages at once, one per C
 Rendering a board again draws only the frames that changed since the last render of the same
 output; `--fresh` (or `REELSPEC_REUSE=0`) draws them all. An MP4 alone is encoded by the browser as it
 draws, which is about three times faster; `REELSPEC_FILM=0` takes screenshots and runs x264, for a
-file about half the size.
+file about half the size. Its colours are BT.709 in full range, and tagged so.
 
 Verbs: `setup`, `guide` (how to plan a good video), `scenes`, `describe <template>`, `schema`, `example [template]`,
 `check <board> [--json]`, `still <board> --t <s> -o f.png`, `sheet <board> -o f.png`,

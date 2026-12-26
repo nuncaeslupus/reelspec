@@ -199,6 +199,16 @@ def test_a_browser_that_cannot_film_takes_screenshots(
     assert encode.probe(tmp_path / "out.mp4")[1] == (1280, 720)
 
 
+@pytest.mark.parametrize(
+    ("options", "able"), [("-ts <string>", False), ("-ts <string>\n  -duration <string>", True)]
+)
+def test_an_ffmpeg_that_cannot_join_is_known(tmp_path: Path, options: str, able: bool) -> None:
+    exe = tmp_path / "ffmpeg"
+    exe.write_text(f"#!/bin/sh\ncat <<'E'\n{options}\nE\n")
+    exe.chmod(0o755)
+    assert encode._joins(str(exe)) == able
+
+
 def test_an_odd_size_is_cut_to_an_even_one(tmp_path: Path) -> None:
     small = {**BOARD, "scenes": BOARD["scenes"][:1]}
     out = shoot(tmp_path, small, scale=0.4375)  # 560 x 315

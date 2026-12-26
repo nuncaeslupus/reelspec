@@ -40,7 +40,7 @@
         // Two masks over a whole map are slow to draw, and do nothing to one that ends before the edge.
         const [, , w, h] = root.querySelector('svg').getAttribute('viewBox').split(' ').map(Number);
         const inside = (layer) => [...layer.querySelectorAll('path, circle, text')].every((n) => {
-          const b = n.getBBox(), m = 12; // its line and halo too
+          const b = n.getBBox(), m = Math.max(12, width / 2); // its line and halo too
           return b.x - m > w * 0.05 && b.y - m > h * 0.05 && b.x + b.width + m < w * 0.95 && b.y + b.height + m < h * 0.95;
         });
         for (const layer of root.querySelectorAll('svg')) if (layer.style.overflow === 'hidden' && !inside(layer)) Object.assign(layer.style, { maskImage: fade('right') + ', ' + fade('bottom'), maskComposite: 'intersect' });

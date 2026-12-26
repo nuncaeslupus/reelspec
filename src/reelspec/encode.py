@@ -81,15 +81,15 @@ def _writes_videos(exe: str) -> bool:
 def _joins(exe: str) -> bool:
     try:
         proc = subprocess.run(
-            [exe, "-hide_banner", "-bsfs"], capture_output=True, timeout=PROBE_TIMEOUT_S
+            [exe, "-hide_banner", "-h", "bsf=setts"], capture_output=True, timeout=PROBE_TIMEOUT_S
         )
     except (OSError, subprocess.TimeoutExpired):
         return False
-    return b"setts" in proc.stdout
+    return b"-duration " in proc.stdout  # an option it lacks before 5.1
 
 
 def joins() -> bool:
-    """Whether the ffmpeg here can `join`: 4.4 (2021) and later."""
+    """Whether the ffmpeg here can `join`: 5.1 (2022) and later."""
     return _joins(ffmpeg())
 
 

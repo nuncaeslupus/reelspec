@@ -79,7 +79,9 @@
   // What the page shows now, in the canvas.
   const paint = () => new Promise((done, fail) => {
     const { canvas, page, size, x } = on, back = place(page);
+    const late = setTimeout(() => { canvas.onpaint = null; back(); fail(new Error('the page was not painted in 30 s')); }, 30000);
     canvas.onpaint = () => {
+      clearTimeout(late);
       canvas.onpaint = null;
       try {
         x.drawElementImage(page, 0, 0, ...size);
