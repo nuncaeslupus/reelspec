@@ -101,14 +101,18 @@
         node.append(g, box);
         let line = null; // width -> draws the joint's line that wide
         return {
-          fit(a) {
+          fit(a, { W, H }) {
             const t = a.target;
             if (!t) return null;
             const w = box.offsetWidth, h = box.offsetHeight, side = el.side || 'top', c = centre(t), gap = gapOf(el);
-            const x = side === 'left' ? t.x - gap - w : side === 'right' ? t.x + t.w + gap : c.x - w / 2;
-            const y = side === 'top' ? t.y - gap - h : side === 'bottom' ? t.y + t.h + gap : c.y - h / 2;
+            let x = side === 'left' ? t.x - gap - w : side === 'right' ? t.x + t.w + gap : c.x - w / 2;
+            let y = side === 'top' ? t.y - gap - h : side === 'bottom' ? t.y + t.h + gap : c.y - h / 2;
             box.style.background = paint(el.color, name === 'callout' ? 'var(--ac)' : 'var(--panel)'); // an outline clears it
-            line = joint({ g, side, w, h, gap, bg: getComputedStyle(box).backgroundColor, el, box });
+            // beside a target near the frame's edge it slides along, and its line stays on the target
+            let off = 0;
+            if (name === 'callout' && side in { top: 1, bottom: 1 }) { const to = within(x, w, c.x, W); off = x - to; x = to; }
+            else if (name === 'callout') { const to = within(y, h, c.y, H); off = y - to; y = to; }
+            line = joint({ g, side, w, h, gap, off, bg: getComputedStyle(box).backgroundColor, el, box });
             return [x, y, w, h];
           },
           update(st) { box.textContent = st.props.text; if (line) line(R.tween.width(st, el.width != null ? el.width : lineWidth)); },
@@ -116,6 +120,10 @@
       },
     });
   }
+  // Where a label `long` px begins so that it stays in the frame, EDGE px from its side; a
+  // target out there, or a label as long as the frame, leaves it where it is.
+  const EDGE = 16;
+  const within = (from, long, target, size) => (target < 0 || target > size || long > size - 2 * EDGE ? from : Math.min(size - EDGE - long, Math.max(EDGE, from)));
   // The point on a w x h box's `side` edge, and the point `gap` beyond it.
   function ends(side, w, h, gap) {
     const v = { top: [w / 2, 0, 0, -1], bottom: [w / 2, h, 0, 1], left: [0, h / 2, -1, 0], right: [w, h / 2, 1, 0] }[side];
@@ -127,10 +135,12 @@
 
   // The line's round end stops CLEAR px before the target; the label of a line thicker than
   // usual stands off by as much more, so there is still a line to see.
-  label('callout', (el, k) => 'padding:' + 8 * k + 'px ' + 14 * k + 'px;border-radius:' + 10 * k + 'px;color:' + onPaint(paint(el.color, 'var(--ac)')) + ';background:' + paint(el.color, 'var(--ac)'), (el) => CALLOUT_GAP + Math.max(0, (el.width || 0) - CALLOUT_LINE), CALLOUT_LINE, ({ g, side, w, h, gap, bg }) => {
+  label('callout', (el, k) => 'padding:' + 8 * k + 'px ' + 14 * k + 'px;border-radius:' + 10 * k + 'px;color:' + onPaint(paint(el.color, 'var(--ac)')) + ';background:' + paint(el.color, 'var(--ac)'), (el) => CALLOUT_GAP + Math.max(0, (el.width || 0) - CALLOUT_LINE), CALLOUT_LINE, ({ g, side, w, h, gap, off, bg }) => {
     const s = g.appendChild(svgEl('line', { stroke: bg, 'stroke-linecap': 'round' }));
     return (px) => {
-      const [p, q] = ends(FACING[side], w, h, Math.max(0, gap - CLEAR - px / 2));
+      const [p, q, v] = ends(FACING[side], w, h, Math.max(0, gap - CLEAR - px / 2));
+      const half = (v[3] ? w : h) / 2 - px, along = Math.max(-half, Math.min(half, off)); // on its edge
+      for (const at of [p, q]) at[v[3] ? 'x' : 'y'] += along;
       for (const [k, v] of Object.entries({ x1: p.x, y1: p.y, x2: q.x, y2: q.y, 'stroke-width': px })) s.setAttribute(k, v);
     };
   });

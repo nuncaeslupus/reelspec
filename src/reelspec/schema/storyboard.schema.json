@@ -115,7 +115,7 @@
               },
               "format": {
                 "type": "string",
-                "description": "compact, grouped, percent or fixed:N."
+                "description": "compact, grouped, percent, percent:N or fixed:N."
               },
               "fallback": {
                 "description": "Used when nothing else gives a value."
@@ -126,9 +126,44 @@
         ]
       }
     },
+    "data": {
+      "description": "The video's figures: a CSV or JSON file whose columns become lists (price, hour), or {name: file or list}, then name.column. {{price}} fills a chart's data; {{= max(price) | fixed:2}} works a value out in any text.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_]\\w*$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
     "defaults": {
       "type": "object",
       "properties": {
+        "numbers": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+          "description": "Language that writes the numbers of {{= }} and formatted vars: es gives 0,25."
+        },
         "transition": {
           "enum": [
             "cut",
@@ -6401,6 +6436,11 @@
                   "normal",
                   "bold"
                 ]
+              },
+              "text_size": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "The size of its labels in px (18)."
               },
               "highlight": {
                 "anyOf": [

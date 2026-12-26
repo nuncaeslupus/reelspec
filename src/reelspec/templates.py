@@ -78,6 +78,11 @@ NUM: Json = {"type": "number"}
 # The px of an element's text.
 TEXT_PX: Json = {"type": "number", "minimum": 8, "maximum": 400}
 POS: Json = {"type": "number", "exclusiveMinimum": 0}
+LOCALE: Json = {
+    "type": "string",
+    "pattern": r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+    "description": "A BCP 47 locale for digit grouping and decimals, e.g. en-US, de-DE.",
+}
 BOOL: Json = {"type": "boolean"}
 ASSET: Json = {"$ref": "#/$defs/asset"}
 
@@ -783,14 +788,40 @@ def build_schema() -> Json:
                             value={"description": "The value; wins over from."},
                             **{"from": {**STR, "description": "A resolver: 'count:assets/*.png'."}},
                             type={"enum": list(VAR_TYPES), "default": "text"},
-                            format={**STR, "description": "compact, grouped, percent or fixed:N."},
+                            format={
+                                **STR,
+                                "description": "compact, grouped, percent, percent:N or fixed:N.",
+                            },
                             fallback={"description": "Used when nothing else gives a value."},
                         ),
                     ]
                 },
             },
+            "data": {
+                "description": "The video's figures: a CSV or JSON file whose columns become lists"
+                " (price, hour), or {name: file or list}, then name.column. {{price}} fills a"
+                " chart's data; {{= max(price) | fixed:2}} works a value out in any text.",
+                "anyOf": [
+                    STR,
+                    {
+                        "type": "object",
+                        "propertyNames": {"pattern": "^[A-Za-z_]\\w*$"},
+                        "additionalProperties": {
+                            "anyOf": [
+                                STR,
+                                {"type": "array", "items": {"type": ["string", "number"]}},
+                            ]
+                        },
+                    },
+                ],
+            },
             "defaults": obj(
                 [],
+                numbers={
+                    **LOCALE,
+                    "description": "Language that writes the numbers of {{= }} and formatted vars:"
+                    " es gives 0,25.",
+                },
                 transition={"enum": TRANSITIONS},
                 pace_wpm=POS,
                 var_ttl={

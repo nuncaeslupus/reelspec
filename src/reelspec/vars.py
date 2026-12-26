@@ -3,21 +3,25 @@
 A header entry is a plain value or `{value, from, type, format, fallback}`. Precedence,
 highest first: `--var` and `--vars` (merged by the CLI, `--var` on top, passed in as
 `overrides`), `REELSPEC_VAR_<NAME>`, the header `value`, its `from` source, then `fallback`.
-`{{t.key}}` and `{{row.col}}` are reserved for i18n and batch, which pass them in `overrides`.
+The `data` header's columns are values too, below all of these, and `{{= max(price) | compact}}`
+works a value out from them (sums.py). `{{t.key}}` and `{{row.col}}`
+are reserved for i18n and batch, which pass them in `overrides`.
 """
 
+import copy
 import math
 import os
 import re
 from collections.abc import Callable, Collection, Iterable, Mapping
 from typing import Any
 
+from reelspec import sums
 from reelspec.model import Finding, _pointer
 
 Ptr = list[str | int]
 
 PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z_][\w.-]*)\s*\}\}")
-FORMATS = ("compact", "grouped", "percent", "fixed:N")
+FORMATS = ("compact", "grouped", "percent", "percent:N", "fixed:N")
 RESERVED = ("t", "row")
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif")
 HEX = re.compile(r"#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})")
@@ -55,28 +59,71 @@ def _trim(x: float, digits: int) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
-def format_number(value: float, fmt: str) -> str:
-    """`compact` 1.2k, `grouped` 1,234,567, `percent` (of 1) 42%, `fixed:N` N decimals."""
+def format_number(value: float, fmt: str, locale: str = "en") -> str:
+    """`compact` 1.2k, `grouped` 1,234,567, `percent` (of 1) 42%, `percent:N` and `fixed:N` with N
+    decimals; the decimal sign and the thousands are those of `locale`."""
     if fmt == "compact":
         size, suffix = next(((n, u) for n, u in COMPACT if abs(round(value / n, 1)) >= 1), (1, ""))
-        return _trim(value / size, 1) + suffix
+        return _localised(_trim(value / size, 1), locale) + suffix
     if fmt == "grouped":
-        return f"{value:,}"
+        return _localised(f"{value:,}", locale)
     if fmt == "percent":
-        return _trim(value * 100, 1) + "%"
-    digits = _fixed_digits(fmt)
+        return _localised(_trim(value * 100, 1), locale) + _percent(locale)
+    digits = _digits(fmt)
     if digits is None:
         raise ValueError(f"unknown format {fmt!r}")
-    return f"{value:.{digits}f}"
+    if fmt.startswith("percent"):
+        return _localised(f"{value * 100:.{digits}f}", locale) + _percent(locale)
+    return _localised(f"{value:.{digits}f}", locale)
 
 
-def _fixed_digits(fmt: str) -> int | None:
-    match = re.fullmatch(r"fixed:(\d{1,2})", fmt)
+# (thousands, decimal sign) by language; English and the rest have (",", ".")
+POINT_COMMA, SPACE_COMMA = (".", ","), ("\u202f", ",")
+SIGNS = {
+    **dict.fromkeys(("es", "de", "it", "pt", "nl", "tr", "id", "da", "el", "ca"), POINT_COMMA),
+    **dict.fromkeys(
+        ("fr", "pl", "ru", "uk", "cs", "sk", "sv", "nb", "fi", "hu", "bg"), SPACE_COMMA
+    ),
+}
+CLOSE_PERCENT = ("en", "it", "pt", "nl", "tr", "id", "el", "ja", "zh", "ko")
+
+
+def _language(locale: str) -> str:
+    return locale.replace("_", "-").split("-", 1)[0].lower()
+
+
+def _localised(text: str, locale: str) -> str:
+    thousands, decimal = SIGNS.get(_language(locale), (",", "."))
+    return text.translate({ord(","): thousands, ord("."): decimal})
+
+
+def _cell(value: Any) -> str:
+    return "an empty cell" if value is None else str(value).lower()
+
+
+def written(value: float, locale: str) -> str:
+    """A number as text, with the decimal sign of `locale`: 0.25 or 0,25."""
+    return _localised(repr(value) if type(value) is int else repr(float(value)), locale)
+
+
+def numbers_locale(raw: Any) -> str:
+    """`defaults.numbers`, the language that writes a board's numbers, else English."""
+    defaults = raw.get("defaults") if isinstance(raw, dict) else None
+    locale = defaults.get("numbers") if isinstance(defaults, dict) else None
+    return locale if isinstance(locale, str) else "en"
+
+
+def _percent(locale: str) -> str:
+    return "%" if _language(locale) in CLOSE_PERCENT else "\u00a0%"
+
+
+def _digits(fmt: str) -> int | None:
+    match = re.fullmatch(r"(?:fixed|percent):(\d{1,2})", fmt)
     return int(match.group(1)) if match else None
 
 
 def _valid_format(fmt: str) -> bool:
-    return fmt in FORMATS[:3] or _fixed_digits(fmt) is not None
+    return fmt in FORMATS[:3] or _digits(fmt) is not None
 
 
 def _finite(num: int | float) -> int | float | None:
@@ -101,7 +148,7 @@ def _as_number(value: Any) -> int | float | None:
     return None
 
 
-def _typed(value: Any, spec: Mapping[str, Any]) -> tuple[Any, str | None]:
+def _typed(value: Any, spec: Mapping[str, Any], locale: str = "en") -> tuple[Any, str | None]:
     """The value as its type and format give it, or (value, reason) when it does not fit."""
     kind, fmt = spec.get("type", "text"), spec.get("format")
     if kind == "number":
@@ -109,7 +156,7 @@ def _typed(value: Any, spec: Mapping[str, Any]) -> tuple[Any, str | None]:
         if num is None:
             return value, f"{value!r} is not a number"
         # unformatted: canonical text, which number fields take as the number (see resolve)
-        return (format_number(num, fmt) if fmt else str(num)), None
+        return (format_number(num, fmt, locale) if fmt else str(num)), None
     if kind == "list":
         if isinstance(value, str):
             value = [item.strip() for item in value.split(",") if item.strip()]
@@ -152,11 +199,12 @@ def collect(
     overrides: Mapping[str, Any] | None = None,
     used: Iterable[str] = (),
     env: Mapping[str, str] | None = None,
+    locale: str = "en",
 ) -> tuple[dict[str, Any], set[str], list[Finding]]:
     """Every var's value by precedence and type: (values, names that failed, findings).
 
     `used` names the board's placeholders, so an undeclared one can still come from the
-    environment."""
+    environment; `locale` writes the numbers that have a `format`."""
     env = os.environ if env is None else env
     entries = header if isinstance(header, dict) else {}
     overrides = overrides or {}
@@ -187,7 +235,7 @@ def collect(
             raw = _from(name, spec, findings, failed)
             if raw is None:
                 continue
-        value, reason = _typed(raw, spec)
+        value, reason = _typed(raw, spec, locale)
         if reason:
             findings.append(finding("E-VAR-TYPE", ["vars", name], reason))
             failed.add(name)
@@ -209,23 +257,97 @@ def _from(name: str, spec: Mapping[str, Any], findings: list[Finding], failed: s
     return spec.get("fallback")
 
 
+def data_columns(header: Any) -> tuple[dict[str, Any], list[Finding]]:
+    """The lists of the `data` header: a file's columns by their names, or with several entries
+    `name.column` for a file and `name` for a list written there."""
+    found: dict[str, Any] = {}
+    findings: list[Finding] = []
+    entries = header if isinstance(header, dict) else {"": header}
+    for name, entry in entries.items():
+        if isinstance(entry, list):
+            found[str(name)] = entry
+        elif isinstance(entry, str):
+            try:
+                table = resolve_source(f"table:{entry}")
+            except ResolveError as exc:
+                path: Ptr = ["data", name] if name else ["data"]
+                findings.append(finding("E-VAR-RESOLVE", path, str(exc)))
+                continue
+            found |= {f"{name}.{column}" if name else column: v for column, v in table.items()}
+    return found, findings
+
+
+class _Sum(float):
+    """What a sum came to, as text in the board's language wherever it becomes one."""
+
+    locale = "en"
+
+    def __str__(self) -> str:
+        return written(self, self.locale)
+
+
+def _sum(value: float, locale: str) -> _Sum:
+    found = _Sum(value)
+    found.locale = locale
+    return found
+
+
 def substitute(
-    data: Any, values: Mapping[str, Any], failed: Collection[str] = ()
+    data: Any, values: Mapping[str, Any], failed: Collection[str] = (), locale: str = "en"
 ) -> tuple[Any, list[Finding], list[Ptr]]:
     """Replace `{{name}}` in every string except the `vars` header itself.
 
     A string that is exactly one placeholder takes the value with its own type (a list var
-    fills the whole field); returns the new data, E-VAR / E-VAR-TYPE findings at the use, and
-    the paths of whole-placeholder strings. Names in `failed` already have their finding.
+    fills the whole field), and so does one that is exactly one `{{= sum}}` without a format;
+    `locale` writes the numbers of the others. Returns the new data, E-VAR / E-VAR-TYPE findings
+    at the use, and the paths of whole-placeholder strings. Names in `failed` already have their
+    finding.
     """
     findings: list[Finding] = []
     whole: list[Ptr] = []
 
+    def worked_out(match: re.Match[str], path: Ptr, alone: bool) -> Any:
+        source, fmt = match.groups()
+        try:
+            value = sums.work_out(source, values)
+            if fmt is None and alone:
+                return _sum(value, locale) if isinstance(value, float) else copy.deepcopy(value)
+            if isinstance(value, list):
+                raise sums.SumError("a list must be a field's whole value")
+            if isinstance(value, str):
+                return value
+            if isinstance(value, bool) or not isinstance(value, int | float):
+                raise sums.SumError(f"{_cell(value)} is neither a number nor text")
+            if fmt is None:
+                return written(value, locale)
+            if not _valid_format(fmt):
+                raise sums.SumError(f"unknown format {fmt!r}; use {', '.join(FORMATS)}")
+            try:
+                large = not math.isfinite(float(value) * 100)  # as percent writes it
+            except OverflowError:
+                large = True
+            if large:
+                raise sums.SumError("the number is too large")
+            return format_number(value, fmt, locale)
+        except sums.SumError as exc:
+            if exc.missing not in failed and not (exc.missing and "data" in failed):
+                findings.append(finding("E-VAR", path, f"{match.group(0)}: {exc}"))
+            return match.group(0)
+
     def text(s: str, path: Ptr) -> Any:
+        if alone := sums.SUM.fullmatch(s.strip()):
+            value = worked_out(alone, path, True)
+            if alone.group(2) is None:
+                whole.append(path)
+            return value
+        s = sums.SUM.sub(lambda m: str(worked_out(m, path, False)), s)
+        if sums.OPEN in sums.SUM.sub("", s):
+            findings.append(finding("E-VAR", path, f"a sum in {s!r} is not closed with }}}}"))
         match = PLACEHOLDER.fullmatch(s.strip())
         if match and match.group(1) in values:
             whole.append(path)
-            return values[match.group(1)]
+            # its own copy: the schema may want one column as numbers here and as text there
+            return copy.deepcopy(values[match.group(1)])
         for name in dict.fromkeys(PLACEHOLDER.findall(s)):
             if name not in values and name not in failed:
                 findings.append(finding("E-VAR", path, f"unresolved variable {{{{{name}}}}}"))
@@ -255,6 +377,22 @@ def substitute(
     return walk(data, []), findings, whole
 
 
+def left_over(data: Any) -> list[Finding]:
+    """E-VAR for each sum a style's block holds: a block has no `data`, so none is worked out."""
+    why = "a style's block has no `data`; make it a param and give the sum in the board"
+    found: list[Finding] = []
+
+    def walk(node: Any, path: Ptr) -> None:
+        if isinstance(node, str) and sums.OPEN in node:
+            found.append(finding("E-VAR", path, f"{node}: {why}"))
+        items = node.items() if isinstance(node, dict) else ()
+        for key, value in items or (enumerate(node) if isinstance(node, list) else ()):
+            walk(value, [*path, key])
+
+    walk({k: v for k, v in data.items() if k == "scenes"} if isinstance(data, dict) else {}, [])
+    return found
+
+
 def _used(node: Any) -> list[str]:
     if isinstance(node, str):
         return PLACEHOLDER.findall(node)
@@ -270,7 +408,16 @@ def resolve_vars(
     raw: Any, overrides: Mapping[str, Any] | None = None
 ) -> tuple[Any, list[Finding], list[Ptr]]:
     """Collect the vars, then fill every placeholder of the board."""
-    header = raw.get("vars") if isinstance(raw, dict) else None
-    values, failed, findings = collect(header, overrides, _used(raw))
-    data, use_findings, whole = substitute(raw, values, failed)
-    return data, findings + use_findings, whole
+    board = raw if isinstance(raw, dict) else {}
+    columns, data_findings = data_columns(board.get("data"))
+    values, failed, findings = collect(
+        board.get("vars"), overrides, _used(raw), locale=numbers_locale(raw)
+    )
+    why = "a var holds no sum; write the sum in the scene, where its figure shows"
+    for name in [n for n, v in values.items() if isinstance(v, str) and sums.OPEN in v]:
+        findings.append(finding("E-VAR", ["vars", name], f"{values.pop(name)}: {why}"))
+        failed = failed | {name}
+    if data_findings:
+        failed = failed | {"data"}
+    data, use_findings, whole = substitute(raw, columns | values, failed, numbers_locale(raw))
+    return data, data_findings + findings + use_findings, whole

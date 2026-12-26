@@ -69,6 +69,16 @@ def test_an_edited_scene_is_drawn_and_the_others_are_kept(tmp_path: Path) -> Non
     assert drawn == pytest.approx(1.2 * FPS, abs=2)
 
 
+def test_a_new_figure_draws_only_the_scenes_that_show_it(tmp_path: Path) -> None:
+    def board(n: int) -> dict[str, Any]:
+        shown = edited(b={"title": {"text": "{{= max(n)}} {{word}}"}})
+        return shown | {"data": {"n": [n]}, "vars": {"word": f"w{n}"}}
+
+    draw(tmp_path, board(3))
+    out = same_as_fresh(tmp_path, board(4))
+    assert len(out.frame_hashes) - out.reused == pytest.approx(1.2 * FPS, abs=2)
+
+
 def test_a_scene_that_moves_in_time_keeps_its_frames(tmp_path: Path) -> None:
     draw(tmp_path, BOARD)
     # b and c start 6 frames later

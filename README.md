@@ -38,6 +38,9 @@ storyboard, so it is reliable and easy to change:
   the size limit, and says where to fix each one.
 - **Easy to change.** New wording, colours or version number? Edit a line and render again.
   Changes show up in a diff, and CI can rebuild the video on every release.
+- **Keep the figures in one file.** `data: prices.csv` fills the charts, and
+  `{{= max(price) | fixed:2}}` writes a figure in any text. New prices are a new file, and only
+  what shows them is drawn again.
 - **Fill it with variables.** Write `{{name}}` in the file and give the values when you render,
   one video per row of a CSV file, or live from places like GitHub stars.
 - **Made for agents.** Scenes, windows, charts, cursors and themes are ready-made parts that

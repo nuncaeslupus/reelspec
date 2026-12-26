@@ -94,6 +94,7 @@ relative to the board file. In flow style (`{ ... }`) quote text that holds `,` 
   `defaults`, shows it at once: use it for labels, and when the timeline brings text in.
 - `defaults.hold` is the seconds held after the last word. Over 2.5 s with nothing moving is
   `W-STATIC-HOLD`.
+- Figures: `data: file.csv`, then `{{price}}`, `{{= max(price)}}` (project-inputs.md).
 - `{{name}}` takes a value from `vars:` or `--var name=value`.
 
 ## Templates

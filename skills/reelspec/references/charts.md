@@ -11,8 +11,10 @@ Load when a chart is a pie, a scatter or stacked, or its numbers change: the kin
 
 - `kind`: `column` (default), `bar`, `line`, `area`, `pie`, `donut` (`hole`: 0 to 1, default
   0.6), `scatter` (`data` of `[x, y]`, or `[x, y, size]` for bubbles; `labels` name the points).
+- Numbers in a file: `data: prices.csv` in the board, `data: "{{price}}"` here, and the texts'
+  figures worked out from it (project-inputs.md).
 - `values: true` writes each number, which counts with its bar; `percent` on a pie or donut.
-  `prefix`, `suffix` and `format` (a locale: `en-US` 9,000, `de-DE` 9.000) reach the axis too.
+  `text_size: 30` sizes the labels (18 px). `prefix`, `suffix` and `format` (a locale: `en-US` 9,000, `de-DE` 9.000) reach the axis too.
 - `stack: true` puts the series of a `column` or `bar` on each other; `legend: true` writes the
   series' names. `colors: [accent, "#ffb454"]` colours the shares of a pie.
 - `reveal: sweep` opens a pie like a fan, `rise` grows its shares one after another

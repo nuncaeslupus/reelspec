@@ -38,6 +38,7 @@ jobs:
       - name: v0.1 and v0.4 frame baselines from the base revision on this runner
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REELSPEC_FILM: "0" # screenshots, as tests/conftest.py has it: a film's hashes are others
         run: |
           git worktree add -q --detach "$RUNNER_TEMP/base" "${BASE_SHA:-HEAD^}"
           uv run python tests/test_v01_compat.py --frames-from "$RUNNER_TEMP/base" "$RUNNER_TEMP/v01_frames.json"

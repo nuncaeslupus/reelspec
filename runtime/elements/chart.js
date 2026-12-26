@@ -139,7 +139,7 @@
           const [lo, hi, steps] = ax.y || p._y || auto;
           const xs = dots ? states.flatMap((ss) => ss.flatMap((s) => s.data.map((q) => q[0]))) : [];
           const [xlo, xhi, xsteps] = ax.x || (dots ? around(Math.min(...xs), Math.max(...xs)) : [0, 1]);
-          const big = p.weight === 'bold' ? BOLD : 1, px = (v) => v * big;
+          const big = p.weight === 'bold' ? BOLD : 1, px = (v) => v * (p.text_size ? p.text_size / FONT : big);
           const ink = { fill: 'var(--dim-text, var(--dim))', 'font-family': 'var(--font-ui)', 'font-size': px(FONT), ...(big > 1 ? { 'font-weight': 700 } : {}) };
           const ticks = ax.ticks || steps || 4, tickAt = (i) => lo + (hi - lo) * i / ticks;
           const number = (v, d) => (p.format != null ? numberFormat(p.format, d).format(v) : v.toFixed(d));

@@ -409,3 +409,13 @@ def test_data_of_what_is_no_chart_is_an_error() -> None:
         "at": [9, 9],
     }
     assert _errors(board) == [("E-ACTION", "/scenes/0/canvas/timeline/0/to/data")]
+
+
+def test_text_size_sizes_the_labels(session: Session, tmp_path: Path) -> None:
+    sizes = """() => [...new Set([...document.querySelectorAll("[data-el='c'] text")]
+      .map((e) => parseFloat(e.getAttribute('font-size'))))].map(Math.round)"""
+    for kind in ("column", "bar", "donut"):
+        board = _board(kind=kind, data=[3, 7], labels=["a", "b"], text_size=36)
+        session.load(resolve(board, tmp_path).board)
+        session.seek(1)
+        assert set(session.page.evaluate(sizes)) == {36}, kind
