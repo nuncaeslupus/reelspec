@@ -23,6 +23,7 @@ Load, or `grep` one code here, when a check message is not enough: what each cod
 | `W-READING-TIME` | `dur` shorter than reading + animation time: omit `dur` or raise it. |
 | `W-STATIC-HOLD` | over 2.5 s with nothing moving or revealed (`defaults.pace: reveal`): omit `dur`, shorten it, or `pace: hold` for a graphic over footage. |
 | `E-ELEMENT` | Unknown element `type`: pick one from `reelspec scenes --kind element`. |
+| `E-MASK` | A `mask` hides all of its element: move it (`at` is measured inside the element) over what the element draws. |
 | `E-DUP-ID` | Two elements of a scene share an `id`: rename one. |
 | `E-ACTION` | Unknown action, or one the target's element does not accept: see `reelspec describe <element>`. |
 | `E-LAYOUT` | `flow` nodes overlap, or an edge crosses a node, after layout: change or drop the node's `at`, or give the flow more room. |

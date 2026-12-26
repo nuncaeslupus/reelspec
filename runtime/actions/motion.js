@@ -38,6 +38,7 @@
       const size = to.size || (to.at && to.at.length === 4 ? to.at.slice(2) : null);
       if (size) st.size = mix(st.size, size, p);
       if (to.width != null) st.width = mix(st.width, to.width, p); // the line's (elements draw it)
+      if (to.mask != null && st.props.mask != null) st.props.mask = R.cutout.tween(st.props.mask, to.mask, p);
       if (to.level != null) st.props.level = lerp(st.props.level != null ? st.props.level : 0.6, to.level, p);
       if (e.origin) st.origin = e.origin;
     }),
@@ -163,7 +164,7 @@
         for (const a of ['data-el', 'data-pointer', 'data-tip']) n.removeAttribute(a);
       }
       const f = g.o < 1 ? 0.5 + 0.5 * g.o : 1;
-      Object.assign(copy.style, { left: S.x + g.dx + 'px', top: S.y + g.dy + 'px', transform: R.scaled(st, f) + ' rotate(' + st.rotate + 'deg)', opacity: String(op * g.o), clipPath: '', mask: '' });
+      Object.assign(copy.style, { left: S.x + g.dx + 'px', top: S.y + g.dy + 'px', transform: R.scaled(st, f) + ' rotate(' + st.rotate + 'deg)', opacity: String(op * g.o), clipPath: R.cutout.clip(node), mask: R.cutout.of(node) });
       layer.appendChild(copy);
     }
     return layer;
@@ -250,7 +251,7 @@
     for (const n of [c, ...c.querySelectorAll('[data-el],[data-pointer],[data-tip]')]) {
       for (const a of ['data-el', 'data-pointer', 'data-tip']) n.removeAttribute(a);
     }
-    Object.assign(c.style, { left: '0px', top: '0px', transform: '', clipPath: '', mask: '', opacity: String(o) });
+    Object.assign(c.style, { left: '0px', top: '0px', transform: '', clipPath: R.cutout.clip(node), mask: R.cutout.of(node), opacity: String(o) });
     return c;
   };
   // S: the element's box this frame; the target box: its rest box moved by its state.

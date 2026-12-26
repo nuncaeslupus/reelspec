@@ -11,7 +11,7 @@ from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.cli import main
 from reelspec.elements import ELEMENTS
-from reelspec.find import ICON_USES, KINDS, TOP, USES, find, text
+from reelspec.find import FIELDS, ICON_USES, KINDS, TOP, USES, find, text
 from reelspec.templates import TEMPLATES
 
 # What a person asks for: the parts of which one must be among the answers.
@@ -30,6 +30,8 @@ NEEDS = {
     "explain the architecture of a system": {"element:diagram", "template:diagram"},
     "move one box of a diagram": {"element:diagram-piece", "element:diagram"},
     "a diagram turns into another": {"action:become"},
+    "a video inside the letters of a word": {"field:mask"},
+    "crop a photo to a circle": {"field:mask"},
     "a process with boxes and arrows": {"element:flow"},
     "type a command in a terminal": {"template:terminal", "element:frame-terminal"},
     "code changes with added and removed lines": {"element:diff"},
@@ -88,7 +90,8 @@ def test_a_need_that_nothing_fits_says_so(need: str) -> None:
 
 def test_every_use_names_a_real_part() -> None:
     known = {f"template:{n}" for n in TEMPLATES} | {f"element:{n}" for n in ELEMENTS}
-    known |= {f"action:{n}" for n in ACTIONS} | {f"block:{n}" for n in kits.shipped()}
+    known |= {f"action:{n}" for n in ACTIONS} | {f"field:{n}" for n in FIELDS}
+    known |= {f"block:{n}" for n in kits.shipped()}
     parts = catalog.catalogue(Path.cwd())
     known |= {f"{k}:{e.name}" for k in KINDS[4:-1] for e in parts[k].entries}
     assert set(USES) - known == set()
@@ -128,4 +131,4 @@ def test_an_icon_is_found_by_its_name_and_by_what_people_call_it() -> None:
 def test_what_must_be_drawn_points_at_the_guide() -> None:
     assert "reelspec guide drawings" in text(["a sleepy dragon"])
     alone = text(["a map of Spain"])  # an icon is no map
-    assert "only a small line icon" in alone and "reelspec guide drawings" in alone
+    assert "only line icons matched" in alone and "reelspec guide drawings" in alone

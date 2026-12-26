@@ -178,6 +178,7 @@ def test_the_board_of_a_guide_checks_clean(tmp_path: Path, guide: str) -> None:
     ("move", "codes"),
     [
         ({"action": "along", "path": [[-60, 200], [400, 200]]}, []),
+        ({"action": "along", "path": [[-60, 200], [2000, 200]]}, []),
         ({"action": "along", "path": [[-60, 200], [-40, 900]]}, ["E-OVERFLOW"]),
         ({"action": "along", "path": {"x": "t", "y": "0", "t": [0, 3]}}, ["E-OVERFLOW"]),
         ({"action": "animate", "to": {"at": [300, 200]}}, []),

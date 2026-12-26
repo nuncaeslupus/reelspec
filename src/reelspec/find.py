@@ -21,8 +21,15 @@ import yaml
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
-from reelspec.templates import TEMPLATES
+from reelspec.templates import TEMPLATES, Json
 
+# fields that every element takes, each with an element that has it
+FIELDS: dict[str, tuple[str, Json]] = {
+    "mask": (
+        "Any element shown only inside a shape or a text; `animate` moves, turns and zooms it.",
+        {"type": "video", "src": "sea.mp4", "at": [0, 0, 1280, 720], "mask": {"text": "SEA"}},
+    ),
+}
 TOP = 5
 DOC_CHARS = 170
 EXAMPLE_CHARS = 330
@@ -70,7 +77,7 @@ USES: dict[str, str] = {
     "element:text": "words title caption heading paragraph subtitle label sentence",
     "element:math": "formula equation fraction",
     "element:image": "photo picture png jpg screenshot",
-    "element:video": "clip footage recording mp4",
+    "element:video": "play clip footage recording mp4",
     "element:shape": "rectangle circle box line arc triangle hexagon star background panel",
     "element:icon": "symbol pictogram",
     "element:kbd": "keyboard shortcut key press hotkey",
@@ -104,6 +111,8 @@ USES: dict[str, str] = {
     "element:sticker": "label fun tag",
     "element:connector": "join link two boxes line arrow between",
     "element:group": "move several together",
+    "field:mask": "picture photo video inside a word letters text star circle round shape crop"
+    " cut out hole knockout reveal through see",
     "element:flow": "process flowchart pipeline boxes arrows how it works steps",
     "element:waveform": "audio voice sound podcast speaking",
     "element:ripple": "pulse signal broadcast",
@@ -249,7 +258,7 @@ def _pasted(kind: str, name: str, example: Any) -> str:
         text = f"- {_flow({name: example})}"
         verb = "example " if kind == "template" else "describe block:"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec {verb}{name}`"
-    if kind in ("element", "action", "icon"):
+    if kind in ("element", "action", "field", "icon"):
         text = f"- {_flow(example)}"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec describe {kind}:{name}`"
     return {
@@ -281,6 +290,8 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
         else:
             for entry in listed[kind].entries:
                 yield kind, entry.name, entry.doc, entry.tags, None
+    for name, (doc, example) in FIELDS.items():
+        yield "field", name, doc, (), example
 
 
 def _uses(kind: str, name: str) -> str:
@@ -338,7 +349,7 @@ def text(needs: Iterable[str], root: Path | None = None, top: int = TOP) -> str:
         if lost := unknown_words(need, root):
             lines.append(f"no part knows: {', '.join(lost)}")
         if found and all(f.kind == "icon" for f in found):
-            lines.append(f"only a small line icon fits these words. {DRAW}")
+            lines.append(f"only line icons matched: try other words for a bigger part. {DRAW}")
         if not found:
             lines.append(f"nothing fits these words. {DRAW}")
         out.append("\n".join(lines))

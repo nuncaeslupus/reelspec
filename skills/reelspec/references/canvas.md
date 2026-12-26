@@ -52,7 +52,7 @@ whole canvas in the GIF: UI kit text then fails `E-FONT-MIN`.
 - `ease`: `linear`, `in`, `out`, `in-out`, `soft`, `spring`, `bounce`, `elastic` (with a strength:
   `{ bounce: 0.4 }`), CSS's `ease`, `ease-in`, `ease-out`, `ease-in-out`, `[0.2, 0, 0, 1]` or
   `steps(4)`; without `ease`/`dur`, the theme's `motion`.
-- Every action takes `repeat: 3` (or `loop`: to the scene's end) and a list
+- Most actions take `repeat: 3` (or `loop`: to the scene's end) and a list
   `target: [one, two]`, each `stagger` seconds after the last. Before they repeat,
   stagger or ease, read `references/motion.md`: which tool draws what.
 - `at: [x, y]` is the top-left corner, also in `animate` `to: { at: … }`; `along` moves the
@@ -132,3 +132,17 @@ More boards, in the reelspec repository only (not needed for a first draft): `ex
 `examples/explainers/chart.yaml` (a line past a moving target), `examples/explainers/charts.yaml` (donut, stacked, scatter), `examples/explainers/diagram-pieces.yaml` (a diagram moved piece by piece), `examples/explainers/call.yaml`
 (a call with a waveform), and in the same folder `run.yaml` (an agent run), `sessions.yaml`
 (sessions in parallel), `edit-list.yaml` (rules pruned from a file).
+
+## Masks
+
+`mask` on any element shows it only inside a shape or a text, in the element's own box:
+
+- `mask: star` (or `circle`, `ellipse`, `polygon`, `rect`), or with settings: `{kind: star, points: 6}`,
+  `{kind: path, path: "M0 0L10 5L0 10Z"}`, `{text: SEA}` (as large as fits; `"\n"` breaks a line).
+- `at: [x, y, w, h]` (px or % inside the element), `scale`, `rotate`, `origin`, `soft: 20` (a soft edge);
+  `invert: true` cuts the shape out of the element instead (a word cut out of a cover).
+- `{ target: sea, action: animate, to: { mask: { scale: 60, origin: [0.3, 0.5] } } }` opens it: put
+  `origin` on a letter's stroke, not in a gap.
+- All of it hidden is `E-MASK`. What is drawn around the element (a glow, a shadow) is cut away too.
+
+Example: `examples/explainers/masks.yaml`.

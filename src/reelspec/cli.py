@@ -966,9 +966,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             for info in infos.values():
                 _print_described(info)
             if any("element" in info for info in infos.values()):
-                print(
-                    "every element also takes id, at (or a place), in, skin: `reelspec guide canvas`"
-                )
+                print("every element also takes id, a place, in, skin: `reelspec guide canvas`")
         return 2 if len(infos) < len(found) else 0
     elif args.verb == "schema":
         print(json.dumps(build_schema(), indent=2))
