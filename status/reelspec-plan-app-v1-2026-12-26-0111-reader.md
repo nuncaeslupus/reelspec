@@ -1,10 +1,6 @@
-# Reelspec app plan — Specification (annotated edition)
+# Reelspec app plan — Specification
 
-> Generated 2026-12-25. This is the document with a **note slot** after every section that has text of its own. Read it in any Markdown app. To annotate, replace the `_(your notes…)_` placeholder under any section. When done, send the file back — notes are acted on.
-
----
-
-# Plan App
+> Readable copy of the specification: the document and its pictures. Generated 2026-12-26. The annotatable version is [`reelspec-plan-app-v1-2026-12-26-0111-reader.html`](reelspec-plan-app-v1-2026-12-26-0111-reader.html).
 
 ## Preamble & scope
 
@@ -12,14 +8,10 @@
 **Specification**: `status/spec-app.md` (r2)
 **Author**: project thread
 **Revision**: 1
-**Status**: draft
+**Status**: approved (2026-12-26, revision 1) — without annotations
 **Revision log**:
 - r1: first draft
-
-<!-- -->
-
-> **✎ Notes** · `SPEC · intro`
-> _(your notes here — replace this line)_
+- r1 addendum, with the approval: the section "Easy to use". The look may be redesigned later
 
 ## Technical solution
 
@@ -32,19 +24,9 @@
 | Can one value change without touching the rest of the file? | Yes: 1,995 trial edits over 155 boards, none damaged anything else |
 | Does the chat work? | Not tried: Claude Code is not signed in on my machine. Libreto's test did it on the owner's computer: an answer took 2 to 3 s |
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › What was tried before planning`
-> _(your notes here — replace this line)_
-
 ### Architecture overview
 
 `reelspec app` starts a small server on this computer and opens the window. The server reads the storyboard exactly as `render` does, and sends it to a closed frame that draws it with the same code as the export. Everything new lives in `src/reelspec/app/`, so it stays apart from the drawing work going on in other threads.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Architecture overview`
-> _(your notes here — replace this line)_
 
 ### Data flow
 
@@ -52,22 +34,12 @@
 2. The server notices, keeps a copy as a step, reads the file and works out the times.
 3. The window gets the new video, or a sentence about the problem while the last good video stays.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › Data flow`
-> _(your notes here — replace this line)_
-
 ### State changes
 
 | Place | Change | Description |
 |---|---|---|
 | Storyboard file | UPDATE | One value at a time, or the agent's replacements |
 | `.reelspec/history/` | CREATE | Copies for undo, the last 200 steps |
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › State changes`
-> _(your notes here — replace this line)_
 
 ### Technology choices
 
@@ -80,19 +52,29 @@
 | The agent has only reelspec's tools | It can't touch other files, whatever agent it is, and it starts each message with fewer tokens |
 | The creator's footage is opened by the browser itself | It never leaves the window, not even to our server |
 
-<!-- -->
+### Easy to use
 
-> **✎ Notes** · `SPEC › Technology choices`
-> _(your notes here — replace this line)_
+The owner's words: very easy to use, the fewest clicks, pictures and times that answer at once, room for everything and every element where people expect it. T4 to T8 and T11 are judged against this:
+
+- Libreto's twelve rules for screens (its `docs/design/core-rethink-d9-r3.md`, B10). Among them: undo instead of "Are you sure?", the user's words, frequent things near and large, everything with the keyboard.
+- The most clicks each common action may take, from the open window. A test counts them:
+
+| Action | Clicks |
+|---|---|
+| Play or pause | 1 (or the space bar) |
+| Change a text, a colour or a size | 2: the element, then its control |
+| Change when something appears | 2 |
+| Undo | 1 (or Ctrl+Z) |
+| Ask the chat about an element | 2: the element, then the chat |
+| Export for a video editor | 2 |
+| Put my footage behind | 2: the button, then the file |
+
+- A control shows its change within 100 ms, before the file is saved.
+- Nothing overlaps or is cut at 1280 × 720 and larger, and the video always gets the most room.
 
 ### Out of scope
 
 Sound, cutting footage, dragging, a timeline with tracks, phones, ChatGPT inside the window, installers.
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Out of scope`
-> _(your notes here — replace this line)_
 
 ## Implementation tasks
 
@@ -119,11 +101,6 @@ One pull request per task, in the order of the table.
 **Merge order**: as in the table. T9 and T10 don't touch the window, so they may go in earlier.
 **Merging**: after green CI and a clear independent review. The owner tries the window at T6 and T11, and approves the release at T12.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › Implementation tasks`
-> _(your notes here — replace this line)_
-
 ### What the owner has to do
 
 1. **Now**: ask Anthropic if an open-source app may drive Claude Code with the user's own plan. The answer may take long and T13 waits for it.
@@ -131,70 +108,17 @@ One pull request per task, in the order of the table.
 3. **At T10 and T11**: run one command on the owner's computer, where Claude Code is signed in.
 4. **At T13**: approve the channels and the messages.
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › What the owner has to do`
-> _(your notes here — replace this line)_
-
 ### Dependency graph
 
-```drawspec
-{"version": 1, "kind": "flow", "title": "Task dependencies",
- "nodes": [
-  {"id": "T1", "text": "T1\nChange, add or remove one value of…"},
-  {"id": "T2", "text": "T2\nThe server and reelspec app: key, a…"},
-  {"id": "T3", "text": "T3\nLive video in the closed frame, fol…"},
-  {"id": "T4", "text": "T4\nThe window: play, move in time, sce…"},
-  {"id": "T5", "text": "T5\nClick an element; its controls; the…"},
-  {"id": "T6", "text": "T6\nUndo, redo and history. The owner t…"},
-  {"id": "T7", "text": "T7\nExport: MOV, MP4, GIF, draft; progr…"},
-  {"id": "T8", "text": "T8\n\"Show my footage behind\""},
-  {"id": "T9", "text": "T9\nThe agent's tools: readboard, editb…"},
-  {"id": "T10", "text": "T10\nThe connection to Claude Code: star…"},
-  {"id": "T11", "text": "T11\nThe chat panel: selected element, \"…"},
-  {"id": "T12", "text": "T12\nHelp, README, a short guide for cre…"},
-  {"id": "T13", "text": "T13\nThe test: find channels, prepare an…"}
- ],
- "edges": [
-  {"from": "T2", "to": "T3"},
-  {"from": "T3", "to": "T4"},
-  {"from": "T1", "to": "T5"},
-  {"from": "T4", "to": "T5"},
-  {"from": "T5", "to": "T6"},
-  {"from": "T6", "to": "T7"},
-  {"from": "T7", "to": "T8"},
-  {"from": "T1", "to": "T9"},
-  {"from": "T9", "to": "T10"},
-  {"from": "T8", "to": "T11"},
-  {"from": "T10", "to": "T11"},
-  {"from": "T11", "to": "T12"},
-  {"from": "T12", "to": "T13"}
- ]}
-```
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Dependency graph`
-> _(your notes here — replace this line)_
+![diagram](reelspec-plan-app-v1-2026-12-26-0111-img/01-dependency-graph-diagram.svg)
 
 ## Evidence log
 
 | T# | Gate | Measured | Command | SHA | Env | Date |
 |----|------|----------|---------|-----|-----|------|
 
-<!-- -->
-
-> **✎ Notes** · `SPEC › Evidence log`
-> _(your notes here — replace this line)_
-
 ## Sign-off
 
-- [ ] The owner approves this plan
+- [x] The owner approves this plan (2026-12-26)
 - [ ] The owner has tried the window (T6) and the chat (T11)
 - [ ] The owner approves the release (T12)
-
-<!-- -->
-
-> **✎ Notes** · `SPEC › Sign-off`
-> _(your notes here — replace this line)_
-

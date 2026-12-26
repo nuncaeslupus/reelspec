@@ -4,9 +4,10 @@
 **Specification**: `status/spec-app.md` (r2)
 **Author**: project thread
 **Revision**: 1
-**Status**: draft
+**Status**: approved (2026-12-26, revision 1) — without annotations
 **Revision log**:
 - r1: first draft
+- r1 addendum, with the approval: the section "Easy to use". The look may be redesigned later
 
 ---
 
@@ -48,6 +49,26 @@
 | `claude -p`, not the ACP adapter | Libreto measured the adapter: 21 s to start, and 79,000 tokens on the second message |
 | The agent has only reelspec's tools | It can't touch other files, whatever agent it is, and it starts each message with fewer tokens |
 | The creator's footage is opened by the browser itself | It never leaves the window, not even to our server |
+
+### Easy to use
+
+The owner's words: very easy to use, the fewest clicks, pictures and times that answer at once, room for everything and every element where people expect it. T4 to T8 and T11 are judged against this:
+
+- Libreto's twelve rules for screens (its `docs/design/core-rethink-d9-r3.md`, B10). Among them: undo instead of "Are you sure?", the user's words, frequent things near and large, everything with the keyboard.
+- The most clicks each common action may take, from the open window. A test counts them:
+
+| Action | Clicks |
+|---|---|
+| Play or pause | 1 (or the space bar) |
+| Change a text, a colour or a size | 2: the element, then its control |
+| Change when something appears | 2 |
+| Undo | 1 (or Ctrl+Z) |
+| Ask the chat about an element | 2: the element, then the chat |
+| Export for a video editor | 2 |
+| Put my footage behind | 2: the button, then the file |
+
+- A control shows its change within 100 ms, before the file is saved.
+- Nothing overlaps or is cut at 1280 × 720 and larger, and the video always gets the most room.
 
 ### Out of scope
 
@@ -130,6 +151,6 @@ One pull request per task, in the order of the table.
 
 ## Sign-off
 
-- [ ] The owner approves this plan
+- [x] The owner approves this plan (2026-12-26)
 - [ ] The owner has tried the window (T6) and the chat (T11)
 - [ ] The owner approves the release (T12)

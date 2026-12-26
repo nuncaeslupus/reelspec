@@ -299,18 +299,23 @@ def parse(path: Path) -> Any:
     except UnicodeDecodeError as exc:
         msg = f"cannot parse {path.name}: {NOT_UTF8}"
         raise BoardError([Finding("", "E-SCHEMA", "error", msg)]) from exc
+    return parse_text(text, path.name)
+
+
+def parse_text(text: str, name: str) -> Any:
+    """`parse` for the text of a storyboard file called `name`."""
     try:
-        return _settle(json.loads(text) if path.suffix == ".json" else yaml.load(text, _Loader))
+        return _settle(json.loads(text) if name.endswith(".json") else yaml.load(text, _Loader))
     except _Shape as exc:
         raise BoardError(
-            [Finding(_pointer(list(exc.path)), "E-SCHEMA", "error", f"{path.name}: {exc.why}")]
+            [Finding(_pointer(list(exc.path)), "E-SCHEMA", "error", f"{name}: {exc.why}")]
         ) from exc
     except RecursionError as exc:  # the YAML or JSON parser itself, before `_settle`
-        msg = f"cannot parse {path.name}: nested too deeply"
+        msg = f"cannot parse {name}: nested too deeply"
         raise BoardError([Finding("", "E-SCHEMA", "error", msg)]) from exc
     except (json.JSONDecodeError, yaml.YAMLError) as exc:
         raise BoardError(
-            [Finding("", "E-SCHEMA", "error", f"cannot parse {path.name}: {exc}\n{QUOTE_HINT}")]
+            [Finding("", "E-SCHEMA", "error", f"cannot parse {name}: {exc}\n{QUOTE_HINT}")]
         ) from exc
 
 

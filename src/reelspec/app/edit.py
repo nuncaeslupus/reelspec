@@ -1,0 +1,321 @@
+"""Change values of a storyboard's text and leave every other character of it alone.
+
+    apply(text, [("/scenes/0/title", "New")], "board.yaml")     # a new text
+    apply(text, [("/scenes/0/dur", DROP)], "board.yaml")        # without that key or item
+    apply(text, [("/scenes/0/overlays/-", {...})], "board.yaml")  # one more item
+
+Comments, order, quotes and spacing stay as the author wrote them, which a YAML dump would lose.
+The place of each value comes from the YAML parser (which reads JSON too). Every edit is read back:
+when anything but the asked value would differ, or the file could not be read, it is refused
+(`EditError`) and the caller keeps the old text.
+"""
+
+import json
+import re
+from collections.abc import Iterable, Sequence
+from typing import Any, Final
+
+import yaml
+from yaml.nodes import MappingNode, Node, ScalarNode, SequenceNode
+
+from reelspec.model import BoardError, parse_text
+
+
+class _Drop:
+    def __repr__(self) -> str:
+        return "DROP"
+
+
+DROP: Final = _Drop()  # as a value: take the key or the item out
+Edit = tuple[str, Any]  # a JSON pointer and its new value
+_COMPOSER: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_PLAIN = re.compile(r"[^\W\d_][\w .%/()-]*")  # text that needs no quotes, in a flow list either
+
+
+class EditError(ValueError):
+    """The edit was not made; the message says why, in words for the user."""
+
+
+def apply(text: str, edits: Iterable[Edit], name: str = "board.yaml") -> str:
+    """`text` with every edit made, in order; a pointer sees the edits before it."""
+    data = _read(text, name)
+    for pointer, value in edits:
+        text, data = _one(text, data, pointer, value, name)
+    return text
+
+
+def _read(text: str, name: str) -> Any:
+    try:
+        return parse_text(text, name)
+    except BoardError as exc:
+        raise EditError(f"{name} can't be read: {exc.findings[0].message}") from exc
+
+
+def _path(pointer: str) -> list[str]:
+    if not pointer.startswith("/"):
+        raise EditError("the whole storyboard can't be replaced")
+    return [p.replace("~1", "/").replace("~0", "~") for p in pointer[1:].split("/")]
+
+
+def _one(text: str, data: Any, pointer: str, value: Any, name: str) -> tuple[str, Any]:
+    path = _path(pointer)
+    want = _wanted(data, path, value, pointer)
+    if repr(want) == repr(data):
+        return text, data
+    root = yaml.compose(text, _COMPOSER)
+    assert root is not None  # `_wanted` found the parent in it
+    parent = _node(root, path[:-1], pointer)
+    for new in _tries(text, parent, path[-1], value, as_json=name.endswith(".json")):
+        try:
+            got = parse_text(new, name)
+        except BoardError:
+            continue
+        if repr(got) == repr(want):  # repr, for 1 is not 1.0 or true, and keys keep their order
+            return new, got
+    raise EditError(f"{pointer} can't be changed without touching the rest of {name}")
+
+
+def _index(items: Sequence[Any], key: str, pointer: str) -> int:
+    if not re.fullmatch(r"0|[1-9]\d*", key) or int(key) >= len(items):
+        raise EditError(f"{pointer} is not in the storyboard")
+    return int(key)
+
+
+def _wanted(data: Any, path: list[str], value: Any, pointer: str) -> Any:
+    """What the storyboard must read as after the edit. Only the containers on the way are
+    copied: the rest is shared with `data`, which nobody changes."""
+    key, rest = path[0], path[1:]
+    if isinstance(data, list):
+        out = list(data)
+        if not rest and key == "-":
+            if value is DROP:
+                raise EditError(f"{pointer} names no item to take out")
+            return [*out, value]
+        i = _index(out, key, pointer)
+        if rest:
+            out[i] = _wanted(out[i], rest, value, pointer)
+        elif value is DROP:
+            del out[i]
+        else:
+            out[i] = value
+        return out
+    if not isinstance(data, dict) or ((rest or value is DROP) and key not in data):
+        raise EditError(f"{pointer} is not in the storyboard")
+    new = dict(data)
+    if rest:
+        new[key] = _wanted(new[key], rest, value, pointer)
+    elif value is DROP:
+        del new[key]
+    else:
+        new[key] = value
+    return new
+
+
+def _node(node: Node, path: list[str], pointer: str) -> Node:
+    for key in path:
+        if isinstance(node, SequenceNode):
+            node = node.value[_index(node.value, key, pointer)]
+            continue
+        pair = _pair(node, key)
+        if pair is None:  # it reads as there, but an alias merged in (`<<`) holds it
+            raise EditError(f"{pointer} comes from another part of the file, which it shares")
+        node = pair[1]
+    return node
+
+
+def _pair(node: Node, key: str) -> tuple[Node, Node] | None:
+    if isinstance(node, MappingNode):
+        for k, v in reversed(node.value):  # the last of two equal keys is the one read
+            if k.value == key:
+                return k, v
+    return None
+
+
+# --- the new text ------------------------------------------------------------------------------
+
+
+def _tries(text: str, parent: Node, key: str, value: Any, as_json: bool) -> Iterable[str]:
+    """Texts with the edit made, the nicest first; the first that reads back right is used."""
+    if isinstance(parent, SequenceNode):
+        if key == "-":
+            yield from _append(text, parent, "", _written(value, as_json), as_json)
+        elif value is DROP:
+            yield from _cut(text, parent, int(key))
+        else:
+            yield from _replace(text, parent.value[int(key)], value, as_json)
+        return
+    pair = _pair(parent, key)
+    if pair is None:
+        name = _string(key, as_json) + ": "
+        yield from _append(text, parent, name, _written(value, as_json), as_json)
+    elif value is DROP:
+        yield from _cut(text, parent, [k for k, _ in parent.value].index(pair[0]))
+    elif pair[1].start_mark.index == pair[1].end_mark.index:  # `key:` with nothing after it
+        colon = text.index(":", pair[0].end_mark.index) + 1
+        for new in _written(value, as_json):
+            yield f"{text[:colon]} {new}{text[colon:]}"
+    else:
+        yield from _replace(text, pair[1], value, as_json)
+
+
+def _replace(text: str, node: Node, value: Any, as_json: bool) -> Iterable[str]:
+    start, end = node.start_mark.index, _end(node)
+    tail = ""
+    if isinstance(node, ScalarNode) and node.style in ("|", ">"):
+        while end > start and text[end - 1] in "\r\n":  # the line ends after it stay
+            end -= 1
+        tail = text[end:]
+        if isinstance(value, str) and "\n" in value:
+            yield text[:start] + _block(text, start, value) + tail
+    for new in _written(value, as_json, node):
+        yield text[:start] + new + text[end:]
+        yield from _after_colon(text, start, new, text[end:])
+
+
+def _after_colon(text: str, start: int, new: str, rest: str) -> Iterable[str]:
+    """`new` on the line of its key, when the value it replaces began on a later one: a list
+    may start as far left as its key, and nothing else may."""
+    head = text[:start].rstrip()
+    if head.endswith(":") and "\n" in text[len(head) : start]:
+        yield f"{head} {new}{rest}"
+
+
+def _block(text: str, start: int, value: str) -> str:
+    """`value` as a `|` block, as far in as the lines of the one it replaces."""
+    lines = text[start:].splitlines()[1:]
+    first = next((line for line in lines if line.strip()), "  ")
+    pad = first[: len(first) - len(first.lstrip())]
+    eol = _eol(text)
+    head = "|" if value.endswith("\n") else "|-"
+    body = value.removesuffix("\n").split("\n")
+    return head + "".join(eol + (pad + line if line else "") for line in body)
+
+
+def _written(value: Any, as_json: bool, old: Node | None = None) -> list[str]:
+    if isinstance(value, str) and not as_json:
+        if old is None or (isinstance(old, ScalarNode) and not old.style):
+            return [_string(value, as_json), _quoted(value)]
+        return [_quoted(value)]
+    return [_flow(value, as_json)]
+
+
+def _quoted(value: str) -> str:
+    text = json.dumps(value, ensure_ascii=False)
+    # JSON leaves these as they are; YAML takes them for line ends, or refuses them
+    return re.sub(
+        "[\x7f-\x9f\u2028\u2029\ufeff\ufffe\uffff]", lambda m: f"\\u{ord(m[0]):04x}", text
+    )
+
+
+def _string(value: str, as_json: bool) -> str:
+    """Without quotes when it reads as the same text."""
+    if as_json or not _PLAIN.fullmatch(value) or value != value.strip():
+        return _quoted(value)
+    try:
+        same = yaml.load(value, _COMPOSER) == value
+    except yaml.YAMLError:
+        same = False
+    return value if same else _quoted(value)
+
+
+def _flow(value: Any, as_json: bool) -> str:
+    if isinstance(value, dict):
+        inside = ", ".join(
+            f"{_string(str(k), as_json)}: {_flow(v, as_json)}" for k, v in value.items()
+        )
+        return "{" + inside + "}"
+    if isinstance(value, list | tuple):
+        return "[" + ", ".join(_flow(v, as_json) for v in value) + "]"
+    if isinstance(value, str):
+        return _string(value, as_json)
+    if isinstance(value, float) and "e" in repr(value):  # YAML reads 1e-07 as text
+        return f"{value:.20f}".rstrip("0")
+    return json.dumps(value)
+
+
+# --- where things are ---------------------------------------------------------------------------
+
+
+def _end(node: Node) -> int:
+    """Where the node's own text ends. A block list or mapping ends for the parser at whatever
+    comes next, comments included; here it ends with its last value."""
+    if isinstance(node, MappingNode | SequenceNode) and not node.flow_style and node.value:
+        last = node.value[-1]
+        if isinstance(last, tuple):
+            key, value = last
+            return max(_end(value), key.end_mark.index + 1)
+        return _end(last)
+    end: int = node.end_mark.index
+    return end
+
+
+def _eol(text: str) -> str:
+    return "\r\n" if "\r\n" in text else "\n"
+
+
+def _line(text: str, at: int) -> int:
+    """The start of the line `at` is on."""
+    return text.rfind("\n", 0, at) + 1
+
+
+def _next_line(text: str, at: int) -> int:
+    """The start of the line after the one that ends a value at `at`."""
+    if at and text[at - 1] == "\n":
+        return at
+    end = text.find("\n", at)
+    return len(text) if end < 0 else end + 1
+
+
+def _append(text: str, parent: Node, name: str, values: list[str], as_json: bool) -> Iterable[str]:
+    """`parent` with one more item, or one more key when `name` is `key: `."""
+    if not isinstance(parent, MappingNode | SequenceNode):  # `scenes:` with nothing in it
+        return
+    items = parent.value
+    for value in values:
+        if parent.flow_style or not items:
+            if items:
+                last = items[-1][1] if isinstance(items[-1], tuple) else items[-1]
+                at, new = _end(last), f", {name}{value}"
+            else:
+                at, new = parent.start_mark.index + 1, name + value
+            yield text[:at] + new + text[at:]
+            continue
+        first = items[0][0] if isinstance(items[0], tuple) else items[0]
+        start = first.start_mark.index
+        if not name:  # the dash before the first item
+            start = text.rfind("-", 0, start)
+        pad = " " * (start - _line(text, start))
+        at = _next_line(text, _end(parent))
+        eol = _eol(text)
+        before = "" if at == 0 or text[at - 1] == "\n" else eol
+        yield f"{text[:at]}{before}{pad}{name or '- '}{value}{eol}{text[at:]}"
+
+
+def _cut(text: str, parent: Node, i: int) -> Iterable[str]:
+    """`parent` without its item or key number `i`."""
+    assert isinstance(parent, MappingNode | SequenceNode)
+    spans = []
+    for item in parent.value:
+        if isinstance(item, tuple):
+            spans.append((item[0].start_mark.index, max(_end(item[1]), item[0].end_mark.index)))
+        elif parent.flow_style:
+            spans.append((item.start_mark.index, _end(item)))
+        else:
+            spans.append((text.rfind("-", 0, item.start_mark.index), _end(item)))
+    start, end = spans[i]
+    if len(spans) == 1:
+        empty = "{}" if isinstance(parent, MappingNode) else "[]"
+        first, last = parent.start_mark.index, _end(parent)
+        eol = _eol(text) if text[last - 1 : last] == "\n" else ""
+        yield text[:first] + empty + eol + text[last:]
+        yield from _after_colon(text, first, empty, eol + text[last:])
+    elif parent.flow_style and i + 1 < len(spans):
+        yield text[:start] + text[spans[i + 1][0] :]
+    elif parent.flow_style:
+        yield text[: spans[i - 1][1]] + text[end:]
+    else:
+        line = _line(text, start)
+        if not text[line:start].strip():  # it has its lines to itself
+            yield text[:line] + text[_next_line(text, end) :]
+        elif i + 1 < len(spans):  # the first key of a list item, on the line of the dash
+            yield text[:start] + text[spans[i + 1][0] :]
