@@ -13292,7 +13292,7 @@
                     "additionalProperties": false
                   }
                 ],
-                "description": "walk, run, sneak, old, tired, limping, robot, soldier, monster, zombie, heavy, hurried; or `{kind, energy, weight, stiff, bent, limp, arms}`, each 0 to 1 and over the `kind` if there is one: energy long quick steps, weight heavy ones that sway, arms held out in front."
+                "description": "walk, run, sneak, old, tired, limping, robot, soldier, monster, zombie, heavy, hurried; or `{kind, energy, weight, stiff, bent, limp, arms}`, each 0 to 1 and over the `kind` if there is one: energy long quick steps, weight heavy ones that sway, arms held out to the sides."
               }
             },
             "not": {

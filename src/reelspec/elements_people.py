@@ -54,7 +54,7 @@ GAIT: Json = {
     ],
     "description": f"{', '.join([*GAITS, *BASES['gait']])}; or `{{kind, energy, weight, stiff,"
     " bent, limp, arms}`, each 0 to 1 and over the `kind` if there is one: energy long quick"
-    " steps, weight heavy ones that sway, arms held out in front.",
+    " steps, weight heavy ones that sway, arms held out to the sides.",
 }
 PALETTE: Json = {"type": "array", "items": STR, "minItems": 1, "maxItems": 3}
 HAND_ACTIONS = ("move", "hover", "click", "tap")  # the cursor actions a hand takes
