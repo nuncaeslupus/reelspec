@@ -2361,6 +2361,25 @@
                 "bold"
               ]
             },
+            "enter": {
+              "enum": [
+                "fade",
+                "draw",
+                "grow"
+              ]
+            },
+            "hand": {
+              "type": [
+                "boolean",
+                "integer"
+              ]
+            },
+            "colors": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
             "dur": {
               "type": "number",
               "minimum": 0
@@ -2763,7 +2782,8 @@
             "feature-grid",
             "before-after",
             "cta",
-            "diagram"
+            "diagram",
+            "diagram-piece"
           ]
         },
         "id": {
@@ -8778,6 +8798,28 @@
                   "bold"
                 ]
               },
+              "enter": {
+                "enum": [
+                  "fade",
+                  "draw",
+                  "grow"
+                ],
+                "description": "How each piece shows: it fades in, its lines are traced, or it grows (a bar from its base, a share from the centre)."
+              },
+              "hand": {
+                "type": [
+                  "boolean",
+                  "integer"
+                ],
+                "description": "Drawn by hand; a number is another hand."
+              },
+              "colors": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "`<piece>: <colour>` for its lines and shapes."
+              },
               "start": {
                 "type": "number",
                 "minimum": 0
@@ -8858,6 +8900,36 @@
                 ]
               }
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "diagram-piece"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "of": {
+                "type": "string"
+              },
+              "part": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "of",
+              "part"
+            ]
           }
         },
         {

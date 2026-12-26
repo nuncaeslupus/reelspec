@@ -51,7 +51,7 @@ mcp = [
     "mcp>=2.4,<3",
 ]
 drawspec = [
-    "drawspec>=0.7.0; python_version >= '3.12'",  # `diagram` (v0.7 R50); drawspec needs 3.12
+    "drawspec>=0.8.0; python_version >= '3.12'",  # `diagram` (v0.7 R50); drawspec needs 3.12
 ]
 
 [dependency-groups]
@@ -63,7 +63,7 @@ dev = [
     "types-jsonschema",
     "pytest-xdist>=3.9.0",
     "mcp>=2.4,<3",
-    "drawspec>=0.7.0; python_version >= '3.12'",
+    "drawspec>=0.8.0; python_version >= '3.12'",
 ]
 
 [build-system]

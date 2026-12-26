@@ -59,7 +59,8 @@ def _width(session: Session, tmp: Path, name: str, board: Json, t: float) -> flo
 
 
 def test_every_lined_element_is_covered() -> None:
-    assert set(LINES) == {n for n in ELEMENTS if has_line(n)}
+    # a diagram's piece is never written: tests/test_diagram_pieces.py
+    assert set(LINES) == {n for n in ELEMENTS if has_line(n)} - {"diagram-piece"}
 
 
 @pytest.mark.parametrize(("name", "usual"), [("callout", 3), ("balloon", 0), ("icon", 8)])

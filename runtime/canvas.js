@@ -179,10 +179,12 @@
       parent.appendChild(node);
       const made = def.build(node, el, ctx, ctx.scenePtr + spec.ptr) || {};
       if (el._style) R.styles.element(node, el._style);
-      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, homeOf: made.home, parts: made.parts, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
+      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
       item.sp = item.up ? (item.up.def.space ? item.up : item.up.sp) : null;
       items.push(item);
       if (item.key != null) byId[item.key] = item;
+      // the same element again at other depths (a diagram's piece): drawn in the first one's state
+      for (const twin of made.twins || []) items.push({ ...item, key: null, node: twin, content: twin, lead: item, j: items.length });
       return item;
     };
     for (const { el } of specs) {
@@ -270,7 +272,7 @@
     // dependency order).
     // `<diagram id>#<part>`: the part's rest box (diagram.js), else undefined
     const partBox = (ref) => { const i = ref.indexOf('#'), it = i > 0 && byId[ref.slice(0, i)]; return it && it.partBoxes && it.partBoxes.get(ref.slice(i + 1)); };
-    const owner = (ref) => (typeof ref === 'string' && partBox(ref) ? ref.slice(0, ref.indexOf('#')) : ref);
+    const owner = (ref) => (typeof ref === 'string' && !byId[ref] && partBox(ref) ? ref.slice(0, ref.indexOf('#')) : ref);
     function layout() {
       if (tpl) { tpl.layout?.(); tpl(ctx.settle); } // the template's own layout, then at rest, so its field boxes are final
       const o = world.getBoundingClientRect();
@@ -300,6 +302,7 @@
         const at = boxOf(b.content.getBoundingClientRect());
         b.ox = at.x; b.oy = at.y;
       }
+      for (const it of items) if (it.lay && !it.lead) it.lay();
       for (const it of items) it.box = boxOf(it.node.getBoundingClientRect(), it.sp);
       // a diagram's parts (`<id>#<part>` targets, diagram.js): their groups' union box, at rest
       for (const it of items.filter((x) => x.parts)) {
@@ -414,6 +417,7 @@
       }
       // an action's `hides` param names an element kept hidden until that entry ends (morph's `to`)
       for (const x of tl) { const h = actionOf(x.e.action).hides; if (h && (t < x.end || passes(x.e) === Infinity) && states.has(x.e[h])) { const s = states.get(x.e[h]); s.shown ??= s.opacity; s.opacity = 0; } }
+      items.forEach((it, j) => { if (it.lead) st[j] = st[it.lead.j]; });
       if (stop) cur = prev;
       return { st, cam };
     }
@@ -442,6 +446,8 @@
         R.letters.clear(it.node);
         R.tween.unpaint(it.node);
         if (it.update) it.update(s1, t, actxOf(it.sp), it.shown);
+        // a diagram's colours reach the pieces that are elements too, but for the ones they set
+        if ('piece' in it.node.dataset) for (const k of ['fill', 'stroke', 'color']) s1[k] ??= st[it.up.j][k];
         R.tween.paint(it.node, s1, owners);
         if (s1.letters) R.letters.draw(it.node, s1);
         R.mask(it.node, s1.mask); // last: its px follow the size drawn now
