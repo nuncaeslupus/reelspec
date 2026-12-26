@@ -548,6 +548,14 @@ def _conflicts(scene: Json) -> list[tuple[Parts, str]]:
     return [(list(at), msg) for at, msg in found.items()]
 
 
+def _comes_in(path: Any, w: float, h: float) -> bool:
+    """Whether an `along` path shows its element whatever the element's own `at`: a formula
+    counts from that place, and a list of points may stay outside the frame."""
+    if isinstance(path, list):
+        return any(0 <= x <= w and 0 <= y <= h for x, y in path)
+    return not (isinstance(path, dict) and "circle" not in path)
+
+
 def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> list[Finding]:
     """E-OVERFLOW for each top-level canvas element (no `in`) placed with px `at` whose box
     runs past the design space (a cursor or hand may start off it, and so may what an
@@ -556,10 +564,11 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
     if not isinstance(canvas, dict):
         return []
     entries = [e for _, tl in timelines_of(scene) for e in tl]
-    moved = [e for e in entries if e["action"] == "along"]
-    moved += [e for e in entries if e["action"] == "animate" and "at" in e["to"]]
+    moved = [e for e in entries if e["action"] == "animate" and "at" in e["to"]]
     travels = {t for e in moved for t in timing.targets_of(e) if isinstance(t, str)}
     dw, dh = canvas.get("size") or default
+    moved = [e for e in entries if e["action"] == "along" and _comes_in(e["path"], dw, dh)]
+    travels |= {t for e in moved for t in timing.targets_of(e) if isinstance(t, str)}
     out: list[Finding] = []
     for j, el in enumerate(canvas["elements"]):
         entry, at = ELEMENTS.get(el["type"]), el.get("at")

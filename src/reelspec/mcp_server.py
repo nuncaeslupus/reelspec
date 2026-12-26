@@ -218,9 +218,9 @@ def find_parts(needs: list[str]) -> str:
     """Find the parts that fit what a scene must do, each with an example ready to paste.
 
     Call it first, once, with a need per scene in plain English, e.g. `["show a number growing",
-    "point at a button in a screenshot"]`; it searches scenes, elements, actions, transitions,
-    backgrounds and themes. Then `describe_scene` a part for its other fields. Prefer it to
-    `list_scenes`, which prints everything. Plain text, about 600 characters a need; says when
+    "point at a button in a screenshot"]`; it searches scenes, elements, actions, icons,
+    transitions, backgrounds and themes. Then `describe_scene` a part for its other fields.
+    Prefer it to `list_scenes`, which prints everything. Plain text, about 600 characters a need; says when
     nothing fits. Local and quick, writes nothing."""
     from reelspec.find import text
 

@@ -62,7 +62,8 @@ whole canvas in the GIF: UI kit text then fails `E-FONT-MIN`.
 - `pace: hold` on the scene keeps labels from appearing word by word.
 - Every element takes `id`, `at`, `in` (the element it sits in) and `skin`, and in a container
   `slot`, `below`, `above`, `beside`, `near`, `align: { to, edge }` or `gap` instead of `at`;
-  every action takes `at`, `target`, `repeat` and `stagger`. `describe` leaves these out.
+  every action takes `at` and `target`, and most `repeat` and `stagger`. `describe` leaves these
+  out and names the exceptions.
 - Targets: an element id, `camera`, a field pointer (`/title/text`), `[x, y]` or `[x, y, w, h]`.
 - `set` changes the target's own fields from its start: write them beside `action`
   (`{ at: 2, target: tool, action: set, status: done, result: patched 1 file }`) or under

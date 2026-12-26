@@ -279,6 +279,9 @@ def describe_any(name: str) -> Json | None:
     pick, _, bare = name.partition(":")
     if bare and pick in CODE_KINDS:  # `element:quote`: that kind, when a name is shared
         return CODE_KINDS[pick][1](bare) if bare in CODE_KINDS[pick][0] else None
+    if pick == "icon" and bare in ELEMENTS["icon"].schema["properties"]["name"]["enum"]:
+        icon = CODE_KINDS["element"][1]("icon")
+        return {**icon, "example": {"type": "icon", "name": bare}}
     if (block := (bare if pick == "block" else name)) in (blocks := kits.shipped()):
         spec = blocks[block]
         asks = {k: dict(v) for k, v in spec["params"].items()}
@@ -344,6 +347,10 @@ def _print_described(info: Json) -> None:
             print(f"  {f['name']}: {f['type']}  (required{where})")
         else:
             print(f"  {f['name']}: {f['type']}" + (f" = {f['default']}" if f["default"] else ""))
+    if "action" in info:
+        names = {f["name"] for f in info["fields"]}
+        if lacks := [k for k in ("repeat", "stagger") if k not in names]:
+            print(f"  takes no {' or '.join(lacks)}")
     if info.get("example"):
         print(f"  example: {json.dumps(info['example'])}")
     for other in info.get("also", []):
@@ -951,11 +958,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         for name in (n for n, info in found.items() if info is None):
             print(f"reelspec: {unknown(name)}", file=sys.stderr)
         infos = {n: info for n, info in found.items() if info is not None}
-        if args.json and infos:  # one name: its object, as before; several: one object by name
-            print(json.dumps(infos if len(found) > 1 else next(iter(infos.values())), indent=2))
+        if args.json and infos:  # one name: its object; several: one object by name
+            print(
+                json.dumps(infos if len(args.names) > 1 else next(iter(infos.values())), indent=2)
+            )
         elif not args.json:
             for info in infos.values():
                 _print_described(info)
+            if any("element" in info for info in infos.values()):
+                print(
+                    "every element also takes id, at (or a place), in, skin: `reelspec guide canvas`"
+                )
         return 2 if len(infos) < len(found) else 0
     elif args.verb == "schema":
         print(json.dumps(build_schema(), indent=2))

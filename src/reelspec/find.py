@@ -31,6 +31,11 @@ LEAST = 0.25  # of the need's weight that the best part must cover, else nothing
 CLOSE = 0.4  # of the best part's score: below it a part is not worth listing
 ICON = 0.6  # an icon counts for less than a part of the same name: `phone` is a frame first
 
+DRAW = (
+    "Say what is seen (English), or draw it: scenery, characters and props are SVG files that "
+    "actions move (`reelspec guide drawings`)"
+)
+
 # What people call a part, or want it for, beyond its own docs line. A key is `kind:name`.
 USES: dict[str, str] = {
     "template:title": "opening intro start headline hook name of the project",
@@ -315,7 +320,7 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
 
 
 def unknown_words(need: str, root: Path | None = None) -> list[str]:
-    """The words of `need` that no part has anything to do with (`music`, `map`)."""
+    """The words of `need` that no part has anything to do with (`music`, `wind`)."""
     known = {
         w
         for kind, name, doc, tags, _ in _parts(root or Path.cwd())
@@ -332,11 +337,10 @@ def text(needs: Iterable[str], root: Path | None = None, top: int = TOP) -> str:
         lines = [f"# {need}"] + [f.text() for f in found]
         if lost := unknown_words(need, root):
             lines.append(f"no part knows: {', '.join(lost)}")
+        if found and all(f.kind == "icon" for f in found):
+            lines.append(f"only a small line icon fits these words. {DRAW}")
         if not found:
-            lines.append(
-                "nothing fits these words. Say what is seen (English), or draw it: scenery, "
-                "characters and props are SVG files that actions move (`reelspec guide drawings`)"
-            )
+            lines.append(f"nothing fits these words. {DRAW}")
         out.append("\n".join(lines))
     return (
         "\n\n".join(out) + "\n\nall the fields: `reelspec describe element:NAME action:NAME` "

@@ -217,6 +217,9 @@ def test_describe_takes_several_names(capsys: pytest.CaptureFixture[str]) -> Non
     assert main(["describe", "element:text", "action:along", "--json"]) == 0
     both = json.loads(capsys.readouterr().out)
     assert both["element:text"]["element"] == "text" and both["action:along"]["action"] == "along"
+    assert main(["describe", "action:tick", "icon:house"]) == 0
+    out = capsys.readouterr().out
+    assert "takes no repeat" in out and '"name": "house"' in out
     assert main(["describe", "nope", "action:along"]) == 2
     got = capsys.readouterr()
     assert "'nope'" in got.err and got.out.startswith("along: ")

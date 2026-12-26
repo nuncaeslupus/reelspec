@@ -10,6 +10,7 @@ Load when things move in a canvas: which tool draws which movement, then how to 
 - Line width
 - Text settings
 - Appearing in a direction, growing from a side
+- Reading pace
 - Text by word or line
 - Free shapes, and one turning into another
 
@@ -108,6 +109,16 @@ Every action takes these beside `at`, `target`, `action`, `dur` and `ease`:
   solid. `pop-in` / `pop-out` take `origin` too: a popup that grows out of its button.
 - `axis` squeezes what is inside. When text or round corners have to keep their form, use a
   wipe, or `grow` with `to: [w, h]`, which changes the box itself.
+
+## Reading pace
+
+| Pacing | Values |
+|--------|--------|
+| `defaults.pace` (or scene `pace`) | `reveal` (default: text shows as it is read, at `pace_wpm` 220), `hold` (all text at once, 180 wpm) |
+| `defaults.reveal` | `words` (default), `lines`, `type`; else the theme's motion profile picks |
+| `defaults.hold` | seconds held after the last word (default 1.0, plus 0.15 s a line, at most 2 s); with `pace: hold`, the least after the animation, if set |
+
+A fixed `dur` keeps reveal; over 2.5 s with nothing moving is `W-STATIC-HOLD`.
 
 ## Text by word or line
 

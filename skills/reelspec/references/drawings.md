@@ -76,7 +76,7 @@ scenes:
 | gliding, falling, crouching | `animate` `to: { at: [x, y] }`; `ease: ease-in` to fall, `{ bounce: 0.3 }` to land |
 | hiding behind something | list the bush after the character, then move the character down |
 | flying off | `along` through points that leave the frame, plus `animate` `to: { rotate: 700, scale: 0.5 }` for the same seconds |
-| coming in from outside | start with `along`, or with `animate` `to: { at }`: only then may `at` be outside the frame |
+| coming in from outside | start with `along` a list of points, or with `animate` `to: { at }`: only then may `at` be outside the frame |
 | looking at something | `animate` the pupils' drawing 6 to 10 px |
 | effort, fear, a laugh | `wiggle` with `repeat`; `boil` for a hand-drawn tremble |
 | a hit | a fast `animate` to the target, then in the same second `shake` on `camera` and `pop-in` of a splash drawing with `ease: { elastic: 0.5 }` |

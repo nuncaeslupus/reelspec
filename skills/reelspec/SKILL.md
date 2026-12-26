@@ -36,6 +36,7 @@ Read the row that fits the video, then write. One guide is normally enough.
 Open these only when the question comes up ([the index](references/_index.md) says more on each):
 
 - [motion.md](references/motion.md): repeats, staggered starts, bounces, paths, text by word
+  or line, a faster or slower reading pace
 - [charts.md](references/charts.md): a pie, a scatter, stacked bars, numbers that change
 - [diagrams.md](references/diagrams.md): a diagram that draws itself or moves piece by piece
 - [look.md](references/look.md): dials, backgrounds, fonts, `styles:`, a plugin
