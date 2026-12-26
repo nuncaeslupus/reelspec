@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from reelspec import frames, reuse
+from reelspec import encode, frames, reuse
 from reelspec.runtime import PageError, Session
 
 BITS_PER_PIXEL = 0.13  # of a frame: 8 Mbit/s for 1080p at 30 fps
@@ -53,7 +53,7 @@ def _settings(session: Session, fps: int) -> Settings | None:
 def can(session: Session, fps: int) -> bool:
     """Whether the session's browser films its page at this size and rate. REELSPEC_FILM=0 says
     no: a screenshot a frame and x264, slower, for a file about half as large."""
-    if os.environ.get("REELSPEC_FILM", "") == "0":
+    if os.environ.get("REELSPEC_FILM", "") == "0" or not encode.joins():
         return False
     settings = _settings(session, fps)
     return bool(settings and session.page.evaluate("a => reelspec.shot.can(...a)", settings))

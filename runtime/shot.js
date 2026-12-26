@@ -53,19 +53,32 @@
     on = null;
   }
 
+  // What has come to the body since the page went into the canvas (an effect's SVG filter) goes
+  // there too: a filter outside it is painted as it was at first.
+  function gather() {
+    const late = [...document.body.children].filter((e) => e !== on.nook && e.tagName !== 'SCRIPT');
+    on.page.append(...late);
+    on.moved.push(...late);
+  }
+
   // Chrome 159 draws a canvas in the page that starts left of its parent or above it from the
-  // parent's corner, so such a one (a text effect's, a plugin's) goes there by a transform.
+  // parent's corner, so such a one (a text effect's, a plugin's) goes there by a transform while
+  // it is painted. Returns what puts them back.
   function place(page) {
+    const back = [];
     for (const c of page.querySelectorAll('canvas:not([data-bg])')) {
-      const x = c.offsetLeft, y = c.offsetTop, own = c.style.transform;
-      if ((x < 0 || y < 0) && getComputedStyle(c).position === 'absolute') c.style.cssText += `;inset:0 auto auto 0;margin:0;transform:translate(${x}px,${y}px) ${own === 'none' ? '' : own}`;
+      const x = c.offsetLeft, y = c.offsetTop, own = c.style.transform, css = c.style.cssText;
+      if ((x < 0 || y < 0) && getComputedStyle(c).position === 'absolute') {
+        c.style.cssText += `;inset:0 auto auto 0;margin:0;transform:translate(${x}px,${y}px) ${own === 'none' ? '' : own}`;
+        back.push(() => { c.style.cssText = css; });
+      }
     }
+    return () => back.forEach((f) => f());
   }
 
   // What the page shows now, in the canvas.
   const paint = () => new Promise((done, fail) => {
-    const { canvas, page, size, x } = on;
-    place(page);
+    const { canvas, page, size, x } = on, back = place(page);
     canvas.onpaint = () => {
       canvas.onpaint = null;
       try {
@@ -74,6 +87,7 @@
       } catch (e) {
         fail(e);
       }
+      back();
     };
     canvas.requestPaint();
   });
@@ -95,20 +109,25 @@
       },
       error: (e) => { broken = e; },
     });
-    encoder.configure(config(size, codec, rate, fps));
-    for (const [i, t] of times.entries()) {
-      window.reelspec.seek(t);
-      const name = await window.reelspec.picture(plugged);
-      if (!name || name !== last) await paint();
-      last = name;
-      const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
-      encoder.encode(frame, { keyFrame: i === 0 });
-      frame.close();
-      while (!broken && encoder.encodeQueueSize > WAITING) await new Promise((r) => { encoder.addEventListener('dequeue', r, { once: true }); });
-      if (broken) throw broken;
+    try {
+      encoder.configure(config(size, codec, rate, fps));
+      for (const [i, t] of times.entries()) {
+        window.reelspec.seek(t);
+        gather();
+        const name = await window.reelspec.picture(plugged);
+        if (!name || name !== last) await paint();
+        last = name;
+        const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
+        encoder.encode(frame, { keyFrame: i === 0 });
+        frame.close();
+        while (!broken && encoder.encodeQueueSize > WAITING) await new Promise((r) => { encoder.addEventListener('dequeue', r, { once: true }); });
+        if (broken) throw broken;
+      }
+      await encoder.flush();
+    } finally {
+      if (encoder.state !== 'closed') encoder.close();
     }
-    await encoder.flush();
-    encoder.close();
+    if (parts.length !== times.length) throw new Error(`the encoder gave ${parts.length} frames of ${times.length}`);
     return base64(parts);
   }
 

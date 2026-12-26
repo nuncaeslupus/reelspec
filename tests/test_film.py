@@ -28,9 +28,23 @@ BOARD: dict[str, Any] = {
                 "elements": [
                     {"id": "w", "type": "text", "text": "Dust", "size": 160, "at": [400, 200]},
                     {"id": "r", "type": "shape", "kind": "rect", "at": [100, 500, 300, 100]},
+                    {
+                        "id": "t",
+                        "type": "shape",
+                        "kind": "rect",
+                        "at": [900, 100, 300, 300],
+                        "fill": "#ffffff",
+                    },
                 ],
                 "timeline": [
                     {"at": 0.2, "dur": 1.6, "target": "w", "action": "dust-out"},
+                    {
+                        "at": 0.5,
+                        "dur": 1,
+                        "target": "t",
+                        "action": "animate",
+                        "to": {"filter": {"tint": {"color": "#ff0000", "amount": 1}}},
+                    },
                     {
                         "at": 0,
                         "dur": 2,
@@ -100,6 +114,52 @@ def test_the_film_shows_the_same_as_screenshots(tmp_path: Path, jobs: int) -> No
             session.seek(min(i / FPS, page.total))
             want = Image.open(io.BytesIO(session.screenshot("png")))
             assert off(want, image) < 0.002, f"frame {i}"
+
+
+def test_a_canvas_above_its_parent_stays_where_it_is(tmp_path: Path) -> None:
+    """One that lives across frames, as a plugin's may."""
+    with Session((640, 360)) as page:
+        page.load({"version": 1, "title": "t", "scenes": [{"id": "a", "title": {"text": "x"}}]})
+        page.page.evaluate("""() => {
+          const c = document.createElement('canvas');
+          c.width = c.height = 40;
+          c.style.cssText = 'position:absolute;left:-10px;top:-10px;z-index:9';
+          c.getContext('2d').fillRect(0, 0, 40, 40);
+          const box = document.createElement('div');
+          box.style.cssText = 'position:absolute;left:100px;top:100px;z-index:9';
+          box.append(c);
+          document.body.append(box);
+        }""")
+        settings = film._settings(page, FPS)
+        assert settings
+        page.film_start()
+        dark = """() => {
+          const g = document.querySelector('canvas[content]').getContext('2d');
+          const at = (x, y) => Math.max(...g.getImageData(x, y, 1, 1).data.slice(0, 3)) === 0;
+          return [at(92, 92), at(128, 128), at(88, 88), at(132, 132)];
+        }"""
+        for _ in range(3):
+            page.film([0.5], settings)
+            assert page.page.evaluate(dark) == [True, True, False, False]
+        page.film_stop()
+
+
+def test_a_filter_made_while_filming_goes_on_changing(tmp_path: Path) -> None:
+    path = tmp_path / "board.yaml"
+    path.write_text(yaml.safe_dump(BOARD))
+    resolved, preset, out = render._open(path, "x", None)
+    with Session(preset.size) as page:
+        assert render._start(page, resolved, preset, out)
+        page.reset(preset.size)  # a page that has shown nothing yet, as a helper's
+        page.load(out.page)
+        settings = film._settings(page, FPS)
+        assert settings
+        page.film_start()
+        page.film([1.7 + i / 10 for i in range(14)], settings)
+        colour = """() => [...document.querySelector('canvas[content]').getContext('2d')
+          .getImageData(1050, 250, 1, 1).data]"""
+        red, green, *_ = page.page.evaluate(colour)
+        assert red > 200 and green < 60
 
 
 def filmed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, board: dict[str, Any]) -> list[int]:

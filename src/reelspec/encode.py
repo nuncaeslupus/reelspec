@@ -77,6 +77,22 @@ def _writes_videos(exe: str) -> bool:
     return b" libx264 " in proc.stdout and b" libvpx-vp9 " in proc.stdout
 
 
+@functools.lru_cache
+def _joins(exe: str) -> bool:
+    try:
+        proc = subprocess.run(
+            [exe, "-hide_banner", "-bsfs"], capture_output=True, timeout=PROBE_TIMEOUT_S
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return b"setts" in proc.stdout
+
+
+def joins() -> bool:
+    """Whether the ffmpeg here can `join`: 4.4 (2021) and later."""
+    return _joins(ffmpeg())
+
+
 def ffmpeg() -> str:
     """The ffmpeg to run; FfmpegMissing when there is none."""
     own = shutil.which("ffmpeg")
