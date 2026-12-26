@@ -258,6 +258,11 @@ def test_an_unclosed_sum_is_told_at_once() -> None:
     assert SUM.search("{{=" * 8_000) is None
 
 
+def test_a_closed_sum_that_is_too_long_is_told_so(tmp_path: Path) -> None:
+    _, found = _resolve(tmp_path, ["{{= " + "1 + " * 400 + "1}}"])
+    assert [("too long" in message) for _, message in found] == [True]
+
+
 def test_a_sum_in_a_column_nobody_uses_is_no_error(tmp_path: Path) -> None:
     data = {"n": [1], "note": ["{{= 1}}"]}
     assert _resolve(tmp_path, ["{{= n[0]}}"], data=data) == (["1"], [])
