@@ -9,6 +9,7 @@ instead, labelled "<index> · <seconds> s", drawn small: a whole story in one pi
 
 import hashlib
 import io
+import math
 from bisect import bisect_right
 from collections.abc import Sequence
 from pathlib import Path
@@ -40,6 +41,7 @@ MAX_COLS = 4
 MANY = 12  # moments from which a sheet takes WIDE columns
 WIDE = 6
 MAX_TILES = 60
+MIN_EVERY = 0.05  # seconds
 GAP = 8
 LABEL_H = 24
 TILE_W = 480  # first try; shrunk by SHRINK until the PNG fits
@@ -75,13 +77,14 @@ def tile_times(
 
 def _moments(total: float, every: float | None, times: Sequence[float]) -> list[float]:
     """The seconds asked for: `times`, or one in the middle of every `every` seconds."""
-    if every is not None:
-        asked = [round((i + 0.5) * every, 2) for i in range(max(1, round(total / every)))]
-        asked = [min(t, round(total, 2)) for t in asked]
-    else:
-        asked = list(times)
-    if len(asked) > MAX_TILES:
-        raise UsageError(f"{len(asked)} moments; a sheet holds {MAX_TILES}, so space them out more")
+    if every is not None and not MIN_EVERY <= every < math.inf:
+        raise UsageError(f"every: {MIN_EVERY} seconds or more, not {every:g}")
+    count = len(times) if every is None else max(1, math.ceil(total / every - 1e-6))
+    if count > MAX_TILES:
+        raise UsageError(f"{count} moments; a sheet holds {MAX_TILES}, so space them out more")
+    asked = list(times)
+    if every is not None:  # the last step may be cut short: its tile is the video's end
+        asked = [round(min((i + 0.5) * every, total), 2) for i in range(count)]
     for t in asked:
         if not 0 <= t <= total + 0.01:
             raise UsageError(f"--t {t:g} is outside the board's 0..{total:.2f} s")
@@ -149,7 +152,8 @@ def sheet(
     late = kits.KEY in resolved.board  # a block is made to be seen complete
     frames: list[Image.Image] = []
     moments = every is not None or bool(times)
-    with Session(preset.size, scale=0.5 if moments else 1) as session:
+    half = moments and preset.size[0] >= 2 * TILE_W
+    with Session(preset.size, scale=0.5 if half else 1) as session:
         if not _start(session, resolved, preset, out) or _blocked(out.findings, force):
             return out
         try:

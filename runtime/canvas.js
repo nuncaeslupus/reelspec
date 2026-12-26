@@ -4,7 +4,7 @@
 //   reelspec.element(name, {size?: [w, h], build(node, el, ctx, ptr: its pointer) -> {content?, update?(st, t, actx)}?})
 //                          (span?(el) -> seconds: an element that times itself counts toward the scene's anim)
 //                          (update gets the action ctx below: state(id) reads another element this frame)
-//   reelspec.action(name, {dur, enter?, exit?, walks?: what points at its target goes along, comes?(entry, before): it starts from another place, where it waits (before: the actions its target had earlier), targets?: [params], words?: [what those may say instead], apply(st, p, entry, ctx, s)})
+//   reelspec.action(name, {dur, enter?, exit?, walks?: what points at its target goes along, comes?(entry, before): it starts from another place, where it waits (before: the entries its target had earlier), targets?: [params], words?: [what those may say instead], apply(st, p, entry, ctx, s)})
 //                          (s: seconds since the entry, or its pass of a `repeat`, started;
 //                          span?(entry, dur) -> its seconds; repeats: it reads `repeat` itself, s counting every pass; late:
 //                          applied after every other element entry, so it reads other
@@ -266,7 +266,7 @@
     for (const x of tl) {
       const c = actionOf(x.e.action).comes; // the first that comes in from somewhere waits there
       if (c && !gone.has(x.key)) { gone.add(x.key); if (c(x.e, before[x.key] || [])) x.first = true; }
-      (before[x.key] ||= []).push(x.e.action);
+      (before[x.key] ||= []).push(x.e);
       if (firsts.has(x.key) || TWEENS.includes(x.e.action)) continue; // tweens keep it hidden
       firsts.add(x.key); if (actionOf(x.e.action).enter) x.first = true;
     }

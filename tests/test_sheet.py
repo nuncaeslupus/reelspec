@@ -9,6 +9,7 @@ from PIL import Image
 
 from reelspec import render, sheet
 from reelspec.cli import main
+from reelspec.render import UsageError
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "examples" / "readme-demo.yaml"
@@ -106,6 +107,10 @@ def test_sheet_of_moments(tmp_path: Path) -> None:
 
 
 def test_sheet_moments_are_in_the_middle_of_their_steps() -> None:
-    assert sheet._moments(3.2, 1, ()) == [0.5, 1.5, 2.5]
+    assert sheet._moments(3.2, 1, ()) == [0.5, 1.5, 2.5, 3.2]  # its end too
+    assert sheet._moments(3 * 1.1, 1.1, ()) == [0.55, 1.65, 2.75]
+    for every in (0, -1, 1e-9, float("inf")):
+        with pytest.raises(UsageError, match="every"):
+            sheet._moments(3.2, every, ())
     assert sheet._moments(0.3, 1, ()) == [0.3]
     assert sheet._moments(3.2, None, [0, 3.2]) == [0, 3.2]

@@ -290,8 +290,8 @@
   const clock = (x) => { const r = Math.round(x * 1e7) / 1e7 + 0; return [r, Math.sign(x - r)]; };
   // On screen at its own time lt. The last scene stays to the end: total - start can come out a
   // rounding step above its dur, which left the video's last frame empty. At a cut the scene goes
-  // once the next one starts: its own time can come out a step below its dur, and both showed.
-  const shown = (t, sc, next) => t - sc.start >= 0 && (!next || (t - sc.start < sc.dur && (next.tr > 0 || t < next.start)));
+  // as the next one starts: its own time can come out a step off its dur, and both showed, or none.
+  const shown = (t, sc, next) => t >= sc.start && (!next || (next.tr > 0 ? t - sc.start < sc.dur : t < next.start));
 
   function seek(t) {
     const { scenes, loop, total } = state;
