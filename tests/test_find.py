@@ -87,6 +87,8 @@ NEEDS = {
     "dim everything but one thing": {"action:spotlight", "element:highlight"},
     "a house": {"icon:house"},
     "robot": {"icon:bot"},
+    "24 hour strip with coloured periods": {"element:periods"},
+    "the opening hours of a day": {"element:periods"},
     "three columns of benefits with icons": {"element:feature-grid", "template:features"},
 }
 

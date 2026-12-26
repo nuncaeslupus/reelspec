@@ -27,3 +27,6 @@ Load when a chart is a pie, a scatter or stacked, or its numbers change: the kin
 - `animate` `to: {data}` takes the chart to other numbers: as many as it has, `series` matched
   by name. The axis holds every state, so it stays still.
 - In a container, `size: fill` takes the cell (at least 240 x 200 px).
+- The day, or a year, cut into named stretches is `periods`, not a chart: `{ type: periods, id: day,
+  unit: h, items: [{ to: 8, text: Night }, { to: 18, text: Day }, { to: 24, text: Night }],
+  highlight: 1, highlight_at: 4 }`; the same text gets the same colour, `day#1` is a target.

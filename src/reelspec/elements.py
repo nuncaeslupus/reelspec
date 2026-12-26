@@ -78,6 +78,7 @@ from reelspec.elements_people import (  # noqa: E402
     PEOPLE_ELEMENTS,
     VOICE_ELEMENTS,  # noqa: E402
 )
+from reelspec.elements_periods import PERIODS_ELEMENTS  # noqa: E402
 from reelspec.elements_run import RUN_ELEMENTS  # noqa: E402
 from reelspec.elements_story import STORY_CHECK, STORY_ELEMENTS  # noqa: E402
 from reelspec.elements_uikit import UIKIT  # noqa: E402
@@ -94,6 +95,7 @@ for _e in [
     *PEOPLE_ELEMENTS, *LAYOUT_ELEMENTS, *STORY_ELEMENTS,
     *DIAGRAM_ELEMENTS,
     *MAP_ELEMENTS,
+    *PERIODS_ELEMENTS,
 ]:  # fmt: skip
     _e = with_emphasis(replace(_e, style_keys=_e.style_keys or builtin_style_keys(_e.name)))
     _api.element(_e)

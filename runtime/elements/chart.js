@@ -116,6 +116,8 @@
 
   R.element('chart', R.chartDef = { // R.chartDef: what presets over chart build on (story.js growth)
     size: [640, 400],
+    // bars picked out in turn; elements_run.py `self_span` says the same
+    span: (el) => Math.max(0, ...Object.values(el.highlight && typeof el.highlight === 'object' ? el.highlight : {}).filter((v) => v.at != null).map((v) => v.at + PICK)),
     build(node, el, ctx, ptr) {
       const svg = svgEl(node, 'svg', { width: '100%', height: '100%' });
       svg.style.cssText = 'position:absolute;inset:0;overflow:visible';

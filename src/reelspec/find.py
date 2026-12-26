@@ -153,6 +153,8 @@ USES: dict[str, str] = {
     "element:chart": "graph columns year plot data line bars trend growth statistics pie"
     " donut slices share percent scatter points stacked sales revenue prices hours values bar"
     " picked highlighted csv file figures",
+    "element:periods": "strip band 24 hour hours of the day schedule time ranges slots zones shifts"
+    " tariff phases seasons coloured segments stretches periods",
     "element:person": "people speaker human character mascot robot animal cartoon"
     " talking conversation office phone call",
     "element:svg": "own drawing character animal scenery cartoon illustration vector",
