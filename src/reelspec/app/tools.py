@@ -139,17 +139,20 @@ _opened = threading.local()
 def _note_open(event: str, args: tuple[Any, ...]) -> None:
     names = getattr(_opened, "names", None)
     if event == "open" and names is not None and isinstance(args[0], str | bytes | os.PathLike):
-        frame = sys._getframe(1)
-        while frame.f_back and not str(frame.f_globals.get("__name__")).startswith("reelspec."):
+        way, frame = [], sys._getframe(1).f_back
+        while frame and frame.f_code is not _reads.__code__:
+            if str(frame.f_globals.get("__name__")).startswith("reelspec."):
+                way.append(f"{frame.f_code.co_qualname}:{frame.f_lineno}")
             frame = frame.f_back
-        names.add((os.fsdecode(args[0]), frame.f_code.co_qualname))
+        names.add((os.fsdecode(args[0]), " ".join(way)))
 
 
 def _reads(text: str, path: Path) -> set[tuple[str, str]]:
     """The files of the project, other than what `_shows` allows, that drawing this storyboard
-    opens, each with what opens it: an agent that could add one would see its words in the
-    picture of a frame, and one value of a file is not the whole of it. They are those really
-    opened, for a storyboard has many ways to name a file."""
+    opens, each with the way through the program that opened it: an agent that could add one
+    would see its words in the picture of a frame, and a page drawn from a file, or one value of
+    it, is not its source. They are those really opened, for a storyboard has many ways to name
+    a file."""
     from reelspec import model
     from reelspec.app.live import _strings
     from reelspec.model import BoardError
@@ -165,14 +168,14 @@ def _reads(text: str, path: Path) -> set[tuple[str, str]]:
             raw = model.parse_text(text, path.name)
             # another value of a file the user's own storyboard reads is new too
             out = {(s, "") for _, s in _strings(raw) if s.startswith("json:")}
-            resolve(raw, path.parent, font_mode="offline")
+            resolve(raw, path.parent)  # as `_check` does it
         names = _opened.names
     finally:
         _opened.names = None
-    for name, reader in names:
+    for name, way in names:
         full = Path(os.path.realpath(name))
         if full.is_relative_to(ROOT) and not _shows(inner := full.relative_to(ROOT).as_posix()):
-            out.add((inner, reader))
+            out.add((inner, way))
     return out
 
 

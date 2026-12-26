@@ -216,3 +216,27 @@ def test_another_value_of_a_file_the_user_shows_is_refused(folder: Path) -> None
         tools.create_board("new/two.yaml", text)
     assert not (folder / "new").exists()
     assert tools.create_board("new/two.yaml", BOARD).startswith("saved")
+
+
+@pytest.mark.parametrize(
+    ("shown", "file", "words"),
+    [
+        (
+            "board: {data: work.json}",
+            "work.json",
+            '{"columns": ["Now"], "steps": ["One"], "cards": [], "notes": "s3cret"}',
+        ),
+        ("chat: {user: Hi, agent: Sure, result: page.html}", "page.html", "<!-- s3cret --><b>Hi</b>"),
+        ("terminal: {lines: log.txt}", "log.txt", "one"),
+    ],
+)
+def test_what_is_drawn_from_a_file_does_not_open_its_source(
+    folder: Path, shown: str, file: str, words: str
+) -> None:
+    (folder / file).write_text(words)
+    scene = f"  - {{{shown}, dur: 3}}\n"
+    (folder / "one.yaml").write_text(BOARD + scene)
+    assert tools.edit_board("one.yaml", [{"old": "Bye", "new": "Hi"}]).startswith("saved")
+    source = f"  - {{split: {{code: {{file: {file}}}, result: {{html: hi}}}}}}\n"
+    with pytest.raises(Refused, match="only the user"):
+        tools.edit_board("one.yaml", [{"old": scene, "new": scene + source}])

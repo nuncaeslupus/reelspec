@@ -26,8 +26,14 @@ function follow(place, before, after) {
       // with others just like it nobody can tell which of them it is now
       const only = before.filter(same).length === 1 && after.filter(same).length === 1;
       if (only) keys[i] = String(after.findIndex(same));
-      // a name its author gave is gone; one that reelspec gave (`_stack1`) comes and goes
-      else if (before.length !== after.length || (one?.id != null && !String(one.id).startsWith('_') && !same(after[key]))) return '';
+      else if (!same(after[key])) {
+        // it changed in its place, unless its name is gone (one that reelspec gave, `_stack1`,
+        // comes and goes) or what is there now came from another place
+        const named = one?.id != null && !String(one.id).startsWith('_');
+        const there = JSON.stringify(after[key]);
+        const many = (list) => list.filter((o) => JSON.stringify(o) === there).length;
+        if (named || before.length !== after.length || many(after) <= many(before)) return '';
+      } else if (before.length !== after.length) return '';
     }
     before = before?.[key];
     after = after?.[keys[i]];
@@ -110,6 +116,14 @@ export class Panel extends EventTarget {
     let found;
     try { found = await get('controls?' + encodeURIComponent(place)); } catch { return; } // the next video asks again
     if (turn !== this.turn || (again && this.busy && !this.moved)) return;
+    // a video that came during the question makes the answer old, and its places with it
+    const newest = this.player.latest;
+    if (newest && newest !== last && newest.version !== found.version && !this.player.old.has(newest.version)) {
+      const to = place && this.board ? follow(place, this.board, newest.board) : place;
+      this.board = newest.board;
+      await this.open(to, look, true);
+      return;
+    }
     // what was just saved may not be drawn yet: these controls are still good for it
     const { old, saved, kept } = this.player;
     const late = old.has(found.version);
