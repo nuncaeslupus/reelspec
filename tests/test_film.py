@@ -162,6 +162,23 @@ def test_a_filter_made_while_filming_goes_on_changing(tmp_path: Path) -> None:
         assert red > 200 and green < 60
 
 
+def test_a_paint_that_never_comes_is_an_error_and_the_page_can_film_again() -> None:
+    with Session((640, 360)) as page:
+        page.load({"version": 1, "title": "t", "scenes": [{"id": "a", "title": {"text": "x"}}]})
+        settings = film._settings(page, FPS)
+        assert settings
+        page.film_start(patience=0.3)
+        page.page.evaluate("""() => {
+          const c = document.querySelector('canvas[content]');
+          // the paint comes, and tells nobody; what gives up on it sets null, which ends this
+          Object.defineProperty(c, 'onpaint', { configurable: true,
+            set(f) { if (f === null) delete c.onpaint; } });
+        }""")
+        with pytest.raises(PageError, match="not painted in time"):
+            page.film([0.5], settings)
+        assert page.film([0.5], settings)
+
+
 def filmed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, board: dict[str, Any]) -> list[int]:
     """Render it; how many frames each piece that was filmed has."""
     made: list[int] = []

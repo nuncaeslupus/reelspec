@@ -3,8 +3,9 @@
 // encoder. Where the browser can't, frames.py takes screenshots and encode.py runs x264.
 //
 //   shot.can(size, codec, rate, fps)          -> whether this browser can
-//   shot.start()                              -> the page goes inside the canvas (after the
-//                                                checks, which measure it)
+//   shot.start(late)                          -> the page goes inside the canvas (after the
+//                                                checks, which measure it); late(f) calls f when
+//                                                a paint takes too long, and returns what stops it
 //   shot.film(times, size, codec, rate, fps, plugged)
 //                                             -> the frames at `times` as base64 H.264, the
 //                                                first one a key frame
@@ -25,7 +26,7 @@
     }
   }
 
-  function start() {
+  function start(late) {
     if (on) return;
     const W = window.innerWidth, H = window.innerHeight, body = document.body, look = getComputedStyle(body);
     const box = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;`;
@@ -43,7 +44,7 @@
     nook.append(canvas);
     canvas.append(page);
     page.append(...moved);
-    on = { nook, canvas, page, moved, size, x: canvas.getContext('2d', { alpha: false, willReadFrequently: true }) };
+    on = { late, nook, canvas, page, moved, size, x: canvas.getContext('2d', { alpha: false, willReadFrequently: true }) };
   }
 
   function stop() {
@@ -79,9 +80,9 @@
   // What the page shows now, in the canvas.
   const paint = () => new Promise((done, fail) => {
     const { canvas, page, size, x } = on, back = place(page);
-    const late = setTimeout(() => { canvas.onpaint = null; back(); fail(new Error('the page was not painted in 30 s')); }, 30000);
+    const painted = on.late(() => { canvas.onpaint = null; back(); fail(new Error('the page was not painted in time')); });
     canvas.onpaint = () => {
-      clearTimeout(late);
+      painted();
       canvas.onpaint = null;
       try {
         x.drawElementImage(page, 0, 0, ...size);

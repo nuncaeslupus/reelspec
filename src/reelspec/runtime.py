@@ -427,9 +427,12 @@ class Session:
         result: list[dict[str, Any]] = self._call("() => reelspec.measure()")
         return result
 
-    def film_start(self) -> None:
-        """The loaded page goes into a canvas, for `film` alone, until `film_stop`."""
-        self._call("() => reelspec.shot.start()")
+    def film_start(self, patience: float = 30) -> None:
+        """The loaded page goes into a canvas, for `film` alone, until `film_stop`. A paint that
+        takes longer than `patience` s is a PageError."""
+        # frames depend on no clock, so the runtime has none: it is lent this one
+        late = "f => { const id = setTimeout(f, ms); return () => clearTimeout(id); }"
+        self._call(f"ms => reelspec.shot.start({late})", patience * 1000)
 
     def film(self, times: Sequence[float], settings: tuple[list[int], str, int, int]) -> bytes:
         """The frames at `times` as H.264 (Annex B), the first a key frame; `settings`: film.py."""
