@@ -393,6 +393,12 @@ class Session:
     def seek(self, t: float) -> None:
         self._call("t => reelspec.seek(t)", t)
 
+    def picture(self) -> str:
+        """A name for the picture on the page now: frames that share it are the same picture.
+        Empty when the page can't tell."""
+        result: str = self._call("plugged => reelspec.picture(plugged)", bool(plugins.SCRIPTS))
+        return result
+
     def views(self, times: Sequence[float]) -> list[dict[str, Any]]:
         """What the frame at each of `times` depends on: {on: [{scene, at, ...}], clock}."""
         call = "([ts, plugged]) => { reelspec.plugged = plugged; return reelspec.views(ts); }"

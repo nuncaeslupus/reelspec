@@ -486,7 +486,7 @@
     const speed = typeof spec.speed === 'number' ? spec.speed : SPEEDS[spec.speed || 'slow'];
     let P = CYCLE / speed;
     if (period) P = period / Math.max(1, Math.round(period / P)); // whole cycles over a loop
-    const cv = document.createElement('canvas');
+    const cv = document.createElement('canvas'); cv.dataset.bg = ''; // reelspec.picture() knows when it moves
     const dpr = window.devicePixelRatio || 1;
     cv.width = Math.round(window.innerWidth * dpr); cv.height = Math.round(window.innerHeight * dpr);
     cv.className = 'bg-layer';
@@ -596,7 +596,7 @@
     base.style.cssText = 'position:absolute;inset:0;overflow:hidden;background:' + (from ? '' : 'var(--bg)');
     to.prepend(base);
     if (!from) { if (glowEl) { const g = base.appendChild(glowEl.cloneNode()); g.style.display = ''; } return () => {}; }
-    const cv = base.appendChild(document.createElement('canvas'));
+    const cv = base.appendChild(document.createElement('canvas')); cv.dataset.bg = '';
     [cv.width, cv.height] = [from.cv.width, from.cv.height];
     cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%';
     return () => {

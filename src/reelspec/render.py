@@ -367,11 +367,12 @@ def render_one(
                 asked += _draw_frames(
                     session, preset, out, folder, home, used, jobs, alpha, progress
                 )
-            if home:
-                reuse.prune(home, used)
             targets = {fmt: base.with_name(f"{base.name}.{fmt}") for fmt in chosen}
             gif_width = round(preset.gif_width * min(scale, 1))
-            encode.encode(folder, preset.fps, gif_width, targets)
+            cuts = [math.ceil(sc.start * preset.fps - 1e-9) for sc in out.scenes]
+            used |= encode.encode(folder, preset.fps, gif_width, targets, cuts, home)
+            if home:
+                reuse.prune(home, used)
             out.outputs = targets
             out.page_requests = len(session.requests) + asked
         except PageError as exc:

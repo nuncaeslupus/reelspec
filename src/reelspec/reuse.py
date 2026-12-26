@@ -4,8 +4,8 @@ A frame depends on the runtime's code, the browser, what every scene shares (the
 defaults, page size), the scenes on screen with the clock of each, and, under a background that
 moves, the video's own clock. `keys` hashes exactly that per frame, so a scene that only starts
 earlier or later keeps its frames. Kept frames live in `~/.cache/reelspec/frames/<output>/`
-(`$XDG_CACHE_HOME` honoured): one folder per output, holding its last render's frames only;
-the longest unused folders go when all of them pass LIMIT.
+(`$XDG_CACHE_HOME` honoured): one folder per output, holding its last render's frames only, with
+the pieces of its MP4 (encode.py); the longest unused folders go when all of them pass LIMIT.
 """
 
 import hashlib

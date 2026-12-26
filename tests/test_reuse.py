@@ -2,13 +2,15 @@
 
 import copy
 import os
+import subprocess
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
+from PIL import Image
 
-from reelspec import render, reuse
+from reelspec import encode, render, reuse
 from reelspec.cli import main
 
 BOARD: dict[str, Any] = {
@@ -181,3 +183,61 @@ def test_a_size_or_rate_out_of_range_is_refused(tmp_path: Path, wrong: list[str]
     with pytest.raises(SystemExit) as stop:
         main(["render", str(tmp_path / "board.yaml"), *wrong])
     assert stop.value.code == 2
+
+
+def test_pieces_start_with_scenes_and_cover_every_frame() -> None:
+    assert encode.pieces(100) == [(0, 100)]
+    assert encode.pieces(100, [0, 40, 50, 90, 100, 400]) == [(0, 40), (40, 60)]
+    assert encode.pieces(700, [40]) == [(0, 40), (40, 250), (290, 250), (540, 160)]
+    assert encode.pieces(279) == [(0, 279)]  # no piece of a few frames at the end
+    assert encode.pieces(280) == [(0, 250), (250, 30)]
+    assert encode.pieces(1) == [(0, 1)]
+
+
+def video(tmp_path: Path, board: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> int:
+    """Render it as MP4; how many pieces were encoded."""
+    path = tmp_path / "board.yaml"
+    path.write_text(yaml.safe_dump(board, sort_keys=False))
+    ran: list[list[str]] = []
+    run = encode._run
+
+    def noted(args: list[str], frames: Path) -> None:
+        ran.append(args)
+        run(args, frames)
+
+    with monkeypatch.context() as m:
+        m.setattr(encode, "_run", noted)
+        out = render.render(path, tmp_path / "out", ["mp4"], "readme-gif", fps=30)
+    assert out.outputs, out.findings
+    seconds, _ = encode.probe(out.outputs["mp4"])
+    assert seconds == pytest.approx(len(out.frame_hashes) / 30, abs=0.02)
+    return sum("libx264" in args for args in ran)
+
+
+def test_only_the_changed_pieces_of_the_mp4_are_encoded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    longer: dict[str, dict[str, Any]] = {k: {"dur": 2} for k in "abc"}
+    assert video(tmp_path, edited(**longer), monkeypatch) == 3
+    first = (tmp_path / "out.mp4").read_bytes()
+    assert video(tmp_path, edited(**longer), monkeypatch) == 0
+    assert (tmp_path / "out.mp4").read_bytes() == first
+    longer["c"]["title"] = {"text": "Changed"}  # it fades in within its own piece
+    assert video(tmp_path, edited(**longer), monkeypatch) == 1
+    assert (tmp_path / "out.mp4").read_bytes() != first
+
+
+def test_a_joined_mp4_shows_every_frame_in_its_place(tmp_path: Path) -> None:
+    frames = tmp_path / "frames"
+    frames.mkdir()
+    for i in range(100):
+        Image.new("L", (64, 64), 20 + 2 * i).save(frames / f"{i + 1:05d}.jpg", quality=95)
+    encode.mp4(frames, 25, tmp_path / "o.mp4", [33, 66])
+    raw = subprocess.run(
+        [encode.ffmpeg(), "-v", "error", "-i", str(tmp_path / "o.mp4")]
+        + ["-vf", "scale=1:1", "-pix_fmt", "gray", "-f", "rawvideo", "-"],
+        capture_output=True,
+        check=True,
+    ).stdout
+    assert len(raw) == 100
+    assert all(abs(got - (20 + 2 * i)) <= 3 for i, got in enumerate(raw))
