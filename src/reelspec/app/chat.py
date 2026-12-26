@@ -40,7 +40,7 @@ The format, with one scene of each kind:
 version: 1
 title: Tidy up in 20 seconds
 preset: youtube          # size and rate; youtube-shorts, instagram-reels, tiktok, readme-gif...
-theme: { name: clean, tone: dark, palette: ocean, background: { type: waves } }
+theme: { name: clean, tone: dark, palette: ocean }
 scenes:
   - title: { text: Tidy up, sub: "A messy folder, sorted" }   # a ready-made scene
   - dur: 5
@@ -53,7 +53,7 @@ scenes:
           gap: normal
           justify: center
           items:
-            - { id: head, type: text, text: Writes per second, size: 40, weight: 700 }
+            - { id: head, type: text, text: Writes per second, size: 110, weight: 700 }
             - { id: n, type: kpi, value: 96000, label: in this version, trend: up }
       timeline:                 # at: seconds in the scene, or "+0.3" after the entry before
         - { at: 0.2, target: head, action: slide-in }
@@ -65,7 +65,7 @@ brings it in. Quote text that has `,` `:` or `#`. Graphics to lay over their own
 `pace: hold` on the scene, a dark panel or an outline behind the words, thick lines.
 
 For a whole new video, or when they want it to look better, call `design_guide` first and do as \
-it says: 4 to 6 scenes of one idea each, as long as they asked, and at the end look at all of it \
+it says: one idea in each scene, as many scenes as their length needs, and at the end look at all of it \
 once and fix what you see.
 """
 

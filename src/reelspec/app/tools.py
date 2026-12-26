@@ -21,6 +21,7 @@ from typing import Any
 import yaml
 
 from reelspec import mcp_server as base
+from reelspec.app.edit import _COMPOSER
 from reelspec.app.history import write
 from reelspec.mcp_server import Refused
 
@@ -68,7 +69,7 @@ def _board_text(path: Path) -> str:
 def _scenes(text: str) -> list[tuple[int, int]]:
     """Where the text of each scene starts and ends."""
     try:
-        root = yaml.compose(text, yaml.SafeLoader)
+        root = yaml.compose(text, _COMPOSER)
     except (yaml.YAMLError, ValueError, RecursionError):
         return []
     pairs = root.value if isinstance(root, yaml.MappingNode) else []
@@ -266,7 +267,7 @@ def look(board: str, t: float | None = None) -> Any:
     _board_text(path)
     if t is not None:
         return base.render_still(str(path), t, None, None, True)
-    for every in (1, 3, 10):
+    for every in (1, 3, 10, 60):
         try:
             return base.render_sheet(str(path), None, None, True, every=every)
         except Refused as exc:

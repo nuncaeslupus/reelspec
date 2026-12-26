@@ -246,12 +246,21 @@ def test_what_is_drawn_from_a_file_does_not_open_its_source(
         tools.edit_board("one.yaml", [{"old": scene, "new": scene + source}])
 
 
+def test_a_scene_is_read_whatever_reads_the_file(folder: Path) -> None:
+    """The two readers of YAML differ: a `?` without quotes stops the slow one."""
+    (folder / "one.yaml").write_text(BOARD.replace("text: Hello", "text: Hello 🍳?"))
+    assert tools.read_board("one.yaml", 1).strip() == "- {title: {text: Bye}, dur: 2}"
+
+
 def test_the_example_of_the_design_guide_is_a_good_video(folder: Path) -> None:
     """What the agent copies has nothing to fix, not even a warning, and fills the frame."""
     example = tools.design_guide().split("```yaml\n")[1].split("```")[0]
     said = tools.create_board("intro.yaml", example)
     assert said.startswith("saved\n")
     assert "error" not in said and "warning" not in said
+    assert "🍝" in tools.read_board("intro.yaml", 2) and "🍳" not in tools.read_board(
+        "intro.yaml", 2
+    )
     assert len(tools.design_guide()) < 7000, "it is read in each conversation that makes a video"
 
 

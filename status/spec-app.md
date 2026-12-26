@@ -199,7 +199,7 @@ The window and the closed frame talk only by messages: `load` (the resolved boar
 
 ### The agent
 
-- Started as `claude -p` with the user's own sign-in, reelspec's own short instructions, **none of Claude Code's own tools**, and only these reelspec tools: `find_parts`, `describe_scene` (shorter than `get_schema`), `read_board`, `edit_board`, `create_board`, `render_still`.
+- Started as `claude -p` with the user's own sign-in, reelspec's own short instructions, **none of Claude Code's own tools**, and only these reelspec tools: `find_parts`, `describe_scene` (shorter than `get_schema`), `read_board`, `edit_board`, `create_board`, `design_guide`, `render_still`.
 - `edit_board` replaces one exact piece of text, refuses any path outside the project folder, and answers with what `check` found. So the limits are ours and do not depend on the agent's program.
 - Any agent connection gives the window the same five events: `text`, `working`, `changed`, `done`, `failed`. The chat panel knows nothing about Claude.
 

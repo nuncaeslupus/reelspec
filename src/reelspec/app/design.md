@@ -6,11 +6,12 @@ background from start to end, every scene the same. Avoid all four.
 - **Decide first**, in your head: the subject's own things (food, tools, places), three strong
   colours that belong to it, and what the biggest thing of each scene is.
 - **Fill the frame.** At 1920x1080: one or two words 300 to 400 px, a name 200 to 260, a sentence
-  110 to 140, a second line 70 or more. Nothing under 60. Shorts, 1080x1920: a word 260, a name
-  180, a sentence 100, in the upper two thirds. What is in a scene takes 80% of its width.
+  110 to 140, a second line 70 or more. Nothing under 60. What is in a scene takes 80% of its
+  width. Shorts, 1080x1920: all between x 65 and 960 and y 270 and 1250, for the buttons cover
+  the rest; a word of 7 letters 190, a sentence 100 in several lines, emoji 300 to 600.
 - **Show the thing.** Colour emoji are good pictures when they are large: `type: text, text: "🍅"`
-  with a `size` of 200 to 550, one of the plain ones and not a person at work or a flag. Take a line icon only for an abstract idea, 300 px or more with
-  thick lines. The user's own pictures and clips are better than both.
+  with a `size` of 200 to 550, one of the plain ones and not a person at work or a flag. Take a line icon only for an abstract idea, and large: its `at` gives
+  the size, 300 px or more, and `width` the thickness of its lines. The user's own pictures and clips are better than both.
 - **Change the ground with each scene**: `bg: { type: solid, colors: ["#c8321f"] }`, dark words on
   light grounds and light on dark ones. Leave the patterns (waves, dots) for when they mean
   something.
@@ -21,7 +22,7 @@ background from start to end, every scene the same. Avoid all four.
   `pop-in`, `drop-in`, `slide-in`, with `stagger` for several. Then let the picture move a little
   (`animate` with `rotate`) until the end.
 - **Weight and letters**: `weight: 900` for what counts, 600 for the rest.
-- 2 to 4 seconds a scene. `transition: push`, `iris` or `wave` between them.
+- 2 to 4 seconds a scene in a short intro; longer ones, up to 6, in a longer video. `transition: push`, `iris` or `wave` between them.
 - **The end is as large as the start**: what to do now, in big words.
 
 A 12 second intro made this way. Take the way it is made, not its colours, places or words:
@@ -40,7 +41,7 @@ scenes:
     dur: 3
     canvas:
       elements:
-        - { id: word, type: text, text: Hungry?, size: 380, weight: 900, color: "#fff3df", align: center, at: [110, 300, 1700, 480] }
+        - { id: word, type: text, text: "Hungry?", size: 380, weight: 900, color: "#fff3df", align: center, at: [110, 300, 1700, 480] }
         - { id: a, type: text, text: "🍅", size: 220, at: [120, 60, 280, 280] }
         - { id: b, type: text, text: "🧄", size: 200, at: [1500, 60, 280, 280] }
         - { id: c, type: text, text: "🌶️", size: 210, at: [250, 760, 280, 280] }
