@@ -63,3 +63,36 @@ scenes:
         - { at: 0.4, target: ["loop#plan", "loop#do", "loop#see"], action: pop-in, stagger: 0.5, dur: 0.5 }
         - { at: 2, target: ["loop#plan->do", "loop#do->see", "loop#see->plan"], action: draw, stagger: 0.5, dur: 0.6 }
         - { at: 4, target: loop, action: boil, dur: 2 }
+  - dur: 7.5
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { type: text, text: "One turns into another", at: [80, 50], size: 44, weight: 700 }
+        - id: plan
+          type: diagram
+          at: [80, 140, 1120, 530]
+          weight: bold
+          dur: 0.6
+          colors: { ship: accent2, test: accent }
+          spec:
+            kind: flow
+            nodes: [{ id: ask, text: Ask }, { id: build, text: Build }, { id: ship, text: Ship }]
+            edges: [{ from: ask, to: build }, { from: build, to: ship }]
+      timeline:
+        # what has the same id in both slides; the rest comes in or leaves
+        - at: 1.4
+          target: plan
+          action: become
+          dur: 1.2
+          spec:
+            kind: flow
+            nodes: [{ id: ask, text: Ask }, { id: build, text: Build }, { id: test, text: Test }, { id: ship, text: Ship }]
+            edges: [{ from: ask, to: build }, { from: ask, to: test }, { from: build, to: ship }, { from: test, to: ship }]
+        - at: 4
+          target: plan
+          action: become
+          dur: 1.2
+          spec:
+            kind: cycle
+            nodes: [{ id: ask, text: Ask }, { id: build, text: Build }, { id: test, text: Test }, { id: ship, text: Ship }]
+            edges: [{ from: ask, to: build }, { from: build, to: test }, { from: test, to: ship }, { from: ship, to: ask }]

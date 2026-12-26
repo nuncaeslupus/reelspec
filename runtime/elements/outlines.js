@@ -5,6 +5,7 @@
 //     basic.js fits it by its own box.
 //   reelspec.outlines.of(node, w, h) -> {loops, paint}: the outline an element draws, in px of
 //     its box: its geometry when it is a shape, else its box with rounded corners.
+//   reelspec.outlines.along(shape, map) -> loops: a drawn SVG shape's outline, each point mapped
 //   reelspec.outlines.between(a, b) -> (p) -> {d, lines: [{d, o}]}: `a` at 0 and `b` at 1 (morph
 //     `outline`); lines: the same as strokes, where the side that closes a filled but open path,
 //     which has no line there, comes or goes with the opacity o
@@ -179,5 +180,5 @@
     return (p) => { const now = each.map((go) => go(p)); return { d: now.map((o) => o.d).join(''), lines: now.flatMap((o) => o.lines) }; };
   }
 
-  R.outlines = { of, between };
+  R.outlines = { of, between, along };
 })();

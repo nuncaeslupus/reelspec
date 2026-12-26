@@ -27,6 +27,7 @@ NEEDS = {
     "roadmap with dates": {"element:timeline"},
     "explain the architecture of a system": {"element:diagram", "template:diagram"},
     "move one box of a diagram": {"element:diagram-piece", "element:diagram"},
+    "a diagram turns into another": {"action:become"},
     "a process with boxes and arrows": {"element:flow"},
     "type a command in a terminal": {"template:terminal", "element:frame-terminal"},
     "code changes with added and removed lines": {"element:diff"},

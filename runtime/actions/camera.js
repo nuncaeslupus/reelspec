@@ -28,7 +28,7 @@
     dur: 0.5, targets: ['to'],
     apply(cam, p, e, ctx) {
       const st = ctx.state(e.to);
-      const c = st ? { x: st.home[0] + st.tx, y: st.home[1] + st.ty } : ctx.point(e, 'to');
+      const c = ctx.piece(e.to) || (st ? { x: st.home[0] + st.tx, y: st.home[1] + st.ty } : ctx.point(e, 'to'));
       toward(cam, p, c.x, c.y, e.scale);
     },
   });

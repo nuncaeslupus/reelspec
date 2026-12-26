@@ -9,6 +9,7 @@
 //                                on its node (owners: every element's node, so a nested
 //                                element keeps its own paint); a diagram's open lines
 //                                (data-line) take no fill, its arrow heads (data-head) the stroke's
+//   reelspec.tween.colour(a, b, p) -> CSS colour: from a to b, `none` as transparent
 //   reelspec.tween.size(v, [w, h]) -> [w, h]: a tweened st.size at this frame, numerically
 //                                (base [w, h]: the element's own size)
 //   reelspec.tween.width(st, base) -> px: an element's line width at this frame, st.width
@@ -121,10 +122,11 @@
     const [r, g, b] = srgb(oklab(c).map((v, i) => lerp(v, oklab(d)[i], p)));
     return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + clamp(lerp(c[3], d[3], p)) + ')';
   };
+  const between = (x, y, p, node = document.body) => colour(node)(x === 'none' ? 'transparent' : x, y === 'none' ? 'transparent' : y, p);
   const sized = ([w0, h0], [w1, h1], p) => [lerp(w0, w1, p), lerp(h0, h1, p)];
 
   const GEOMETRY = 'rect, ellipse, circle, path, polygon, polyline';
-  const ORIGINS = { center: '50% 50%', left: '0 50%', right: '100% 50%', top: '50% 0', bottom: '50% 100%' };
+  const ORIGINS = { center: [0.5, 0.5], left: [0, 0.5], right: [1, 0.5], top: [0.5, 0], bottom: [0.5, 1] };
   const written = new Map(); // node -> [[styled node, property, its value before]]
 
   // Puts back what paint wrote on node's last frame (before the element's own update).
@@ -153,11 +155,11 @@
       put(node, 'width', w + 'px');
       put(node, 'height', h + 'px');
     }
-    if (st.origin) put(node, 'transformOrigin', ORIGINS[st.origin]);
+    if (st.origin && !('piece' in node.dataset)) put(node, 'transformOrigin', ORIGINS[st.origin].map((f) => f * 100 + '%').join(' ')); // (a diagram's piece sets its own)
   }
 
   // The CSS scale of a state (f: times more), its one-axis scales (sx, sy) included.
   R.scaled = (st, f = 1) => 'scale(' + st.scale * f * st.sx + (st.sx === st.sy ? '' : ',' + st.scale * f * st.sy) + ')';
 
-  R.tween = { ease, mix, paint, unpaint, eases: EASES, size: (v, base) => value(v, base, sized), width: (st, base) => value(st.width, base, lerp) };
+  R.tween = { origins: ORIGINS, ease, mix, paint, unpaint, eases: EASES, colour: between, size: (v, base) => value(v, base, sized), width: (st, base) => value(st.width, base, lerp) };
 })();

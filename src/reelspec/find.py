@@ -133,6 +133,7 @@ USES: dict[str, str] = {
     "action:animate": "move resize change colour rotate tween position",
     "action:along": "move on a path orbit curve trajectory follow route",
     "action:marquee": "ticker scrolling logos text news loop",
+    "action:become": "diagram turns into another changes transform before after",
     "action:morph": "transform turn into become shape change",
     "action:scramble-in": "decode hacker matrix random letters",
     "action:explode-out": "destroy break",

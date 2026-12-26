@@ -70,6 +70,7 @@ from reelspec.palettes import parse_css
 from reelspec.styles import BOX_KEYS
 from reelspec.templates import DRAWSPEC_COLORS, DRAWSPEC_FONTS, EASE, STR, Json, obj
 
+BECOME = "become"
 MIN_VERSION = (0, 7, 0)
 HINT = "install it with: pip install 'reelspec[drawspec]' (drawspec >= 0.8.0, Python >= 3.12)"
 REVEALS = ("all", "nodes", "edges", "steps")
@@ -126,7 +127,7 @@ DIAGRAM = Element(
         dur=SECONDS,
         ease=EASE,
     ),
-    COMMON,
+    (*COMMON, BECOME),
     example={
         "type": "diagram",
         "id": "d",
@@ -335,7 +336,8 @@ def _steps(
 
 def _document(el: Json, base: Path, file_of: FileOf, at: list[Any], err: Any) -> Json | None:
     if ("spec" in el) == ("src" in el):
-        err(at, "a diagram takes `spec` (a drawspec document) or `src` (its file), one of them")
+        what = "`become`" if el.get("action") == BECOME else "a diagram"
+        err(at, f"{what} takes `spec` (a drawspec document) or `src` (its file), one of them")
         return None
     if "spec" in el:
         return {"version": 1, **el["spec"]}
@@ -382,7 +384,9 @@ def resolve_diagrams(board: Json, base: Path, file_of: FileOf) -> list[Any]:
             at: list[Any] = ["scenes", i, *parts]
 
             def err(where: list[Any], msg: str, code: str = "E-DIAGRAM") -> None:
-                out.append(Finding(_pointer(where), code, "error", msg, scene=i))  # noqa: B023
+                found = Finding(_pointer(where), code, "error", msg, scene=i)  # noqa: B023
+                if found not in out:  # one `become` may turn several diagrams
+                    out.append(found)
 
             if el["type"] == PIECE.name:
                 err(at, "a `diagram-piece` is not written: target `<diagram id>#<piece>` instead")
@@ -393,38 +397,113 @@ def resolve_diagrams(board: Json, base: Path, file_of: FileOf) -> list[Any]:
                 if ds is None:
                     err(at, why)
                     return out
-            doc, inline = _document(el, base, file_of, at, err), "spec" in el
-            el.pop("spec", None)
-            el.pop("src", None)  # rendered here, never inlined as an asset
-            tour = el.pop("_tour", [])
-            bold = el.get("weight") == "bold"
-            if doc and "hand" in el:
-                hand = el["hand"]
-                own = doc["sketch"] if isinstance(doc.get("sketch"), dict) else {}
-                doc["sketch"] = {"seed": 0, **own, "on": hand is not False}
-                if not isinstance(hand, bool):
-                    doc["sketch"]["seed"] = hand
-            elif doc and isinstance(doc.get("sketch"), dict):
-                doc["sketch"] = {"seed": 0, **doc["sketch"]}  # the same hand in every render
-            svg = doc and _render(ds, doc, _theme_of(board, scene), bold, at, inline, err, el)
-            if doc and svg:
-                regions = _regions(doc)
-                sets = [s["id"] for s in doc["sets"]] if doc.get("kind") == "venn" else []
-                if bold and sets:
-                    el["_sets"] = sets
-                _place(el, _name_parts(svg, regions), regions, sets, at, err)
+            theme, tour = _theme_of(board, scene), el.pop("_tour", [])
+            drawn = _drawn(ds, el, el, base, file_of, theme, at, err)
+            if drawn:
+                svg, regions = drawn.pop("_of")
+                el |= drawn
+                _place(el, regions, at, err)
                 if "reveal" not in el and "enter" not in el:  # as before pieces had names
                     given = {*map(html.unescape, GROUP.findall(svg)), *map("+".join, regions)}
                     el["_steps"] = [[p for p in s if p in given] for s in el["_steps"]]
-            _tour(el, tour, scene, at, err if svg else None)
+            for where, entry, start in _becomes(scene, el):
+                there = ["scenes", i, *where]
+                turned = _drawn(ds, el, dict(entry), base, file_of, theme, there, err)
+                if not (turned and drawn):
+                    continue
+                turned.pop("_of")
+                el.setdefault("_become", []).append(turned)
+                el["_key"] = el["id"]
+                entry.setdefault("_k", {})[el["_key"]] = len(el["_become"])
+                el["_parts"] = list(dict.fromkeys([*el["_parts"], *turned["_parts"]]))
+                el.setdefault("_own", el["_size"])
+                el["_size"] = [max(a, b) for a, b in zip(el["_size"], turned["_size"], strict=True)]
+                if start < (shown := el["start"] + el["dur"]) - 1e-6:
+                    err([*there, "at"], f"the diagram is all there at {shown:g} s; turn it then")
+            for name in el.get("colors", {}) if drawn else ():
+                if name not in el["_parts"]:
+                    names = ", ".join(el["_parts"])
+                    err([*at, "colors", name], f"{name!r} is no piece of the diagram: {names}")
+            _tour(el, tour, scene, at, err if drawn else None)
+        for path, tl in timelines_of(scene):
+            for j, entry in enumerate(tl):
+                if entry.get("action") == BECOME:
+                    if wrong := _untargeted(timing.targets_of(entry)):
+                        aim: list[Any] = ["scenes", i, *path, j, "target"]
+                        out.append(Finding(_pointer(aim), "E-DIAGRAM", "error", wrong, scene=i))
+                    entry.pop("spec", None)
+                    entry.pop("src", None)
         _cut(scene)
     return out
+
+
+def _drawn(
+    ds: Any, el: Json, of: Json, base: Path, file_of: FileOf, theme: Json, at: list[Any], err: Any
+) -> Json | None:
+    """What the page needs of the drawing of `of`, the diagram `el` itself or a `become` entry
+    (its `spec` or `src` is consumed), in the diagram's look: `_svg`, `_parts`, `_size` and
+    `_facts`; with drawspec's own SVG and the regions of a venn in `_of`."""
+    doc, inline = _document(of, base, file_of, at, err), "spec" in of
+    of.pop("spec", None)
+    of.pop("src", None)  # rendered here, never inlined as an asset
+    if not doc:
+        return None
+    if "hand" in el:
+        hand = el["hand"]
+        own = doc["sketch"] if isinstance(doc.get("sketch"), dict) else {}
+        doc["sketch"] = {"seed": 0, **own, "on": hand is not False}
+        if not isinstance(hand, bool):
+            doc["sketch"]["seed"] = hand
+    elif isinstance(doc.get("sketch"), dict):
+        doc["sketch"] = {"seed": 0, **doc["sketch"]}  # the same hand in every render
+    bold = el.get("weight") == "bold"
+    asked: Json = {k: el[k] for k in ("enter", "hand") if k in el}
+    svg = _render(ds, doc, theme, bold, at, inline, err, asked)
+    if not svg:
+        return None
+    out = {k: v for k, v in asked.items() if k.startswith("_")}
+    regions = _regions(doc)
+    sets = [s["id"] for s in doc["sets"]] if doc.get("kind") == "venn" else []
+    if bold and sets:
+        out["_sets"] = sets
+    named = _name_parts(svg, regions)
+    names = map(html.unescape, GROUP.findall(named))
+    view = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"', named)
+    w, h = (float(view[1]), float(view[2])) if view else SIZE
+    k = min(SIZE[0] / w, SIZE[1] / h)
+    out |= {"_svg": named, "_size": [round(w * k, 1), round(h * k, 1)]}
+    # (a venn's emphasised region is drawn before its sets)
+    return out | {"_parts": list(dict.fromkeys([*sets, *names])), "_of": (svg, regions)}
+
+
+def _untargeted(targets: list[Any]) -> str | None:
+    """Why a `become` cannot aim at `targets`; what names nothing is left to `check`."""
+    if any(isinstance(t, str) and t.startswith("/") for t in targets):
+        return "give the diagram an `id` and target that; a `become` takes no field pointer"
+    named = [t for t in targets if isinstance(t, str)]
+    return "the same diagram is named twice" if len(set(named)) < len(named) else None
+
+
+def _becomes(scene: Json, el: Json) -> list[tuple[list[Any], Json, float]]:
+    """The `become` entries aimed at the diagram `el` of `scene`, in time: (path, entry, start)."""
+    from reelspec.canvas import resolve_at
+
+    found = [
+        ([*path, j], e, start + e.get("stagger", 0) * n)
+        for path, tl in timelines_of(scene)
+        for j, (e, (start, _)) in enumerate(zip(tl, resolve_at(tl), strict=True))
+        for n, target in enumerate(timing.targets_of(e))
+        if e.get("action") == BECOME and isinstance(target, str) and target == el.get("id")
+    ]
+    return sorted(found, key=lambda x: x[2])
 
 
 def _cut(scene: Json) -> None:
     """A `diagram-piece` element beside its diagram for each `<id>#<piece>` a timeline targets,
     so that any action moves it. One that enters by itself leaves the diagram's own steps."""
     targets = [t for _, tl in timelines_of(scene) for e in tl for t in timing.targets_of(e)]
+    # (`follow` keeps to a piece as it moves, so it needs one too)
+    targets += [e.get("to") for _, tl in timelines_of(scene) for e in tl if e["action"] == "follow"]
     named = {t for t in targets if isinstance(t, str) and "#" in t}
     found = [(parts, el) for parts, el in elements_of(scene) if el.get("_parts") and "id" in el]
     for parts, el in found:
@@ -440,6 +519,8 @@ def _cut(scene: Json) -> None:
         el["_cut"] = mine
         alone = {p for p in mine if _enters(f"{el['id']}#{p}", scene)}
         el["_steps"] = [[p for p in step if p not in alone] for step in el["_steps"]]
+        if "_become" in el:
+            el["_alone"] = sorted(alone)
 
 
 def _enters(target: str, scene: Json) -> bool:
@@ -499,12 +580,8 @@ def _render(
     return svg
 
 
-def _place(
-    el: Json, svg: str, regions: list[list[str]], sets: list[str], at: list[Any], err: Any
-) -> None:
-    drawn = [html.unescape(g) for g in GROUP.findall(svg)]
-    parts = list(dict.fromkeys([*sets, *drawn]))  # an emphasised region is drawn before its sets
-    reveal, order = el.get("reveal", "all"), el.get("order", [])
+def _place(el: Json, regions: list[list[str]], at: list[Any], err: Any) -> None:
+    parts, reveal, order = el["_parts"], el.get("reveal", "all"), el.get("order", [])
     shared = {"+".join(r) for r in regions if len(r) > 1}  # shown with their sets, not in order
     kind = [
         p
@@ -515,13 +592,6 @@ def _place(
         if reveal != "all" and name not in kind:
             what = "edges (from->to)" if reveal == "edges" else "nodes"
             err([*at, "order", j], f"{name!r} is none of the diagram's {what}: {', '.join(kind)}")
-    view = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"', svg)
-    w, h = (float(view[1]), float(view[2])) if view else SIZE
-    k = min(SIZE[0] / w, SIZE[1] / h)
-    for name in el.get("colors", {}):
-        if name not in parts:
-            err([*at, "colors", name], f"{name!r} is no piece of the diagram: {', '.join(parts)}")
-    el.update(_svg=svg, _parts=parts, _size=[round(w * k, 1), round(h * k, 1)])
     el["_steps"] = _steps(parts, reveal, order, regions)
     el.setdefault("start", 0)
     el.setdefault("dur", round(STEP * len(el["_steps"]), 3))

@@ -13,6 +13,10 @@ A `diagram` is a drawspec document; reelspec draws and moves its pieces.
   waits for it, out of `reveal`.
 - `hand: true` draws it by hand (a number: another hand); `boil` keeps the lines alive.
   `colors: {api: accent2}` colours a piece from the start.
+- `{ action: become, target: job, spec: { … }, at: 4 }` turns the diagram into another (`src` for a
+  file), of any kind: pieces of the same name slide and change shape, new ones come in, missing
+  ones leave. Start it once the first is all there. The same `id` in both documents is what
+  keeps a piece; one without `id` goes by its place. A chart's numbers change better in `chart`.
 
 ```yaml
 - { id: job, type: diagram, at: [80, 120, 1100, 500], enter: draw, reveal: steps, dur: 3, spec: { … } }

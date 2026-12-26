@@ -11045,6 +11045,29 @@
           "if": {
             "properties": {
               "action": {
+                "const": "become"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "spec": {
+                "type": "object",
+                "description": "A drawspec document (kind, nodes, edges, ...)."
+              },
+              "src": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
                 "const": "boil"
               }
             },
