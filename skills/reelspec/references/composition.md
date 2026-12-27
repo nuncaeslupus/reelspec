@@ -13,6 +13,8 @@ Example: `examples/explainers/market.yaml`.
 3. **Three distances.** Something near (it may leave the frame), the main thing, something far.
    Near is bigger, lower, darker and sharper; far is smaller, higher and paler (`haze`, `filter:
    { blur: 3 }`). List them from far to near: the later one is in front.
+   Who stands on the ground (people, animals, vehicles, a `solid` with `stands`) needs no order: the
+   one whose feet are lower in the picture is in front. `layers: listed` on the canvas turns it off.
 4. **Off centre.** The main thing at about a third of the width, with room in front of where it
    looks or goes. In the centre only for a portrait, a logo or a joke's last frame.
 5. **One light.** Every shadow falls away from it; one warm accent on a calm ground draws the eye.

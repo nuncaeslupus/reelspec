@@ -55,7 +55,25 @@
         if (o.seat.pedal) crank = put(all, ['path', { fill: 'none', stroke: 'dark', 'stroke-width': 4, 'stroke-linecap': 'round' }]);
         ride = R.people.rider(all, o.rider, o.seat);
       }
+      const foam = o.float && g.appendChild(svgEl('path', { fill: 'none', 'stroke-linecap': 'round' }));
       return {
+        // On the water of a `relief` (relief.js `water`), whose box is at `dx`, `dy` from this one: it goes
+        // up, down and leans with the wave it is on, and what is under the water is not seen.
+        float(sea, st, t, dx, dy) {
+          const wide = node.offsetWidth, high = node.offsetHeight, u = Math.min(wide / w, high / h), left = (wide - w * u) / 2, foot = high - o.float[2] * u;
+          const [a, b] = st.props.flip ? [w - o.float[1], w - o.float[0]] : o.float, on = sea.water(foot + dy), Q = 8;
+          const x = (k) => left + (a + (b - a) * k / Q) * u;
+          let sum = 0, turn = 0, size = 0; // the straight line that fits the water under the middle of it best
+          for (let k = 2; k <= Q - 2; k++) { const y = on.at(x(k) + dx, t); sum += y; turn += (k - Q / 2) * y; size += (k - Q / 2) ** 2; }
+          const lift = (sum / (Q - 3) - dy - foot) / u, slope = turn / size / ((b - a) * u / Q);
+          const more = st.props.sway ?? (o.rocks ? o.sway : 0), tilt = Math.atan(slope) * 180 / Math.PI * 0.8 + 3 * more * Math.sin((t * TAU) / 3.1);
+          all.setAttribute('transform', `translate(0 ${lift}) rotate(${tilt} ${w / 2} ${h - o.float[2]})` + (st.props.flip ? ` translate(${w} 0) scale(-1 1)` : ''));
+          const line = [], from = -0.15 * wide, to = 1.15 * wide, step = Math.max(3, (to - from) / 160);
+          for (let px = from; px <= to; px += step) line.push([px, Math.min(on.at(px + dx, t), on.over(px + dx, t)) - dy - on.wide / 2]);
+          g.style.clipPath = `path('M${from} ${-3 * high}` + line.map(([px, y]) => `L${px.toFixed(1)} ${y.toFixed(1)}`).join('') + `L${to} ${-3 * high}Z')`;
+          const wet = line.filter(([px]) => px >= x(0) && px <= x(Q)), thick = Math.max(3, on.wide * 1.6);
+          set(foam, { d: wet.map(([px, y], k) => `${k ? 'L' : 'M'}${((px - left) / u).toFixed(1)} ${((y - thick / 2 - high) / u + h).toFixed(1)}`).join(''), stroke: on.crest || 'rgba(255,255,255,0.5)', 'stroke-width': thick / u });
+        },
         unit: (a, b) => Math.min(a / w, b / (h + head)),
         update(st, t) {
           const way = st.props.flip ? -1 : 1;

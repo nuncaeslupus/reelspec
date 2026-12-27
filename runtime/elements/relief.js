@@ -123,9 +123,32 @@
           if (o.haze && l.near < 1) { g.fillStyle = css(haze, o.haze.amount * (1 - l.near) * 0.5); g.fill(body); }
         });
       };
+      // the line of layer `i` at `x`, as `paint` draws it
+      const level = (l, i, x, t) => {
+        const u = x - l.move * t, k0 = Math.floor(u / l.len);
+        let y = Infinity;
+        for (let k = k0 - 3; k <= k0 + 2; k++) { const c = l.crest(k); if (u >= c.a && u <= c.b) y = Math.min(y, l.y(u, c)); }
+        return y + o.swell * l.high * 0.35 * Math.sin(TAU * (t / 5 + 0.23 * i));
+      };
+      // The water where something floats with its waterline at `y`: `y` or the far edge of the water,
+      // `at` its surface there, between the lines of the layers behind and in front of it, and `over`
+      // the highest of the waves nearer than it. All px of this box.
+      const water = (y) => {
+        const mean = layers.map((l) => l.lie - l.high * 0.45), deep = Math.max(y, mean[0]);
+        let j = 0;
+        while (j < n - 1 && mean[j + 1] <= deep) j++;
+        const next = Math.min(j + 1, n - 1), q = next > j ? (deep - mean[j]) / (mean[next] - mean[j]) : 0, now = still ? () => 0 : (t) => t;
+        const part = (i, x, t) => level(layers[i], i, x, now(t)) - mean[i];
+        return {
+          y: deep, crest: crest && css(crest, o.crest.amount), wide: o.crest ? o.crest.width : 0,
+          at: (x, t) => deep + part(j, x, t) * (1 - q) + part(next, x, t) * q,
+          over: (x, t) => { let y = Infinity; for (let i = j + 1; i < n; i++) y = Math.min(y, level(layers[i], i, x, now(t))); return y; },
+        };
+      };
       let last = null;
       const still = !o.drift && !o.swell && (!texture || texture.still);
       return {
+        water,
         update(st, t) {
           const [w, h] = st.size ? R.tween.size(st.size, [node.offsetWidth, node.offsetHeight]) : [node.offsetWidth, node.offsetHeight];
           const at = still ? 0 : t;

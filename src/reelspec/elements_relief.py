@@ -89,6 +89,7 @@ def resolve_bases(board: Json) -> None:
     from reelspec.actions_inplace import set_props
     from reelspec.elements_people import gait_of
     from reelspec.figures import figure_of, said_of
+    from reelspec.layers import resolve_layers
     from reelspec.presets import design_size, of_board
     from reelspec.real import Places, natural
 
@@ -155,12 +156,17 @@ def resolve_bases(board: Json) -> None:
             elif el.get("type") == "shape" and "texture" in el and el.get("kind") != "line":
                 el["_texture"] = texture_of(el["texture"])
 
+        if isinstance(canvas := scene.get("canvas"), dict):
+            resolve_layers(canvas, canvas.get("size", screen))
+
 
 def alive(el: Json) -> bool:
     """Whether a resolved element of a base moves by itself all the time."""
     if el.get("type") == "light" and "_of" in el:
         return shining(el["_of"])
     if el.get("type") in ("animal", "weather"):  # it breathes, flies or swims; it rains
+        return True
+    if "_afloat" in el:
         return True
     if el.get("type") == "solid":
         return bool(el.get("spin"))

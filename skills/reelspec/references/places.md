@@ -16,6 +16,10 @@ Layers of one wavy line, from far to near. The sky is the scene's `bg`.
 `kind`: `sea`, `storm`, `lake`, `dunes`, `hills`, `mountains`, `canyon`, `snow`, `clouds`. Start
 from the nearest one and change what the words ask for:
 
+A `vehicle` that is a boat, sailboat, ship or cargo-ship over a `sea`, a `storm` or a `lake` floats
+by itself: it rises and leans with the waves, and the water covers the bottom of its hull. Put the
+lower edge of its box where it is to be in the water; its place in the list does not matter.
+
 | The words say | Change |
 |---------------|--------|
 | calmer, wilder | `height` px of a crest, `drift` px/s, `swell` 0 to 1 (it goes up and down) |

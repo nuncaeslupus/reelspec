@@ -182,7 +182,7 @@
       if (el.mask != null) node.dataset.masked = ctx.scenePtr + spec.ptr; // for the check of what it hides
       const made = def.build(node, el, ctx, ctx.scenePtr + spec.ptr) || {};
       if (el._style) R.styles.element(node, el._style);
-      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, after: made.after, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, rig: made.rig, unit: made.unit, steps: made.steps, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
+      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, after: made.after, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, rig: made.rig, unit: made.unit, steps: made.steps, water: made.water, float: made.float, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
       item.sp = item.up ? (item.up.def.space ? item.up : item.up.sp) : null;
       items.push(item);
       if (item.key != null) byId[item.key] = item;
@@ -560,6 +560,20 @@
       s.tx += dx; s.ty += dy;
     }
 
+    // A boat goes with the waves of its sea (layers.py finds it).
+    function float(it, st, t) {
+      const sea = items.find((o) => o.el._sea === it.el._afloat && !o.up), a = st[it.j], b = st[sea.j];
+      it.float(sea, a, t, it.node.offsetLeft + a.tx - sea.node.offsetLeft - b.tx, it.node.offsetTop + a.ty - sea.node.offsetTop - b.ty);
+    }
+
+    // Who is in front of whom (layers.py): the place of each element by now, or null as they are listed.
+    const ranks = (s._layers || []).map(([from, order]) => [from, new Map(order.map((n, k) => ['/canvas/elements/' + n, k]))]);
+    function rankAt(t) {
+      let now = null;
+      if (ranks.length) for (const [from, r] of ranks) if (from <= t + 1e-9) now = r;
+      return now;
+    }
+
     // What goes by itself (def `goes`: wheels, legs). `st.trod`: how far forwards it has come, in the
     // units of its drawing, summed over a fixed grid of moments, so that it is a function of t alone
     // and that a scale or a size counts for the way made at that size; `st.pace`: units a second now, and
@@ -624,6 +638,7 @@
         if (update.still && (on.box.x + on.box.w + st[on.j].tx < 1 || on.box.x + st[on.j].tx > dw - 1)) continue;
         st[it.j].tx += s.tx * left; st[it.j].ty += s.ty * left;
       }
+      const rank = rankAt(t);
       items.forEach((it, j) => {
         const s1 = st[j], ns = it.node.style;
         // a scrolled parent's content moves up (clamped to its overflow, like scrollTop)
@@ -634,7 +649,7 @@
         ns.filter = ((s1.props.filter ? R.looks.filter(it.node, s1.props.filter) + ' ' : '') + (s1.boil ? R.boil(s1.boil, dw, dh) + ' ' : '') + (s1.blur ? 'blur(' + s1.blur + 'px)' : '') + (s1.glow ? ' drop-shadow(0 0 ' + s1.glow.px + 'px ' + s1.glow.color + ')' : '') + (s1.pixels ? ' ' + R.pixels(s1.pixels) : '')).trim();
         ns.clipPath = s1.clip;
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
-        ns.zIndex = s1.spot ? '1' : '';
+        ns.zIndex = rank && !it.up ? String(s1.spot ? 2 * specs.length : rank.get(it.ptr) ?? specs.length) : s1.spot ? '1' : '';
         R.letters.clear(it.node);
         if (it.update) it.update(s1, t, actxOf(it.sp), it.shown);
         // a diagram's colours reach the pieces that are elements too, but for the ones they set
@@ -654,6 +669,7 @@
       }
       // what a person holds goes where the hand is drawn
       for (const it of items) if (it.el._held) hold(it, st);
+      for (const it of items) if (it.el._afloat != null) float(it, st, t);
       R.finish.cast(items, update.still ? null : st);
       for (const it of items) if (it.after) it.after(st[it.j], t, actxOf(it.sp)); // what follows others, now that they are drawn
       // A warp (genie) draws its element as copies in a layer on top of its root layer
