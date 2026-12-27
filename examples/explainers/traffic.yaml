@@ -1,0 +1,30 @@
+# `vehicle`: wheels turn as far as each one goes; a skater is a block of a person and a board; the
+# bus stays while its road moves (`speed`).
+version: 1
+title: On the way to work
+blocks:
+  skater:
+    size: [300, 420]
+    elements:
+      - { id: board, type: vehicle, kind: skateboard, colors: { body: "#e5484d" }, at: [40, 366, 220, 50] }
+      - { id: kid, type: person, figure: boy, pose: offer, mood: happy, at: { above: board, size: [300, 380], gap: -8 } }
+scenes:
+  - dur: 5
+    canvas:
+      size: [1920, 1080]
+      bg: { type: gradient, angle: 90, colors: ["#bfe0ee", "#f6efe0"], motion: none }
+      elements:
+        - { id: sun, type: light, kind: sun, place: [0.85, 0.2], at: [0, 0, 1920, 1080] }
+        - { id: hills, type: relief, kind: hills, drift: 0, at: [0, 420, 1920, 400] }
+        - { id: walk, type: shape, fill: "#cfd4da", at: [0, 760, 1920, 60] }
+        - { id: road, type: shape, fill: "#5b626c", at: [0, 820, 1920, 260] }
+        - { id: line, type: shape, kind: line, from: [0, 0.5], to: [1, 0.5], stroke: "#f4f7fa", stroke-width: 8, dash: [70, 50], at: [0, 930, 1920, 10] }
+        - { id: plane, type: vehicle, kind: plane, at: [-420, 60, 380, 160] }
+        - { id: skater, type: skater, at: { above: walk, align: 0, size: [300, 420], gap: -30 } }
+        - { id: taxi, type: vehicle, kind: taxi, flip: true, at: [1900, 730, 420, 160] }
+        - { id: van, type: vehicle, kind: van, colors: { body: "#2f8f83" }, filter: { shadow: { light: sun } }, at: [-460, 820, 440, 210] }
+      timeline:
+        - { at: 0, target: plane, action: animate, to: { at: [1500, 20] }, dur: 5, ease: linear }
+        - { at: 0.2, target: skater, action: animate, to: { at: [1300, 370] }, dur: 4.6, ease: in-out }
+        - { at: 0.4, target: taxi, action: animate, to: { at: [-440, 730] }, dur: 3.4, ease: linear }
+        - { at: 0.8, target: van, action: animate, to: { at: [1100, 820] }, dur: 3.6, ease: out }

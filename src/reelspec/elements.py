@@ -61,6 +61,7 @@ def timelines_of(scene: Any) -> list[tuple[Parts, list[Any]]]:
 
 from reelspec.brand import BRAND_ELEMENTS  # noqa: E402
 from reelspec.elements_ai import AI_ELEMENTS, DATA_ELEMENTS  # noqa: E402
+from reelspec.elements_animals import ANIMAL_ELEMENTS  # noqa: E402
 from reelspec.elements_annotations import ANNOTATIONS  # noqa: E402
 from reelspec.elements_basic import BASIC_ELEMENTS  # noqa: E402  (entries need Element)
 from reelspec.elements_chart import CHART_ELEMENTS  # noqa: E402
@@ -85,6 +86,7 @@ from reelspec.elements_relief import RELIEF_ELEMENTS  # noqa: E402
 from reelspec.elements_run import RUN_ELEMENTS  # noqa: E402
 from reelspec.elements_story import STORY_CHECK, STORY_ELEMENTS  # noqa: E402
 from reelspec.elements_uikit import UIKIT  # noqa: E402
+from reelspec.elements_vehicles import VEHICLE_ELEMENTS  # noqa: E402
 from reelspec.emphasis import with_emphasis  # noqa: E402
 from reelspec.layout import LAYOUT_ELEMENTS  # noqa: E402
 from reelspec.plugins import BUILTIN, Api  # noqa: E402
@@ -100,6 +102,8 @@ for _e in [
     *MAP_ELEMENTS,
     *PERIODS_ELEMENTS,
     *CLOCK_ELEMENTS,
+    *VEHICLE_ELEMENTS,
+    *ANIMAL_ELEMENTS,
     *RELIEF_ELEMENTS,
     *LIGHT_ELEMENTS,
 ]:  # fmt: skip

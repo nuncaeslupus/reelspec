@@ -182,7 +182,7 @@
       if (el.mask != null) node.dataset.masked = ctx.scenePtr + spec.ptr; // for the check of what it hides
       const made = def.build(node, el, ctx, ctx.scenePtr + spec.ptr) || {};
       if (el._style) R.styles.element(node, el._style);
-      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, after: made.after, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, rig: made.rig, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
+      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, after: made.after, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, rig: made.rig, unit: made.unit, steps: made.steps, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
       item.sp = item.up ? (item.up.def.space ? item.up : item.up.sp) : null;
       items.push(item);
       if (item.key != null) byId[item.key] = item;
@@ -405,6 +405,7 @@
       for (const it of items) {
         place(it);
         it.home = it.homeOf ? it.homeOf(it.box) : [it.box.x + it.box.w / 2, it.box.y + it.box.h / 2];
+        it.rest = [it.node.offsetWidth, it.node.offsetHeight];
         it.maxScroll = Math.max(0, it.content.scrollHeight - it.content.clientHeight);
       }
       for (const x of tl) {
@@ -509,8 +510,10 @@
     // Every state at t: element entries in start order, then camera entries (so a camera
     // entry reads its target's final state this frame).
     // `stop`: a camera entry; the camera stops before it (its state at that entry's start).
-    function frame(t, stop) {
-      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, sx: 1, sy: 1, rotate: 0, opacity: 1, blur: 0, clip: '', mask: null, glow: null, spot: 0, scroll: 0, warp: null, gone: null, home: it.home, props: propsOf(it.el) }));
+    // `lean`: only for where things are: what no entry touches keeps its fields uncopied.
+    const touched = new Set([...tl.map((x) => x.key), ...items.filter((it) => it.lead || it.def.goes).map((it) => it.key)]);
+    function frame(t, stop, lean) {
+      const st = items.map((it) => ({ tx: 0, ty: 0, scale: 1, sx: 1, sy: 1, rotate: 0, opacity: 1, blur: 0, clip: '', mask: null, glow: null, spot: 0, scroll: 0, warp: null, gone: null, home: it.home, props: lean && !touched.has(it.key) ? it.el : propsOf(it.el) }));
       const states = new Map(items.map((it, j) => [it.key, st[j]]));
       const prev = cur;
       cur = st;
@@ -557,9 +560,54 @@
       s.tx += dx; s.ty += dy;
     }
 
+    // What goes by itself (def `goes`: wheels, legs). `st.trod`: how far forwards it has come, in the
+    // units of its drawing, summed over a fixed grid of moments, so that it is a function of t alone
+    // and that a scale or a size counts for the way made at that size; `st.pace`: units a second now, and
+    // `st.sure` 0 to 1: how long ago it started and how soon it stops, as a share of EASE s.
+    const goers = items.filter((it) => it.def.goes), TICK = 1 / 30, EASE = 0.25, sums = [goers.map(() => 0)], paces = [];
+    let grid = null; // the states at the last moment summed
+    // The way forwards from one moment to another.
+    function stride(from, to, it, dt) {
+      const s = to[it.j], [w, h] = R.tween.size(s.size, it.rest), unit = it.unit(w, h) || 1;
+      let turn = 0, k = 1, way = 0;
+      for (let q = it; q; q = q.up) {
+        const a = from[q.j], b = to[q.j];
+        turn += (b.rotate * Math.PI) / 180;
+        k *= Math.max(0.02, Math.abs(b.scale * b.sx)) * (q !== it && q.def.space ? q.zk : 1);
+        way += ((b.tx - a.tx) * Math.cos(turn) + (b.ty - a.ty) * Math.sin(turn)) / k;
+      }
+      return ((s.props.flip ? -way : way) + (s.props.speed ?? it.el._of.speed ?? 0) * dt) / unit;
+    }
+    const steps = (it, way, dt) => (it.steps ? it.steps(way, Math.abs(way) / dt) : way);
+    function goes(t) {
+      const n = Math.floor(t / TICK + 1e-6), end = Math.max(1, Math.ceil(ctx.dur / TICK - 1e-6)), at = (u) => frame(u, undefined, true).st;
+      while (sums.length <= Math.max(n, Math.min(end, n + Math.ceil(EASE / TICK) + 1))) {
+        const k = sums.length, last = grid || at((k - 1) * TICK), next = at(k * TICK), ways = goers.map((it) => stride(last, next, it, TICK));
+        paces.push(ways.map((way) => Math.abs(way) / TICK));
+        sums.push(goers.map((it, i) => sums[k - 1][i] + steps(it, ways[i], TICK)));
+        grid = next;
+      }
+      const rest = t - n * TICK, tick = Math.min(n, paces.length - 1), from = rest > 1e-6 && at(n * TICK), now = from && at(t);
+      return goers.map((it, i) => {
+        const pace = (k) => paces[Math.max(0, Math.min(paces.length - 1, k))][i], goesIn = (k) => pace(k) > 0.5;
+        const way = from ? stride(from, now, it, rest) : 0;
+        let a = tick, b = tick; // the ticks it goes in without a stop; the scene's ends are none
+        while (a > 0 && tick - a < 9 && goesIn(a - 1)) a -= 1;
+        while (b < end - 1 && b - tick < 9 && goesIn(b + 1)) b += 1;
+        const since = a > 0 ? t - a * TICK : EASE, until = b < end - 1 ? (b + 1) * TICK - t : EASE;
+        const u = rest / TICK - 0.5, near = pace(tick + (u < 0 ? -1 : 1));
+        return {
+          trod: sums[n][i] + (way ? steps(it, way, Math.abs(way) / Math.max(1e-9, pace(tick))) : 0),
+          pace: pace(tick) + (goesIn(tick + (u < 0 ? -1 : 1)) ? (near - pace(tick)) * Math.abs(u) : 0),
+          sure: goesIn(tick) ? Math.max(0, Math.min(1, since / EASE, until / EASE)) : 0,
+        };
+      });
+    }
     function update(t) {
       if (tpl) tpl(t);
+      const went = goers.length ? goes(t) : [];
       const { st, cam } = frame(t);
+      goers.forEach((it, i) => Object.assign(st[it.j], went[i]));
       if (update.still) Object.assign(cam, { x: dw / 2, y: dh / 2, scale: 1, rotate: 0, jolt: [0, 0] });
       // at rest for measure(), an element an exit hid, and nothing showed again, stands where
       // it was last shown, not where the exit carried it (a sheet that slides out past the

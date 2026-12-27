@@ -17,5 +17,6 @@
  "examples/showcase/showcase.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
  "examples/showcase/thirsty-looks.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
  "examples/stories/growth-story.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
- "tests/fixtures/kits/video.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)"
+ "tests/fixtures/kits/video.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
+ "examples/explainers/places.yaml": "Chromium draws one row of pixels of its wall in two ways, whichever code asks; the wall now goes on behind the floor, which stops it"
 }

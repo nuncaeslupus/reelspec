@@ -15,6 +15,7 @@ from reelspec.cli import GUIDES, describe_any, main
 from reelspec.drawspec_kinds import kinds
 from reelspec.elements import ELEMENTS
 from reelspec.find import (
+    DRAWN,
     FIELDS,
     ICON_USES,
     KINDS,
@@ -35,6 +36,14 @@ from reelspec.textures import BASES
 
 # What a person asks for: the parts of which one must be among the answers.
 NEEDS = {
+    "a dog running": {"animal:dog"},
+    "a cow eating grass": {"animal:cow"},
+    "birds flying": {"animal:bird"},
+    "a whale swimming": {"animal:whale"},
+    "a car driving down the road": {"vehicle:car"},
+    "a plane taking off": {"vehicle:plane"},
+    "a kid on a skateboard": {"vehicle:skateboard"},
+    "a cruise ship at sea": {"vehicle:ship"},
     "a girl holding an apple": {"field:held_by", "figure:girl"},
     "shadows that move with the sun": {"field:shadow"},
     "a sticker outline round my logo": {"field:border"},
@@ -154,6 +163,7 @@ def test_a_need_that_nothing_fits_says_so(need: str) -> None:
 
 def test_every_use_names_a_real_part() -> None:
     known = {f"template:{n}" for n in TEMPLATES} | {f"element:{n}" for n in ELEMENTS}
+    known |= {f"{base}:{n}" for base, kinds in DRAWN.items() for n in kinds}
     known |= {f"action:{n}" for n in ACTIONS} | {f"field:{n}" for n in FIELDS}
     known |= {f"block:{n}" for n in kits.shipped()}
     known |= {f"diagram:{n}" for n in kinds()}

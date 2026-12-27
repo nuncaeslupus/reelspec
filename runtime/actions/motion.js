@@ -28,6 +28,7 @@
         st.props._turn = p < 1 ? { from: st.props.data, to: to.data, k: p } : null; // for a pie's names (pie.js)
         st.props.data = R.mixData(st.props.data, to.data, p);
       }
+      if (to.head != null) st.props.head = lerp(st.props.head ?? 0, to.head, p); // an animal's (elements/animal.js)
       if (to.y != null) st.props.y = lerp(st.props.y, to.y, p); // a chart-ref's value (elements/chart.js)
       for (const k of ['fill', 'stroke', 'color']) {
         if (to[k] == null) continue;

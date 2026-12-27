@@ -6,11 +6,29 @@ that suits it.
 
 ## Contents
 
+- Drawn already
 - Plan
 - Drawings
 - A scene that works
 - Movements
 - Before the render
+
+## Drawn already
+
+People are `characters.md`; a style's own blocks and SVG files come first when it has them.
+
+- `vehicle`: `reelspec find vehicle` lists 29 kinds, from a bus to a paper plane (example:
+  `examples/explainers/traffic.yaml`). It stands on the lower edge of its box: `at: { above: road }`.
+  Move it with `animate` or `along`: its wheels turn as far as it goes. When the road moves and it
+  stays, give it `speed` px/s. `flip: true` goes to the left; `sway` 0 to 1 rocks it.
+- Any of its `colors` changes (`body`, `trim`, `glass`, `dark`, `tyre`, `hub`, `lamp`, `tail`), and
+  `filter` gives it `volume`, a `shadow`, a `border` or a `texture` (`colour.md`).
+- `animal`: `reelspec find animal` lists 32 kinds (example: `examples/explainers/farm.yaml`). Its
+  feet step as far as `animate` or `along` takes it, or at `speed`; `gait` walk, run or hop; `fly`
+  for a bird; animate `head` (degrees down) to eat or drink. For one that is not there, take the
+  nearest and change it: `size_of: { legs: 1.5, neck: 0.6 }`, `ears`, `horns`, `tail`, `mane`,
+  `coat`, `colors`.
+- Who rides on it: a block with the two, which moves as one (`composition.md`).
 
 ## Plan
 

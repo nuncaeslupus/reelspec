@@ -22,9 +22,11 @@ import yaml
 from reelspec import catalog, drawspec_kinds, figures, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
+from reelspec.elements_animals import KINDS as ANIMALS
 from reelspec.elements_light import example as light_example
 from reelspec.elements_people import figure_example, gait_example
 from reelspec.elements_relief import example as relief_example
+from reelspec.elements_vehicles import KINDS as VEHICLES
 from reelspec.groups import GROUPS, MADE
 from reelspec.icons import names as icon_names
 from reelspec.templates import TEMPLATES, Json
@@ -81,6 +83,11 @@ FIELDS: dict[str, tuple[str, Json]] = {
         "In `at`: standing on another element; so `below`, `left_of`, `right_of` and `in`.",
         {"type": "svg", "src": "lamp.svg", "at": {"above": "table", "size": [120, 200]}},
     ),
+}
+# elements whose `kind` is a drawing
+DRAWN: dict[str, Json] = {
+    "vehicle": VEHICLES,
+    "animal": ANIMALS,
 }
 TOP = 5
 DOC_CHARS = 100
@@ -212,6 +219,67 @@ USES: dict[str, str] = {
     "light:fire": "campfire bonfire candle fireplace flame flicker",
     "light:window": "sunlight through a window blinds on the wall floor",
     "light:glow": "halo shining soft aura",
+    "animal:dog": "puppy pet walk the dog bark",
+    "animal:cat": "kitten pet kitty",
+    "animal:horse": "pony ride gallop farm",
+    "animal:donkey": "mule burro farm",
+    "animal:zebra": "safari africa stripes",
+    "animal:cow": "cattle milk farm bull",
+    "animal:pig": "hog piglet farm",
+    "animal:sheep": "lamb wool flock farm",
+    "animal:goat": "billy farm mountain",
+    "animal:deer": "stag reindeer moose forest antlers",
+    "animal:camel": "dromedary desert caravan",
+    "animal:giraffe": "safari africa tall",
+    "animal:elephant": "safari africa trunk",
+    "animal:lion": "safari africa king roar",
+    "animal:tiger": "jungle big cat",
+    "animal:bear": "grizzly polar forest",
+    "animal:wolf": "howl pack forest",
+    "animal:fox": "forest sly",
+    "animal:rabbit": "bunny hare hop easter",
+    "animal:mouse": "rat mice cheese",
+    "animal:turtle": "tortoise slow race",
+    "animal:bird": "sparrow fly flying sing",
+    "animal:eagle": "hawk falcon fly soar",
+    "animal:duck": "goose pond swim",
+    "animal:chicken": "hen rooster cock farm egg",
+    "animal:penguin": "ice antarctica",
+    "animal:fish": "goldfish aquarium swim swimming sea",
+    "animal:shark": "ocean swim swimming danger",
+    "animal:dolphin": "ocean swim swimming jump",
+    "animal:whale": "ocean swim swimming big",
+    "animal:butterfly": "insect fly flower garden",
+    "animal:bee": "insect honey buzz wasp fly pollen",
+    "vehicle:car": "automobile sedan drive driving road trip traffic",
+    "vehicle:hatchback": "small car compact city",
+    "vehicle:suv": "jeep off-road family car 4x4",
+    "vehicle:sports-car": "race racing fast car",
+    "vehicle:taxi": "cab ride",
+    "vehicle:police-car": "cop patrol emergency siren",
+    "vehicle:van": "delivery parcel courier camper",
+    "vehicle:ambulance": "hospital emergency siren",
+    "vehicle:bus": "coach school public transport passengers",
+    "vehicle:truck": "lorry freight haul moving trailer logistics",
+    "vehicle:fire-truck": "fire engine firefighters emergency siren",
+    "vehicle:tractor": "farm field plough",
+    "vehicle:motorbike": "motorcycle biker",
+    "vehicle:scooter": "moped vespa delivery",
+    "vehicle:bicycle": "bike cycling cyclist pedal ride",
+    "vehicle:skateboard": "skate skater skating board",
+    "vehicle:roller-skate": "skates skating rollerblade",
+    "vehicle:train": "railway rail metro tram subway high speed commute",
+    "vehicle:plane": "airplane aeroplane flight airline airport travel fly flying jet",
+    "vehicle:propeller-plane": "small aircraft airplane biplane fly flying",
+    "vehicle:helicopter": "chopper rescue fly flying",
+    "vehicle:hot-air-balloon": "fly flying sky ride float",
+    "vehicle:rocket": "space launch spaceship moon",
+    "vehicle:paper-plane": "origami fold airplane fly flying school send",
+    "vehicle:boat": "motorboat speedboat fishing lake",
+    "vehicle:sailboat": "yacht sail sailing sea wind",
+    "vehicle:ship": "cruise liner ocean voyage",
+    "vehicle:cargo-ship": "freighter containers port shipping logistics",
+    "vehicle:submarine": "underwater dive deep sea periscope",
     "figure:man": "guy father dad adult brother husband uncle neighbour character",
     "figure:woman": "lady mother mum mom adult sister wife aunt neighbour character",
     "figure:boy": "child kid son little pupil schoolboy",
@@ -432,7 +500,7 @@ def _pasted(kind: str, name: str, example: Any) -> str:
         text = f"- {_flow({name: example})}"
         verb = "example " if kind == "template" else "describe block:"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec {verb}{name}`"
-    if kind in ("element", "action", "field", "icon", "diagram", *BASES):
+    if kind in ("element", "action", "field", "icon", "diagram", *BASES, *DRAWN):
         text = f"- {_flow(example)}"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec describe {kind}:{name}`"
     return {
@@ -480,6 +548,10 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
             (),
             figure_example(name),
         )
+    for base, kinds in DRAWN.items():
+        for name in kinds:
+            doc = f"A drawn `{base}`; its colours and settings change."
+            yield base, name, doc, (), {**ELEMENTS[base].example, "kind": name}
     for name in BASES["gait"]:
         yield "gait", name, "A way of walking of a `person`.", (), gait_example(name)
     for name in BASES["texture"]:
@@ -626,10 +698,13 @@ def _more(part: Found) -> str:
         lines.append(f"    fields: {'; '.join(fields)}")
     if guide := next(
         (g.guide for g in GROUPS.values() if _key(part) in g.parts()),
-        {"gait": "characters", "figure": "characters", "diagram": "diagrams"}.get(
-            part.kind, "places"
-        )
-        if part.kind in (*BASES, "diagram")
+        {
+            "gait": "characters",
+            "figure": "characters",
+            "diagram": "diagrams",
+            **dict.fromkeys(DRAWN, "drawings"),
+        }.get(part.kind, "places")
+        if part.kind in (*BASES, *DRAWN, "diagram")
         else "",
     ):
         lines.append(f"    more: `reelspec guide {guide}`")
