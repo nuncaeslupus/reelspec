@@ -586,6 +586,8 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
             if fixed is not None and end > fixed + EPS:
                 what = f"{action} of {target!r}" if isinstance(target, str) else str(action)
                 msg = f"entry ends at {end:g} s ({what}), after the scene's dur {fixed:g} s"
+                if entry.get("_paced"):
+                    msg += "; that is its natural pace: a longer scene, a nearer start or a `dur`"
                 err(at, "E-TIMELINE", msg)
     for at, msg in _conflicts(scene):
         err(at, "E-TIMELINE", msg)

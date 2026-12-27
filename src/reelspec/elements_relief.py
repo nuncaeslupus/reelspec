@@ -132,6 +132,7 @@ def resolve_bases(board: Json) -> None:
                 if known := [s for s in takes if s]:
                     entry["_natural"] = max(known)
                     if "dur" not in entry:
+                        entry["_paced"] = True
                         entry["dur"] = round(max(0.4, max(known)), 2)
         for path, el in elements_of(scene):
             if "texture" in (look := el.get("filter") or {}):

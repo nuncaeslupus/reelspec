@@ -136,7 +136,11 @@ def test_it_waits_out_of_the_picture_whatever_came_before(page: Session) -> None
     page.seek(1)
     assert _box(page)["x"] + 250 <= 0
     # once it has walked, a second way in starts when it starts
-    _load(page, _go("walk", by=[100, 0], dur=1), {**_go("walk", **{"from": "right"}, dur=1.5), "at": 2})
+    _load(
+        page,
+        _go("walk", by=[100, 0], dur=1),
+        {**_go("walk", **{"from": "right"}, dur=1.5), "at": 2},
+    )
     page.seek(1.8)
     assert _box(page)["x"] == pytest.approx(400, abs=1)
 

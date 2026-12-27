@@ -119,6 +119,14 @@ def test_a_walk_takes_its_time() -> None:
     assert dur("girl") > dur("man") and dur("man", dur=9) == 9
 
 
+def test_a_scene_too_short_for_a_walk_says_whose_time_it_is() -> None:
+    man = _on("person", "real", figure="grandpa")
+    raw = _board(ROAD, man, line=[{"at": 0, "target": "person", "action": "walk", "from": "left"}])
+    raw["scenes"][0]["dur"] = 3
+    (found,) = canvas_checks(resolve(raw, Path(".")).board)
+    assert found.code == "E-TIMELINE" and "natural pace" in found.message
+
+
 def test_a_walk_in_a_hurry_is_said() -> None:
     man = _on("person", "real", figure="grandpa")
     go = {"at": 0, "target": "person", "action": "walk", "from": "left", "dur": 2}
