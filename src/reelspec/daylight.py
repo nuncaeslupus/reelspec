@@ -11,7 +11,8 @@ from zoneinfo import ZoneInfo
 XY = tuple[float, float]
 Json = dict[str, Any]
 SUNSET = -0.833  # degrees of the sun's centre at sunset: its half width, and the air's bending
-DUSK = (SUNSET, -3.0, -6.0)  # the night comes on in these steps, down to the end of twilight
+# the night comes on in steps too small to see, down to the end of twilight
+DUSK = tuple(round(SUNSET + (-6.0 - SUNSET) * k / 17, 3) for k in range(18))
 MOST = 14  # hours a clock can be ahead of UTC
 CELLS = 40  # squares along a map's longer side, in which the page looks for its edge
 

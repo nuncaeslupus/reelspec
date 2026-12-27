@@ -149,8 +149,8 @@ def test_a_block_takes_a_look_and_keeps_its_own_names() -> None:
     inner = [{**SUN, "id": "lamp"}, PERSON, _ball(shadow={"light": "lamp"})]
     inner.append({"id": "cup", "type": "shape", "at": {"held_by": "ana", "size": [9, 9]}})
     block = {"size": [1000, 600], "elements": inner}
-    use = {"id": "u", "type": "room", "at": [0, 0, 1000, 600], "filter": {"volume": 0.5}}
-    out = resolve(_board(use, blocks={"room": block}), Path("."))
+    use = {"id": "u", "type": "den", "at": [0, 0, 1000, 600], "filter": {"volume": 0.5}}
+    out = resolve(_board(use, blocks={"den": block}), Path("."))
     assert out.ok, out.findings
     els = {e["id"]: e for e in out.board["scenes"][0]["canvas"]["elements"]}
     assert els["u"]["filter"] == {"volume": 0.5}

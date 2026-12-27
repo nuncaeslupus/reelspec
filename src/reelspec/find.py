@@ -26,7 +26,9 @@ from reelspec.elements_animals import KINDS as ANIMALS
 from reelspec.elements_light import example as light_example
 from reelspec.elements_people import figure_example, gait_example
 from reelspec.elements_relief import example as relief_example
+from reelspec.elements_space import SOLIDS
 from reelspec.elements_vehicles import KINDS as VEHICLES
+from reelspec.elements_weather import KINDS as WEATHERS
 from reelspec.groups import GROUPS, MADE
 from reelspec.icons import names as icon_names
 from reelspec.templates import TEMPLATES, Json
@@ -88,6 +90,8 @@ FIELDS: dict[str, tuple[str, Json]] = {
 DRAWN: dict[str, Json] = {
     "vehicle": VEHICLES,
     "animal": ANIMALS,
+    "weather": dict.fromkeys(WEATHERS, {}),
+    "solid": dict.fromkeys(SOLIDS, {}),
 }
 TOP = 5
 DOC_CHARS = 100
@@ -100,6 +104,7 @@ UNKNOWN = 0.4  # what a word that no part has counts, against one that some part
 CLOSE = 0.4  # of the best part's score: below it a part is not worth listing
 ICONS_AT_MOST = 3  # of 2,200, among the parts found
 STILL = 0.85  # so does a kind of diagram, against an element of reelspec's own
+OWN = 1.3  # and what a style of the user's own has goes before a built-in part as fit
 ICON = 0.6  # an icon counts for less than a part of the same name: `phone` is a frame first
 
 DRAW = (
@@ -251,6 +256,21 @@ USES: dict[str, str] = {
     "animal:whale": "ocean swim swimming big",
     "animal:butterfly": "insect fly flower garden",
     "animal:bee": "insect honey buzz wasp fly pollen",
+    "weather:sun": "sunny clear hot summer",
+    "weather:moon": "clear night",
+    "weather:partly-cloudy": "sun and clouds sunny spells",
+    "weather:cloudy": "overcast grey clouds",
+    "weather:rain": "rainy raining shower wet umbrella",
+    "weather:storm": "thunder lightning thunderstorm",
+    "weather:snow": "snowy snowing cold winter",
+    "weather:fog": "foggy mist",
+    "weather:wind": "windy breeze gale",
+    "solid:box": "cube 3d package parcel carton block volume",
+    "solid:sphere": "ball 3d globe planet volume",
+    "solid:cylinder": "can tube 3d barrel volume",
+    "solid:cone": "3d funnel volume",
+    "solid:prism": "3d triangular hexagonal toblerone tent volume",
+    "solid:pyramid": "3d egypt tetrahedron volume",
     "vehicle:car": "automobile sedan drive driving road trip traffic",
     "vehicle:hatchback": "small car compact city",
     "vehicle:suv": "jeep off-road family car 4x4",
@@ -365,7 +385,11 @@ USES: dict[str, str] = {
     "element:before-after": "compare versus old new slider wipe difference",
     "element:cta": "call to action subscribe button ending link",
     "element:diagram": "architecture system schema sequence graph how it works draws itself",
-    "element:map": "world country countries continent europe geography place city location"
+    "element:solid": "3d three dimensions geometric body geometry volume cube turning",
+    "element:room": "3d space interior indoors floor walls kitchen office bedroom perspective",
+    "element:weather": "forecast meteorology climate",
+    "element:map": "weather forecast world country countries continent europe geography place city"
+    " location"
     " where travel trip route flight journey offices customers sunset night dark daylight sun"
     " dusk gets darkness falls",
     "element:diagram-piece": "one node box arrow part of a diagram colour move highlight step",
@@ -558,15 +582,17 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
         yield "texture", name, "What a `shape` or a `relief` is made of.", (), texture_example(name)
     for name, (doc, example) in drawspec_kinds.kinds().items():
         yield "diagram", name, doc, (), example
-    yield from _variants(root)
+    yield from _owned(root)
 
 
 class _Own(tuple[str, ...]):
     """The tags of a style's own part, which are what it is for, as `USES` of a built-in one."""
 
+    style = ""
 
-def _variants(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
-    """The kinds of its own that each style of the project, or of home, has."""
+
+def _owned(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
+    """The kinds and blocks of its own that each style of the project, or of home, has."""
     examples = {
         "figure": figure_example,
         "gait": gait_example,
@@ -574,16 +600,31 @@ def _variants(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]
         "relief": relief_example,
         "light": light_example,
     }
+    seen: set[str] = set()
     for style in kits.found(root):
         try:
-            own = kits.load(style, root).data.get("variants", {})
+            kit = kits.load(style, root)
         except kits.KitError:
             continue  # `check` and `kit show` say it
-        for base, named in own.items():
-            for name, said in named.items():
-                doc = f"{said.get('use', '').rstrip('.')}. Needs `kit: {style}`.".lstrip(". ")
-                tags = _Own((said.get("use", ""),))
-                yield base, name, doc, tags, examples[base](name)
+        own = [
+            (base, name, said, examples[base](name))
+            for base, named in kit.data.get("variants", {}).items()
+            for name, said in named.items()
+        ]
+        own += [("block", name, said, kits.example(said)) for name, said in kit.blocks.items()]
+        for base, name, said, example in own:
+            plain = json.dumps([base, name, said], ensure_ascii=False, sort_keys=True)
+            if plain in seen:  # a style has the parts of the one it extends
+                continue
+            seen.add(plain)
+            doc = f"`kit: {style}`"
+            if base == "block":
+                doc += f", `type: {name}` on a canvas"
+                doc += f", blanks {', '.join(said['params'])}" if said.get("params") else ""
+            tags = _Own((said.get("use", ""),))
+            tags.style = style
+            doc = f"{doc}: {said['use']}" if said.get("use") else doc
+            yield base, name, doc, tags, json.loads(json.dumps(example))
 
 
 def _uses(kind: str, name: str) -> str:
@@ -604,7 +645,7 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
             "tags": words(" ".join((*tags, kind))),
             "doc": words(doc),
         }
-        rows.append((kind, name, doc, example, fields))
+        rows.append((kind, name, doc, example, fields, getattr(tags, "style", "")))
     # (that there are 2,200 icons, or 50 kinds of diagram, does not make a word common)
     parts = [row for row in rows if row[0] not in ("icon", "diagram")]
     holds = {w: sum(any(w in f for f in row[4].values()) for row in parts) for w in wanted}
@@ -613,7 +654,7 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
     rare = {w: math.log(1 + len(parts) / (1 + n)) * (1 if n else unknown) for w, n in holds.items()}
     whole = sum(rare.values()) * WEIGHTS["uses"]
     found = []
-    for kind, name, doc, example, fields in rows:
+    for kind, name, doc, example, fields, own in rows:
         score = 0.0
         for w in wanted:
             best = max((WEIGHTS[f] for f, has in fields.items() if w in has), default=0.0)
@@ -623,9 +664,14 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
             score /= 1 + 0.004 * sum(map(len, fields.values()))
             if kind == "icon":  # `lock` before `file-lock`
                 score *= ICON / (1 + 0.05 * len(fields["name"]))
+            if own:
+                score *= OWN
             if kind == "diagram":  # what moves by itself goes first
                 score *= STILL
-            found.append(Found(kind, name, _short(doc), _pasted(kind, name, example), score))
+            shown = _pasted(kind, name, example)
+            if own and shown.startswith("run "):
+                shown = f"run `reelspec kit show {own}`"
+            found.append(Found(kind, name, _short(doc), shown, score))
     found.sort(key=lambda f: -f.score)
     if not found or found[0].score < LEAST * whole:
         return []

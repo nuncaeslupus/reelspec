@@ -177,9 +177,9 @@ def test_animate_schema_and_every_element_accepts_it() -> None:
     for ease in ("ease-out", [0.2, 0, 0, 1], "steps(3)"):
         assert resolve(_board([{**entry, "ease": ease}]), Path(".")).ok, ease
         assert canvas_checks(_board([{**entry, "ease": ease}])) == []
-    bad = resolve(_board([{**entry, "to": {"tilt": 3}}]), Path("."))
+    bad = resolve(_board([{**entry, "to": {"sway": 3}}]), Path("."))
     assert [f.code for f in bad.findings] == ["E-SCHEMA"]
-    assert "tilt" in bad.findings[0].message
+    assert "sway" in bad.findings[0].message
     for ease in ("steps(0)", [0.2, 0, 1]):
         assert not resolve(_board([{**entry, "ease": ease}]), Path(".")).ok, ease
 

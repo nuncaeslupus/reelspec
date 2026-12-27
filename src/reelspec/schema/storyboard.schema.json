@@ -3672,6 +3672,9 @@
             "clock",
             "vehicle",
             "animal",
+            "weather",
+            "solid",
+            "room",
             "relief",
             "light"
           ]
@@ -11229,6 +11232,19 @@
                     "size": {
                       "type": "number",
                       "minimum": 0
+                    },
+                    "weather": {
+                      "enum": [
+                        "sun",
+                        "moon",
+                        "partly-cloudy",
+                        "cloudy",
+                        "rain",
+                        "storm",
+                        "snow",
+                        "fog",
+                        "wind"
+                      ]
                     }
                   },
                   "additionalProperties": false,
@@ -11246,7 +11262,7 @@
                     }
                   ]
                 },
-                "description": "Places, by `lat` and `lon` or in the middle of a `country`, with a `text` at a `side` of the dot (`size` px across, 14; 0 for the text alone)."
+                "description": "Places, by `lat` and `lon` or in the middle of a `country`, with a `text` at a `side` of the dot (`size` px across, 14; 0 for the text alone). `weather: rain` draws that there in place of the dot (90 px)."
               },
               "routes": {
                 "type": "array",
@@ -12029,6 +12045,227 @@
             "required": [
               "kind"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "weather"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sun",
+                  "moon",
+                  "partly-cloudy",
+                  "cloudy",
+                  "rain",
+                  "storm",
+                  "snow",
+                  "fog",
+                  "wind"
+                ]
+              },
+              "colors": {
+                "type": "object",
+                "properties": {
+                  "sun": {
+                    "type": "string"
+                  },
+                  "moon": {
+                    "type": "string"
+                  },
+                  "cloud": {
+                    "type": "string"
+                  },
+                  "dark": {
+                    "type": "string"
+                  },
+                  "rain": {
+                    "type": "string"
+                  },
+                  "snow": {
+                    "type": "string"
+                  },
+                  "bolt": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "solid"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "box",
+                  "sphere",
+                  "cylinder",
+                  "cone",
+                  "prism",
+                  "pyramid"
+                ]
+              },
+              "dims": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "turn": {
+                "type": "number"
+              },
+              "tilt": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "spin": {
+                "type": "number"
+              },
+              "sides": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 24
+              },
+              "fill": {
+                "type": "string"
+              },
+              "solidity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "edges": {
+                "enum": [
+                  "none",
+                  "solid",
+                  "all"
+                ]
+              },
+              "stroke": {
+                "type": "string"
+              },
+              "edge-width": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "room"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "far": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 0.9
+              },
+              "wall": {
+                "type": "string"
+              },
+              "ground": {
+                "type": "string"
+              },
+              "ceiling": {
+                "type": "string"
+              },
+              "floor": {
+                "enum": [
+                  "plain",
+                  "boards",
+                  "tiles"
+                ]
+              },
+              "window": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "door": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "sky": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "gradient"
+                    ],
+                    "properties": {
+                      "gradient": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 8
+                      },
+                      "angle": {
+                        "type": "number",
+                        "description": "Its way in degrees: 0 to the right (default), 90 down."
+                      }
+                    }
+                  }
+                ],
+                "description": "A colour, or `{gradient: [colours], angle}` (0 to the right, 90 down)."
+              }
+            }
           }
         },
         {
@@ -14358,6 +14595,25 @@
                     "minimum": -60,
                     "maximum": 100,
                     "description": "Degrees an `animal` lowers its head: 80 to eat."
+                  },
+                  "turn": {
+                    "type": "number",
+                    "description": "Degrees a `solid` has turned."
+                  },
+                  "tilt": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "dims": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "description": "A `solid`'s [wide, high, deep]."
                   }
                 },
                 "additionalProperties": false,

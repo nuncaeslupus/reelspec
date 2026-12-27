@@ -1,0 +1,24 @@
+# `solid`: a box grows from flat to its height as it turns, and a cylinder and a cone of the same
+# size stand beside it; `room`: a place with a floor to stand on.
+version: 1
+title: How much fits inside
+scenes:
+  - dur: 6
+    canvas:
+      size: [1920, 1080]
+      bg: { type: solid, colors: ["#f3f1ec"], motion: none }
+      elements:
+        - { id: box, type: solid, kind: box, dims: [3, 0.1, 2], edges: solid, fill: "#4a90d9", at: [140, 260, 520, 520] }
+        - { id: can, type: solid, kind: cylinder, dims: [2, 2.6, 2], edges: all, fill: "#f2a63b", tilt: 25, at: [720, 260, 480, 520] }
+        - { id: cone, type: solid, kind: cone, dims: [2, 2.6, 2], edges: all, fill: "#5cb270", tilt: 25, at: [1280, 260, 480, 520] }
+        - { id: third, type: text, text: A cone holds a third of its cylinder, size: 60, weight: 700, color: "#22303c", align: center, at: [160, 880, 1600, 90] }
+      timeline:
+        - { at: 0.3, target: box, action: animate, to: { dims: [3, 2, 2], turn: 390 }, dur: 3 }
+        - { at: 3, target: third, action: fade-in }
+  - dur: 5
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - { id: room, type: room, floor: boards, window: [0.58, 0.18, 0.28, 0.4], door: [0.1, 0.3, 0.17, 0.7], at: [0, 0, 1920, 1080] }
+        - { id: ana, type: person, figure: girl, mood: happy, at: [760, 480, 360, 520] }
+        - { id: gift, type: solid, kind: box, dims: [2, 1.6, 2], fill: "#e5484d", spin: 40, tilt: 15, at: [1180, 700, 260, 260] }

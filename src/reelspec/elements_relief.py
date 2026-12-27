@@ -7,6 +7,7 @@ from reelspec.elements_basic import COMMON
 from reelspec.elements_light import alive as shining
 from reelspec.elements_light import light_of
 from reelspec.elements_vehicles import rides, vehicle_of
+from reelspec.elements_weather import weather_of
 from reelspec.templates import POS, STR, Json, obj
 from reelspec.textures import BASES, DRIFT, SHARE, TEXTURE, moves, over, texture_of
 
@@ -75,11 +76,13 @@ def relief_of(el: Json) -> Json:
 
 def resolve_bases(board: Json) -> None:
     """Put in each element of a base what the page draws it from, and in each walk its gait."""
+    from reelspec.actions_inplace import set_props
     from reelspec.elements_people import gait_of
     from reelspec.figures import figure_of, said_of
 
     for scene in board["scenes"]:
         own: Json = {}  # the way of walking of each figure
+        grown: Json = {}  # every size a solid takes later
         for _, el in elements_of(scene):
             if el.get("type") == "person" and "figure" in el:
                 el["_figure"] = figure_of(el["figure"])
@@ -87,6 +90,11 @@ def resolve_bases(board: Json) -> None:
                     own[el.get("id")] = said["gait"]
         for _, line in timelines_of(scene):
             for entry in line:
+                to = set_props(entry) if entry.get("action") == "set" else entry.get("to")
+                if isinstance(to, dict) and "dims" in to:
+                    named = entry.get("target")
+                    for name in named if isinstance(named, list) else [named]:
+                        grown.setdefault(str(name), []).append(to["dims"])
                 if entry.get("action") != "walk":
                     continue
                 if "gait" in entry:
@@ -100,8 +108,12 @@ def resolve_bases(board: Json) -> None:
                 el["_of"] = relief_of(el)
             elif el.get("type") == "vehicle":
                 el["_of"] = vehicle_of(el)
+            elif el.get("type") == "solid" and str(el.get("id")) in grown:
+                el["_grown"] = grown[str(el["id"])]
             elif el.get("type") == "animal":
                 el["_of"] = animal_of(el)
+            elif el.get("type") == "weather":
+                el["_of"] = weather_of(el)
             elif el.get("type") == "light" and el.get("kind") in BASES["light"]:
                 el["_of"] = light_of(el)
                 if not el["_of"]["disc"] and path[0] == "canvas" and "blend" not in el:
@@ -115,8 +127,12 @@ def alive(el: Json) -> bool:
     """Whether a resolved element of a base moves by itself all the time."""
     if el.get("type") == "light" and "_of" in el:
         return shining(el["_of"])
-    if el.get("type") == "animal":  # it breathes, flies or swims
+    if el.get("type") in ("animal", "weather"):  # it breathes, flies or swims; it rains
         return True
+    if el.get("type") == "solid":
+        return bool(el.get("spin"))
+    if el.get("type") == "map":
+        return any("weather" in p for p in el.get("points", []))
     if el.get("type") == "vehicle" and "_of" in el:
         return rides(el["_of"])
     if el.get("type") == "clock":  # its second hand

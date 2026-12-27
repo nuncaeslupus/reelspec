@@ -28,6 +28,8 @@
         st.props._turn = p < 1 ? { from: st.props.data, to: to.data, k: p } : null; // for a pie's names (pie.js)
         st.props.data = R.mixData(st.props.data, to.data, p);
       }
+      for (const [k, usual] of [['turn', 30], ['tilt', 20]]) if (to[k] != null) st.props[k] = lerp(st.props[k] ?? usual, to[k], p); // a solid's (elements/space.js)
+      if (to.dims) st.props.dims = to.dims.map((v, i) => lerp((st.props.dims || R.solidDims(st.props.kind))[i], v, p));
       if (to.head != null) st.props.head = lerp(st.props.head ?? 0, to.head, p); // an animal's (elements/animal.js)
       if (to.y != null) st.props.y = lerp(st.props.y, to.y, p); // a chart-ref's value (elements/chart.js)
       for (const k of ['fill', 'stroke', 'color']) {

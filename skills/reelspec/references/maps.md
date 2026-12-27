@@ -12,6 +12,9 @@ Example: `examples/explainers/maps.yaml`.
 - `points: [{ id: madrid, lat: 40.4, lon: -3.7, text: Madrid, side: left }]`; `country: ES` in
   place of `lat` and `lon` puts it mid-country. Look the coordinates up rather than guess them.
   `size: 0` is a name without a dot. Few points: two names that touch need another `side`.
+- `weather: rain` on a point draws it there, moving, in place of the dot (`size` 90 px), its `text`
+  beside it: `sun`, `moon`, `partly-cloudy`, `cloudy`, `rain`, `storm`, `snow`, `fog`, `wind`
+  (example: `examples/explainers/forecast.yaml`).
 - `routes: [{ from: madrid, to: tokyo, bend: 0.2, dash: true, color: accent }]` between points
   or countries. A trip with turns is a chain of them through points of `size: 0`. On the map of
   the world a route over the Pacific leaves at one side and comes in at the other.
