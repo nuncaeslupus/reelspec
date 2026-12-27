@@ -1,5 +1,6 @@
 # `vehicle`: wheels turn as far as each one goes; a `rider` holds on and pedals; the
 # bus stays while its road moves (`speed`).
+# All at 110 px a metre, so in proportion.
 version: 1
 title: On the way to work
 scenes:
@@ -14,13 +15,13 @@ scenes:
         - { id: road, type: shape, fill: "#5b626c", at: [0, 820, 1920, 260] }
         - { id: line, type: shape, kind: line, from: [0, 0.5], to: [1, 0.5], stroke: "#f4f7fa", stroke-width: 8, dash: [70, 50], at: [0, 930, 1920, 10] }
         - { id: plane, type: vehicle, kind: plane, at: [-420, 60, 380, 160] }
-        - { id: skater, type: vehicle, kind: skateboard, rider: boy, colors: { body: "#e5484d" }, at: [0, 480, 240, 310] }
-        - { id: bike, type: vehicle, kind: bicycle, rider: girl, at: [-560, 500, 250, 290] }
-        - { id: taxi, type: vehicle, kind: taxi, flip: true, at: [1900, 730, 420, 160] }
-        - { id: van, type: vehicle, kind: van, colors: { body: "#2f8f83" }, filter: { shadow: { light: sun } }, at: [-460, 820, 440, 210] }
+        - { id: skater, type: vehicle, kind: skateboard, rider: boy, colors: { body: "#e5484d" }, at: [0, 562, 162, 228] }
+        - { id: bike, type: vehicle, kind: bicycle, rider: girl, at: [-460, 563, 184, 227] }
+        - { id: taxi, type: vehicle, kind: taxi, flip: true, at: [1900, 724, 506, 166] }
+        - { id: van, type: vehicle, kind: van, colors: { body: "#2f8f83" }, filter: { shadow: { light: sun } }, at: [-620, 765, 605, 265] }
       timeline:
         - { at: 0, target: plane, action: animate, to: { at: [1500, 20] }, dur: 5, ease: linear }
-        - { at: 0.2, target: skater, action: animate, to: { at: [1300, 480] }, dur: 4.6, ease: in-out }
-        - { at: 0.2, target: bike, action: animate, to: { at: [860, 500] }, dur: 4.6, ease: out }
-        - { at: 0.4, target: taxi, action: animate, to: { at: [-440, 730] }, dur: 3.4, ease: linear }
-        - { at: 0.8, target: van, action: animate, to: { at: [1100, 820] }, dur: 3.6, ease: out }
+        - { at: 0.2, target: skater, action: animate, to: { at: [1300, 562] }, dur: 4.6, ease: in-out }
+        - { at: 0.2, target: bike, action: animate, to: { at: [860, 563] }, dur: 4.6, ease: out }
+        - { at: 0.4, target: taxi, action: animate, to: { at: [-520, 724] }, dur: 3.4, ease: linear }
+        - { at: 0.8, target: van, action: animate, to: { at: [120, 765] }, dur: 3.6, ease: out }

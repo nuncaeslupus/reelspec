@@ -63,6 +63,7 @@ from reelspec.elements_vehicles import RIDDEN
 from reelspec.model import Finding, _pointer
 from reelspec.paints import paint_errors
 from reelspec.presets import DEFAULT_PRESET, design_size, of_board
+from reelspec.real import RUSHED, out_of_scale
 from reelspec.resolvers import RESOLVERS
 from reelspec.templates import TEMPLATES
 
@@ -699,6 +700,28 @@ def _off_canvas(i: int, scene: Json, default: tuple[int, int], name: str) -> lis
     return out
 
 
+def _true_to_life(i: int, scene: Json, default: tuple[float, float]) -> list[Finding]:
+    """W-SCALE and W-PACE (real.py): sizes side by side, and walks in a hurry."""
+    if not isinstance(canvas := scene.get("canvas"), dict):
+        return []
+    path: list[str | int] = ["scenes", i, "canvas"]
+    high = canvas.get("size", default)[1]
+    out = [
+        Finding(_pointer([*path, "elements", j, "at"]), "W-SCALE", "warning", why, scene=i)
+        for j, why in out_of_scale(canvas["elements"], high)
+    ]
+    for j, entry in enumerate(canvas.get("timeline", [])):
+        natural, dur = entry.get("_natural"), entry.get("dur")
+        if natural and dur and natural / dur > RUSHED:
+            why = (
+                f"walks {natural / dur:.1f} times as fast as its `gait` and size would: about"
+                f" {natural:.1f} s is natural (what no `dur` gives), or `gait: run`"
+            )
+            spot = _pointer([*path, "timeline", j, "dur"])
+            out.append(Finding(spot, "W-PACE", "warning", why, scene=i))
+    return out
+
+
 def canvas_checks(board: Json) -> list[Finding]:
     """E-DUP-ID, E-TARGET, E-ACTION, E-TIMELINE and E-LAYOUT (`layout.checks`) for a
     schema-valid board, and E-OVERFLOW
@@ -710,6 +733,7 @@ def canvas_checks(board: Json) -> list[Finding]:
     out += layout.checks(board)
     if p:
         out += [f for i, s in enumerate(board["scenes"]) for f in _off_canvas(i, s, default, name)]
+    out += [f for i, s in enumerate(board["scenes"]) for f in _true_to_life(i, s, default)]
     return out
 
 

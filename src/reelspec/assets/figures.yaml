@@ -44,35 +44,35 @@ hair:
       - [path, { fill: hair, d: "M123 34c6 6 6 16 1 23-3-3-5-6-5-10 1-5 2-9 4-13z" }]
 beard:
   none: []
-  stubble: [[path, { fill: hair, opacity: 0.28, d: "M77 52c6 2 13 0 23 0s17 2 23 0c-2 11-11 18-23 18s-21-7-23-18z" }]]
+  stubble: [[path, { class: beard, fill: hair, opacity: 0.28, d: "M77 52c6 2 13 0 23 0s17 2 23 0c-2 11-11 18-23 18s-21-7-23-18z" }]]
   full:
-    - [path, { fill: hair, d: "M76 48c4 5 12 5 24 4 12 1 20 1 24-4 2 20-9 32-24 32S74 68 76 48z" }]
-    - [ellipse, { fill: skin, cx: 100, cy: 59, rx: 9, ry: 5 }]
+    - [path, { class: beard, fill: hair, d: "M76 48c4 5 12 5 24 4 12 1 20 1 24-4 2 20-9 32-24 32S74 68 76 48z" }]
+    - [ellipse, { class: face, fill: skin, cx: 100, cy: 59, rx: 9, ry: 5 }]
   long:
-    - [path, { fill: hair, d: "M76 48c4 5 12 5 24 4 12 1 20 1 24-4 3 26-8 50-24 72-16-22-27-46-24-72z" }]
-    - [ellipse, { fill: skin, cx: 100, cy: 59, rx: 9, ry: 5 }]
-  moustache: [[path, { fill: hair, d: "M100 52c-5-3-13-1-16 5 7 1 12 0 16-2 4 2 9 3 16 2-3-6-11-8-16-5z" }]]
-  goatee: [[path, { fill: hair, d: "M92 65c5 2 11 2 16 0 0 8-3 13-8 13s-8-5-8-13z" }]]
+    - [path, { class: beard, fill: hair, d: "M76 48c4 5 12 5 24 4 12 1 20 1 24-4 3 26-8 50-24 72-16-22-27-46-24-72z" }]
+    - [ellipse, { class: face, fill: skin, cx: 100, cy: 59, rx: 9, ry: 5 }]
+  moustache: [[path, { class: face, fill: hair, d: "M100 52c-5-3-13-1-16 5 7 1 12 0 16-2 4 2 9 3 16 2-3-6-11-8-16-5z" }]]
+  goatee: [[path, { class: face, fill: hair, d: "M92 65c5 2 11 2 16 0 0 8-3 13-8 13s-8-5-8-13z" }]]
 ears:
   none: []
   round:
-    - [circle, { fill: skin, cx: 76, cy: 48, r: 5.5 }]
-    - [circle, { fill: skin, cx: 124, cy: 48, r: 5.5 }]
+    - [circle, { class: ears, fill: skin, cx: 76, cy: 48, r: 5.5 }]
+    - [circle, { class: ears, fill: skin, cx: 124, cy: 48, r: 5.5 }]
   pointed:
-    - [path, { fill: skin, d: "M79 42L60 34c1 10 7 19 18 20z" }]
-    - [path, { fill: skin, d: "M121 42l19-8c-1 10-7 19-18 20z" }]
+    - [path, { class: ears, fill: skin, d: "M79 42L60 34c1 10 7 19 18 20z" }]
+    - [path, { class: ears, fill: skin, d: "M121 42l19-8c-1 10-7 19-18 20z" }]
   cat:
-    - [path, { fill: hair, d: "M77 38l1-24 18 12z" }]
-    - [path, { fill: hair, d: "M123 38l-1-24-18 12z" }]
+    - [path, { class: ears, fill: hair, d: "M77 38l1-24 18 12z" }]
+    - [path, { class: ears, fill: hair, d: "M123 38l-1-24-18 12z" }]
   bear:
-    - [circle, { fill: hair, cx: 80, cy: 27, r: 9 }]
-    - [circle, { fill: hair, cx: 120, cy: 27, r: 9 }]
+    - [circle, { class: ears, fill: hair, cx: 80, cy: 27, r: 9 }]
+    - [circle, { class: ears, fill: hair, cx: 120, cy: 27, r: 9 }]
 nose:
   none: []
-  small: [[ellipse, { fill: face, opacity: 0.22, cx: 100, cy: 52, rx: 2.8, ry: 2 }]]
-  long: [[path, { fill: skin, stroke: face, stroke-opacity: 0.35, stroke-width: 1.2, d: "M98 45c5 3 14 7 17 11-6 1-12 0-17-3z" }]]
-  clown: [[circle, { fill: "#e5383b", cx: 100, cy: 52, r: 4.6 }]]
-  animal: [[path, { fill: face, d: "M96 50h8l-4 4.5z" }]]
+  small: [[ellipse, { class: face, fill: face, opacity: 0.22, cx: 100, cy: 52, rx: 2.8, ry: 2 }]]
+  long: [[path, { class: face, fill: skin, stroke: face, stroke-opacity: 0.35, stroke-width: 1.2, d: "M98 45c5 3 14 7 17 11-6 1-12 0-17-3z" }]]
+  clown: [[circle, { class: face, fill: "#e5383b", cx: 100, cy: 52, r: 4.6 }]]
+  animal: [[path, { class: face, fill: face, d: "M96 50h8l-4 4.5z" }]]
 # `at`, `r`: the eyes that follow and blink; `white`: a ball of that size behind each.
 eyes:
   dots: {}
@@ -83,12 +83,12 @@ eyes:
   glowing: { r: 4.5, fill: eyes }
 glasses:
   none: []
-  round: [[path, { fill: none, stroke: face, stroke-width: 2, d: "M84 47a7 7 0 1 0 14 0a7 7 0 1 0-14 0M102 47a7 7 0 1 0 14 0a7 7 0 1 0-14 0M98 46q2-2 4 0M84 46l-8-2M116 46l8-2" }]]
-  square: [[path, { fill: none, stroke: face, stroke-width: 2, stroke-linejoin: round, d: "M83 41h14v12H83zM103 41h14v12h-14zM97 45h6M83 44l-7-1M117 44l7-1" }]]
-  sun: [[path, { fill: "#16181d", stroke: "#16181d", stroke-width: 1.5, stroke-linejoin: round, d: "M82 42h16c0 8-2 12-8 12s-8-4-8-12zM102 42h16c0 8-2 12-8 12s-8-4-8-12zM98 43h4M82 43l-6-1M118 43l6-1" }]]
+  round: [[path, { class: face, fill: none, stroke: face, stroke-width: 2, d: "M84 47a7 7 0 1 0 14 0a7 7 0 1 0-14 0M102 47a7 7 0 1 0 14 0a7 7 0 1 0-14 0M98 46q2-2 4 0M84 46l-8-2M116 46l8-2" }]]
+  square: [[path, { class: face, fill: none, stroke: face, stroke-width: 2, stroke-linejoin: round, d: "M83 41h14v12H83zM103 41h14v12h-14zM97 45h6M83 44l-7-1M117 44l7-1" }]]
+  sun: [[path, { class: face, fill: "#16181d", stroke: "#16181d", stroke-width: 1.5, stroke-linejoin: round, d: "M82 42h16c0 8-2 12-8 12s-8-4-8-12zM102 42h16c0 8-2 12-8 12s-8-4-8-12zM98 43h4M82 43l-6-1M118 43l6-1" }]]
   patch:
-    - [path, { fill: none, stroke: "#16181d", stroke-width: 2, d: "M77 36l46 10" }]
-    - [path, { fill: "#16181d", d: "M102 41h15c0 8-2 13-7.5 13s-7.5-5-7.5-13z" }]
+    - [path, { class: face, fill: none, stroke: "#16181d", stroke-width: 2, d: "M77 36l46 10" }]
+    - [path, { class: face, fill: "#16181d", d: "M102 41h15c0 8-2 13-7.5 13s-7.5-5-7.5-13z" }]
 # `bare`: it covers no hair; `all`: it covers all of it
 hat:
   none: { bare: true }
@@ -163,42 +163,42 @@ clothes:
   stripes: { over: [[path, { fill: none, stroke: trim, stroke-width: 6, d: "M76 100h48M75 116h50M74 132h52M73 148h54" }]] }
   uniform:
     over:
-      - [path, { fill: none, stroke: trim, stroke-width: 2, d: "M100 82v72" }]
-      - [path, { fill: trim, d: "M97 96h6v4h-6zM97 112h6v4h-6zM97 128h6v4h-6zM110 96h9v7h-9z" }]
+      - [path, { class: mid, fill: none, stroke: trim, stroke-width: 2, d: "M100 82v72" }]
+      - [path, { class: mid, fill: trim, d: "M97 96h6v4h-6zM97 112h6v4h-6zM97 128h6v4h-6zM110 96h9v7h-9z" }]
       - [rect, { fill: "#16181d", x: 73, y: 148, width: 54, height: 7 }]
   suit:
     over:
-      - [path, { fill: "#ffffff", d: "M89 80h22l-11 40z" }]
-      - [path, { fill: trim, d: "M97 82h6l3 24-6 9-6-9z" }]
-      - [path, { fill: none, stroke: face, stroke-opacity: 0.4, stroke-width: 1.6, d: "M88 80l12 42 12-42M100 122v38" }]
+      - [path, { class: mid, fill: "#ffffff", d: "M89 80h22l-11 40z" }]
+      - [path, { class: mid, fill: trim, d: "M97 82h6l3 24-6 9-6-9z" }]
+      - [path, { class: mid, fill: none, stroke: face, stroke-opacity: 0.4, stroke-width: 1.6, d: "M88 80l12 42 12-42M100 122v38" }]
   dress: { legs: skin, over: [[path, { fill: shirt, d: "M74 134h52l18 62c-26 6-62 6-88 0z" }], [rect, { fill: trim, x: 74, y: 131, width: 52, height: 6 }]] }
   gown: { over: [[path, { fill: shirt, d: "M74 134h52l24 96c-30 6-70 6-100 0z" }], [rect, { fill: trim, x: 74, y: 131, width: 52, height: 6 }]] }
   skirt: { legs: skin, over: [[path, { fill: legs, d: "M73 144h54l12 42c-24 5-54 5-78 0z" }]] }
   coat:
     over:
       - [path, { fill: shirt, d: "M73 140h54l8 58c-10 2-22 3-33 3l-2-30-2 30c-11 0-23-1-33-3z" }]
-      - [path, { fill: trim, d: "M91 80h18l-9 26z" }]
-      - [path, { fill: none, stroke: face, stroke-opacity: 0.3, stroke-width: 1.6, d: "M90 80l10 28 10-28M100 108v64" }]
+      - [path, { class: mid, fill: trim, d: "M91 80h18l-9 26z" }]
+      - [path, { class: mid, fill: none, stroke: face, stroke-opacity: 0.3, stroke-width: 1.6, d: "M90 80l10 28 10-28M100 108v64" }]
   robe:
     over:
       - [path, { fill: shirt, d: "M74 130h52l16 100c-26 5-58 5-84 0z" }]
-      - [path, { fill: none, stroke: trim, stroke-width: 5, stroke-linecap: round, d: "M75 140c16 4 34 4 50 0M108 142l4 26" }]
+      - [path, { class: mid, fill: none, stroke: trim, stroke-width: 5, stroke-linecap: round, d: "M75 140c16 4 34 4 50 0M108 142l4 26" }]
   apron:
     over:
       - [path, { fill: "#ffffff", d: "M86 100h28l2 28h9l5 56H70l5-56h9z" }]
-      - [path, { fill: none, stroke: "#ffffff", stroke-width: 3, d: "M88 102l4-21M112 102l-4-21" }]
+      - [path, { class: mid, fill: none, stroke: "#ffffff", stroke-width: 3, d: "M88 102l4-21M112 102l-4-21" }]
   overalls:
     over:
       - [path, { fill: legs, d: "M84 104h32l2 22h9l2 36H71l2-36h9z" }]
-      - [path, { fill: none, stroke: legs, stroke-width: 6, d: "M87 106l-2-23M113 106l2-23" }]
+      - [path, { class: mid, fill: none, stroke: legs, stroke-width: 6, d: "M87 106l-2-23M113 106l2-23" }]
   vest: { over: [[path, { fill: trim, d: "M84 82l10 4v72H73l3-62c1-7 4-11 8-14zM116 82l-10 4v72h21l-3-62c-1-7-4-11-8-14z" }]] }
   cape:
     behind: [[path, { fill: trim, d: "M80 82h40c14 34 22 78 24 116-28 8-60 8-88 0 2-38 10-82 24-116z" }]]
-    over: [[path, { fill: trim, d: "M90 104h20l-10 18z" }], [rect, { fill: trim, x: 73, y: 148, width: 54, height: 7 }]]
+    over: [[path, { class: mid, fill: trim, d: "M90 104h20l-10 18z" }], [rect, { fill: trim, x: 73, y: 148, width: 54, height: 7 }]]
   panel:  # a machine's chest
     over:
-      - [rect, { fill: trim, x: 82, y: 98, width: 36, height: 26, rx: 4 }]
-      - [path, { fill: eyes, d: "M87 104h6v6h-6zM97 104h6v6h-6zM107 104h6v6h-6zM87 114h26v4H87z" }]
+      - [rect, { class: mid, fill: trim, x: 82, y: 98, width: 36, height: 26, rx: 4 }]
+      - [path, { class: mid, fill: eyes, d: "M87 104h6v6h-6zM97 104h6v6h-6zM107 104h6v6h-6zM87 114h26v4H87z" }]
   rags: { over: [[path, { fill: shirt, d: "M72 156h56l3 18-9-7-6 12-8-11-8 13-7-13-8 11-6-12-10 7z" }], [path, { fill: skin, d: "M84 112l9 3-6 8zM108 134l10-2-4 9z" }]] }
 head:
   round: { d: "M76 46a24 24 0 1 0 48 0a24 24 0 1 0-48 0z" }

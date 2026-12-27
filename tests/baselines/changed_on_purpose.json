@@ -21,6 +21,10 @@
  "examples/explainers/places.yaml": "Chromium draws one row of pixels of its wall in two ways, whichever code asks; the wall now goes on behind the floor, which stops it",
  "examples/explainers/farm.yaml": "the hind leg is one shape down to the hock, and knees bend as far as the foot asks (asked for by the owner, 2026-12-27)",
  "element-animal": "the hind leg is one shape down to the hock, and knees bend as far as the foot asks (asked for by the owner, 2026-12-27)",
- "examples/explainers/traffic.yaml": "a rider on the skateboard and on a new bicycle, in place of a block (asked for by the owner, 2026-12-27)",
- "examples/explainers/solids.yaml": "the door ends on the floor and the box stands on it, with its shadow (asked for by the owner, 2026-12-27)"
+ "examples/explainers/traffic.yaml": "riders seen from the side, and all of it in proportion (asked for by the owner, 2026-12-27)",
+ "examples/explainers/solids.yaml": "the door ends on the floor and the box stands on it, with its shadow (asked for by the owner, 2026-12-27)",
+ "examples/explainers/figures.yaml": "who walks is seen from the side, and the old man goes at his own pace (asked for by the owner, 2026-12-27)",
+ "examples/explainers/characters.yaml": "who walks or rides is seen from the side (asked for by the owner, 2026-12-27)",
+ "examples/explainers/market.yaml": "who walks or rides is seen from the side (asked for by the owner, 2026-12-27)",
+ "action-walk": "who walks or rides is seen from the side (asked for by the owner, 2026-12-27)"
 }

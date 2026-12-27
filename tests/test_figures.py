@@ -301,3 +301,28 @@ def test_an_umbrella_is_over_the_head_whatever_the_arms_do(page: Session) -> Non
             page.seek(t)
             left, right, wide = page.page.evaluate(where)
             assert left < wide * 0.4 and right > wide * 0.6, (left, right, wide)
+
+
+def test_who_walks_is_seen_from_the_side(page: Session) -> None:
+    seen = """() => { const n = document.querySelector('[data-el="p"]');
+      const eyes = [...n.querySelectorAll('ellipse')].filter((e) => e.getAttribute('ry') === '2.6');
+      const box = (e) => e.getBoundingClientRect(), mid = (e) => box(e).x + box(e).width / 2;
+      const head = n.querySelector('path[d^="M76 46a24"]');
+      return [eyes.map((e) => e.style.opacity), (mid(eyes[0]) - mid(head)) / box(head).width]; }"""
+    go = {"at": 0.5, "target": "p", "action": "walk", "by": [400, 0], "dur": 2}
+    man = _person({"kind": "man"}, id="p")
+    for line, more, t, side in (
+        ((), {}, 1, 0),
+        ((go,), {}, 1.5, 1),
+        ((go,), {}, 3, 0),
+        ((), {"view": "side"}, 1, 1),
+    ):
+        _load(page, _raw(man | more, line=line))
+        page.seek(t)
+        (_, far), x = page.page.evaluate(seen)
+        assert float(far or 1) == 1 - side, (t, far)
+        assert (x > 0.15) is bool(side), (t, x)
+    left = go | {"by": [-100, 0]}
+    _load(page, _raw(man, line=(left,)))
+    page.seek(1.5)
+    assert page.page.evaluate(seen)[1] < -0.15

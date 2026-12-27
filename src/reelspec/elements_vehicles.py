@@ -88,6 +88,15 @@ def _rows(parts: list[Part]) -> list[Part]:
     return out
 
 
+def view_of(el: Json) -> tuple[float, float]:
+    """How wide and high the drawing is, with the room for who rides it (vehicle.js)."""
+    of = vehicle_of(el)
+    wide, high = of["view"]
+    if of["rider"]:
+        high += of["seat"]["head"] + (36 if of["rider"]["grip"] else 0)
+    return wide, high
+
+
 def vehicle_of(el: Json) -> Json:
     """The whole drawing of a `vehicle`: its kind's, the kind that one is made on, and its own."""
     own: Json = KINDS[el["kind"]]

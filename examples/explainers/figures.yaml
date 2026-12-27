@@ -23,7 +23,8 @@ scenes:
         - { id: kid, type: person, figure: girl, at: [1080, 440, 370, 444], mood: happy, idle: true }
         - { id: bot, type: person, figure: robot, at: [1360, 440, 370, 444] }
       timeline:
-        - { at: 0, target: [luis, old], action: walk, from: left, dur: 2.6 }
+        - { at: 0, target: luis, action: walk, from: left, dur: 2.6 }
+        - { at: 0, target: old, action: walk, from: [600, 440] }  # no `dur`: at his own pace
         - { at: 0.4, target: bot, action: walk, from: right, dur: 2.6 }
         - { at: 3.1, target: [ana, kid], action: gesture, kind: wave, dur: 1.4 }
         - { at: 3.3, target: luis, action: gesture, kind: nod, dur: 1 }

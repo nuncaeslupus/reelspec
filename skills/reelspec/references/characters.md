@@ -6,7 +6,7 @@ Examples: `examples/explainers/figures.yaml` (kinds of people) and
 `examples/explainers/characters.yaml` (with `robot.svg` and `monster.svg`).
 
 - `{ id: ana, type: person, at: [200, 260, 250, 300], idle: true }` is a drawn person, 200 wide
-  to 240 high. `palette: [skin, hair, shirt]`; `flip: true` faces left; `idle: true` breathes and
+  to 240 high; `at: { above: floor, size: real }` gives its true size beside vehicles and animals. `palette: [skin, hair, shirt]`; `flip: true` faces left; `idle: true` breathes and
   blinks: give it to every character that waits.
 - `src: robot.svg` puts another character in its place. All that follows works the same on it, so
   a story keeps its moves when its drawings change.
@@ -40,8 +40,10 @@ a cane"` gives the one that fits, with all its settings.
 All take `at`, `dur`, a list of targets, `stagger`; two at once add up (talk and walk).
 
 - `{ target: ana, action: walk, from: left, dur: 2.5 }` comes in to its `at`; `to: right` leaves;
-  `to: robot` stops beside it; `to: [x, y]` and `by: [300, 0]` too. The
-  steps fit the way, so give a time that suits it: about 1.5 s for a character's own height.
+  `to: robot` stops beside it; `to: [x, y]` and `by: [300, 0]` too. The steps fit the way. Leave
+  `dur` out: it goes at the natural pace of its gait and size (a grandpa is three times slower
+  than a man), and the scene has to last as long. It is seen from the side; `view: side` on the
+  element keeps it so when it stands.
 - Its `gait` is a way of walking: `walk`, `run`, `sneak`, `old`, `tired`, `limping`, `robot`,
   `soldier`, `monster`, `zombie`, `heavy`, `hurried`. For any other, settings from 0 to 1, over a
   `kind` (all of these but `run` and `sneak`) or alone: `gait: { kind: old, energy: 0.4 }`. `energy` long quick steps, `weight` heavy

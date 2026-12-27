@@ -79,9 +79,19 @@ def resolve_bases(board: Json) -> None:
     from reelspec.actions_inplace import set_props
     from reelspec.elements_people import gait_of
     from reelspec.figures import figure_of, said_of
+    from reelspec.presets import design_size, of_board
+    from reelspec.real import natural
 
+    preset = of_board(board)
+    screen = design_size(preset) if preset else (0, 0)
     for scene in board["scenes"]:
         own: Json = {}  # the way of walking of each figure
+        people = {
+            el["id"]: el
+            for _, el in elements_of(scene)
+            if el.get("type") == "person" and "id" in el
+        }
+        wide = (scene.get("canvas") or {}).get("size", screen)[0]
         grown: Json = {}  # every size a solid takes later
         for _, el in elements_of(scene):
             if el.get("type") == "person" and "figure" in el:
@@ -101,6 +111,16 @@ def resolve_bases(board: Json) -> None:
                     entry["_gait"] = gait_of(entry["gait"])
                 elif own:
                     entry["_gaits"] = {k: gait_of(v) for k, v in own.items() if k}
+                named = entry.get("target")
+                takes = [
+                    natural(entry, people[k], entry.get("gait") or own.get(k) or "walk", wide)
+                    for k in (named if isinstance(named, list) else [named])
+                    if k in people
+                ]
+                if known := [s for s in takes if s]:
+                    entry["_natural"] = max(known)
+                    if "dur" not in entry:
+                        entry["dur"] = round(max(0.4, max(known)), 2)
         for path, el in elements_of(scene):
             if "texture" in (look := el.get("filter") or {}):
                 el["filter"] = look | {"texture": texture_of(look["texture"])}

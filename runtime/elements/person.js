@@ -15,7 +15,7 @@
   const TAU = 2 * Math.PI, sin = Math.sin, rad = (d) => (d * Math.PI) / 180;
   const within = (v, a, b) => Math.min(b, Math.max(a, v)), lim = (v) => Math.max(-1, Math.min(1, v)), lerp = (a, b, p) => a + (b - a) * p;
   const REST = { left: [0, 0], right: [0, 0], legs: [0, 0, 0, 0], look: [0, 0], ...Object.fromEntries(
-    ['swing', 'phone', 'laptop', 'head', 'lean', 'turn', 'lift', 'squash', 'smile', 'brow', 'open', 'lids', 'up', 'tears', 'wink'].map((k) => [k, 0])) };
+    ['swing', 'phone', 'laptop', 'head', 'lean', 'turn', 'lift', 'squash', 'smile', 'brow', 'open', 'lids', 'up', 'tears', 'wink', 'side'].map((k) => [k, 0])) };
   const MOOD = ['smile', 'brow', 'open', 'lids', 'lift', 'tears', 'wink'];
   const ofMood = (m) => Object.fromEntries(MOOD.map((k) => [k, (m && typeof m === 'object' ? m : P.moods[m || 'neutral'] || {})[k] || 0]));
   const poseNamed = (name) => { const q = { ...REST, ...P.poses[name || 'stand'] }; for (const k of [...MOOD, 'look', 'up', 'squash']) delete q[k]; return q; };
@@ -91,7 +91,7 @@
       return [Math.asin(reach * x) * 180 / Math.PI + 3, 6 + (s < 0 ? 0 : g.knee * lift * sin(Math.PI * s ** 0.8) ** 1.5)];
     };
     return { legs: [...leg(c), ...leg(c + 0.5, 1 - 0.75 * (g.limp || 0))], left: [6 + arm, -g.bend], right: [6 + arm, g.bend], lean: g.lean, head: -g.lean / 2,
-      up: half > g.duty ? g.hop * sin(Math.PI * (half - g.duty) / (0.5 - g.duty)) : 0, look: [0.8, 0], swing: 0 };
+      up: half > g.duty ? g.hop * sin(Math.PI * (half - g.duty) / (0.5 - g.duty)) : 0, look: [0.8, 0], swing: 0, side: 1 };
   }
   // The middle of what a param names, where it is by now, and how wide it is.
   function where(ctx, e, f) {
@@ -124,7 +124,7 @@
       p = jerked(g, steps * p) / steps;
       go(st, dx * p, dy * p);
       if (Math.abs(dx) > 0.5) st.props._face = dx < 0 ? -1 : 1;
-      if (long > 0.5) blend(st, step(g, steps * p), on * on * (3 - 2 * on));
+      if (long > 0.5) { const q = step(g, steps * p); const side = Math.abs(dx) < Math.abs(dy) ? 0 : clamp(on * 3); q.side = side; blend(st, { ...q, side: Math.max(now(st).side, side) }, on * on * (3 - 2 * on)); st.props._rig.at.side = Math.max(st.props._rig.at.side, side); } // up or down the picture it is seen from the front
     },
   });
 
@@ -199,6 +199,7 @@
     const q = { ...now(st) }, [lx, ly] = looking(st, ctx);
     q.look = [lim(q.look[0] + lx * face), lim(q.look[1] + ly)];
     q.head += lx * face * 5;
+    if (st.props.view === 'side') q.side = 1;
     q.right = [q.right[0], q.right[1] + q.swing * sin(TAU * WAVE_HZ * t)];
     if (st.props.talking) q.open = Math.max(q.open, syllable(t));
     if (st.props.idle) {
@@ -231,6 +232,16 @@
     return [[x, y], [ex, ey], [ex + k * fore * sin(rad(b)), ey + fore * Math.cos(rad(b))]];
   }
 
+  // Seen from the side: the body turns to its right about x 100, as a drum would. What is on its
+  // front goes to the edge and gets narrow (`front`, in the figure's units), the torso gets thinner,
+  // shoulders and hips come together, and the far arm goes behind.
+  const SIDE = { front: [17, 0.55], chest: [7, 0.45], torso: [0, 0.68], nape: [-12, 0.7], cape: [-13, 0.7], ears: [-12, 0.35], beard: [6, 0.76], arm: 3, leg: 2 };
+  const jointAt = (at, [x, y], side, i, k) => [lerp(x, at + (i ? k : -k), side), y];
+  function turner(nodes, [far, thin]) {
+    const list = nodes.filter(Boolean).map((n) => [n, n.getAttribute('transform') || '']);
+    return (side) => { const k = lerp(1, thin, side), put = side ? 'translate(' + (100 * (1 - k) + far * side) + ' 0) scale(' + k + ' 1) ' : ''; for (const [n, own] of list) n.setAttribute('transform', put + own); };
+  }
+
   // px of a box per unit of the drawing in it
   const fitted = (node, [w, h]) => Math.min(node.offsetWidth / w, node.offsetHeight / h) || 1;
 
@@ -240,18 +251,17 @@
     const colour = colours(el, D.colors), g = box(D.view), whole = g.appendChild(svgEl('g', {})), hips = whole.appendChild(svgEl('g', {}));
     const line = (of, w) => ({ fill: 'none', stroke: colour(of), 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
     const behind = hips.appendChild(svgEl('g', {})), nape = behind.appendChild(svgEl('g', {}));
-    parts(nape, D.back, colour); parts(behind, D.behind, colour);
+    const backs = parts(nape, D.back, colour), capes = parts(behind, D.behind, colour);
     const legs = [0, 1].map(() => hips.appendChild(svgEl('polyline', line(D.leg.fill, D.leg.width))));
     const upper = hips.appendChild(svgEl('g', {}));
-    parts(upper, D.parts, colour);
-    const head = upper.appendChild(svgEl('g', {}));
-    parts(head, D.head, colour);
+    const torso = parts(upper, D.parts, colour), head = upper.appendChild(svgEl('g', {})), snout = D.snout && head.appendChild(svgEl('ellipse', { fill: colour('skin'), cy: 52, rx: 5, ry: 4 }));
+    const skull = parts(head, D.head, colour);
     const at0 = D.eyes.at, balls = at0.map(([cx, cy]) => D.eyes.white && head.appendChild(svgEl('ellipse', { cx, cy, rx: D.eyes.white, fill: '#ffffff', stroke: colour('face'), 'stroke-opacity': 0.35 })));
     const eyes = at0.map(([cx, cy]) => head.appendChild(svgEl('ellipse', { cx, cy, rx: D.eyes.r, ry: D.eyes.r, fill: colour(D.eyes.fill) })));
     const M = D.mouth, mouth = head.appendChild(svgEl('ellipse', { cx: M.cx, cy: M.cy, rx: M.rx, ry: M.closed, fill: colour(M.fill) }));
     const lips = head.appendChild(svgEl('path', { fill: colour(M.fill), stroke: colour(M.fill), 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
     const lashes = at0.map(() => D.eyes.lashes && head.appendChild(svgEl('path', line('face', 1.6))));
-    parts(head, D.front, colour);
+    const worn = parts(head, D.front, colour), temple = D.nape && head.insertBefore(svgEl('path', { fill: colour('hair'), d: 'M104 22C88 20 75 31 75 46c0 11 3 18 10 23 6-3 8-9 9-15 5-3 8-8 8-14 4-5 5-12 2-18z' }), worn[D.nape - 1] || null);
     const brows = at0.map(() => head.appendChild(svgEl('path', { ...line('hair', 2.6) })));
     const arms = [0, 1].map(() => upper.appendChild(svgEl('polyline', line('shirt', D.arm.width))));
     arms.forEach((a) => { a.style.filter = 'brightness(0.88)'; }); // sleeves stand out from the torso
@@ -264,6 +274,24 @@
     parts(laptop, D.props.laptop, colour);
     const drops = at0.map(([cx, cy]) => head.appendChild(svgEl('path', { fill: '#7cc4f5', d: `M${cx} ${cy + 3}c3 5 4 7 4 9a4 4 0 0 1-8 0c0-2 1-4 4-9z` })));
     node.appendChild(g);
+    const has = (n, c) => (n.getAttribute('class') || '').split(' ').includes(c), of = (from, c) => from.filter((n) => has(n, c));
+    const turners = [turner([...eyes, ...balls, ...lashes, mouth, lips, ...brows, ...drops, ...of([...skull, ...worn], 'face')], SIDE.front), turner(of(torso, 'mid'), SIDE.chest),
+      turner(torso.slice(1).filter((n) => !has(n, 'mid')), SIDE.torso), turner(backs, SIDE.nape), turner(capes, SIDE.cape), turner(of(skull, 'ears'), SIDE.ears), turner(of(skull, 'beard'), SIDE.beard)];
+    let sided = null;
+    // how much of its side is seen, 0 to 1
+    const aside = (side) => {
+      if (side === sided) return;
+      sided = side;
+      turners.forEach((f) => f(side));
+      [eyes, balls, lashes, brows].forEach((l) => { if (l.length > 1 && l[1]) l[1].style.opacity = String(clamp(1 - 2 * side)); }); // the far eye
+      if (snout) set(snout, 'cx', lerp(108, 123, side));
+      if (temple) temple.style.opacity = String(clamp(2 * side - 1));
+      const far = side > 0.5;
+      upper.insertBefore(arms[0], far ? upper.firstChild : held.nextSibling === null ? null : phone);
+      upper.insertBefore(hands[0], far ? arms[0].nextSibling : hands[1]);
+      legs[0].style.filter = 'brightness(' + (1 - 0.16 * side) + ')';
+      arms[0].style.filter = 'brightness(' + (0.88 - 0.14 * side) + ')';
+    };
     const list = (pts) => pts.map((xy) => xy.join(',')).join(' '), set = (n, k, v) => n.setAttribute(k, String(v));
     const own = { mid: D.view[0] / 2, ground: D.ground, hip: D.leg.left[1], legs: [D.leg.upper, D.leg.fore], wide: 24 };
     const rig = () => ({ unit: fitted(node, D.view) * D.size, leg: D.leg.upper + D.leg.fore, hip: HIP, tall: D.view[1] });
@@ -273,24 +301,27 @@
         const on = 1 - Math.max(q.phone, q.laptop), busy = on * clamp((Math.abs(q.right[0]) - 15) / 75);
         q = { ...q, left: q.left.map((v, i) => lerp(v, q.right[i], busy)), right: q.right.map((v, i) => lerp(v, D.grip[i], on)) };
       }
-      const at = stance(q, face, own);
+      const at = stance(q, face, own), side = clamp(q.side || 0);
+      aside(side);
       drops.forEach((n) => { n.style.opacity = String(q.tears); });
       set(whole, 'transform', sized(D.size, [own.mid, own.ground]) + at.whole); set(hips, 'transform', at.hips); set(upper, 'transform', at.upper);
       set(behind, 'transform', at.upper);
-      ['left', 'right'].forEach((side, i) => {
-        const [s, e] = q[side], pts = limb(D.arm[side], [D.arm.upper, D.arm.fore], s, s + e, i ? 1 : -1), [x, y] = pts[2];
+      const ends = ['left', 'right'].map((sideOf, i) => limb(jointAt(own.mid, D.leg[sideOf], side, i, SIDE.leg), own.legs, q.legs[2 * i], q.legs[2 * i] - q.legs[2 * i + 1], 1)), low = Math.max(ends[0][2][1], ends[1][2][1]);
+      ['left', 'right'].forEach((sideOf, i) => {
+        const [s, e] = q[sideOf], pts = limb(jointAt(own.mid, D.arm[sideOf], side, i, SIDE.arm), [D.arm.upper, D.arm.fore], s, s + e, i ? 1 : -1), [x, y] = pts[2];
         set(arms[i], 'points', list(pts)); set(hands[i], 'cx', x); set(hands[i], 'cy', y);
         if (i) {
           const put = 'translate(' + x + ' ' + y + ')', a = rad(q.lean), low = own.hip + (x - own.mid) * sin(a) + (y - own.hip) * Math.cos(a) + sunk(q, own.legs);
           set(phone, 'transform', put); // what is held stays upright, and a stick stops at the ground
           set(held, 'transform', put + ' rotate(' + -q.lean + ')' + (D.reach ? ' scale(1 ' + Math.max(0.3, Math.min(1, (own.ground - low) / D.reach)) + ')' : ''));
         }
-        const [h, k] = q.legs.slice(2 * i, 2 * i + 2);
-        set(legs[i], 'points', list(limb(D.leg[side], own.legs, h, h - k, 1)));
+        const leg = ends[i], b = rad(q.legs[2 * i] - q.legs[2 * i + 1]), [fx, fy] = leg[2];
+        if (side) leg.push([fx + 9 * side * Math.cos(b), Math.min(low, fy - 9 * side * sin(b))]); // its foot, which never goes into the ground
+        set(legs[i], 'points', list(leg));
       });
       phone.style.opacity = String(q.phone); laptop.style.opacity = String(q.laptop); held.style.opacity = String(1 - Math.max(q.phone, q.laptop));
       for (const n of [head, nape]) set(n, 'transform', turned(q.head, D.neck) + sized(D.big, D.neck));
-      const far = D.eyes.white ? 0.55 : 1, [lx, ly] = [q.look[0] * 5 * far, q.look[1] * 3.5 * far], curve = Math.abs(q.smile) > 0.01;
+      const far = D.eyes.white ? 0.55 : 1, [lx, ly] = [q.look[0] * 5 * far * (1 - side), q.look[1] * 3.5 * far], curve = Math.abs(q.smile) > 0.01;
       eyes.forEach((n, i) => { set(n, 'cx', D.eyes.at[i][0] + lx); set(n, 'cy', D.eyes.at[i][1] + ly); const shut = i ? q.lids : Math.max(q.lids, q.wink); set(n, 'ry', D.eyes.r * Math.max(0.12, 1 - shut));
         if (balls[i]) set(balls[i], 'ry', D.eyes.white * Math.max(0.12, 1 - shut));
         if (lashes[i]) { const [x, y] = [D.eyes.at[i][0] + lx, D.eyes.at[i][1] + ly - 1], k = i ? 1 : -1, l = D.eyes.lashes; set(lashes[i], 'd', 'M' + (x - k * 0.8 * l) + ' ' + (y - 0.5) + 'q' + k * l * 0.8 + ' ' + -l + ' ' + k * l * 1.6 + ' 0l' + k * l * 0.6 + ' ' + -l * 0.5); }
@@ -322,14 +353,14 @@
       return [a / rad(1), b / rad(1)];
     };
     return (crank, t) => {
-      const q = { ...REST, ...ofMood('happy'), lean, head: -lean * 0.8, look: [0.9, 0], legs: [], breath: sin(TAU * 0.28 * t) };
+      const q = { ...REST, ...ofMood('happy'), lean, head: -lean * 0.8, look: [0.9, 0], side: 1, legs: [], breath: sin(TAU * 0.28 * t) };
       ['left', 'right'].forEach((side, i) => {
         const way = i ? 1 : -1, foot = S.pedal ? [S.foot[0] + way * S.pedal * Math.cos(crank), S.foot[1] + way * S.pedal * sin(crank)] : [S.foot[0] + way * (S.apart || 0), S.foot[1]];
-        const at = from(foot), [a, b] = bend([at[0] - (D.leg[side][0] - cx), at[1]], legs, 1);
+        const at = from(foot), [a, b] = bend([at[0] - (jointAt(cx, D.leg[side], 1, i, SIDE.leg)[0] - cx), at[1]], legs, 1);
         q.legs.push(a, a - b);
         if (!S.hand) { q[side] = [62 + 5 * sin(TAU * 0.5 * t + i), 18]; return; } // for balance
         const to = from(S.hand), c = Math.cos(rad(-lean)), s = sin(rad(-lean)), [x, y] = [to[0] * c - to[1] * s, to[0] * s + to[1] * c]; // as the leaning body sees it
-        const [m, n] = bend([(x - (D.arm[side][0] - cx)) * way, y - (D.arm[side][1] - hip[1])], [D.arm.upper, D.arm.fore], i ? -1 : 1);
+        const [m, n] = bend([(x - (jointAt(cx, D.arm[side], 1, i, SIDE.arm)[0] - cx)) * way, y - (D.arm[side][1] - hip[1])], [D.arm.upper, D.arm.fore], i ? -1 : 1);
         q[side] = [m, n - m];
       });
       it.draw(q, 1);
