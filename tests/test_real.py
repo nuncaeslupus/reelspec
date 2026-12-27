@@ -181,3 +181,23 @@ def test_one_that_grows_is_not_out_of_proportion() -> None:
     car = _on("vehicle", [200, 70], kind="car")
     grow = {"at": 0, "target": "car", "action": "animate", "to": {"at": [900, 600, 665, 200]}}
     assert _codes(ROAD, _on("person", "real"), car, line=[grow]) == []
+
+
+@pytest.mark.parametrize(
+    "put",
+    [
+        {"action": "animate", "dur": 0.5, "to": {"at": [200, 500]}},
+        {"action": "set", "props": {"at": [200, 500, 200, 240]}},
+    ],
+)
+def test_who_is_put_elsewhere_after_a_walk_goes_on_from_there(page: Session, put: Any) -> None:
+    line = ({"at": 0, "by": [600, 0], "dur": 2}, {"at": 4, **put}, {"at": 7, "to": [850, 500]})
+    dur = _durs(*line)[2]
+    man = {"id": "p", "type": "person", "figure": "man", "at": [200, 500, 200, 240]}
+    page.load(_ready(man, line=[{"target": "p", "action": "walk", **e} for e in line]))
+    left = "() => document.querySelector('[data-el=\"p\"]').getBoundingClientRect().x"
+    seen = []
+    for t in (6, 7 + dur + 0.5):
+        page.seek(t)
+        seen.append(page.page.evaluate(left))
+    assert _durs({"at": 0, "by": [round(seen[1] - seen[0]), 0]}) == [pytest.approx(dur, abs=0.03)]

@@ -212,6 +212,7 @@ class Places:
                 self.gone[name] = dx + by[0], dy + by[1]
             elif does in ("animate", "set") and isinstance(to, dict) and "at" in to:
                 self._put(name, to["at"], list(at[2:]))
+                self.gone.pop(name, None)  # it goes to that place, wherever it had walked
 
 
 def natural(way: float, el: Json, gait: Any) -> float | None:
