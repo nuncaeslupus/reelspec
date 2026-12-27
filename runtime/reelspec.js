@@ -101,16 +101,34 @@
       if (!all.every((c) => /\||^\s*[>+~]/.test(c) || CSS.supports('selector(' + c + ')'))) return ''; // the browser drops it whole
       return all.map((c) => (/::|^\s*[>+~]/.test(c) ? c : ':is(' + c + ')' + mark)).join(',') + '{' + inner + '}';
     }).join('\n');
-    for (const n of styles) n.textContent = urls(ask(n.textContent.replace(/<!--|-->/g, '')));
+    for (const n of styles) n.textContent = urls(ask(n.textContent));
   }
   // What an escaped name in a selector says.
   const plain = (id) => id.replace(/\\(?:([0-9a-f]{1,6})\s?|(.))/gi, (all, hex, c) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff)) : c));
-  const BITS = /\/\*[^]*?(?:\*\/|$)|\\[^]|"(?:\\[^]|[^"\\]+)*"|'(?:\\[^]|[^'\\]+)*'|url\(\s*[^"')\s][^)]*\)|[^]/gi; // of a style sheet: a comment, a text, an address or a letter
+  // The bits of a style sheet: a comment, a text, an address, an escaped letter, else a letter.
+  function* bits(css) {
+    const past = (end, from) => { const i = css.indexOf(end, from); return i < 0 ? css.length : i + end.length; };
+    for (let i = 0, to; i < css.length; i = to) {
+      const c = css[i];
+      to = i + 1;
+      if (c === '\\') to = i + 2;
+      else if (c === '/' && css[i + 1] === '*') to = past('*/', i + 2);
+      else if (c === '<' && css.startsWith('<!--', i)) to = i + 4;
+      else if (c === '-' && css.startsWith('-->', i)) to = i + 3;
+      else if (c === '"' || c === "'") {
+        let k = i + 1;
+        while (k < css.length && css[k] !== c) k += css[k] === '\\' ? 2 : 1;
+        if (k < css.length) to = k + 1;
+      } else if ((c === 'u' || c === 'U') && /^url\(\s*[^"')\s]/i.test(css.slice(i, i + 40))) to = past(')', i);
+      yield css.slice(i, to);
+    }
+  }
   // A style sheet as [what stands before the braces, what is in them], or [an `@import`;].
   function rules(css) {
     const out = [];
     let head = '', body = null, deep = 0;
-    for (const [bit] of css.matchAll(BITS)) {
+    for (const bit of bits(css)) {
+      if (body == null && (bit === '<!--' || bit === '-->')) continue;
       if (bit.startsWith('/*')) { if (body != null) body += ' '; continue; }
       if (bit === '{' && deep++ === 0) { body = ''; continue; }
       if (bit === '}' && (deep = Math.max(0, deep - 1)) === 0) { if (body != null) out.push([head, body]); head = ''; body = null; continue; }
@@ -124,7 +142,7 @@
   function split(text, at) {
     const out = [''];
     let deep = 0;
-    for (const [bit] of text.matchAll(BITS)) {
+    for (const bit of bits(text)) {
       if (bit === '(' || bit === '[') deep++;
       if (bit === ')' || bit === ']') deep--;
       if (bit === at && !deep) out.push(''); else out[out.length - 1] += bit;

@@ -136,7 +136,10 @@ def test_a_path_among_the_defs_is_still_one_to_go_along(tmp_path: Path) -> None:
 
 def test_a_long_rule_is_read_in_no_time(tmp_path: Path) -> None:
     long = "background: url(data:image/png;base64," + "A" * 200_000 + ")"
-    (tmp_path / "a.svg").write_text(f"{HEAD} viewBox='0 0 9 9'><style>.q {{{long}}}</style></svg>")
+    never = ".r { content: '" + "\\&" * 40 + "x" * 200  # a text that is never closed
+    (tmp_path / "a.svg").write_text(
+        f"{HEAD} viewBox='0 0 9 9'><style>.q {{{long}}} {never.replace('&', 'a')}</style></svg>"
+    )
     el = {"type": "image", "src": "a.svg", "at": [0, 0, 200, 200]}
     board = {"dur": 1, "canvas": {"size": [640, 360], "elements": [el]}}
     out = resolve({"version": 1, "title": "t", "scenes": [board]}, tmp_path)
