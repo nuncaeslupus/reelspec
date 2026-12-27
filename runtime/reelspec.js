@@ -84,37 +84,48 @@
       if (named.has(n.id) && n.matches(INNER)) { n.dataset.named = n.id; n.id = own + n.id; } // `along` finds it by its name
     }
     if (!styles.length) return;
-    // Each rule is read by the browser and asks for the mark of this drawing too, on the element
-    // that it styles: so it holds in a copy that a <use> shows, and weighs what it did.
-    const mark = ':where([data-own="' + own + '"])', reader = document.implementation.createHTMLDocument('');
+    // Each rule asks for the mark of this drawing too, on the element that it styles: so it holds
+    // in a copy that a <use> shows, and weighs what it did.
+    const mark = ':where([data-own="' + own + '"])';
     for (const n of [g, ...g.querySelectorAll('*')]) n.dataset.own = own;
     g.dataset.top = own;
-    const mine = (sel) => sel.replace(/#((?:\\[0-9a-f]{1,6}\s?|\\.|[\w-]|[^\0-\x7f])+)/gi, (all, id) => { const name = plain(id); return named.has(name) ? '#' + CSS.escape(own + name) : all; })
-      .replace(/\[id="((?:\\.|[^"\\])*)"/g, (all, id) => (named.has(plain(id)) ? '[data-named="' + id + '"' : all))
-      .replace(/:root\b/g, '[data-top="' + own + '"]');
-    const ask = (rules) => {
-      for (const r of rules) {
-        if (r.selectorText && r.style) r.selectorText = choices(mine(r.selectorText)).map((c) => (c.includes('::') ? c : ':is(' + c + ')' + mark)).join(',');
-        if (r.cssRules) ask(r.cssRules);
-      }
-    };
-    for (const n of styles) {
-      const sheet = reader.head.appendChild(reader.createElement('style'));
-      sheet.textContent = n.textContent;
-      ask(sheet.sheet.cssRules);
-      n.textContent = urls([...sheet.sheet.cssRules].map((r) => r.cssText).join('\n'));
-    }
+    const mine = (sel) => sel.replace(/\\.|#((?:\\[0-9a-f]{1,6}\s?|\\.|[\w-]|[^\0-\x7f])+)|\[\s*id\s*([~|^$*]?=[^\]]*)\]|:root\b/gi, (all, id, is) => {
+      if (id) return named.has(plain(id)) ? '#' + CSS.escape(own + plain(id)) : all;
+      return is ? ':is(' + all + ',[data-named' + is + '])' : all[0] === ':' ? '[data-top="' + own + '"]' : all;
+    });
+    const ask = (css) => rules(css).map(([head, body]) => {
+      if (body == null) return head;
+      if (/^\s*@(media|supports|layer|container|scope|starting-style)\b/i.test(head)) return mine(head) + '{' + ask(body) + '}';
+      if (/^\s*@/.test(head)) return head + '{' + body + '}';
+      return split(mine(head), ',').map((c) => (c.includes('::') ? c : ':is(' + c + ')' + mark)).join(',') + '{' + body + '}';
+    }).join('\n');
+    for (const n of styles) n.textContent = urls(ask(n.textContent.replace(/<!--|-->/g, '')));
   }
   // What an escaped name in a selector says.
-  const plain = (id) => id.replace(/\\(?:([0-9a-f]{1,6})\s?|(.))/gi, (all, hex, c) => (hex ? String.fromCodePoint(parseInt(hex, 16)) : c));
-  // The choices of a selector list: split at the commas that are in no brackets and no quotes.
-  function choices(list) {
+  const plain = (id) => id.replace(/\\(?:([0-9a-f]{1,6})\s?|(.))/gi, (all, hex, c) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff)) : c));
+  const BITS = /\/\*[^]*?(?:\*\/|$)|\\[^]|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|url\(\s*[^"')\s][^)]*\)|[^]/gi; // of a style sheet: a comment, a text, an address or a letter
+  // A style sheet as [what stands before the braces, what is in them], or [an `@import`;].
+  function rules(css) {
+    const out = [];
+    let head = '', body = null, deep = 0;
+    for (const [bit] of css.matchAll(BITS)) {
+      if (bit.startsWith('/*')) continue;
+      if (bit === '{' && deep++ === 0) { body = ''; continue; }
+      if (bit === '}' && (deep = Math.max(0, deep - 1)) === 0) { if (body != null) out.push([head, body]); head = ''; body = null; continue; }
+      if (body != null) body += bit; else head += bit;
+      if (bit === ';' && body == null) { out.push([head]); head = ''; }
+    }
+    if (body != null) out.push([head, body]); // never closed: as the browser closes it
+    return out;
+  }
+  // `text` cut at each `at` that is in no brackets and no quotes.
+  function split(text, at) {
     const out = [''];
     let deep = 0;
-    for (const [bit] of list.matchAll(/\\.|"(?:\\.|[^"\\])*"|[^]/g)) {
+    for (const [bit] of text.matchAll(BITS)) {
       if (bit === '(' || bit === '[') deep++;
       if (bit === ')' || bit === ']') deep--;
-      if (bit === ',' && !deep) out.push(''); else out[out.length - 1] += bit;
+      if (bit === at && !deep) out.push(''); else out[out.length - 1] += bit;
     }
     return out;
   }

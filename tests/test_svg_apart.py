@@ -47,6 +47,12 @@ KINDS = {
     "the heavier rule": "<style>#box {{ fill: {c}; }} .a, #no {{ fill: #00ff00; }}</style>"
     + BOX
     + ' class="a"/>',
+    "a name's start": '<style>[id^="g"] stop {{ stop-color: {c}; }}</style>'
+    '<linearGradient id="g1"><stop/></linearGradient>' + BOX + ' fill="url(#g1)"/>',
+    "a short form of a variable": "<style>svg {{ --m: 9px solid; }} .a {{ outline: var(--m);"
+    " outline-width: 0; fill: {c}; }} .b\\:root {{ fill: {c}; }}</style>"
+    + BOX
+    + ' class="b:root"/>',
     "in a query": "<style>@media all {{ g > .a {{ fill: {c}; }} }}</style><g>"
     + BOX
     + ' class="a"/></g>',

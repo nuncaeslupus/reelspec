@@ -520,7 +520,8 @@
               },
               "height": {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "maximum": 20000
               },
               "length": {
                 "type": "number",
@@ -567,7 +568,7 @@
                 "minimum": 0,
                 "maximum": 1
               },
-              "depth": {
+              "recede": {
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
@@ -673,7 +674,9 @@
               "place": {
                 "type": "array",
                 "items": {
-                  "type": "number"
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
                 },
                 "minItems": 2,
                 "maxItems": 2
@@ -681,7 +684,9 @@
               "to": {
                 "type": "array",
                 "items": {
-                  "type": "number"
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
                 },
                 "minItems": 2,
                 "maxItems": 2
