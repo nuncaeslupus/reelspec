@@ -288,3 +288,8 @@ def test_a_texture_keeps_inside_a_wide_radius_and_off_the_border(session: Sessio
     ]
     assert len(off) > 5000
     assert max(off) < 20  # what the smoothing of two edges over each other leaves
+
+
+def test_a_light_shrinks_to_nothing(session: Session) -> None:
+    to = {"at": 0, "dur": 1, "action": "animate", "target": "a", "to": {"size": [0.3, 0.3]}}
+    _pixels(session, {"type": "light", "kind": "glow", "at": [100, 60, 400, 250]}, 1, to)

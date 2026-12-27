@@ -68,7 +68,7 @@
           const q = o.to ? R.tween.ease(o.ease)(clamp((t - o.start) / Math.max(o.dur, 1e-6))) : 0;
           const [x, y] = o.place.map((v, k) => (v + (o.to ? o.to[k] - v : 0) * q) * [w, h][k]);
           const power = o.amount * (1 - o.flicker * waver(t, seed));
-          sheet.width = Math.round(w * dpr); sheet.height = Math.round(h * dpr); // half as fine: it is soft
+          [sheet.width, sheet.height] = [w, h].map((v) => Math.max(1, Math.round(v * dpr))); // half as fine: it is soft
           const g = sheet.getContext('2d');
           g.setTransform(dpr, 0, 0, dpr, 0, 0);
           if (o.dark) {

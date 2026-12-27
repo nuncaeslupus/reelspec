@@ -50,7 +50,8 @@ It falls on what is listed before it, so list a sun before the land and a lamp a
 - `angle` (0 right, 90 down) and `spread` degrees of a cone, `turn` degrees a second.
 - `panes: [across, down]` and `size` px of a window's light, which leans by `angle`.
 - `dark` 0 to 1: how dark it is where it does not reach, in the colour `night`. List a text
-  after the light, or it goes dark too: `check` does not see it.
+  after the light, or it goes dark too: `check` does not see it. Of two lights, give the
+  `dark` to the first alone.
 
 ## `texture`
 
