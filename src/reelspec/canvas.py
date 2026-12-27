@@ -328,6 +328,8 @@ def _misfit(
         if why or "width" not in entry["to"]:
             return ["to", "data"], why
         return ["to", "width"], NO_LINE.format(target)
+    elif action == "animate" and "head" in entry["to"] and kind != "element:animal":
+        return ["to", "head"], f"{target!r} is no `animal`: it has no head to lower"
     elif (
         action == "animate"
         and "width" in entry["to"]

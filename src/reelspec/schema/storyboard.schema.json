@@ -3671,6 +3671,7 @@
             "periods",
             "clock",
             "vehicle",
+            "animal",
             "relief",
             "light"
           ]
@@ -11837,6 +11838,203 @@
           "if": {
             "properties": {
               "type": {
+                "const": "animal"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "dog",
+                  "cat",
+                  "horse",
+                  "donkey",
+                  "zebra",
+                  "cow",
+                  "pig",
+                  "sheep",
+                  "goat",
+                  "deer",
+                  "camel",
+                  "giraffe",
+                  "elephant",
+                  "lion",
+                  "tiger",
+                  "bear",
+                  "wolf",
+                  "fox",
+                  "rabbit",
+                  "mouse",
+                  "turtle",
+                  "bird",
+                  "eagle",
+                  "duck",
+                  "chicken",
+                  "penguin",
+                  "fish",
+                  "shark",
+                  "dolphin",
+                  "whale",
+                  "butterfly",
+                  "bee"
+                ]
+              },
+              "ears": {
+                "enum": [
+                  "none",
+                  "small",
+                  "pointed",
+                  "round",
+                  "floppy",
+                  "side",
+                  "tall",
+                  "long",
+                  "big",
+                  "fan"
+                ]
+              },
+              "horns": {
+                "enum": [
+                  "none",
+                  "short",
+                  "back",
+                  "antlers",
+                  "knobs"
+                ]
+              },
+              "tail": {
+                "enum": [
+                  "none",
+                  "stub",
+                  "ball",
+                  "thin",
+                  "tuft",
+                  "long",
+                  "up",
+                  "bushy",
+                  "hair",
+                  "curl",
+                  "fan"
+                ]
+              },
+              "mane": {
+                "enum": [
+                  "none",
+                  "neck",
+                  "round"
+                ]
+              },
+              "coat": {
+                "enum": [
+                  "plain",
+                  "stripes",
+                  "patches",
+                  "spots",
+                  "wool",
+                  "bands"
+                ]
+              },
+              "gait": {
+                "enum": [
+                  "walk",
+                  "run",
+                  "hop"
+                ]
+              },
+              "size_of": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "number",
+                    "minimum": 0.3,
+                    "maximum": 3
+                  },
+                  "legs": {
+                    "type": "number",
+                    "minimum": 0.3,
+                    "maximum": 3
+                  },
+                  "neck": {
+                    "type": "number",
+                    "minimum": 0.3,
+                    "maximum": 3
+                  },
+                  "head": {
+                    "type": "number",
+                    "minimum": 0.3,
+                    "maximum": 3
+                  },
+                  "fat": {
+                    "type": "number",
+                    "minimum": 0.3,
+                    "maximum": 3
+                  }
+                },
+                "additionalProperties": false
+              },
+              "colors": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "light": {
+                    "type": "string"
+                  },
+                  "dark": {
+                    "type": "string"
+                  },
+                  "mark": {
+                    "type": "string"
+                  },
+                  "nose": {
+                    "type": "string"
+                  },
+                  "eye": {
+                    "type": "string"
+                  },
+                  "horn": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "legs": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "head": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 100
+              },
+              "speed": {
+                "type": "number",
+                "minimum": -20000,
+                "maximum": 20000
+              },
+              "fly": {
+                "type": "boolean"
+              },
+              "flip": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "relief"
               }
             },
@@ -14154,6 +14352,10 @@
                   "y": {
                     "type": "number",
                     "description": "A chart ref line's value (on `<chart id>.ref`)."
+                  },
+                  "head": {
+                    "type": "number",
+                    "description": "Degrees an `animal` lowers its head: 80 to eat."
                   }
                 },
                 "additionalProperties": false,

@@ -1,0 +1,25 @@
+# `animal`: each one walks, runs, hops or flies as far as it is taken; the cow stays and eats, and
+# the fox is a kind changed with `colors` and `size_of`.
+version: 1
+title: A morning on the farm
+scenes:
+  - dur: 6
+    canvas:
+      size: [1920, 1080]
+      bg: { type: gradient, angle: 90, colors: ["#bfe0ee", "#fdf1d8"], motion: none }
+      elements:
+        - { id: hills, type: relief, kind: hills, drift: 0, at: [0, 380, 1920, 420] }
+        - { id: field, type: shape, fill: "#8fbf63", at: [0, 760, 1920, 320] }
+        - { id: bird, type: animal, kind: bird, at: [-160, 130, 130, 130] }
+        - { id: cow, type: animal, kind: cow, head: 10, at: [1180, 470, 480, 330] }
+        - { id: horse, type: animal, kind: horse, gait: run, at: [-520, 480, 460, 340] }
+        - { id: hen, type: animal, kind: chicken, flip: true, at: [1920, 820, 150, 170] }
+        - { id: fox, type: animal, kind: fox, tail: bushy, size_of: { legs: 1.2 }, colors: { body: "#c9d3dc", mark: "#5a6672", legs: "#5a6672" }, filter: { shadow: { lean: 0.6 } }, at: [-420, 820, 360, 190] }
+        - { id: rabbit, type: animal, kind: rabbit, at: [-900, 850, 180, 170] }
+      timeline:
+        - { at: 0, target: bird, action: animate, to: { at: [1960, 60] }, dur: 6, ease: linear }
+        - { at: 0.2, target: horse, action: animate, to: { at: [640, 480] }, dur: 3.4, ease: out }
+        - { at: 0.8, target: cow, action: animate, to: { head: 78 }, dur: 1.4 }
+        - { at: 0.4, target: hen, action: animate, to: { at: [1500, 820] }, dur: 5, ease: linear }
+        - { at: 1.2, target: rabbit, action: animate, to: { at: [980, 850] }, dur: 4.6, ease: linear }
+        - { at: 1.8, target: fox, action: animate, to: { at: [420, 820] }, dur: 4, ease: linear }

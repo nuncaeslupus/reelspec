@@ -52,6 +52,7 @@ MOTION_DRIVES = {
     "filter": "filter",
     "y": "value",
     "data": "data",
+    "head": "head",
 }
 TO = obj(
     [],
@@ -72,6 +73,7 @@ TO = obj(
         "description": "A chart's new values, as many as it has; `series` match by name.",
     },
     y={**NUM, "description": "A chart ref line's value (on `<chart id>.ref`)."},
+    head={**NUM, "description": "Degrees an `animal` lowers its head: 80 to eat."},
 )
 
 
@@ -132,9 +134,9 @@ MOTION_ACTIONS: list[Action] = [
     Action(
         "animate",
         "Tween: the keys of `to` (`at`, `size`, `fill`, `stroke`, `color`, `opacity`,"
-        " `rotate`, `scale`, `level`; `y` on a chart's `<id>.ref`, `data` on a chart) from their"
-        " value at its start; `at` is the top-left corner; colours mix in OKLab; `rotate`"
-        " turns about `origin` (default center).",
+        " `rotate`, `scale`, `level`; `y` on a chart's `<id>.ref`, `data` on a chart,"
+        " `head` of an animal) from their value at its start; `at` is the top-left"
+        " corner; colours mix in OKLab; `rotate` turns about `origin` (default center).",
         obj(["to"], to={**TO, "minProperties": 1}, origin=ORIGIN),
         0.4,
         example={"at": 1, "target": "box", "action": "animate", "to": {"rotate": 30}},

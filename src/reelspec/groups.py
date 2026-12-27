@@ -33,11 +33,11 @@ GROUPS = {
         "maps and routes; sea, dunes, hills, clouds; sun, lamp", "maps", element="map relief light"
     ),
     "objects": Group(
-        "vehicles, drawings, pictures, shapes and icons",
+        "vehicles, animals, drawings, pictures, shapes and icons",
         "drawings",
         template="gallery zoom layers",
         element="image video svg shape icon clock logo brand-logo logo-wall sticker qr"
-        " before-after vehicle",
+        " before-after vehicle animal",
         action="morph become",
     ),
     "data": Group(

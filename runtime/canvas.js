@@ -557,9 +557,15 @@
       s.tx += dx; s.ty += dy;
     }
 
+    const PACE = 0.08; // seconds before and after, to see how fast something goes
+    // how far to the side it has gone, with what it is in
+    const wentOf = (st, it) => { let x = 0; for (let q = it; q; q = q.up) x += st[q.j].tx; return x; };
+    const wentAll = (st) => items.map((it) => wentOf(st, it));
     function update(t) {
       if (tpl) tpl(t);
+      const paced = items.some((it) => it.def.paced), near = paced && [t - PACE, t + PACE].map((u) => wentAll(frame(Math.max(0, u)).st));
       const { st, cam } = frame(t);
+      if (paced) st.forEach((s, j) => { s.pace = Math.abs(near[1][j] - near[0][j]) / (t < PACE ? t + PACE : 2 * PACE); }); // px a second
       if (update.still) Object.assign(cam, { x: dw / 2, y: dh / 2, scale: 1, rotate: 0, jolt: [0, 0] });
       // at rest for measure(), an element an exit hid, and nothing showed again, stands where
       // it was last shown, not where the exit carried it (a sheet that slides out past the
@@ -588,7 +594,7 @@
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';
         R.letters.clear(it.node);
-        s1.far = 0; for (let q = it; q; q = q.up) s1.far += st[q.j].tx; // how far it has gone, with what it is in
+        s1.far = wentOf(st, it);
         if (it.update) it.update(s1, t, actxOf(it.sp), it.shown);
         // a diagram's colours reach the pieces that are elements too, but for the ones they set
         if ('piece' in it.node.dataset) for (const k of ['fill', 'stroke', 'color']) s1[k] ??= st[it.up.j][k];

@@ -22,6 +22,7 @@ import yaml
 from reelspec import catalog, drawspec_kinds, figures, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
+from reelspec.elements_animals import KINDS as ANIMALS
 from reelspec.elements_light import example as light_example
 from reelspec.elements_people import figure_example, gait_example
 from reelspec.elements_relief import example as relief_example
@@ -83,7 +84,11 @@ FIELDS: dict[str, tuple[str, Json]] = {
         {"type": "svg", "src": "lamp.svg", "at": {"above": "table", "size": [120, 200]}},
     ),
 }
-DRAWN: dict[str, Json] = {"vehicle": VEHICLES}  # elements whose `kind` is a drawing
+# elements whose `kind` is a drawing
+DRAWN: dict[str, Json] = {
+    "vehicle": VEHICLES,
+    "animal": ANIMALS,
+}
 TOP = 5
 DOC_CHARS = 100
 TYPE_CHARS = 60  # a longer type is told by the docs line or `describe`
@@ -214,6 +219,38 @@ USES: dict[str, str] = {
     "light:fire": "campfire bonfire candle fireplace flame flicker",
     "light:window": "sunlight through a window blinds on the wall floor",
     "light:glow": "halo shining soft aura",
+    "animal:dog": "puppy pet walk the dog bark",
+    "animal:cat": "kitten pet kitty",
+    "animal:horse": "pony ride gallop farm",
+    "animal:donkey": "mule burro farm",
+    "animal:zebra": "safari africa stripes",
+    "animal:cow": "cattle milk farm bull",
+    "animal:pig": "hog piglet farm",
+    "animal:sheep": "lamb wool flock farm",
+    "animal:goat": "kid farm mountain",
+    "animal:deer": "stag reindeer moose forest antlers",
+    "animal:camel": "dromedary desert caravan",
+    "animal:giraffe": "safari africa tall",
+    "animal:elephant": "safari africa trunk",
+    "animal:lion": "safari africa king roar",
+    "animal:tiger": "jungle big cat",
+    "animal:bear": "grizzly polar forest",
+    "animal:wolf": "howl pack forest",
+    "animal:fox": "forest sly",
+    "animal:rabbit": "bunny hare hop easter",
+    "animal:mouse": "rat mice cheese",
+    "animal:turtle": "tortoise slow race",
+    "animal:bird": "sparrow fly flying sing",
+    "animal:eagle": "hawk falcon fly soar",
+    "animal:duck": "goose pond swim",
+    "animal:chicken": "hen rooster cock farm egg",
+    "animal:penguin": "ice antarctica",
+    "animal:fish": "goldfish aquarium swim swimming sea",
+    "animal:shark": "ocean swim swimming danger",
+    "animal:dolphin": "ocean swim swimming jump",
+    "animal:whale": "ocean swim swimming big",
+    "animal:butterfly": "insect fly flower garden",
+    "animal:bee": "insect honey buzz wasp fly pollen",
     "vehicle:car": "automobile sedan drive driving road trip traffic",
     "vehicle:hatchback": "small car compact city",
     "vehicle:suv": "jeep off-road family car 4x4",

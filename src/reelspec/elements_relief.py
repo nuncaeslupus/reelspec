@@ -2,6 +2,7 @@
 Drawn by `runtime/elements/relief.js` from what `resolve_bases` puts in `_of`."""
 
 from reelspec.elements import Element, elements_of, timelines_of
+from reelspec.elements_animals import animal_of
 from reelspec.elements_basic import COMMON
 from reelspec.elements_light import alive as shining
 from reelspec.elements_light import light_of
@@ -99,6 +100,8 @@ def resolve_bases(board: Json) -> None:
                 el["_of"] = relief_of(el)
             elif el.get("type") == "vehicle":
                 el["_of"] = vehicle_of(el)
+            elif el.get("type") == "animal":
+                el["_of"] = animal_of(el)
             elif el.get("type") == "light" and el.get("kind") in BASES["light"]:
                 el["_of"] = light_of(el)
                 if not el["_of"]["disc"] and path[0] == "canvas" and "blend" not in el:
@@ -112,6 +115,8 @@ def alive(el: Json) -> bool:
     """Whether a resolved element of a base moves by itself all the time."""
     if el.get("type") == "light" and "_of" in el:
         return shining(el["_of"])
+    if el.get("type") == "animal":  # it breathes, flies or swims
+        return True
     if el.get("type") == "vehicle" and "_of" in el:
         return rides(el["_of"])
     if el.get("type") == "clock":  # its second hand

@@ -36,6 +36,10 @@ from reelspec.textures import BASES
 
 # What a person asks for: the parts of which one must be among the answers.
 NEEDS = {
+    "a dog running": {"animal:dog"},
+    "a cow eating grass": {"animal:cow"},
+    "birds flying": {"animal:bird"},
+    "a whale swimming": {"animal:whale"},
     "a car driving down the road": {"vehicle:car"},
     "a plane taking off": {"vehicle:plane"},
     "a kid on a skateboard": {"vehicle:skateboard"},
