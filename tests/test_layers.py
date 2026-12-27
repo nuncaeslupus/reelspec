@@ -48,7 +48,7 @@ SHIP = {"id": "ship", "type": "vehicle", "kind": "ship", "at": [600, 460, 640, 3
 
 def test_who_stands_nearer_is_in_front() -> None:
     post = {"id": "post", "type": "shape", "at": [0, 0, 50, 900]}
-    assert _orders(BOX, post, _dog(1300, 980)) == [[0, ["dog", "post", "box"]]]
+    assert _orders(BOX, post, _dog(1300, 980)) == [[0, ["dog", "box", "post"]]]
     assert _orders(_dog(1300, 980), BOX) == []
     assert _orders(BOX, _dog(1300, 1065)) == []  # level: the list says
     assert _orders(BOX, _dog(1300, 980), layers="listed") == []
@@ -126,3 +126,64 @@ def test_what_does_not_float(change: Any) -> None:
 def test_no_boat_on_dunes() -> None:
     elements = _ready(SEA | {"kind": "dunes"}, SHIP)["scenes"][0]["canvas"]["elements"]
     assert "_afloat" not in elements[1]
+
+
+def _man(name: str, x: float, y: float) -> dict[str, Any]:
+    return {"id": name, "type": "person", "at": [x, y, 240, 290]}
+
+
+def test_who_is_behind_a_table_stays_there() -> None:
+    sits = _man("sits", 600, 330) | {"at": [600, 330, 240, 420]}
+    table = {"id": "table", "type": "shape", "at": [480, 560, 520, 240]}
+    guest = _man("guest", 700, 300)
+    assert _orders(sits, table, guest) == []
+
+
+def test_the_moment_is_that_of_the_page() -> None:
+    m, n = _man("m", 300, 300), _man("n", 400, 420)
+    jump = {"at": 2, "target": "n", "action": "jump", "dur": 2}
+    walk = {"target": "m", "action": "walk", "to": [300, 600], "dur": 2}
+    (said,), (plain,) = (_orders(m, n, line=[jump, walk | {"at": at}]) for at in ("+1", 5))
+    assert said == plain and said[0] > 5
+
+
+def test_each_of_a_stagger_has_its_own_moment() -> None:
+    a, b = _man("a", 300, 300), _man("b", 620, 330)
+    box = BOX | {"at": [720, 480, 230, 230]}
+    go = {
+        "at": 1,
+        "target": ["a", "b"],
+        "stagger": 3,
+        "action": "animate",
+        "to": {"at": [650, 480]},
+    }
+    changes = _orders(a, b, box, line=[go | {"dur": 1}])
+    order = [names for t, names in changes if t <= 3.5][-1]
+    assert order.index("b") < order.index("box") < order.index("a")
+    assert changes[-1][0] > 4 and changes[-1][1].index("b") > changes[-1][1].index("box")
+
+
+def test_a_repeat_goes_back_each_time() -> None:
+    go = {"at": 1, "target": "man", "action": "animate", "to": {"at": [900, 700]}, "dur": 2}
+    near = _dog(1000, 980)
+    assert len(_orders(MAN, near, line=[go | {"repeat": 3}])) == 5
+    assert len(_orders(MAN, near, line=[go | {"repeat": "loop"}])) > 5
+
+
+def test_two_with_one_id_do_not_crash() -> None:
+    assert _orders(_man("n", 300, 300), _man("n", 360, 420)) == []
+
+
+def test_boats_keep_their_order_as_they_go_after_the_sea() -> None:
+    assert _orders(SHIP | {"id": "a"}, SHIP | {"id": "b"}, SEA) == [[0, ["sea", "a", "b"]]]
+
+
+def test_a_boat_that_leaves_the_water_is_whole_again(page: Session) -> None:
+    up = {"at": 1, "target": "ship", "action": "animate", "to": {"at": [600, 60]}, "dur": 2}
+    page.load(_ready(SEA, SHIP, line=[up]))
+    lift, _, water = _ship(page, 4)
+    assert min(water) > 300 and abs(lift) < 60
+    half = SEA | {"at": [0, 640, 800, 440]}
+    away = {"at": 1, "target": "ship", "action": "animate", "to": {"at": [1100, 460]}, "dur": 2}
+    page.load(_ready(half, SHIP | {"at": [80, 460, 640, 300]}, line=[away]))
+    assert min(_ship(page, 0)[2]) < 300 < min(_ship(page, 4)[2])

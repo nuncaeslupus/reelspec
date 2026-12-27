@@ -3,12 +3,16 @@ farther up the picture, whatever the order of the list, and a boat goes into its
 
 `resolve_layers` puts `_layers` in a canvas whose list is not in that order: [moment, the places
 in the list from the one at the back to the one in front], for each moment it changes. The page
-only puts them so (canvas.js). `layers: listed` on the canvas keeps the list as it is."""
+only puts them so (canvas.js). `layers: listed` on the canvas keeps the list as it is.
+
+Only two that meet somewhere are put in order, and never across a drawing that stays between them
+in the list and meets the one that would move: who sits behind a table is still behind it."""
 
 from collections.abc import Iterator
-from itertools import combinations
+from itertools import pairwise
 from typing import Any
 
+from reelspec import timing
 from reelspec.actions import ACTIONS
 from reelspec.real import Places
 from reelspec.templates import Json
@@ -19,41 +23,24 @@ SINKS = 0.08  # of the canvas's height: a boat this much over the water is let d
 IN_THE_AIR = {"bird", "eagle", "butterfly", "bee", "fish", "shark", "dolphin", "whale"}
 WATER = ("sea", "storm", "lake")  # the kinds of `relief` that carry boats
 Box = tuple[float, float, float, float]
+PASSES = 60  # of a `repeat`, at most
+LOOKS = 300  # moments an order is worked out at, at most: a crowd is looked at now and then
 
 
-def _free(el: Json) -> bool:
+def _free(el: Json, within: set[str]) -> bool:
     """It has a place of its own on the canvas, and goes with the camera as the rest."""
-    return not any(k in el for k in ("in", "_held", "depth", "fixed", "target"))
+    apart = ("in", "_held", "depth", "fixed", "target")
+    return not any(k in el for k in apart) and el.get("id") not in within
 
 
 def _stands(el: Json) -> bool:
-    kind = el.get("kind")
-    if not _free(el) or el.get("fly"):
+    if el.get("fly"):
         return False
     if el["type"] == "vehicle":
         return bool(el["_of"]["wheels"])
     if el["type"] == "animal":
-        return kind not in IN_THE_AIR
+        return el.get("kind") not in IN_THE_AIR
     return el["type"] == "person" or (el["type"] == "solid" and el.get("stands") is True)
-
-
-def _seas(elements: list[Json], high: float) -> None:
-    """`_afloat` of each boat in or just over a water `relief`, and `_sea` of that."""
-    for boat in elements:
-        if boat["type"] != "vehicle" or not boat["_of"].get("float") or not _free(boat):
-            continue
-        if not (at := _box(boat)):
-            continue
-        for n, sea in enumerate(elements):
-            if sea["type"] != "relief" or sea.get("kind") not in WATER or not _free(sea):
-                continue
-            if not (of := _box(sea)):
-                continue
-            top, foot = of[1] + of[3] * sea["_of"]["horizon"], at[1] + at[3]
-            across = at[0] < of[0] + of[2] and of[0] < at[0] + at[2]
-            moves = of[0] <= 0  # a sea as wide as the picture: it may come from outside
-            if top - SINKS * high <= foot <= of[1] + of[3] and (across or moves):
-                boat["_afloat"] = sea["_sea"] = n
 
 
 def _box(el: Json) -> Box | None:
@@ -65,117 +52,227 @@ def _box(el: Json) -> Box | None:
     return (at[0], at[1], at[2], at[3]) if len(at) == 4 else None
 
 
-class _Feet:
-    """How far down each thing stands, at any moment."""
+def _meet(a: Box | None, b: Box | None) -> bool:
+    """Whether two boxes share any of the picture; one whose place is not known may."""
+    if a is None or b is None:
+        return True
+    across = a[0] < b[0] + b[2] and b[0] < a[0] + a[2]
+    return across and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
 
-    def __init__(self, elements: list[Json], who: list[int], canvas: Json, size: Any) -> None:
-        self.names = {elements[i].get("id", f"#{i}"): i for i in who}
-        self.elements = elements
-        named = [el if "id" in el else {**el, "id": f"#{i}"} for i, el in enumerate(elements)]
-        self.places = Places(named, size[0])
-        self.near = SAME * size[1]
-        self.ways: dict[int, list[tuple[float, float, float, float]]] = {
-            i: [(0, 0, self._foot(name), self._foot(name))] for name, i in self.names.items()
-        }
-        line = canvas.get("timeline", [])
-        for entry in sorted(line, key=lambda e: float(e.get("at", 0))):
-            self._read(entry)
 
-    def _foot(self, name: str) -> float:
+def _both(a: Box, b: Box) -> Box:
+    x, y = min(a[0], b[0]), min(a[1], b[1])
+    return x, y, max(a[0] + a[2], b[0] + b[2]) - x, max(a[1] + a[3], b[1] + b[3]) - y
+
+
+class _Ways:
+    """Where each element goes, and how far down it stands at any moment."""
+
+    def __init__(self, elements: list[Json], stand: set[int], canvas: Json, size: Any) -> None:
+        self.elements, self.stand, self.near = elements, stand, SAME * size[1]
+        self.names = {str(el["id"]): i for i, el in enumerate(elements) if "id" in el}
+        named = [{**el, "id": f"#{i}"} for i, el in enumerate(elements) if "id" not in el]
+        self.places = Places([*elements, *named], size[0])
+        self.rests: dict[int, list[Box]] = {}  # each place it stops at
+        self.swept: dict[int, Box | None] = {}  # all of the picture it goes over
+        self.ways: dict[int, list[tuple[float, float, float, float]]] = {}
+        for i, el in enumerate(elements):
+            self.swept[i] = box = self.places.box(el.get("id", f"#{i}"))
+            self.rests[i] = [box] if box else []
+        for i in stand:
+            foot = self._foot(i)
+            self.ways[i] = [(0, 0, foot, foot)]
+        self._read(canvas.get("timeline", []))
+
+    def _foot(self, i: int) -> float:
         """Its lower edge, or a little nearer than what it stands on."""
-        x, y, w, h = self.places.box(name) or (0.0, 0.0, 0.0, 0.0)
+        x, y, w, h = self.rests[i][-1]
         foot = y + h
-        for other in self.names:
-            if other == name or not (box := self.places.box(other)):
+        for k in self.stand:
+            if k == i or not self.rests[k]:
                 continue
-            flat = self.elements[self.names[other]]["type"] == "solid"
-            low = ON * box[3] if flat else self.near / 2
+            box = self.rests[k][-1]
+            low = ON * box[3] if self.elements[k]["type"] == "solid" else self.near / 2
             if -self.near / 2 <= foot - box[1] <= low and box[0] < x + w / 2 < box[0] + box[2]:
-                return float(box[1] + box[3] + 2 * self.near)
+                foot = box[1] + box[3] + 2 * self.near
+                break
         return foot
 
-    def _read(self, entry: Json) -> None:
-        named = entry.get("target")
-        names = [str(n) for n in (named if isinstance(named, list) else [named])]
-        names = [n for n in names if n in self.names]
-        starts = {n: self.ways[self.names[n]][-1][3] for n in names}
+    def _read(self, line: list[Json]) -> None:
+        from reelspec.canvas import resolve_at
+
+        turns = [
+            (begin, n, name, stop)
+            for n, (entry, (start, end)) in enumerate(zip(line, resolve_at(line), strict=True))
+            for name, begin, stop in timing.shares(entry, start, end)
+            if isinstance(name, str) and name in self.names
+        ]
+        for begin, n, name, stop in sorted(turns):
+            self._move(line[n], self.names[name], name, begin, stop)
+
+    def _move(self, entry: Json, i: int, name: str, begin: float, stop: float) -> None:
+        before = self.places.box(name)
+        start = before
         if entry.get("action") == "walk":
-            for n in names:
-                if "from" in entry and (spot := self.places.spot(entry["from"], n)):
-                    starts[n] += spot[1] - (self.places.box(n) or (0, spot[1]))[1]
-                self.places.walk(entry, n)
+            if before and "from" in entry and (spot := self.places.spot(entry["from"], name)):
+                start = (*spot, *before[2:])
+            self.places.walk(entry, name)
         else:
-            self.places.read(entry)
+            self.places.read({**entry, "target": name})
+        after = self.places.box(name)
+        if after == before == start:
+            return
+        whole = self.swept[i]
+        if not (whole and start and after):  # it goes where no numbers tell
+            self.swept[i] = None
+            return
+        self.swept[i] = _both(whole, _both(start, after))
+        self.rests[i].append(after)
+        if i not in self.ways:
+            return
+        old = self.ways[i][-1][3]
+        first = old if start == before else start[1] + start[3]
+        last = self._foot(i)
         action = ACTIONS.get(str(entry.get("action")))
-        start = float(entry.get("at", 0))
-        end = start + float(entry.get("dur", action.dur if action else 0) or 0)
-        for n in names:
-            if self.places.box(n):
-                foot = self._foot(n)
-                if foot != starts[n] or foot != self.ways[self.names[n]][-1][3]:
-                    self.ways[self.names[n]].append((start, end, starts[n], foot))
+        once = float(entry.get("dur", action.dur if action else 0))
+        passes = round((stop - begin) / once) if entry.get("repeat") and once > 0 else 1
+        if entry.get("repeat") == "loop":
+            passes = PASSES
+        for k in range(min(max(passes, 1), PASSES)):
+            self.ways[i].append((begin + k * once, begin + (k + 1) * once, first, last))
 
     def at(self, i: int, t: float) -> float:
         start, end, a, b = next(w for w in reversed(self.ways[i]) if w[0] <= t)
-        return float(b if t >= end else a + (b - a) * (t - start) / (end - start))
+        return b if t >= end else a + (b - a) * (t - start) / (end - start)
 
-    def moments(self) -> list[float]:
+    def pairs(self) -> list[tuple[int, int]]:
+        """Those that stand and meet, in the order of the list."""
+        all_ = sorted(self.ways)
+        return [
+            (a, b)
+            for n, a in enumerate(all_)
+            for b in all_[n + 1 :]
+            if _meet(self.swept[a], self.swept[b])
+        ]
+
+    def moments(self, pairs: list[tuple[int, int]]) -> list[float]:
         """When an order may change: as a way starts or ends, and as two are level."""
-        ends = sorted({t for ways in self.ways.values() for w in ways for t in w[:2]})
-        out = set(ends)
-        for a, b in zip(ends, ends[1:], strict=False):
-            for i, j in combinations(self.ways, 2):
+        out = {0.0}
+        for i, j in pairs:
+            ends = sorted({t for k in (i, j) for w in self.ways[k] for t in w[:2]})
+            out |= set(ends)
+            for a, b in pairwise(ends):
                 early = self.at(i, a + 1e-6) - self.at(j, a + 1e-6)
                 late = self.at(i, b - 1e-6) - self.at(j, b - 1e-6)
                 for level in (-self.near, self.near):
                     if (early - level) * (late - level) < 0:
                         out.add(a + (b - a) * (early - level) / (early - late) + 1e-3)
-        return sorted(out)
+        all_ = sorted(out)
+        return all_ if len(all_) <= LOOKS else all_[:: len(all_) // LOOKS + 1] + all_[-1:]
 
 
-def _order(elements: list[Json], feet: _Feet, kinds: dict[int, int], t: float) -> list[int]:
-    """The places in the list from back to front."""
-    held: dict[int, list[int]] = {}
-    ids = {el["id"]: i for i, el in enumerate(elements) if "id" in el}
-    for i, el in enumerate(elements):
-        if "_held" in el and (by := ids.get(el["_held"]["by"])) in kinds:
-            held.setdefault(by, []).append(i)
-    gone = {i for some in held.values() for i in some}
-    slots = [i for i in range(len(elements)) if i not in gone]
-    for i in [i for i in slots if "_afloat" in elements[i]]:  # a boat before its sea: after it
-        sea = elements[i]["_afloat"]
-        if slots.index(i) < slots.index(sea):
-            slots.remove(i)
-            slots.insert(slots.index(sea) + 1, i)
-    for kind in set(kinds.values()):
-        mine: list[int] = []
-        for i in [i for i in slots if kinds.get(i) == kind]:
-            k = len(mine)
-            while k and feet.at(mine[k - 1], t) > feet.at(i, t) + feet.near:
-                k -= 1
-            mine.insert(k, i)
-        rest = iter(mine)
-        slots = [next(rest) if kinds.get(i) == kind else i for i in slots]
-    return [j for i in slots for j in sorted([i, *held.get(i, [])])]
+class _Order:
+    """The places in the list from back to front, at any moment."""
+
+    def __init__(self, elements: list[Json], ways: _Ways, seas: dict[int, int]) -> None:
+        self.ways, self.pairs = ways, [p for p in ways.pairs() if seas.get(p[0]) == seas.get(p[1])]
+        self.held: dict[int, list[int]] = {}
+        for i, el in enumerate(elements):
+            by = ways.names.get(str(el["_held"]["by"])) if "_held" in el else None
+            if by in ways.stand:
+                self.held.setdefault(by, []).append(i)
+        gone = {i for some in self.held.values() for i in some}
+        self.first = [i for i in range(len(elements)) if i not in gone]
+        for i in reversed(sorted(seas)):  # a boat before its sea: after it
+            if self.first.index(i) < self.first.index(seas[i]):
+                self.first.remove(i)
+                self.first.insert(self.first.index(seas[i]) + 1, i)
+
+    def _clear(self, i: int, between: list[int], feet: dict[int, float], back: bool) -> bool:
+        """Whether `i` may go behind (`back`) or in front of all these."""
+        for k in between:
+            if not _meet(self.ways.swept[i], self.ways.swept[k]):
+                continue
+            if k not in feet:
+                return False
+            nearer = feet[k] - feet[i]
+            if (nearer if back else -nearer) < -self.ways.near:
+                return False
+        return True
+
+    def at(self, t: float) -> list[int]:
+        slots, feet = [*self.first], {i: self.ways.at(i, t) for i in self.ways.ways}
+        apart = [p for p in self.pairs if abs(feet[p[0]] - feet[p[1]]) > self.ways.near]
+        spot = {n: i for i, n in enumerate(slots)}
+        for _ in range(len(slots)):
+            moved = False
+            for pair in apart:
+                a, b = pair if feet[pair[0]] > feet[pair[1]] else pair[::-1]  # `a` is nearer
+                i, j = spot[a], spot[b]
+                if i > j:
+                    continue
+                if self._clear(b, slots[i + 1 : j], feet, True):
+                    slots.insert(i, slots.pop(j))
+                elif self._clear(a, slots[i + 1 : j], feet, False):
+                    slots.insert(j, slots.pop(i))
+                else:
+                    continue
+                moved = True
+                spot = {n: i for i, n in enumerate(slots)}
+            if not moved:
+                break
+        return [j for i in slots for j in sorted([i, *self.held.get(i, [])])]
+
+
+def _seas(ways: _Ways, high: float, within: set[str]) -> dict[int, int]:
+    """The water `relief` each boat is in, or just over, at some moment."""
+    out = {}
+    for i, boat in enumerate(ways.elements):
+        if boat["type"] != "vehicle" or not boat["_of"].get("float") or not _free(boat, within):
+            continue
+        for n, sea in enumerate(ways.elements):
+            if sea["type"] != "relief" or sea.get("kind") not in WATER or not _free(sea, within):
+                continue
+            if not (of := _box(sea)):
+                continue
+            top = of[1] + of[3] * sea["_of"]["horizon"] - SINKS * high
+            wet = [y + h for x, y, w, h in ways.rests[i] if x < of[0] + of[2] and of[0] < x + w]
+            if any(top <= foot <= of[1] + of[3] for foot in wet):
+                out[i] = n
+    return out
 
 
 def _changes(elements: list[Json], canvas: Json, size: Any) -> Iterator[list[Any]]:
-    kinds = {i: el["_afloat"] for i, el in enumerate(elements) if "_afloat" in el}
-    kinds |= {i: -1 for i, el in enumerate(elements) if i not in kinds and _stands(el)}
-    kinds = {i: kind for i, kind in kinds.items() if _box(elements[i])}
-    if not kinds:
+    names = [el["id"] for el in elements if "id" in el]
+    if len({str(n) for n in names}) < len(names):  # E-DUP-ID says so
         return
-    feet = _Feet(elements, list(kinds), canvas, size)
+    within = {str(n) for el in elements if el["type"] == "group" for n in el.get("items", [])}
+    boats = {i for i, el in enumerate(elements) if el["type"] == "vehicle" and el["_of"]["float"]}
+    stand = {i for i, el in enumerate(elements) if _box(el) and _free(el, within)}
+    stand = {i for i in stand if i in boats or _stands(elements[i])}
+    if not stand:
+        return
+    ways = _Ways(elements, stand, canvas, size)
+    for i, el in enumerate(elements):
+        if el.get("id") in within:  # it goes where its group goes
+            ways.swept[i] = None
+    seas = _seas(ways, size[1], within)
+    for i in boats & stand - seas.keys():
+        stand.discard(i)
+        ways.ways.pop(i)
+    for i, n in seas.items():
+        elements[i]["_afloat"] = elements[n]["_sea"] = n
+    if canvas.get("layers") == "listed":
+        return
+    order = _Order(elements, ways, seas)
     last = list(range(len(elements)))
-    for t in feet.moments():
-        if (order := _order(elements, feet, kinds, t)) != last:
-            yield [round(t, 3), order]
-            last = order
+    for t in ways.moments(order.pairs):
+        if (now := order.at(t)) != last:
+            yield [round(t, 3), now]
+            last = now
 
 
 def resolve_layers(canvas: Json, size: Any) -> None:
     """Called once every element has its `_of`."""
-    elements = canvas["elements"]
-    _seas(elements, size[1])
-    if canvas.get("layers") != "listed" and (changes := list(_changes(elements, canvas, size))):
+    if changes := list(_changes(canvas["elements"], canvas, size)):
         canvas["_layers"] = changes

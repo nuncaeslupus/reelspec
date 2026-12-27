@@ -563,7 +563,9 @@
     // A boat goes with the waves of its sea (layers.py finds it).
     function float(it, st, t) {
       const sea = items.find((o) => o.el._sea === it.el._afloat && !o.up), a = st[it.j], b = st[sea.j];
-      it.float(sea, a, t, it.node.offsetLeft + a.tx - sea.node.offsetLeft - b.tx, it.node.offsetTop + a.ty - sea.node.offsetTop - b.ty);
+const dx = it.node.offsetLeft + a.tx - sea.node.offsetLeft - b.tx, dy = it.node.offsetTop + a.ty - sea.node.offsetTop - b.ty;
+      const x = sea.node.offsetLeft + b.tx, w = sea.node.offsetWidth; // a sea to the edge of the picture goes on past it
+      it.float(sea, a, t, { dx, dy, home: a.ty - b.ty, shores: [x <= 0 ? -Infinity : 0, x + w >= dw ? Infinity : w], sinks: 0.08 * dh });
     }
 
     // Who is in front of whom (layers.py): the place of each element by now, or null as they are listed.
@@ -685,6 +687,7 @@
           x += p.tx; y += p.ty - Math.max(0, Math.min(root.up.maxScroll, p.scroll));
         }
         it.warped = warps[st[j].warp.name](it.node, { ...it.box, x, y }, st[j]);
+        it.warped.style.zIndex ||= root.node.style.zIndex;
         if (it.el.blend) it.warped.style.mixBlendMode = it.el.blend;
         // over the rest, as without a depth: in a layer of its own that goes with the element's
         const plane = planes.find((x) => x.node === root.node);
