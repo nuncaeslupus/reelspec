@@ -371,7 +371,10 @@ class Live(threading.Thread):
         # without the network a font can't come: the video is still worth seeing
         stops = [f for f in resolved.findings if f.severity == "error" and f.code != "E-FONT"]
         if stops:
-            raise BoardError(stops)
+            if not text.strip():
+                raise BoardError(stops)  # it is perhaps being saved
+            self._problem(path, turn, stops)
+            return
         board = page_board(resolved.board, preset)
         page = self._page(preset.size)
         if page.clips_held > 2 * len(board.get("_media", {})) + 4:
