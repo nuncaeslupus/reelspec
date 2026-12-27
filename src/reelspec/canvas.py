@@ -297,6 +297,7 @@ def _clicked_field(
 FIXED = {
     "vehicle": ("kind", "colors", "windows"),
     "animal": ("kind", "colors", "size_of", "gait", *PIECES),
+    "solid": ("kind", "sides", "fill", "solidity", "edges", "stroke"),
 }
 
 
@@ -339,6 +340,12 @@ def _misfit(
         if why or "width" not in entry["to"]:
             return ["to", "data"], why
         return ["to", "width"], NO_LINE.format(target)
+    elif (
+        action == "animate"
+        and (key := next((k for k in ("turn", "tilt", "dims") if k in entry["to"]), None))
+        and kind != "element:solid"
+    ):
+        return ["to", key], f"{target!r} is no `solid`: `rotate` turns it on the page"
     elif action == "animate" and "head" in entry["to"] and not has_neck(own):
         return ["to", "head"], f"{target!r} has no head to lower, as an `animal` with a neck has"
     elif (

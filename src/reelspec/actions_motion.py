@@ -53,6 +53,9 @@ MOTION_DRIVES = {
     "y": "value",
     "data": "data",
     "head": "head",
+    "turn": "turn",
+    "tilt": "tilt",
+    "dims": "dims",
 }
 TO = obj(
     [],
@@ -78,6 +81,15 @@ TO = obj(
         "minimum": -60,
         "maximum": 100,
         "description": "Degrees an `animal` lowers its head: 80 to eat.",
+    },
+    turn={**NUM, "description": "Degrees a `solid` has turned."},
+    tilt={"type": "number", "minimum": -90, "maximum": 90},
+    dims={
+        "type": "array",
+        "items": POS,
+        "minItems": 3,
+        "maxItems": 3,
+        "description": "A `solid`'s [wide, high, deep].",
     },
 )
 
@@ -140,8 +152,9 @@ MOTION_ACTIONS: list[Action] = [
         "animate",
         "Tween: the keys of `to` (`at`, `size`, `fill`, `stroke`, `color`, `opacity`,"
         " `rotate`, `scale`, `level`; `y` on a chart's `<id>.ref`, `data` on a chart,"
-        " `head` of an animal) from their value at its start; `at` is the top-left"
-        " corner; colours mix in OKLab; `rotate` turns about `origin` (default center).",
+        " `head` of an animal, `turn`, `tilt` and `dims` of a solid) from their value"
+        " at its start; `at` is the top-left corner; colours mix in OKLab;"
+        " `rotate` turns about `origin` (default center).",
         obj(["to"], to={**TO, "minProperties": 1}, origin=ORIGIN),
         0.4,
         example={"at": 1, "target": "box", "action": "animate", "to": {"rotate": 30}},

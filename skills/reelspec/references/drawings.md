@@ -28,6 +28,10 @@ People are `characters.md`; a style's own blocks and SVG files come first when i
   for a bird; animate `head` (degrees down) to eat or drink. For one that is not there, take the
   nearest and change it: `size_of: { legs: 1.5, neck: 0.6 }`, `ears`, `horns`, `tail`, `mane`,
   `coat`, `colors`.
+- `solid`: `{ type: solid, kind: box, dims: [3, 2, 2], turn: 30 }`; also `sphere`, `cylinder`, `cone`,
+  `prism`, `pyramid`. `animate` `to: { turn, tilt, dims }` turns it or lets it grow; `edges: all`
+  dashes the hidden ones. `room`: floor, walls, `window`, `door`; stand things on its floor, bigger
+  as they come nearer (example: `examples/explainers/solids.yaml`).
 - `weather`: `{ type: weather, kind: rain }`, 9 kinds that move by themselves; on a map, `maps.md`.
 - Who rides on it: a block with the two, which moves as one (`composition.md`).
 

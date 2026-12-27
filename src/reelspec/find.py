@@ -26,6 +26,7 @@ from reelspec.elements_animals import KINDS as ANIMALS
 from reelspec.elements_light import example as light_example
 from reelspec.elements_people import figure_example, gait_example
 from reelspec.elements_relief import example as relief_example
+from reelspec.elements_space import SOLIDS
 from reelspec.elements_vehicles import KINDS as VEHICLES
 from reelspec.elements_weather import KINDS as WEATHERS
 from reelspec.groups import GROUPS, MADE
@@ -90,6 +91,7 @@ DRAWN: dict[str, Json] = {
     "vehicle": VEHICLES,
     "animal": ANIMALS,
     "weather": dict.fromkeys(WEATHERS, {}),
+    "solid": dict.fromkeys(SOLIDS, {}),
 }
 TOP = 5
 DOC_CHARS = 100
@@ -262,6 +264,12 @@ USES: dict[str, str] = {
     "weather:snow": "snowy snowing cold winter",
     "weather:fog": "foggy mist",
     "weather:wind": "windy breeze gale",
+    "solid:box": "cube 3d package parcel carton block volume",
+    "solid:sphere": "ball 3d globe planet volume",
+    "solid:cylinder": "can tube 3d barrel volume",
+    "solid:cone": "3d funnel volume",
+    "solid:prism": "3d triangular hexagonal toblerone tent volume",
+    "solid:pyramid": "3d egypt tetrahedron volume",
     "vehicle:car": "automobile sedan drive driving road trip traffic",
     "vehicle:hatchback": "small car compact city",
     "vehicle:suv": "jeep off-road family car 4x4",
@@ -376,6 +384,8 @@ USES: dict[str, str] = {
     "element:before-after": "compare versus old new slider wipe difference",
     "element:cta": "call to action subscribe button ending link",
     "element:diagram": "architecture system schema sequence graph how it works draws itself",
+    "element:solid": "3d three dimensions geometric body geometry volume cube turning",
+    "element:room": "3d space interior indoors floor walls kitchen office bedroom perspective",
     "element:weather": "forecast meteorology climate",
     "element:map": "weather forecast world country countries continent europe geography place city"
     " location"

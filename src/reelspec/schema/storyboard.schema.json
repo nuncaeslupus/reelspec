@@ -3673,6 +3673,8 @@
             "vehicle",
             "animal",
             "weather",
+            "solid",
+            "room",
             "relief",
             "light"
           ]
@@ -12108,6 +12110,168 @@
           "if": {
             "properties": {
               "type": {
+                "const": "solid"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "box",
+                  "sphere",
+                  "cylinder",
+                  "cone",
+                  "prism",
+                  "pyramid"
+                ]
+              },
+              "dims": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "turn": {
+                "type": "number"
+              },
+              "tilt": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "spin": {
+                "type": "number"
+              },
+              "sides": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 24
+              },
+              "fill": {
+                "type": "string"
+              },
+              "solidity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "edges": {
+                "enum": [
+                  "none",
+                  "solid",
+                  "all"
+                ]
+              },
+              "stroke": {
+                "type": "string"
+              },
+              "stroke-width": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "room"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "depth": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 0.9
+              },
+              "wall": {
+                "type": "string"
+              },
+              "ground": {
+                "type": "string"
+              },
+              "ceiling": {
+                "type": "string"
+              },
+              "floor": {
+                "enum": [
+                  "plain",
+                  "boards",
+                  "tiles"
+                ]
+              },
+              "window": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "door": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "sky": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "gradient"
+                    ],
+                    "properties": {
+                      "gradient": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 8
+                      },
+                      "angle": {
+                        "type": "number",
+                        "description": "Its way in degrees: 0 to the right (default), 90 down."
+                      }
+                    }
+                  }
+                ],
+                "description": "A colour, or `{gradient: [colours], angle}` (0 to the right, 90 down)."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "relief"
               }
             },
@@ -14431,6 +14595,25 @@
                     "minimum": -60,
                     "maximum": 100,
                     "description": "Degrees an `animal` lowers its head: 80 to eat."
+                  },
+                  "turn": {
+                    "type": "number",
+                    "description": "Degrees a `solid` has turned."
+                  },
+                  "tilt": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "dims": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "description": "A `solid`'s [wide, high, deep]."
                   }
                 },
                 "additionalProperties": false,
