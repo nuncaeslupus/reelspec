@@ -26,6 +26,7 @@ IN_THE_AIR = {"bird", "eagle", "butterfly", "bee", "fish", "shark", "dolphin", "
 WATER = ("sea", "storm", "lake")  # the kinds of `relief` that carry boats
 Box = tuple[float, float, float, float]
 PASSES = 2000  # of a `repeat`, at most
+LONG = 120  # seconds a scene with no `dur` may go on after its moves
 WORK = 1_500_000  # pairs looked at in all, at most: a crowd is put in order only now and then
 # what lies over a picture without standing in it: who goes behind it is not hidden by it
 OVER = ("text", "balloon", "light", "weather", "particles")
@@ -78,13 +79,16 @@ class _Ways:
         self.elements, self.stand, self.near = elements, stand, SAME * size[1]
         self.ends = ends
         self.names = {str(el["id"]): i for i, el in enumerate(elements) if "id" in el}
-        named = [{**el, "id": f"#{i}"} for i, el in enumerate(elements) if "id" not in el]
-        self.places = Places([*elements, *named], size[0])
+        placed = [
+            {"type": el["type"], "id": el.get("id", f"#{i}"), "at": [*(_box(el) or [])]}
+            for i, el in enumerate(elements)
+        ]
+        self.places = Places(placed, size[0])
         self.rests: dict[int, list[Box]] = {}  # each place it stops at
         self.swept: dict[int, Box | None] = {}  # all of the picture it goes over
         self.ways: dict[int, list[tuple[float, float, float, float]]] = {}
         for i, el in enumerate(elements):
-            self.swept[i] = box = self.places.box(el.get("id", f"#{i}")) or _box(el)
+            self.swept[i] = box = self.places.box(el.get("id", f"#{i}"))
             self.rests[i] = [box] if box else []
         for i in stand:
             foot = self._foot(i)
@@ -183,7 +187,14 @@ class _Order:
     """The places in the list from back to front, at any moment."""
 
     def __init__(self, elements: list[Json], ways: _Ways, seas: dict[int, list[int]]) -> None:
-        self.ways, self.pairs = ways, [p for p in ways.pairs() if seas.get(p[0]) == seas.get(p[1])]
+        self.ways, self.pairs = (
+            ways,
+            [
+                (a, b)
+                for a, b in ways.pairs()
+                if (a in seas) == (b in seas) and (a not in seas or set(seas[a]) & set(seas[b]))
+            ],
+        )
         self.held: dict[int, list[int]] = {}
         for i, el in enumerate(elements):
             by = ways.names.get(str(el["_held"]["by"])) if "_held" in el else None
@@ -290,6 +301,9 @@ def resolve_layers(scene: Json, size: Any) -> None:
     from reelspec.canvas import anim
 
     canvas = scene["canvas"]
-    ends = scene["dur"] if isinstance(scene.get("dur"), int | float) else anim(scene)
+    if isinstance(ends := scene.get("dur"), int | float):
+        pass
+    else:  # its length is known later: the voice and the hold may keep a loop going
+        ends = anim(scene) + LONG + 0.6 * len(str(scene.get("narration", "")).split())
     if changes := list(_changes(canvas["elements"], canvas, size, float(ends))):
         canvas["_layers"] = changes

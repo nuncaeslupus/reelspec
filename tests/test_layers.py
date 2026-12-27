@@ -19,11 +19,10 @@ def page() -> Iterator[Session]:
         yield session
 
 
-def _ready(*els: Any, line: Any = (), dur: float = 9, **canvas: Any) -> dict[str, Any]:
+def _ready(*els: Any, line: Any = (), dur: float | None = 9, **canvas: Any) -> dict[str, Any]:
     canvas = {"size": [1920, 1080], "elements": list(els), "timeline": list(line), **canvas}
-    out = resolve(
-        {"version": 1, "title": "t", "scenes": [{"dur": dur, "canvas": canvas}]}, Path(".")
-    )
+    scene = {"canvas": canvas} | ({"dur": dur} if dur is not None else {})
+    out = resolve({"version": 1, "title": "t", "scenes": [scene]}, Path("."))
     assert out.ok, out.findings
     board: dict[str, Any] = out.board
     return board
@@ -213,3 +212,27 @@ def test_a_boat_goes_from_one_sea_to_another(page: Session) -> None:
     page.load(_ready(far, SEA, ship, line=[go]))
     for t in (0.5, 4):
         assert min(_ship(page, t)[2]) < 300, t
+
+
+def test_a_loop_goes_on_in_a_scene_of_no_given_length() -> None:
+    m, a, b = _man("m", 300, 200), _man("a", 340, 280), _man("b", 380, 330)
+    go = {"at": 1, "target": "m", "action": "animate", "to": {"at": [360, 560]}, "dur": 1}
+    given = _orders(m, a, b, line=[go | {"repeat": "loop"}], dur=20)
+    open_ = _orders(m, a, b, line=[go | {"repeat": "loop"}], dur=None)
+    assert [c for c in open_ if c[0] < 19] == [c for c in given if c[0] < 19]
+
+
+def test_a_place_with_no_size_is_followed_as_it_moves() -> None:
+    dog = {"id": "dog", "type": "animal", "kind": "dog", "at": [800, 300]}
+    go = {"at": 1, "target": "dog", "action": "animate", "to": {"at": [900, 560]}, "dur": 2}
+    changes = _orders(_man("n", 880, 420), dog, line=[go], dur=6)
+    assert [names for _, names in changes] == [["dog", "n"], ["n", "dog"]]
+
+
+def test_boats_that_share_a_sea_are_ordered_though_one_was_in_another() -> None:
+    far = SEA | {"id": "far", "at": [0, 200, 1920, 250]}
+    near, came = SHIP | {"id": "near", "at": [560, 560, 300, 200]}, SHIP | {"id": "came"}
+    came["at"] = [300, 200, 300, 200]
+    go = {"at": 1, "target": "came", "action": "animate", "to": {"at": [500, 480]}, "dur": 2}
+    names = _orders(far, SEA, near, came, line=[go])[-1][1]
+    assert names.index("came") < names.index("near")
