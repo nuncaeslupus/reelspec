@@ -249,6 +249,24 @@ def test_find_gives_a_styles_own(tmp_path: Path) -> None:
     assert "figure: luis" in told and "kit: shop" in told
 
 
+def test_find_gives_a_styles_own_drawing_first(tmp_path: Path) -> None:
+    folder = tmp_path / "reelspec" / "kits" / "shop"
+    (folder / "media").mkdir(parents=True)
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0H9V9Z"/></svg>'
+    (folder / "media" / "rocket.svg").write_text(svg, encoding="utf-8")
+    art = {"id": "art", "type": "svg", "src": "media/rocket.svg", "at": [0, 0, 200, 400]}
+    block = {"use": "Our red rocket", "size": [200, 400], "elements": [art]}
+    said = {"name": "shop", "version": 1, "blocks": {"rocket": block}}
+    (folder / "kit.yaml").write_text(json.dumps(said), encoding="utf-8")
+    for need in ("our rocket flying", "a rocket"):
+        first = text([need], tmp_path).splitlines()[1]
+        assert first.startswith("block rocket: Our red rocket"), first
+        assert "kit: shop" in first and "type: rocket" in first
+    raw = _raw({"id": "r", "type": "rocket", "at": [100, 100, 200, 400]}, kit="shop")
+    out = resolve(raw, tmp_path)
+    assert out.ok, out.findings
+
+
 def test_find_gives_who_fits_with_all_its_settings() -> None:
     told = text(["a kid with curly hair"])
     assert "figure: boy" in told and "curly" in told and "colors: {skin" in told

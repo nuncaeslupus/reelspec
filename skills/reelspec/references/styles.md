@@ -141,6 +141,10 @@ variants:
   relief: { bay: { kind: sea, height: 12, drift: 10 } }
 ```
 
+The user's own drawings are blocks too: put the file in the style's folder and give it a `use`,
+and `reelspec find` offers it before a built-in one: `rocket: { use: Our red rocket, size: [200,
+400], elements: [{ id: art, type: svg, src: media/rocket.svg, at: [0, 0, 200, 400] }] }`.
+
 | Key of a block | What it is |
 |---|---|
 | `use` | when to use it and how much text fits; read it before filling the block |

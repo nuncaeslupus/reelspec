@@ -104,6 +104,7 @@ UNKNOWN = 0.4  # what a word that no part has counts, against one that some part
 CLOSE = 0.4  # of the best part's score: below it a part is not worth listing
 ICONS_AT_MOST = 3  # of 2,200, among the parts found
 STILL = 0.85  # so does a kind of diagram, against an element of reelspec's own
+OWN = 1.3  # and what a style of the user's own has goes before a built-in part as fit
 ICON = 0.6  # an icon counts for less than a part of the same name: `phone` is a frame first
 
 DRAW = (
@@ -581,15 +582,15 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
         yield "texture", name, "What a `shape` or a `relief` is made of.", (), texture_example(name)
     for name, (doc, example) in drawspec_kinds.kinds().items():
         yield "diagram", name, doc, (), example
-    yield from _variants(root)
+    yield from _owned(root)
 
 
 class _Own(tuple[str, ...]):
     """The tags of a style's own part, which are what it is for, as `USES` of a built-in one."""
 
 
-def _variants(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
-    """The kinds of its own that each style of the project, or of home, has."""
+def _owned(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
+    """The kinds and blocks of its own that each style of the project, or of home, has."""
     examples = {
         "figure": figure_example,
         "gait": gait_example,
@@ -599,14 +600,21 @@ def _variants(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]
     }
     for style in kits.found(root):
         try:
-            own = kits.load(style, root).data.get("variants", {})
+            kit = kits.load(style, root)
         except kits.KitError:
             continue  # `check` and `kit show` say it
-        for base, named in own.items():
-            for name, said in named.items():
-                doc = f"{said.get('use', '').rstrip('.')}. Needs `kit: {style}`.".lstrip(". ")
-                tags = _Own((said.get("use", ""),))
-                yield base, name, doc, tags, examples[base](name)
+        own = [
+            (base, name, said, examples[base](name))
+            for base, named in kit.data.get("variants", {}).items()
+            for name, said in named.items()
+        ]
+        own += [("block", name, said, kits.example(said)) for name, said in kit.blocks.items()]
+        for base, name, said, example in own:
+            doc = f"{said.get('use', '').rstrip('.')}. Needs `kit: {style}`.".lstrip(". ")
+            if base == "block":
+                doc += f" Among other elements: `type: {name}`."
+                doc += f" Blanks: {', '.join(said['params'])}." if said.get("params") else ""
+            yield base, name, doc, _Own((said.get("use", ""),)), example
 
 
 def _uses(kind: str, name: str) -> str:
@@ -627,7 +635,7 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
             "tags": words(" ".join((*tags, kind))),
             "doc": words(doc),
         }
-        rows.append((kind, name, doc, example, fields))
+        rows.append((kind, name, doc, example, fields, isinstance(tags, _Own)))
     # (that there are 2,200 icons, or 50 kinds of diagram, does not make a word common)
     parts = [row for row in rows if row[0] not in ("icon", "diagram")]
     holds = {w: sum(any(w in f for f in row[4].values()) for row in parts) for w in wanted}
@@ -636,7 +644,7 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
     rare = {w: math.log(1 + len(parts) / (1 + n)) * (1 if n else unknown) for w, n in holds.items()}
     whole = sum(rare.values()) * WEIGHTS["uses"]
     found = []
-    for kind, name, doc, example, fields in rows:
+    for kind, name, doc, example, fields, own in rows:
         score = 0.0
         for w in wanted:
             best = max((WEIGHTS[f] for f, has in fields.items() if w in has), default=0.0)
@@ -646,6 +654,8 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
             score /= 1 + 0.004 * sum(map(len, fields.values()))
             if kind == "icon":  # `lock` before `file-lock`
                 score *= ICON / (1 + 0.05 * len(fields["name"]))
+            if own:
+                score *= OWN
             if kind == "diagram":  # what moves by itself goes first
                 score *= STILL
             found.append(Found(kind, name, _short(doc), _pasted(kind, name, example), score))
