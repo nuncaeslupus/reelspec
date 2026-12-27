@@ -93,6 +93,7 @@ V05_EXAMPLES = [
     "examples/explainers/market.yaml",
     "examples/explainers/traffic.yaml",
     "examples/explainers/farm.yaml",
+    "examples/explainers/forecast.yaml",
     "examples/explainers/call.yaml",
     "examples/explainers/formula.yaml",
     "examples/explainers/text-effects.yaml",

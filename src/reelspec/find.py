@@ -27,6 +27,7 @@ from reelspec.elements_light import example as light_example
 from reelspec.elements_people import figure_example, gait_example
 from reelspec.elements_relief import example as relief_example
 from reelspec.elements_vehicles import KINDS as VEHICLES
+from reelspec.elements_weather import KINDS as WEATHERS
 from reelspec.groups import GROUPS, MADE
 from reelspec.icons import names as icon_names
 from reelspec.templates import TEMPLATES, Json
@@ -88,6 +89,7 @@ FIELDS: dict[str, tuple[str, Json]] = {
 DRAWN: dict[str, Json] = {
     "vehicle": VEHICLES,
     "animal": ANIMALS,
+    "weather": dict.fromkeys(WEATHERS, {}),
 }
 TOP = 5
 DOC_CHARS = 100
@@ -251,6 +253,15 @@ USES: dict[str, str] = {
     "animal:whale": "ocean swim swimming big",
     "animal:butterfly": "insect fly flower garden",
     "animal:bee": "insect honey buzz wasp fly pollen",
+    "weather:sun": "sunny clear hot summer",
+    "weather:moon": "clear night",
+    "weather:partly-cloudy": "sun and clouds sunny spells",
+    "weather:cloudy": "overcast grey clouds",
+    "weather:rain": "rainy raining shower wet umbrella",
+    "weather:storm": "thunder lightning thunderstorm",
+    "weather:snow": "snowy snowing cold winter",
+    "weather:fog": "foggy mist",
+    "weather:wind": "windy breeze gale",
     "vehicle:car": "automobile sedan drive driving road trip traffic",
     "vehicle:hatchback": "small car compact city",
     "vehicle:suv": "jeep off-road family car 4x4",
@@ -365,7 +376,9 @@ USES: dict[str, str] = {
     "element:before-after": "compare versus old new slider wipe difference",
     "element:cta": "call to action subscribe button ending link",
     "element:diagram": "architecture system schema sequence graph how it works draws itself",
-    "element:map": "world country countries continent europe geography place city location"
+    "element:weather": "forecast meteorology climate",
+    "element:map": "weather forecast world country countries continent europe geography place city"
+    " location"
     " where travel trip route flight journey offices customers sunset night dark daylight sun"
     " dusk gets darkness falls",
     "element:diagram-piece": "one node box arrow part of a diagram colour move highlight step",

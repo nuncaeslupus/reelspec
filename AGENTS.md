@@ -70,6 +70,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/textures.py`, `runtime/texture.js` | `texture` of a `shape` or a `relief`: grain, lines and glints; same presets file |
 | `src/reelspec/placing.py` | `at` in words (`above: table`) worked out into px before the schema |
 | `src/reelspec/elements_animals.py`, `src/reelspec/assets/animals.yaml`, `runtime/elements/animal.js` | `animal`: 32 kinds from numbers and named pieces; feet stay where they stand as it goes |
+| `src/reelspec/elements_weather.py`, `runtime/elements/weather.js` | `weather`: 9 kinds that move by themselves; `R.weather` draws them on a map's points too |
 | `src/reelspec/elements_vehicles.py`, `src/reelspec/assets/vehicles.yaml`, `runtime/elements/vehicle.js` | `vehicle`: 29 kinds from parts, a road body from a few numbers; wheels turn as far as it goes |
 | `src/reelspec/elements_clock.py`, `runtime/elements/clock.js` | `clock`: a face whose hands go from `time` to `to` |
 | `src/reelspec/drawspec_kinds.py` | drawspec's kinds of drawing with their fields, for `find` and `describe diagram:KIND` |

@@ -51,7 +51,7 @@
       node.cuts = new Map([...cuts].map(([id, layers]) => [id, [layers]]));
       const steps = (el._steps || []).filter((s) => s.length).map(([id]) => {
         const g = groups.get(id)[0], dot = g.querySelector('circle');
-        return { g, route: !!el._paint[id].stroke, at: dot && [[+dot.getAttribute('cx'), +dot.getAttribute('cy')]] };
+        return { g, sky: g.querySelector('[data-weather]'), route: !!el._paint[id].stroke, at: dot && [[+dot.getAttribute('cx'), +dot.getAttribute('cy')]] };
       });
       const night = el._night && { ...el._night, drawn: [...root.querySelectorAll('[data-night]')] };
       const whens = Object.entries(el._when || {}).filter(([id]) => groups.has(id)).map(([id, at]) => ({ g: groups.get(id)[0], at }));
@@ -60,19 +60,28 @@
         const high = R.night.heights(night, from.map((v, k) => v + (to[k] - v) * q));
         night.drawn.forEach((n, k) => n.setAttribute('d', R.night.path(night, high, night.dusk[k % night.dusk.length])));
       };
+      const skies = [...groups.values()].flatMap(([g]) => [...g.querySelectorAll('[data-weather]')]).map((g) => { const inner = g.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g')); return R.weather(inner, g.dataset.weather, (c) => R.paint(el._sky[c])); });
+      // a point's weather grows from its place as a dot does; its own parts go on moving
+      const risen = (g, sky, k) => {
+        g.style.visibility = k != null && k <= 0 ? 'hidden' : '';
+        for (const n of g.querySelectorAll('text')) n.style.opacity = k == null ? '' : String(clamp(k * 2 - 1));
+        sky.firstChild.setAttribute('transform', `scale(${k ?? 1})`);
+      };
       const whole = steps.reduce((n, s) => n + 1 + s.route, 0);
       return {
         parts: () => groups,
         update(st, t) {
           if (night) darken(t);
+          for (const sky of skies) sky(t);
           for (const { g, at } of whens) g.style.opacity = String(clamp((t - at) / FADE));
           for (const n of borders) n.style.strokeWidth = R.tween.width(st, width);
           const unit = whole ? (+el.dur || 0) / whole : 0, ease = R.tween.ease(el.ease ?? 'in-out');
           let a = +el.start || 0;
-          for (const { g, route, at } of steps) {
+          for (const { g, sky, route, at } of steps) {
             const each = unit * (1 + route), long = route ? each : Math.min(FADE, each);
             const q = long > 0 ? clamp((t - a) / long) : +(t >= a), p = q < 1 ? ease(q) : null;
             if (route) R.pieces.traced(g, p);
+            else if (sky) risen(g, sky, p);
             else if (at) R.pieces.grown(g, p, at);
             else g.style.opacity = p == null ? '' : String(p);
             a += each;

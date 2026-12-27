@@ -3672,6 +3672,7 @@
             "clock",
             "vehicle",
             "animal",
+            "weather",
             "relief",
             "light"
           ]
@@ -11229,6 +11230,19 @@
                     "size": {
                       "type": "number",
                       "minimum": 0
+                    },
+                    "weather": {
+                      "enum": [
+                        "sun",
+                        "moon",
+                        "partly-cloudy",
+                        "cloudy",
+                        "rain",
+                        "storm",
+                        "snow",
+                        "fog",
+                        "wind"
+                      ]
                     }
                   },
                   "additionalProperties": false,
@@ -11246,7 +11260,7 @@
                     }
                   ]
                 },
-                "description": "Places, by `lat` and `lon` or in the middle of a `country`, with a `text` at a `side` of the dot (`size` px across, 14; 0 for the text alone)."
+                "description": "Places, by `lat` and `lon` or in the middle of a `country`, with a `text` at a `side` of the dot (`size` px across, 14; 0 for the text alone). `weather: rain` draws that there in place of the dot (90 px)."
               },
               "routes": {
                 "type": "array",
@@ -12024,6 +12038,65 @@
               },
               "flip": {
                 "type": "boolean"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "weather"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sun",
+                  "moon",
+                  "partly-cloudy",
+                  "cloudy",
+                  "rain",
+                  "storm",
+                  "snow",
+                  "fog",
+                  "wind"
+                ]
+              },
+              "colors": {
+                "type": "object",
+                "properties": {
+                  "sun": {
+                    "type": "string"
+                  },
+                  "moon": {
+                    "type": "string"
+                  },
+                  "cloud": {
+                    "type": "string"
+                  },
+                  "dark": {
+                    "type": "string"
+                  },
+                  "rain": {
+                    "type": "string"
+                  },
+                  "snow": {
+                    "type": "string"
+                  },
+                  "bolt": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "required": [

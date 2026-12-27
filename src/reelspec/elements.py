@@ -87,6 +87,7 @@ from reelspec.elements_run import RUN_ELEMENTS  # noqa: E402
 from reelspec.elements_story import STORY_CHECK, STORY_ELEMENTS  # noqa: E402
 from reelspec.elements_uikit import UIKIT  # noqa: E402
 from reelspec.elements_vehicles import VEHICLE_ELEMENTS  # noqa: E402
+from reelspec.elements_weather import WEATHER_ELEMENTS  # noqa: E402
 from reelspec.emphasis import with_emphasis  # noqa: E402
 from reelspec.layout import LAYOUT_ELEMENTS  # noqa: E402
 from reelspec.plugins import BUILTIN, Api  # noqa: E402
@@ -104,6 +105,7 @@ for _e in [
     *CLOCK_ELEMENTS,
     *VEHICLE_ELEMENTS,
     *ANIMAL_ELEMENTS,
+    *WEATHER_ELEMENTS,
     *RELIEF_ELEMENTS,
     *LIGHT_ELEMENTS,
 ]:  # fmt: skip

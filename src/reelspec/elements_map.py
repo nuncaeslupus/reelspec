@@ -30,6 +30,8 @@ from typing import Any
 from reelspec import daylight
 from reelspec.elements import Element, elements_of, timelines_of
 from reelspec.elements_basic import COMMON
+from reelspec.elements_weather import COLORS as SKY
+from reelspec.elements_weather import KINDS as WEATHERS
 from reelspec.templates import BOOL, EASE, NUM, POS, STR, Json, obj
 
 XY = tuple[float, float]
@@ -97,11 +99,13 @@ MAP = Element(
                     color=STR,
                     side={"enum": list(SIDES)},
                     size={"type": "number", "minimum": 0},
+                    weather={"enum": list(WEATHERS)},
                 ),
                 "anyOf": [{"required": ["lat", "lon"]}, {"required": ["country"]}],
             },
             "description": "Places, by `lat` and `lon` or in the middle of a `country`, with a"
-            " `text` at a `side` of the dot (`size` px across, 14; 0 for the text alone).",
+            " `text` at a `side` of the dot (`size` px across, 14; 0 for the text alone)."
+            " `weather: rain` draws that there in place of the dot (90 px).",
         },
         routes={
             "type": "array",
@@ -617,6 +621,8 @@ def draw(el: Json, size: XY, zoom: float = 1) -> tuple[Json, list[Wrong]]:
     w, h = size
     parts = [*[c for c in paths if c not in picked], *picked, *[t[0] for t in trips], *spots]
     out: Json = {"_size": [w, h], "_steps": steps, "_paint": paint, "_parts": parts}
+    if any("weather" in p for p in el.get("points", [])):
+        out["_sky"] = SKY
     if night:
         out |= {"_night": night, "_when": own}
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:g} {h:g}">'
@@ -736,8 +742,15 @@ def _points(
             wrong.append((["points", k], f"{name!r} is outside this map; widen `area`"))
             continue
         spots[name] = at
-        r = p.get("size", 14) / 2
-        dot = f'<circle cx="{at[0]:.1f}" cy="{at[1]:.1f}" r="{r:g}" stroke-width="{r * 0.4:g}"/>'
+        sky = p.get("weather")
+        r = p.get("size", 90 if sky else 14) / 2
+        spot = 0 if sky else r  # a weather is drawn by the page, about a dot that is not seen
+        dot = f'<circle cx="{at[0]:.1f}" cy="{at[1]:.1f}" r="{spot:g}"'
+        dot += f' stroke-width="{spot * 0.4:g}"/>'
+        if sky:
+            where = f"translate({at[0]:.1f} {at[1]:.1f}) scale({r / 50:g})"
+            dot += f'<g data-weather="{sky}" transform="{where}"/>'
+            r *= 0.8  # its text stands closer: a cloud does not fill its square
         dots.append(_piece(name, (dot if r else "") + _label(p, at, r, text, size)))
         paint[name] = {"fill": p.get("color", "ink")}
     return spots, dots
