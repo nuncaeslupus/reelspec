@@ -63,9 +63,36 @@
     }
     return copy;
   }
+  // Keep an inline <svg> to itself: in one page, two drawings may each have a gradient `g` or a
+  // class `a`, and the page would give both the first one's (or none, when that one is hidden).
+  // What a drawing refers to gets a name of its own, from what it says and how many say the same.
+  const INNER = 'linearGradient, radialGradient, pattern, clipPath, mask, filter, marker, symbol, defs *';
+  const drawings = new Map();
+  function apart(g) {
+    const named = new Set([...g.querySelectorAll(INNER)].map((n) => n.id).filter(Boolean)), styles = g.querySelectorAll('style');
+    if (!named.size && !styles.length) return;
+    let hash = 7;
+    for (const c of g.outerHTML) hash = (hash * 31 + c.charCodeAt(0)) % 2147483647;
+    const nth = (drawings.get(hash) || 0) + 1, own = 'o' + hash.toString(36) + '-' + nth + '-';
+    drawings.set(hash, nth);
+    const urls = (v) => v.replace(/url\((\s*["']?)#([^"')]+)(["']?\s*)\)/g, (all, a, id, b) => (named.has(id.trim()) ? 'url(' + a + '#' + own + id.trim() + b + ')' : all));
+    for (const n of [g, ...g.querySelectorAll('*')]) {
+      for (const a of [...n.attributes]) {
+        if (a.value.includes('url(')) a.value = urls(a.value);
+        else if ((a.name === 'href' || a.name === 'xlink:href') && a.value[0] === '#' && named.has(a.value.slice(1))) a.value = '#' + own + a.value.slice(1);
+      }
+      if (named.has(n.id) && n.matches(INNER)) n.id = own + n.id;
+    }
+    for (const n of styles) {
+      const css = urls(n.textContent).replace(/#([\w-]+)(?=[^{}]*\{)/g, (all, id) => (named.has(id) ? '#' + own + id : all));
+      g.dataset.own = own;
+      n.textContent = /@(?!media|supports)/.test(css) ? css : '@scope ([data-own="' + own + '"]) {' + css + '}';
+    }
+  }
   // Let an inline <svg> scale to its box: keep its drawing area as a viewBox, drop its fixed size.
   function svgFit(g, css) {
     if (!g) return;
+    apart(g);
     const w = parseFloat(g.getAttribute('width')), h = parseFloat(g.getAttribute('height'));
     if (!g.getAttribute('viewBox') && w > 0 && h > 0) g.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     g.removeAttribute('width'); g.removeAttribute('height'); g.style.cssText = css;
@@ -219,6 +246,7 @@
   const anims = (board) => board.scenes.map((scene, i) => animOf(scene, templateOf(scene, i)));
 
   async function load(board) {
+    drawings.clear();
     const root = document.getElementById('root');
     root.innerHTML = '';
     applyTheme(board);
