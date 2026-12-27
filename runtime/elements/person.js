@@ -287,7 +287,7 @@
       if (snout) set(snout, 'cx', lerp(108, 123, side));
       if (temple) temple.style.opacity = String(clamp(2 * side - 1));
       const far = side > 0.5;
-      upper.insertBefore(arms[0], far ? upper.firstChild : held.nextSibling === null ? null : phone);
+      upper.insertBefore(arms[0], far ? upper.firstChild : arms[1]);
       upper.insertBefore(hands[0], far ? arms[0].nextSibling : hands[1]);
       legs[0].style.filter = 'brightness(' + (1 - 0.16 * side) + ')';
       arms[0].style.filter = 'brightness(' + (0.88 - 0.14 * side) + ')';
