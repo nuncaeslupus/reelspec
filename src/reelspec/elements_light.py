@@ -13,7 +13,7 @@ PLACE: Json = {
     "maxItems": 2,
 }
 SECONDS: Json = {"type": "number", "minimum": 0}
-LIGHT = Element(
+LIGHT: Element = Element(
     "light",
     f"Light over what is listed before it: `kind: {'|'.join(BASES['light'])}`, and any setting"
     " over it. `place` [x, y] in parts of its box, and `to` another over `dur` s (a sun that"

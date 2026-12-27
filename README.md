@@ -257,6 +257,7 @@ written as formulas such as `2^x - 1`), `examples/explainers/text-effects.yaml`,
 `examples/explainers/text-units.yaml` (text that enters and leaves by word or line),
 `examples/explainers/depth.yaml` (a camera that turns, near and far layers),
 `examples/explainers/colours.yaml` (filters, blend modes and gradients),
+`examples/explainers/figures.yaml` (ten drawn people, each walking its own way),
 `examples/explainers/characters.yaml` (a person, a robot and a monster with the same moves),
 `examples/explainers/maps.yaml` (countries, routes and a plane on its way),
 `examples/explainers/effects.yaml` (confetti, snow, smoke, sparks, a comic burst, countdowns) and

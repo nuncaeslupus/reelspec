@@ -8,7 +8,7 @@ from reelspec.elements_light import light_of
 from reelspec.templates import POS, STR, Json, obj
 from reelspec.textures import BASES, DRIFT, SHARE, TEXTURE, moves, over, texture_of
 
-RELIEF = Element(
+RELIEF: Element = Element(
     "relief",
     f"Land, water or clouds in layers, from far to near: `kind: {'|'.join(BASES['relief'])}`,"
     " and any setting over it. 0 to 1: `sharp` (0 round, 1 a peak, -1 a bulge), `rough`,"
@@ -74,12 +74,23 @@ def relief_of(el: Json) -> Json:
 def resolve_bases(board: Json) -> None:
     """Put in each element of a base what the page draws it from, and in each walk its gait."""
     from reelspec.elements_people import gait_of
+    from reelspec.figures import figure_of, said_of
 
     for scene in board["scenes"]:
+        own: Json = {}  # the way of walking of each figure
+        for _, el in elements_of(scene):
+            if el.get("type") == "person" and "figure" in el:
+                el["_figure"] = figure_of(el["figure"])
+                if "gait" in (said := said_of(el["figure"])):
+                    own[el.get("id")] = said["gait"]
         for _, line in timelines_of(scene):
             for entry in line:
-                if entry.get("action") == "walk" and "gait" in entry:
+                if entry.get("action") != "walk":
+                    continue
+                if "gait" in entry:
                     entry["_gait"] = gait_of(entry["gait"])
+                elif own:
+                    entry["_gaits"] = {k: gait_of(v) for k, v in own.items() if k}
         for path, el in elements_of(scene):
             if el.get("type") == "relief" and el.get("kind") in BASES["relief"]:
                 el["_of"] = relief_of(el)

@@ -128,6 +128,19 @@ blocks:
       - { at: "+0.2", target: box, action: draw, dur: 1.1 }
 ```
 
+`variants:` holds your own kinds of what comes in kinds, by name: `figure`, `gait`, `texture`,
+`relief`, `light`. Each is settings over a `kind` (built in, or another of yours), and its name
+goes wherever a built-in one does. `use` is what `reelspec find` looks in. In a board it is the
+same key, for that video alone; there, a name the style has changes only what it says.
+
+```yaml
+variants:
+  figure:
+    luis: { use: Our baker, kind: man, hair: curly, beard: goatee, hat: chef, gait: proud }
+  gait: { proud: { energy: 0.8, stiff: 0.2 } }
+  relief: { bay: { kind: sea, height: 12, drift: 10 } }
+```
+
 | Key of a block | What it is |
 |---|---|
 | `use` | when to use it and how much text fits; read it before filling the block |

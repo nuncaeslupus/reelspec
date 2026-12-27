@@ -19,11 +19,11 @@ from typing import Any
 
 import yaml
 
-from reelspec import catalog, kits
+from reelspec import catalog, figures, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.elements_light import example as light_example
-from reelspec.elements_people import gait_example
+from reelspec.elements_people import figure_example, gait_example
 from reelspec.elements_relief import example as relief_example
 from reelspec.groups import GROUPS, MADE
 from reelspec.icons import names as icon_names
@@ -177,6 +177,34 @@ USES: dict[str, str] = {
     "light:fire": "campfire bonfire candle fireplace flame flicker",
     "light:window": "sunlight through a window blinds on the wall floor",
     "light:glow": "halo shining soft aura",
+    "figure:man": "guy father dad adult brother husband uncle neighbour character",
+    "figure:woman": "lady mother mum mom adult sister wife aunt neighbour character",
+    "figure:boy": "child kid son little pupil schoolboy",
+    "figure:girl": "child kid daughter little pupil schoolgirl",
+    "figure:baby": "newborn infant toddler",
+    "figure:grandpa": "old elderly grandfather man senior cane",
+    "figure:grandma": "old elderly grandmother woman senior lady cane",
+    "figure:executive": "businessman business boss manager politician office suit tie lawyer",
+    "figure:doctor": "nurse scientist physician coat hospital",
+    "figure:chef": "cook baker kitchen waiter",
+    "figure:builder": "construction worker engineer hard hat workman",
+    "figure:farmer": "peasant gardener countryside overalls",
+    "figure:police": "policeman policewoman officer cop guard",
+    "figure:soldier": "army military general officer",
+    "figure:king": "prince royal crown emperor",
+    "figure:queen": "princess royal crown empress",
+    "figure:wizard": "magician sorcerer merlin magic",
+    "figure:witch": "sorceress halloween broom magic",
+    "figure:pirate": "captain sailor buccaneer",
+    "figure:hero": "superhero superheroine cape",
+    "figure:astronaut": "spaceman cosmonaut space suit",
+    "figure:clown": "circus jester",
+    "figure:robot": "android machine droid cyborg",
+    "figure:monster": "ogre troll creature beast cyclops",
+    "figure:zombie": "undead mummy frankenstein",
+    "figure:alien": "martian extraterrestrial ufo",
+    "figure:cat": "kitten feline animal",
+    "figure:bear": "teddy animal",
     "gait:old": "elderly aged senior grandfather grandmother bent man woman person walking walks",
     "gait:tired": "exhausted weary sad slow walking walks",
     "gait:limping": "limp hurt injured lame walking walks",
@@ -389,10 +417,44 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
         yield "relief", name, "A `relief`, whose settings change it.", (), relief_example(name)
     for name in BASES["light"]:
         yield "light", name, "A `light`, whose settings change it.", (), light_example(name)
+    for name in BASES["figure"]:
+        yield (
+            "figure",
+            name,
+            "A drawn `person`; settings change any of it.",
+            (),
+            figure_example(name),
+        )
     for name in BASES["gait"]:
         yield "gait", name, "A way of walking of a `person`.", (), gait_example(name)
     for name in BASES["texture"]:
         yield "texture", name, "What a `shape` or a `relief` is made of.", (), texture_example(name)
+    yield from _variants(root)
+
+
+class _Own(tuple[str, ...]):
+    """The tags of a style's own part, which are what it is for, as `USES` of a built-in one."""
+
+
+def _variants(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
+    """The kinds of its own that each style of the project, or of home, has."""
+    examples = {
+        "figure": figure_example,
+        "gait": gait_example,
+        "texture": texture_example,
+        "relief": relief_example,
+        "light": light_example,
+    }
+    for style in kits.found(root):
+        try:
+            own = kits.load(style, root).data.get("variants", {})
+        except kits.KitError:
+            continue  # `check` and `kit show` say it
+        for base, named in own.items():
+            for name, said in named.items():
+                doc = f"{said.get('use', '').rstrip('.')}. Needs `kit: {style}`.".lstrip(". ")
+                tags = _Own((said.get("use", ""),))
+                yield base, name, doc, tags, examples[base](name)
 
 
 def _uses(kind: str, name: str) -> str:
@@ -409,7 +471,7 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
     for kind, name, doc, tags, example in _parts(root or Path.cwd()):
         fields = {
             "name": words(name.replace("-", " ")),
-            "uses": words(_uses(kind, name)),
+            "uses": words(" ".join(tags) if isinstance(tags, _Own) else _uses(kind, name)),
             "tags": words(" ".join((*tags, kind))),
             "doc": words(doc),
         }
@@ -460,6 +522,7 @@ def _more(part: Found) -> str:
         "relief": "element:relief",
         "light": "element:light",
         "gait": "action:walk",
+        "figure": "element:person",
         "texture": "element:shape",
     }  # a preset's element
     info = describe_any(whole.get(part.kind, f"{part.kind}:{part.name}")) or {}
@@ -491,12 +554,18 @@ def _more(part: Found) -> str:
         told = re.findall(r"`([a-z-]+)`", lines[0])
         on = next((n for n in told if n in ELEMENTS and n not in own), "")
         if on:
-            lines.append(f"    on: {_pasted('element', on, ELEMENTS[on].example)}")
-    if fields:
+            who = next((k for k, v in BASES["figure"].items() if v.get("gait") == part.name), "man")
+            example = figure_example(who) if on == "person" else ELEMENTS[on].example
+            lines.append(f"    on: {_pasted('element', on, example)}")
+    if part.kind == "figure":  # what changes who it is, not what any person does
+        lines.append(f"    any of it: figure: {{kind: {part.name}, {figures.SETTINGS_TEXT}}}")
+    elif fields:
         lines.append(f"    fields: {'; '.join(fields)}")
     if guide := next(
         (g.guide for g in GROUPS.values() if _key(part) in g.parts()),
-        {"gait": "characters"}.get(part.kind, "places") if part.kind in BASES else "",
+        {"gait": "characters", "figure": "characters"}.get(part.kind, "places")
+        if part.kind in BASES
+        else "",
     ):
         lines.append(f"    more: `reelspec guide {guide}`")
     return "\n".join(lines)

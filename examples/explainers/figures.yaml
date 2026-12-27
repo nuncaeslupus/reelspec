@@ -1,0 +1,44 @@
+# Drawn people of many kinds, and two of its own (`variants`), each walking its own way.
+version: 1
+title: Figures
+preset: youtube
+theme: { bg: "#0b1526", ink: "#ffffff", accent: "#5b8cff", accent2: "#ff8a5c" }
+defaults: { transition: cut, pace: hold }
+variants:
+  gait:
+    proud: { energy: 0.8, stiff: 0.2 }
+  figure:
+    luis: { use: The baker, kind: chef, hair: curly, beard: goatee, build: 0.6, gait: proud }
+    ana: { kind: woman, hair: curly, glasses: round, clothes: coat, colors: { skin: "#8d5a3b", hair: "#1b1412", shirt: "#ffb347" } }
+scenes:
+  - dur: 5
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - { id: day, type: light, kind: sun, at: [0, 0, 1920, 1080] }
+        - { id: floor, type: shape, kind: rect, at: [0, 860, 1920, 220], fill: "#16243d" }
+        - { id: luis, type: person, figure: luis, at: [120, 440, 370, 444], mood: happy }
+        - { id: ana, type: person, figure: ana, at: [460, 440, 370, 444], mood: happy, idle: true }
+        - { id: old, type: person, figure: grandpa, at: [800, 440, 370, 444], mood: happy }
+        - { id: kid, type: person, figure: girl, at: [1080, 440, 370, 444], mood: happy, idle: true }
+        - { id: bot, type: person, figure: robot, at: [1360, 440, 370, 444] }
+      timeline:
+        - { at: 0, target: [luis, old], action: walk, from: left, dur: 2.6 }
+        - { at: 0.4, target: bot, action: walk, from: right, dur: 2.6 }
+        - { at: 3.1, target: [ana, kid], action: gesture, kind: wave, dur: 1.4 }
+        - { at: 3.3, target: luis, action: gesture, kind: nod, dur: 1 }
+  - dur: 5
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - { id: hills, type: relief, kind: hills, at: [0, 420, 1920, 660] }
+        - { id: king, type: person, figure: king, at: [60, 440, 370, 444], idle: true }
+        - { id: queen, type: person, figure: queen, at: [400, 440, 370, 444], idle: true }
+        - { id: witch, type: person, figure: witch, at: [760, 440, 370, 444], mood: angry }
+        - { id: hero, type: person, figure: hero, at: [1120, 440, 370, 444], pose: hips }
+        - { id: monster, type: person, figure: monster, at: [1480, 440, 370, 444] }
+      timeline:
+        - { at: 0, target: monster, action: walk, from: right, dur: 2.4 }
+        - { at: 0.6, target: witch, action: walk, from: [420, 440], dur: 2 }
+        - { at: 2.6, target: hero, action: jump, height: 120 }
+        - { at: 3, target: [king, queen], action: gesture, kind: clap, dur: 1.6 }

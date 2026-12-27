@@ -101,7 +101,7 @@
   // diagram, the line of its arrow `from->to`, where the diagram draws it.
   function svgPath(ref, ctx) {
     const i = ref.indexOf('#'), [id, pid] = [ref.slice(0, i), ref.slice(i + 1)], node = document.querySelector('[data-el="' + CSS.escape(id) + '"]');
-    const first = node && node.querySelector('svg'), paths = !first ? [] : first.diagram ? lineParts(node, pid) : [node.querySelector('#' + CSS.escape(pid))];
+    const first = node && node.querySelector('svg'), paths = !first ? [] : first.diagram ? lineParts(node, pid) : [node.querySelector('#' + CSS.escape(pid)) || node.querySelector('[data-named="' + CSS.escape(pid) + '"]')];
     if (!paths.length || !paths.every((n) => n && n.getTotalLength)) throw new Error('along: no path ' + JSON.stringify(ref));
     const path = paths[0], root = first.diagram ? path.ownerSVGElement : first; // a piece of a diagram has its own layer
     const vb = root.viewBox.baseVal, box = ctx.box(id), st = ctx.state(id);

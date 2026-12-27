@@ -63,9 +63,96 @@
     }
     return copy;
   }
+  // Keep an inline <svg> to itself: in one page, two drawings may each have a gradient `g` or a
+  // class `a`, and the page would give both the first one's (or none, when that one is hidden).
+  // What a drawing refers to gets a name of its own, from what it says and how many say the same.
+  const INNER = 'linearGradient, radialGradient, pattern, clipPath, mask, filter, marker, symbol, defs *';
+  const drawings = new Map();
+  function apart(g) {
+    const named = new Set([...g.querySelectorAll(INNER)].map((n) => n.id).filter(Boolean)), styles = g.querySelectorAll('style');
+    if (!named.size && !styles.length) return;
+    let hash = 7;
+    for (const c of g.outerHTML) hash = (hash * 31 + c.charCodeAt(0)) % 2147483647;
+    const nth = (drawings.get(hash) || 0) + 1, own = '_r' + hash.toString(36) + '-' + nth + '-';
+    drawings.set(hash, nth);
+    const urls = (v) => v.replace(/url\((\s*["']?)#([^"')]+)(["']?\s*)\)/g, (all, a, id, b) => (named.has(id.trim()) ? 'url(' + a + '#' + own + id.trim() + b + ')' : all));
+    for (const n of [g, ...g.querySelectorAll('*')]) {
+      for (const a of [...n.attributes]) {
+        if (a.value.includes('url(')) a.value = urls(a.value);
+        else if ((a.name === 'href' || a.name === 'xlink:href') && a.value[0] === '#' && named.has(a.value.slice(1))) a.value = '#' + own + a.value.slice(1);
+      }
+      if (named.has(n.id) && n.matches(INNER)) { n.dataset.named = n.id; n.id = own + n.id; } // `along` finds it by its name
+    }
+    if (!styles.length) return;
+    // Each rule asks for the mark of this drawing too, on the element that it styles: so it holds
+    // in a copy that a <use> shows, and weighs what it did.
+    const mark = ':where([data-own="' + own + '"])';
+    for (const n of [g, ...g.querySelectorAll('*')]) n.dataset.own = own;
+    g.dataset.top = own;
+    const mine = (sel) => sel.replace(/\\.|#((?:\\[0-9a-f]{1,6}\s?|\\.|[\w-]|[^\0-\x7f])+)|\[\s*id\s*([~|^$*]?=[^\]]*)\]|:root\b/gi, (all, id, is) => {
+      if (id) return named.has(plain(id)) ? '#' + CSS.escape(own + plain(id)) : all;
+      return is ? ':is(' + all + ',[data-named' + is + '])' : all[0] === ':' ? '[data-top="' + own + '"]' : all;
+    });
+    const ask = (css) => rules(css).map(([head, body]) => {
+      if (body == null) return head;
+      if (/^\s*@(media|supports|layer|container|scope|starting-style)\b/i.test(head)) return mine(head) + '{' + ask(body) + '}';
+      if (/^\s*@/.test(head)) return head + '{' + body + '}';
+      const all = split(mine(head), ','), inner = body.replace(/(?<=^|[{};])[^{};]+(?=\{)/g, mine); // the rules within it
+      if (!all.every((c) => /\||^\s*[>+~]/.test(c) || CSS.supports('selector(' + c + ')'))) return ''; // the browser drops it whole
+      return all.map((c) => (/::|^\s*[>+~]/.test(c) ? c : ':is(' + c + ')' + mark)).join(',') + '{' + inner + '}';
+    }).join('\n');
+    for (const n of styles) n.textContent = urls(ask(n.textContent));
+  }
+  // What an escaped name in a selector says.
+  const plain = (id) => id.replace(/\\(?:([0-9a-f]{1,6})\s?|(.))/gi, (all, hex, c) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff)) : c));
+  // The bits of a style sheet: a comment, a text, an address, an escaped letter, else a letter.
+  function* bits(css) {
+    const past = (end, from) => { const i = css.indexOf(end, from); return i < 0 ? css.length : i + end.length; };
+    for (let i = 0, to; i < css.length; i = to) {
+      const c = css[i];
+      to = i + 1;
+      if (c === '\\') to = i + 2;
+      else if (c === '/' && css[i + 1] === '*') to = past('*/', i + 2);
+      else if (c === '<' && css.startsWith('<!--', i)) to = i + 4;
+      else if (c === '-' && css.startsWith('-->', i)) to = i + 3;
+      else if (c === '"' || c === "'") {
+        let k = i + 1;
+        while (k < css.length && css[k] !== c) k += css[k] === '\\' ? 2 : 1;
+        if (k < css.length) to = k + 1;
+      } else if ((c === 'u' || c === 'U') && /^url\(\s*[^"')\s]/i.test(css.slice(i, i + 40))) to = past(')', i);
+      yield css.slice(i, to);
+    }
+  }
+  // A style sheet as [what stands before the braces, what is in them], or [an `@import`;].
+  function rules(css) {
+    const out = [];
+    let head = '', body = null, deep = 0;
+    for (const bit of bits(css)) {
+      if (body == null && (bit === '<!--' || bit === '-->')) continue;
+      if (bit.startsWith('/*')) { if (body != null) body += ' '; continue; }
+      if (bit === '{' && deep++ === 0) { body = ''; continue; }
+      if (bit === '}' && (deep = Math.max(0, deep - 1)) === 0) { if (body != null) out.push([head, body]); head = ''; body = null; continue; }
+      if (body != null) body += bit; else head += bit;
+      if (bit === ';' && body == null) { out.push([head]); head = ''; }
+    }
+    if (body != null) out.push([head, body]); // never closed: as the browser closes it
+    return out;
+  }
+  // `text` cut at each `at` that is in no brackets and no quotes.
+  function split(text, at) {
+    const out = [''];
+    let deep = 0;
+    for (const bit of bits(text)) {
+      if (bit === '(' || bit === '[') deep++;
+      if (bit === ')' || bit === ']') deep--;
+      if (bit === at && !deep) out.push(''); else out[out.length - 1] += bit;
+    }
+    return out;
+  }
   // Let an inline <svg> scale to its box: keep its drawing area as a viewBox, drop its fixed size.
   function svgFit(g, css) {
     if (!g) return;
+    apart(g);
     const w = parseFloat(g.getAttribute('width')), h = parseFloat(g.getAttribute('height'));
     if (!g.getAttribute('viewBox') && w > 0 && h > 0) g.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     g.removeAttribute('width'); g.removeAttribute('height'); g.style.cssText = css;
@@ -219,6 +306,7 @@
   const anims = (board) => board.scenes.map((scene, i) => animOf(scene, templateOf(scene, i)));
 
   async function load(board) {
+    drawings.clear();
     const root = document.getElementById('root');
     root.innerHTML = '';
     applyTheme(board);

@@ -23,6 +23,7 @@ import yaml
 from reelspec.actions import Action
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
+from reelspec.figures import figure_schema
 from reelspec.templates import ASSET, BOOL, POS, STR, TARGET, XY, Json, obj
 from reelspec.textures import BASES, SHARE
 
@@ -74,6 +75,11 @@ def gait_of(said: str | Json) -> str | Json:
     return {**BASES["gait"].get(said.get("kind"), {}), **said}
 
 
+def figure_example(kind: str) -> Json:
+    """How a person of a kind is written."""
+    return {"type": "person", "at": [200, 260, 250, 300], "figure": kind, "idle": True}
+
+
 def gait_example(kind: str) -> Json:
     """How a way of walking is written on a timeline."""
     return {"at": 0, "target": "ana", "action": "walk", "by": [300, 0], "gait": kind, "dur": 2.5}
@@ -84,7 +90,8 @@ PERSON_ACTIONS = ("pose", "walk", "jump", "look", "talk", "gesture")
 PEOPLE_ELEMENTS: list[Element] = [
     Element(
         "person",
-        "A figure that moves by itself: `pose` (default stand), `mood` (its face), `idle: true`"
+        "A figure that moves by itself: `figure` (who it is: man, girl, king, robot, or its"
+        " hair, clothes, eyes, build), `pose` (default stand), `mood` (its face), `idle: true`"
         " (it breathes and blinks), `talking: true`, `flip: true` (it faces left), `palette:"
         " [skin, hair, shirt]` (theme tokens or CSS colours). `src`: an SVG of any character in"
         " place of the drawn one, its parts named (guide `characters`). Actions: `walk`, `jump`,"
@@ -93,6 +100,7 @@ PEOPLE_ELEMENTS: list[Element] = [
             [],
             pose=POSE,
             mood=MOOD,
+            figure=figure_schema(GAIT),
             talking=BOOL,
             idle=BOOL,
             flip=BOOL,
@@ -205,11 +213,18 @@ PEOPLE_ACTIONS = [
 
 
 def person_sources(board: Json) -> list[Any]:
-    """`E-ASSET` for a character's `src` that is no SVG: it has no parts to move."""
+    """`E-ASSET` for a character's `src` that is no SVG: it has no parts to move; and one with both
+    a `src` and a `figure`."""
     from reelspec.elements import elements_of
     from reelspec.model import Finding, _pointer
 
+    both = "`figure` dresses the drawn person, and `src` is another drawing: give one of them"
     return [
+        Finding(_pointer(["scenes", i, *parts, "figure"]), "E-SCHEMA", "error", both, scene=i)
+        for i, scene in enumerate(board["scenes"])
+        for parts, el in elements_of(scene)
+        if el.get("type") == "person" and "figure" in el and "src" in el
+    ] + [
         Finding(_pointer(["scenes", i, *parts, "src"]), "E-ASSET", "error", why, scene=i)
         for i, scene in enumerate(board["scenes"])
         for parts, el in elements_of(scene)

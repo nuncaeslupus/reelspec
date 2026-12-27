@@ -117,7 +117,7 @@
         const [fx, fy] = place('from');
         go(st, fx, fy); dx -= fx; dy -= fy;
       }
-      const g = typeof e._gait === 'object' ? gaitOf(e._gait) : GAITS[e._gait || e.gait || 'walk'], long = Math.hypot(dx, dy), { unit, leg } = ctx.rig(e.target);
+      const way = e._gait || e.gait || (e._gaits || {})[e.target] || 'walk', g = typeof way === 'object' ? gaitOf(way) : GAITS[way], long = Math.hypot(dx, dy), { unit, leg } = ctx.rig(e.target);
       const stride = 2 * leg * unit * sin(rad(g.hip)) / g.duty, steps = Math.max(1, Math.round(long / stride * 2)) / 2;
       const edge = 0.5 / steps / 2, on = clamp(Math.min(p, 1 - p) / edge);
       p = jerked(g, steps * p) / steps;
@@ -222,6 +222,8 @@
   }
   const hash = (id) => [...String(id || 'person')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
 
+  const sized = (k, [x, y]) => (k === 1 ? '' : 'translate(' + x * (1 - k) + ' ' + y * (1 - k) + ') scale(' + k + ') ');
+
   // An arm or a leg as [joint, bend, end] points, angles from straight down.
   function limb([x, y], [upper, fore], a, b, k) {
     const ex = x + k * upper * sin(rad(a)), ey = y + upper * Math.cos(rad(a));
@@ -231,50 +233,67 @@
   // px of a box per unit of the drawing in it
   const fitted = (node, [w, h]) => Math.min(node.offsetWidth / w, node.offsetHeight / h) || 1;
 
+  // `el._figure` (figures.py): the same drawing with other pieces, colours and proportions.
   function drawn(node, el) {
-    const colour = colours(el), g = box(D.view), whole = g.appendChild(svgEl('g', {})), hips = whole.appendChild(svgEl('g', {}));
+    const D = { behind: [], back: [], front: [], hold: [], big: 1, size: 1, ...P.person, ...el._figure };
+    const colour = colours(el, D.colors), g = box(D.view), whole = g.appendChild(svgEl('g', {})), hips = whole.appendChild(svgEl('g', {}));
     const line = (of, w) => ({ fill: 'none', stroke: colour(of), 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    const behind = hips.appendChild(svgEl('g', {})), nape = behind.appendChild(svgEl('g', {}));
+    parts(nape, D.back, colour); parts(behind, D.behind, colour);
     const legs = [0, 1].map(() => hips.appendChild(svgEl('polyline', line(D.leg.fill, D.leg.width))));
     const upper = hips.appendChild(svgEl('g', {}));
     parts(upper, D.parts, colour);
     const head = upper.appendChild(svgEl('g', {}));
     parts(head, D.head, colour);
-    const eyes = D.eyes.at.map(([cx, cy]) => head.appendChild(svgEl('ellipse', { cx, cy, rx: D.eyes.r, ry: D.eyes.r, fill: colour(D.eyes.fill) })));
+    const at0 = D.eyes.at, balls = at0.map(([cx, cy]) => D.eyes.white && head.appendChild(svgEl('ellipse', { cx, cy, rx: D.eyes.white, fill: '#ffffff', stroke: colour('face'), 'stroke-opacity': 0.35 })));
+    const eyes = at0.map(([cx, cy]) => head.appendChild(svgEl('ellipse', { cx, cy, rx: D.eyes.r, ry: D.eyes.r, fill: colour(D.eyes.fill) })));
     const M = D.mouth, mouth = head.appendChild(svgEl('ellipse', { cx: M.cx, cy: M.cy, rx: M.rx, ry: M.closed, fill: colour(M.fill) }));
     const lips = head.appendChild(svgEl('path', { fill: colour(M.fill), stroke: colour(M.fill), 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-    const brows = D.eyes.at.map(() => head.appendChild(svgEl('path', { ...line('hair', 2.6) })));
+    const lashes = at0.map(() => D.eyes.lashes && head.appendChild(svgEl('path', line('face', 1.6))));
+    parts(head, D.front, colour);
+    const brows = at0.map(() => head.appendChild(svgEl('path', { ...line('hair', 2.6) })));
     const arms = [0, 1].map(() => upper.appendChild(svgEl('polyline', line('shirt', D.arm.width))));
     arms.forEach((a) => { a.style.filter = 'brightness(0.88)'; }); // sleeves stand out from the torso
     const phone = upper.appendChild(svgEl('g', {}));
     parts(phone, [D.props.phone], colour);
+    const held = upper.appendChild(svgEl('g', {}));
+    parts(held, D.hold, colour);
     const hands = [0, 1].map(() => upper.appendChild(svgEl('circle', { r: D.arm.hand, fill: colour('skin') })));
     const laptop = upper.appendChild(svgEl('g', {}));
     parts(laptop, D.props.laptop, colour);
     node.appendChild(g);
     const list = (pts) => pts.map((xy) => xy.join(',')).join(' '), set = (n, k, v) => n.setAttribute(k, String(v));
     const own = { mid: D.view[0] / 2, ground: D.ground, hip: D.leg.left[1], legs: [D.leg.upper, D.leg.fore], wide: 24 };
-    const rig = () => ({ unit: fitted(node, D.view), leg: D.leg.upper + D.leg.fore, hip: HIP, tall: D.view[1] });
+    const rig = () => ({ unit: fitted(node, D.view) * D.size, leg: D.leg.upper + D.leg.fore, hip: HIP, tall: D.view[1] });
     return { rig, draw: (q, face) => {
       const at = stance(q, face, own);
-      set(whole, 'transform', at.whole); set(hips, 'transform', at.hips); set(upper, 'transform', at.upper);
+      set(whole, 'transform', sized(D.size, [own.mid, own.ground]) + at.whole); set(hips, 'transform', at.hips); set(upper, 'transform', at.upper);
+      set(behind, 'transform', at.upper);
       ['left', 'right'].forEach((side, i) => {
         const [s, e] = q[side], pts = limb(D.arm[side], [D.arm.upper, D.arm.fore], s, s + e, i ? 1 : -1), [x, y] = pts[2];
         set(arms[i], 'points', list(pts)); set(hands[i], 'cx', x); set(hands[i], 'cy', y);
-        if (i) set(phone, 'transform', 'translate(' + x + ' ' + y + ')');
+        if (i) {
+          const put = 'translate(' + x + ' ' + y + ')', a = rad(q.lean), low = own.hip + (x - own.mid) * sin(a) + (y - own.hip) * Math.cos(a) + sunk(q, own.legs);
+          set(phone, 'transform', put); // what is held stays upright, and a stick stops at the ground
+          set(held, 'transform', put + ' rotate(' + -q.lean + ')' + (D.reach ? ' scale(1 ' + Math.max(0.3, Math.min(1, (own.ground - low) / D.reach)) + ')' : ''));
+        }
         const [h, k] = q.legs.slice(2 * i, 2 * i + 2);
         set(legs[i], 'points', list(limb(D.leg[side], own.legs, h, h - k, 1)));
       });
-      phone.style.opacity = String(q.phone); laptop.style.opacity = String(q.laptop);
-      set(head, 'transform', turned(q.head, D.neck));
-      const [lx, ly] = [q.look[0] * 5, q.look[1] * 3.5], curve = Math.abs(q.smile) > 0.01;
-      eyes.forEach((n, i) => { set(n, 'cx', D.eyes.at[i][0] + lx); set(n, 'cy', D.eyes.at[i][1] + ly); set(n, 'ry', D.eyes.r * Math.max(0.12, 1 - q.lids)); });
+      phone.style.opacity = String(q.phone); laptop.style.opacity = String(q.laptop); held.style.opacity = String(1 - Math.max(q.phone, q.laptop));
+      for (const n of [head, nape]) set(n, 'transform', turned(q.head, D.neck) + sized(D.big, D.neck));
+      const far = D.eyes.white ? 0.55 : 1, [lx, ly] = [q.look[0] * 5 * far, q.look[1] * 3.5 * far], curve = Math.abs(q.smile) > 0.01;
+      eyes.forEach((n, i) => { set(n, 'cx', D.eyes.at[i][0] + lx); set(n, 'cy', D.eyes.at[i][1] + ly); set(n, 'ry', D.eyes.r * Math.max(0.12, 1 - q.lids));
+        if (balls[i]) set(balls[i], 'ry', D.eyes.white * Math.max(0.12, 1 - q.lids));
+        if (lashes[i]) { const [x, y] = [D.eyes.at[i][0] + lx, D.eyes.at[i][1] + ly - 1], k = i ? 1 : -1, l = D.eyes.lashes; set(lashes[i], 'd', 'M' + (x - k * 0.8 * l) + ' ' + (y - 0.5) + 'q' + k * l * 0.8 + ' ' + -l + ' ' + k * l * 1.6 + ' 0l' + k * l * 0.6 + ' ' + -l * 0.5); }
+      });
       const [cx, cy] = [M.cx + lx * 0.8, M.cy + ly * 0.8], open = clamp(q.open);
       mouth.style.display = curve ? 'none' : ''; lips.style.display = curve ? '' : 'none';
       set(mouth, 'cx', cx); set(mouth, 'cy', cy); set(mouth, 'ry', M.closed + (M.open - M.closed) * open);
       if (curve) { const w = M.rx + 1.5, d = 7 * q.smile, y = cy - d / 4; set(lips, 'd', 'M' + (cx - w) + ' ' + y + 'Q' + cx + ' ' + (y + d) + ' ' + (cx + w) + ' ' + y + 'Q' + cx + ' ' + (y + d + 11 * open) + ' ' + (cx - w) + ' ' + y + 'Z'); }
       brows.forEach((n, i) => {
         n.style.display = q.brow || q.lift > 0 ? '' : 'none';
-        const [x, y] = D.eyes.at[i], k = i ? 1 : -1, tilt = Math.tan(rad(q.brow)) * 5;
+        const [x, y0] = D.eyes.at[i], y = y0 - (D.eyes.white ? D.eyes.white - 3 : 0), k = i ? 1 : -1, tilt = Math.tan(rad(q.brow)) * 5;
         set(n, 'd', 'M' + (x + lx - 5 * k) + ' ' + (y + ly - 8 - q.lift + tilt) + 'L' + (x + lx + 5 * k) + ' ' + (y + ly - 8 - q.lift - tilt));
       });
     } };
