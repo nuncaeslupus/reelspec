@@ -70,6 +70,7 @@ from reelspec.elements_effects import EFFECT_ELEMENTS  # noqa: E402
 from reelspec.elements_extra import EXTRA_ELEMENTS  # noqa: E402
 from reelspec.elements_flow import FLOW_ELEMENTS  # noqa: E402
 from reelspec.elements_frames import FRAMES  # noqa: E402
+from reelspec.elements_light import LIGHT_ELEMENTS  # noqa: E402
 from reelspec.elements_map import MAP_ELEMENTS  # noqa: E402
 
 # v0.5 T12: people, the illustrated hand, the `pose` action and the vendored icons
@@ -79,6 +80,7 @@ from reelspec.elements_people import (  # noqa: E402
     VOICE_ELEMENTS,  # noqa: E402
 )
 from reelspec.elements_periods import PERIODS_ELEMENTS  # noqa: E402
+from reelspec.elements_relief import RELIEF_ELEMENTS  # noqa: E402
 from reelspec.elements_run import RUN_ELEMENTS  # noqa: E402
 from reelspec.elements_story import STORY_CHECK, STORY_ELEMENTS  # noqa: E402
 from reelspec.elements_uikit import UIKIT  # noqa: E402
@@ -96,6 +98,8 @@ for _e in [
     *DIAGRAM_ELEMENTS,
     *MAP_ELEMENTS,
     *PERIODS_ELEMENTS,
+    *RELIEF_ELEMENTS,
+    *LIGHT_ELEMENTS,
 ]:  # fmt: skip
     _e = with_emphasis(replace(_e, style_keys=_e.style_keys or builtin_style_keys(_e.name)))
     _api.element(_e)

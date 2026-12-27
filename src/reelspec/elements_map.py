@@ -677,8 +677,8 @@ def _night(
                 return None, {}
             ends[key] = clock
     first, last = ends["from"], ends["to"]
-    if last <= first and "to" in said:
-        last += 24 * 60  # past midnight
+    if last <= first or not said.keys() >= {"from", "to"}:
+        last -= 24 * 60 * math.floor((last - first) / (24 * 60))  # past midnight
     if not 0 < last - first <= 12 * 60:
         why = "the night lasts up to 12 hours: `to` comes that long after `from`, at most"
         wrong.append((["night", "to" if "to" in said else "from"], why))

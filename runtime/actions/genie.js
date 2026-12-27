@@ -36,10 +36,7 @@
         + (S.y + i * bh) + 'px;width:' + lw + 'px;height:' + bh + 'px;transform:translate('
         + (lerp(cx0, cx1, narrow) - cx0) + 'px,' + (top - S.y - S.h * i / N) + 'px) scale('
         + lerp(1, T.w / S.w, narrow) + ',' + h / (S.h / N) + ')';
-      const copy = node.cloneNode(true);
-      for (const n of [copy, ...copy.querySelectorAll('[data-el],[data-pointer],[data-tip]')]) {
-        for (const a of ['data-el', 'data-pointer', 'data-tip']) n.removeAttribute(a);
-      }
+      const copy = R.util.twin(node);
       Object.assign(copy.style, { left: '0px', top: -i * bh + 'px', transform: '', clipPath: R.cutout.clip(node), mask: R.cutout.of(node) });
       strip.appendChild(copy);
       layer.appendChild(strip);

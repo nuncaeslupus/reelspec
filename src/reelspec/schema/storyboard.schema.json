@@ -2801,7 +2801,9 @@
             "diagram",
             "diagram-piece",
             "map",
-            "periods"
+            "periods",
+            "relief",
+            "light"
           ]
         },
         "id": {
@@ -3790,6 +3792,157 @@
               },
               "seed": {
                 "type": "integer"
+              },
+              "texture": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "water",
+                      "sand",
+                      "snow",
+                      "grass",
+                      "wood",
+                      "stone",
+                      "metal",
+                      "paper",
+                      "fabric"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "water",
+                          "sand",
+                          "snow",
+                          "grass",
+                          "wood",
+                          "stone",
+                          "metal",
+                          "paper",
+                          "fabric"
+                        ]
+                      },
+                      "grain": {
+                        "type": "object",
+                        "properties": {
+                          "size": {
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "stretch": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "Specks: `size` [from, to] px, how many, how long."
+                      },
+                      "lines": {
+                        "type": "object",
+                        "properties": {
+                          "gap": {
+                            "type": "number",
+                            "minimum": 0.5
+                          },
+                          "width": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "wave": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "broken": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "cross": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "Long lines `gap` px apart; `broken` into pieces, `cross`ed."
+                      },
+                      "shine": {
+                        "type": "object",
+                        "properties": {
+                          "size": {
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "twinkle": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "stretch": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "color": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "Glints: `size` [from, to] px, how many, how much each goes out, how long it lies."
+                      },
+                      "angle": {
+                        "type": "number"
+                      },
+                      "drift": {
+                        "type": "number",
+                        "minimum": -20000,
+                        "maximum": 20000,
+                        "description": "Px a second it moves by itself."
+                      },
+                      "scale": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 20
+                      },
+                      "strength": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "seed": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "What it is made of: water, sand, snow, grass, wood, stone, metal, paper, fabric, or `{kind, ...}` with settings of your own over it; it takes the colour of what it fills."
               },
               "stroke": {
                 "type": "string"
@@ -6455,7 +6608,7 @@
                   {
                     "type": "object",
                     "patternProperties": {
-                      "^(min|max|[0-9]+)$": {
+                      "^(min|max|[0-9]{1,6})$": {
                         "anyOf": [
                           {
                             "type": "string"
@@ -9896,6 +10049,540 @@
         },
         {
           "if": {
+            "properties": {
+              "type": {
+                "const": "relief"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sea",
+                  "storm",
+                  "lake",
+                  "dunes",
+                  "hills",
+                  "mountains",
+                  "canyon",
+                  "snow",
+                  "clouds"
+                ]
+              },
+              "colors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "maxItems": 6
+              },
+              "layers": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20000
+              },
+              "length": {
+                "type": "number",
+                "minimum": 20,
+                "maximum": 20000
+              },
+              "horizon": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.95
+              },
+              "sharp": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              },
+              "lean": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              },
+              "rough": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "vary": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "steps": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "shade": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "swell": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "recede": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "drift": {
+                "type": "number",
+                "minimum": -20000,
+                "maximum": 20000
+              },
+              "crest": {
+                "type": "object",
+                "properties": {
+                  "color": {
+                    "type": "string"
+                  },
+                  "width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "cap": {
+                "type": "object",
+                "properties": {
+                  "color": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "haze": {
+                "type": "object",
+                "properties": {
+                  "color": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "light": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "enum": [
+                      "left",
+                      "right"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "texture": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "water",
+                      "sand",
+                      "snow",
+                      "grass",
+                      "wood",
+                      "stone",
+                      "metal",
+                      "paper",
+                      "fabric"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "water",
+                          "sand",
+                          "snow",
+                          "grass",
+                          "wood",
+                          "stone",
+                          "metal",
+                          "paper",
+                          "fabric"
+                        ]
+                      },
+                      "grain": {
+                        "type": "object",
+                        "properties": {
+                          "size": {
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "stretch": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "Specks: `size` [from, to] px, how many, how long."
+                      },
+                      "lines": {
+                        "type": "object",
+                        "properties": {
+                          "gap": {
+                            "type": "number",
+                            "minimum": 0.5
+                          },
+                          "width": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "wave": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "broken": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "cross": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "Long lines `gap` px apart; `broken` into pieces, `cross`ed."
+                      },
+                      "shine": {
+                        "type": "object",
+                        "properties": {
+                          "size": {
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "twinkle": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "stretch": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "color": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "Glints: `size` [from, to] px, how many, how much each goes out, how long it lies."
+                      },
+                      "angle": {
+                        "type": "number"
+                      },
+                      "drift": {
+                        "type": "number",
+                        "minimum": -20000,
+                        "maximum": 20000,
+                        "description": "Px a second it moves by itself."
+                      },
+                      "scale": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 20
+                      },
+                      "strength": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "seed": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "What it is made of: water, sand, snow, grass, wood, stone, metal, paper, fabric, or `{kind, ...}` with settings of your own over it; it takes the colour of what it fills."
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "light"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sun",
+                  "sunset",
+                  "moon",
+                  "lamp",
+                  "beam",
+                  "fire",
+                  "window",
+                  "glow"
+                ]
+              },
+              "place": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "to": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "color": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "reach": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "disc": {
+                "type": "number",
+                "minimum": 0
+              },
+              "rays": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 60
+              },
+              "phase": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "soft": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "flicker": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "angle": {
+                "type": "number"
+              },
+              "spread": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 360
+              },
+              "turn": {
+                "type": "number"
+              },
+              "panes": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "dark": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "night": {
+                "type": "string"
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        {
+          "if": {
             "required": [
               "beside"
             ]
@@ -12550,11 +13237,75 @@
                 "maxItems": 2
               },
               "gait": {
-                "enum": [
-                  "walk",
-                  "run",
-                  "sneak"
-                ]
+                "anyOf": [
+                  {
+                    "enum": [
+                      "walk",
+                      "run",
+                      "sneak",
+                      "old",
+                      "tired",
+                      "limping",
+                      "robot",
+                      "soldier",
+                      "monster",
+                      "zombie",
+                      "heavy",
+                      "hurried"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "walk",
+                          "old",
+                          "tired",
+                          "limping",
+                          "robot",
+                          "soldier",
+                          "monster",
+                          "zombie",
+                          "heavy",
+                          "hurried"
+                        ]
+                      },
+                      "energy": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "weight": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "stiff": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "bent": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "limp": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "arms": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "walk, run, sneak, old, tired, limping, robot, soldier, monster, zombie, heavy, hurried; or `{kind, energy, weight, stiff, bent, limp, arms}`, each 0 to 1 and over the `kind` if there is one: energy long quick steps, weight heavy ones that sway, arms held out to the sides."
               }
             },
             "not": {

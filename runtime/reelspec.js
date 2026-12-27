@@ -53,6 +53,16 @@
         : num ? '<span class="n">' + num + '</span>' : '<span class="c">' + com + '</span>'));
   }
 
+  // A copy of an element as it is now, for an effect that draws it more than once: what its
+  // canvases show too, which a clone leaves out, and none of the names it is found by.
+  function twin(node) {
+    const copy = node.cloneNode(true), shown = node.querySelectorAll('canvas');
+    copy.querySelectorAll('canvas').forEach((c, i) => { if (shown[i].width && shown[i].height) c.getContext('2d').drawImage(shown[i], 0, 0); });
+    for (const n of [copy, ...copy.querySelectorAll('[data-el],[data-pointer],[data-tip]')]) {
+      for (const a of ['data-el', 'data-pointer', 'data-tip']) n.removeAttribute(a);
+    }
+    return copy;
+  }
   // Let an inline <svg> scale to its box: keep its drawing area as a viewBox, drop its fixed size.
   function svgFit(g, css) {
     if (!g) return;
@@ -838,6 +848,6 @@
   window.reelspec = {
     anims, load, seek, picture, views, measure, define, templates, register,
     scenes: () => state.scenes, now: () => state.t,
-    util: { THEME_VARS, svgFit, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, read, heading, caption, textRect },
+    util: { THEME_VARS, svgFit, twin, clamp, ease, pr, esc, rnd, hi, res, codePanel, node, read, heading, caption, textRect },
   };
 })();

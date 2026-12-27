@@ -54,20 +54,21 @@ After `find`, read the one row that fits, then write.
 Do not read these ahead, only when `find` was not enough ([the index](references/_index.md)):
 
 - [motion.md](references/motion.md): repeats, staggered starts, bounces, paths, text by word
-  or line, a faster or slower reading pace
+  or line, reading pace
 - [canvas.md](references/canvas.md), its section Masks: a picture inside a word or a shape
 - [charts.md](references/charts.md): a pie, a scatter, stacked bars, numbers that change
 - [diagrams.md](references/diagrams.md): a diagram that draws itself or moves piece by piece
-- [effects.md](references/effects.md): confetti, snow, smoke, a shine, a "Bang!", a countdown
+- [effects.md](references/effects.md): confetti, snow, smoke, "Bang!", a countdown
 - [colour.md](references/colour.md): blur, tint, black and white, blend modes, gradients
 - [maps.md](references/maps.md): a map of the world or a country, places, routes
-- [depth.md](references/depth.md): near and far layers, a camera that turns
+- [places.md](references/places.md): sea, dunes; sun, lamp; wood
+- [depth.md](references/depth.md): near and far layers
 - [look.md](references/look.md): dials, backgrounds, fonts, `styles:`, a plugin
 - [project-inputs.md](references/project-inputs.md): live numbers, screenshots of a real UI,
   brand kits, many outputs or languages
 - [verbs.md](references/verbs.md): a verb, flag or preset not named here
 - [findings.md](references/findings.md): `grep CODE` in it when a check message is not enough
-- [elements.md](references/elements.md): every part side by side, when `find` is not enough
+- [elements.md](references/elements.md): every part side by side
 
 No `reelspec` command: `uv tool install reelspec` (or `pipx install reelspec`), then
 `reelspec setup`, which gets ffmpeg and the browser.

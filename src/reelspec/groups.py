@@ -29,7 +29,9 @@ GROUPS = {
         element="person hand team",
         action="pose walk jump look talk gesture",
     ),
-    "places": Group("maps, places and routes", "maps", element="map"),
+    "places": Group(
+        "maps and routes; sea, dunes, hills, clouds; sun, lamp", "maps", element="map relief light"
+    ),
     "objects": Group(
         "drawings, pictures, shapes and icons",
         "drawings",

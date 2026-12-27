@@ -227,6 +227,8 @@ def self_span(el: Json) -> float:
         night = el.get("_night", {"at": 0, "dur": 0})
         shown = float(el.get("start", 0)) + float(el.get("dur", 0))
         return max(shown, float(night["at"]) + float(night["dur"]))
+    if el.get("type") == "light" and "to" in el:
+        return float(el.get("start", 0) + el.get("dur", 3))
     if el.get("type") == "periods":
         grown = float(el.get("start", 0)) + float(el.get("dur", 1))
         return max(grown, float(el.get("highlight_at", 0)) + 0.4 if "highlight" in el else 0.0)

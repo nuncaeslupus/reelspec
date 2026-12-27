@@ -30,9 +30,21 @@ from reelspec.icons import lucide
 from reelspec.icons import names as icon_names
 from reelspec.model import validate
 from reelspec.templates import TEMPLATES
+from reelspec.textures import BASES
 
 # What a person asks for: the parts of which one must be among the answers.
 NEEDS = {
+    "a calm ocean at dawn": {"relief:sea", "relief:lake"},
+    "a boat on a stormy sea": {"relief:storm", "relief:sea"},
+    "camels crossing the desert dunes": {"relief:dunes"},
+    "snowy mountains behind a village": {"relief:mountains"},
+    "a wooden table": {"texture:wood"},
+    "a lighthouse at night": {"light:beam", "light:moon"},
+    "the sun rises": {"light:sun"},
+    "a campfire flickering": {"light:fire"},
+    "an old man walking": {"gait:old"},
+    "a robot that walks": {"gait:robot", "action:walk"},
+    "brushed steel plate": {"texture:metal"},
     "name and role of the person talking": {"block:name-tag"},
     "an opening line that grabs attention": {"block:hook"},
     "show a number growing": {"element:kpi", "element:counter", "action:count"},
@@ -128,6 +140,7 @@ def test_every_use_names_a_real_part() -> None:
     known = {f"template:{n}" for n in TEMPLATES} | {f"element:{n}" for n in ELEMENTS}
     known |= {f"action:{n}" for n in ACTIONS} | {f"field:{n}" for n in FIELDS}
     known |= {f"block:{n}" for n in kits.shipped()}
+    known |= {f"{base}:{n}" for base, presets in BASES.items() for n in presets}
     parts = catalog.catalogue(Path.cwd())
     known |= {f"{k}:{e.name}" for k in KINDS[4:-1] for e in parts[k].entries}
     assert set(USES) - known == set()
@@ -167,7 +180,7 @@ def test_an_icon_is_found_by_its_name_and_by_what_people_call_it() -> None:
 
 def test_what_must_be_drawn_points_at_the_guide() -> None:
     assert "reelspec guide drawings" in text(["a sleepy dragon"])
-    alone = text(["a house on a hill"])  # an icon is no drawing
+    alone = text(["a house"])  # an icon is no drawing
     assert "only line icons matched" in alone and "reelspec guide drawings" in alone
 
 
@@ -205,7 +218,7 @@ def test_the_word_video_alone_finds_it() -> None:
 
 def test_the_best_part_comes_ready_to_use() -> None:
     told = text(["an old man walking"])
-    for needed in ("action: walk", "type: person", "gait: walk|run|sneak", "guide characters"):
+    for needed in ("action: walk", "type: person", "gait: old", "guide characters"):
         assert needed in told
     assert "data: list[number]" in text(["sales as a donut"])
     for name in ("type", "stream", "flip", "show-tooltip"):  # `text` is a field of theirs
@@ -237,3 +250,10 @@ def test_a_field_that_a_part_lacks_is_told_with_those_it_takes() -> None:
 
     assert any("'to'; callout takes" in m and "side" in m for m in said(to="c"))
     assert any("quote" in m for m in said(**{"world again": None}))
+
+
+def test_a_preset_is_described_with_what_takes_it() -> None:
+    for name, takes in (("relief:sea", "relief"), ("gait:old", "walk"), ("texture:wood", "shape")):
+        info = describe_any(name)
+        assert info and info["settings"] and takes in str(info["of"]), name
+    assert describe_any("relief:moon") is None

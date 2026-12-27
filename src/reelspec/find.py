@@ -22,9 +22,14 @@ import yaml
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
+from reelspec.elements_light import example as light_example
+from reelspec.elements_people import gait_example
+from reelspec.elements_relief import example as relief_example
 from reelspec.groups import GROUPS, MADE
 from reelspec.icons import names as icon_names
 from reelspec.templates import TEMPLATES, Json
+from reelspec.textures import BASES
+from reelspec.textures import example as texture_example
 
 # fields that every element takes, each with an element that has it
 FIELDS: dict[str, tuple[str, Json]] = {
@@ -153,6 +158,43 @@ USES: dict[str, str] = {
     "element:chart": "graph columns year plot data line bars trend growth statistics pie"
     " donut slices share percent scatter points stacked sales revenue prices hours values bar"
     " picked highlighted csv file figures",
+    "element:relief": "landscape scenery land terrain nature horizon waves",
+    "relief:sea": "ocean water waves beach coast seaside boat ship",
+    "relief:storm": "stormy rough sea ocean big waves",
+    "relief:lake": "calm water pond river still",
+    "relief:dunes": "desert sand sahara",
+    "relief:hills": "meadow countryside fields green grass valley",
+    "relief:mountains": "mountain range peaks alps snowy rocky",
+    "relief:canyon": "mesa rock desert steps stepped cliffs terraces",
+    "relief:snow": "snowfield snowy winter arctic ice",
+    "relief:clouds": "sky above banks of cloud fog",
+    "element:light": "lighting illuminate bright shadow dark night",
+    "light:sun": "sunny sunrise morning day sky rays rises",
+    "light:sunset": "sun setting sets over the sea horizon dusk evening dawn golden sky",
+    "light:moon": "night crescent moonlight full sky",
+    "light:lamp": "lamp streetlight ceiling bulb spotlight cone room",
+    "light:beam": "lighthouse torch flashlight searchlight headlights projector",
+    "light:fire": "campfire bonfire candle fireplace flame flicker",
+    "light:window": "sunlight through a window blinds on the wall floor",
+    "light:glow": "halo shining soft aura",
+    "gait:old": "elderly aged senior grandfather grandmother bent man woman person walking walks",
+    "gait:tired": "exhausted weary sad slow walking walks",
+    "gait:limping": "limp hurt injured lame walking walks",
+    "gait:robot": "machine stiff jerky mechanical walking walks",
+    "gait:soldier": "march marching military parade walking walks",
+    "gait:monster": "ogre giant creature frankenstein walking walks",
+    "gait:zombie": "undead mummy walking walks",
+    "gait:heavy": "fat big stomping elephant walking walks",
+    "gait:hurried": "hurry rush late child quick fast walking walks",
+    "texture:water": "ripples pool wet",
+    "texture:sand": "grains beach glints",
+    "texture:snow": "ice frost sparkle",
+    "texture:grass": "lawn blades",
+    "texture:wood": "wooden planks table floor grain",
+    "texture:stone": "rock concrete marble wall",
+    "texture:metal": "steel brushed aluminium metallic",
+    "texture:paper": "card sheet",
+    "texture:fabric": "cloth textile linen woven",
     "element:periods": "strip band 24 hour hours of the day schedule time ranges slots zones shifts"
     " tariff phases seasons coloured segments stretches periods",
     "element:person": "people speaker human character mascot robot animal cartoon"
@@ -307,7 +349,7 @@ def _pasted(kind: str, name: str, example: Any) -> str:
         text = f"- {_flow({name: example})}"
         verb = "example " if kind == "template" else "describe block:"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec {verb}{name}`"
-    if kind in ("element", "action", "field", "icon"):
+    if kind in ("element", "action", "field", "icon", *BASES):
         text = f"- {_flow(example)}"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec describe {kind}:{name}`"
     return {
@@ -343,6 +385,14 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
                 yield kind, entry.name, entry.doc, entry.tags, None
     for name, (doc, example) in FIELDS.items():
         yield "field", name, doc, (), example
+    for name in BASES["relief"]:
+        yield "relief", name, "A `relief`, whose settings change it.", (), relief_example(name)
+    for name in BASES["light"]:
+        yield "light", name, "A `light`, whose settings change it.", (), light_example(name)
+    for name in BASES["gait"]:
+        yield "gait", name, "A way of walking of a `person`.", (), gait_example(name)
+    for name in BASES["texture"]:
+        yield "texture", name, "What a `shape` or a `relief` is made of.", (), texture_example(name)
 
 
 def _uses(kind: str, name: str) -> str:
@@ -406,8 +456,17 @@ def _more(part: Found) -> str:
     """The best part with what a board needs to use it: `describe` in three lines."""
     from reelspec.cli import COMMON_FIELDS, describe_any
 
-    info = describe_any(f"{part.kind}:{part.name}") or {}
-    known = COMMON_FIELDS.get("element" if part.kind == "icon" else part.kind, frozenset())
+    whole = {
+        "relief": "element:relief",
+        "light": "element:light",
+        "gait": "action:walk",
+        "texture": "element:shape",
+    }  # a preset's element
+    info = describe_any(whole.get(part.kind, f"{part.kind}:{part.name}")) or {}
+    if part.kind in whole:
+        info = info | {"doc": part.doc}
+    kind = whole.get(part.kind, "element" if part.kind == "icon" else part.kind).partition(":")[0]
+    known = COMMON_FIELDS.get(kind, frozenset())
     fields, seen = [], set()
     for f in sorted(info.get("fields", []), key=lambda f: ("." in f["name"], not f["required"])):
         name = f["name"].partition(".")[0].partition("[")[0]
@@ -427,7 +486,7 @@ def _more(part: Found) -> str:
         must = (f" (required in `{parent}`)" if inner else " (required)") if f["required"] else ""
         fields.append(f"{name}: {kind}{must}")
     lines = [f"{part.kind} {part.name}: {info.get('doc', part.doc)}", f"    {part.example}"]
-    if part.kind == "action":  # what it moves, when that is one element's own action
+    if part.kind in ("action", "gait"):  # what it moves, when that is one element's own action
         own = {f["name"] for f in info.get("fields", [])}  # `text` that `type` types is its field
         told = re.findall(r"`([a-z-]+)`", lines[0])
         on = next((n for n in told if n in ELEMENTS and n not in own), "")
@@ -435,7 +494,10 @@ def _more(part: Found) -> str:
             lines.append(f"    on: {_pasted('element', on, ELEMENTS[on].example)}")
     if fields:
         lines.append(f"    fields: {'; '.join(fields)}")
-    if guide := next((g.guide for g in GROUPS.values() if _key(part) in g.parts()), ""):
+    if guide := next(
+        (g.guide for g in GROUPS.values() if _key(part) in g.parts()),
+        {"gait": "characters"}.get(part.kind, "places") if part.kind in BASES else "",
+    ):
         lines.append(f"    more: `reelspec guide {guide}`")
     return "\n".join(lines)
 

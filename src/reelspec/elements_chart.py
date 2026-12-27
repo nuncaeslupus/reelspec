@@ -54,7 +54,9 @@ SERIES = {
 PICKED = {"min": min, "max": max}
 PICKS: Json = {
     "type": "object",
-    "patternProperties": {"^(min|max|[0-9]+)$": {"anyOf": [STR, obj([], color=STR, at=SECONDS)]}},
+    "patternProperties": {
+        "^(min|max|[0-9]{1,6})$": {"anyOf": [STR, obj([], color=STR, at=SECONDS)]}
+    },
     "additionalProperties": False,
     "minProperties": 1,
     "description": "Bars in their own colour, the rest as they are; `at`: from that second on.",
@@ -230,6 +232,8 @@ def misfit(el: Json, data: Any = None) -> tuple[Parts, str]:
                 ], "colours for single bars are for a `column` or `bar` of one list"
             many = len(_series(data)[0].get("data", ()))
             for key in picks:
+                if key.endswith("\n"):  # `$` lets it through
+                    return ["highlight", key], "a bar is `min`, `max` or an index"
                 if key.isdigit() and int(key) >= many:
                     return ["highlight", key], f"there are {many} values, 0 to {many - 1}"
             values = _series(data)[0].get("data", ())
@@ -237,7 +241,7 @@ def misfit(el: Json, data: Any = None) -> tuple[Parts, str]:
                 bars: dict[int, str] = {}
                 for key in picks:
                     bar = int(key) if key.isdigit() else values.index(PICKED[key](values))
-                    if bar in bars:
+                    if bar in bars and not (key in PICKED and bars[bar] in PICKED):
                         return ["highlight", key], f"it is the same bar as `{bars[bar]}`"
                     bars[bar] = key
         elif kind in NOT_ON and "highlight" in el and isinstance(data, list):
