@@ -35,7 +35,8 @@ def _board(*entries: dict[str, Any], others: Any = (), dur: float = 4, **fields:
 def _load(page: Session, *entries: dict[str, Any], **more: Any) -> None:
     out = _board(*entries, **more)
     assert out.ok, out.findings
-    assert canvas_checks(out.board) == []
+    # walks here are short on purpose; that they are told is tested in test_real.py
+    assert [f for f in canvas_checks(out.board) if f.code != "W-PACE"] == []
     timeline.load(page, out.board)
 
 
@@ -114,17 +115,17 @@ def test_a_walk_goes_where_it_says(page: Session) -> None:
         "in from the left": ({"from": "left"}, 300),
     }
     for fields, x in ends.values():
-        _load(page, _go("walk", **fields), others=[post])
+        _load(page, _go("walk", dur=2, **fields), others=[post])
         page.seek(3.5)
         assert _box(page)["x"] == pytest.approx(x, abs=1)
     _load(page, _go("walk", **{"from": "left"}))
     page.seek(0)  # before it starts it is out of the picture
     assert _box(page)["x"] + 250 <= 0
     for fields in ({"to": "right"}, {"to": "left"}):
-        _load(page, _go("walk", **fields))
+        _load(page, _go("walk", dur=2, **fields))
         page.seek(3.5)
         assert _box(page)["x"] >= 1280 or _box(page)["x"] + 250 <= 0
-    _load(page, _go("walk", to="post"), others=[post])
+    _load(page, _go("walk", to="post", dur=2), others=[post])
     page.seek(3.5)
     assert 600 < _box(page)["x"] < 900  # beside it, on the near side
 
@@ -135,7 +136,7 @@ def test_it_waits_out_of_the_picture_whatever_came_before(page: Session) -> None
     page.seek(1)
     assert _box(page)["x"] + 250 <= 0
     # once it has walked, a second way in starts when it starts
-    _load(page, _go("walk", by=[100, 0], dur=1), {**_go("walk", **{"from": "right"}), "at": 2})
+    _load(page, _go("walk", by=[100, 0], dur=1), {**_go("walk", **{"from": "right"}, dur=1.5), "at": 2})
     page.seek(1.8)
     assert _box(page)["x"] == pytest.approx(400, abs=1)
 
