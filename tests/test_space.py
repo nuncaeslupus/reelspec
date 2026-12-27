@@ -203,3 +203,14 @@ def test_no_element_takes_the_name_of_a_field_every_element_has() -> None:
     }
     old = {"checklist": {"style"}, "hand": {"style"}}  # theirs is older than the shared one
     assert taken == old
+
+
+@pytest.mark.parametrize(("side", "width"), [(100, 3), (360, 14)])
+def test_hidden_edges_keep_gaps(session: Session, side: int, width: int) -> None:
+    _load(session, _solid(edges="all", at=[100, 100, side, side], **{"edge-width": width}))
+    session.seek(0)
+    dash, gap, line = session.page.evaluate("""() => {
+      const n = document.querySelector('[data-el="v"] path[stroke-dasharray]');
+      const [a, b] = n.getAttribute('stroke-dasharray').split(' ').map(Number);
+      return [a, b, +n.getAttribute('stroke-width')]; }""")
+    assert dash > line and gap > 2 * line

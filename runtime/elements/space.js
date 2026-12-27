@@ -34,7 +34,7 @@
       svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible';
       const colour = R.paint(el.fill, 'var(--ac)'), shade = (q) => (q < 0 ? `color-mix(in oklab, ${colour} ${f1(100 + q * 100)}%, #000)` : `color-mix(in oklab, ${colour} ${f1(100 - q * 100)}%, #fff)`);
       const show = el.edges ?? 'none', stroke = el.stroke ? R.paint(el.stroke) : shade(-0.6), thick = el['edge-width'] ?? 3, solidity = el.solidity ?? (show === 'all' ? 0.55 : 1);
-      const back = svg.appendChild(svgEl('path', { fill: 'none', 'stroke-linecap': 'round', 'stroke-dasharray': '4 5', opacity: 0.7 })), sides = svg.insertBefore(svgEl('g', { opacity: solidity }), back);
+      const back = svg.appendChild(svgEl('path', { fill: 'none', 'stroke-linecap': 'round', opacity: 0.7 })), sides = svg.insertBefore(svgEl('g', { opacity: solidity }), back);
       const front = svg.appendChild(svgEl('path', { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
       for (const n of [back, front]) { n.style.stroke = stroke; n.style.display = show === 'none' ? 'none' : ''; }
       const body = ball ? null : mesh(el.kind, el.sides), drawn = body && body.faces.map(() => sides.appendChild(svgEl('path', { 'stroke-width': 0.4, 'stroke-linejoin': 'round' })));
@@ -50,6 +50,7 @@
           const [ct, stn, cl, sl] = [Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)], eye = FAR * radius;
           const unit = Math.min(node.offsetWidth, node.offsetHeight) / 200 || 1, px = thick / unit, k = (94 / radius) * Math.sqrt(1 - 1 / (FAR * FAR));
           for (const n of [back, front]) n.setAttribute('stroke-width', f1(px));
+          back.setAttribute('stroke-dasharray', `${f1(px * 2)} ${f1(px * 2.6)}`); // round ends fill one width of each gap
           const at = ([x, y, z]) => { // turned about its own axis, then tilted towards us
             const u = x * ct + z * stn, w = -x * stn + z * ct;
             return [u, y * cl - w * sl, y * sl + w * cl];
