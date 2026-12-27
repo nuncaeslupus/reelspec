@@ -9,7 +9,7 @@ import pytest
 from reelspec.canvas import canvas_checks
 from reelspec.elements_animals import KINDS as ANIMALS
 from reelspec.elements_vehicles import KINDS as VEHICLES
-from reelspec.real import AFOOT, ON_WHEELS, REAL, metres, pace
+from reelspec.real import REAL, metres, pace
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
 
@@ -51,7 +51,7 @@ def _on(type: str, size: Any, **more: Any) -> dict[str, Any]:
 
 def test_each_kind_has_its_size() -> None:
     assert set(REAL["vehicle"]) == set(VEHICLES) and set(REAL["animal"]) == set(ANIMALS)
-    assert set(AFOOT) <= set(ANIMALS) and set(ON_WHEELS) <= set(VEHICLES)
+    assert set(REAL["ground"]) <= {*VEHICLES, *ANIMALS}
 
 
 def test_the_box_of_an_animal_has_the_shape_of_its_drawing(page: Session) -> None:
@@ -95,6 +95,8 @@ def test_what_is_out_of_proportion_is_said() -> None:
     assert _codes(ROAD, man, _on("vehicle", [200, 70], kind="car")) == ["W-SCALE"]
     assert _codes(ROAD, man, _on("animal", [900, 640], kind="dog")) == ["W-SCALE"]
     far = _on("vehicle", [200, 70], kind="car") | {"at": [900, 500, 200, 70]}
+    big = _on("vehicle", [1300, 600], kind="car") | {"at": [500, 80, 1300, 600]}
+    assert _codes(ROAD, man, big) == ["W-SCALE"]  # farther, and yet larger
     bee = _on("animal", [90, 90], kind="bee")
     assert _codes(ROAD, man, far, bee) == []
 

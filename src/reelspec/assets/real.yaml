@@ -15,3 +15,7 @@ animal:
     lion: [2.4, 1.61], tiger: [2.8, 1.44], bear: [2.2, 1.19], wolf: [1.7, 0.91], fox: [1.2, 0.58], rabbit: [0.45, 0.44], mouse: [0.13, 0.04],
     turtle: [0.6, 0.29], bird: [0.22, 0.21], eagle: [0.9, 1.07], duck: [0.55, 0.4], chicken: [0.45, 0.44], penguin: [0.9, 0.6],
     fish: [0.3, 0.18], shark: [4, 2.09], dolphin: [2.6, 1.14], whale: [14, 8], butterfly: [0.08, 0.09], bee: [0.03, 0.03] }
+# What stands on the ground, so its size is compared with who stands beside it.
+ground:
+  [ car, hatchback, suv, sports-car, taxi, police-car, van, ambulance, bus, truck, fire-truck, tractor, motorbike, scooter, bicycle,
+    dog, horse, donkey, zebra, cow, pig, sheep, goat, deer, camel, giraffe, elephant, lion, tiger, bear, wolf, fox ]

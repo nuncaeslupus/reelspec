@@ -21,34 +21,12 @@ METRE = 0.14  # of the canvas's height, when it says no `metre`
 SIZE = r"^(real|\d+(\.\d+)?x)$"  # a `size` in words
 SEATED = 127 * 0.8  # px of a vehicle's drawing to a metre of who rides it (person.js `rider`)
 GROUND = 0.1  # of the canvas's height: how far apart two may stand and be as near
+BEHIND = 0.25  # the same, for one that is farther and yet drawn larger: that is never so
 OUT = 1.7  # times too large or too small, next to another, to be told
 SMALL = 1.0  # m: what is smaller may be drawn larger, or nobody would see it
 RUSHED = 1.8  # times its natural pace, to be told
 PACE = {"walk": 1.25, "run": 3.4, "sneak": 0.6}  # m/s
-AFOOT: tuple[str, ...] = (
-    "dog",
-    "horse",
-    "donkey",
-    "zebra",
-    "cow",
-    "pig",
-    "sheep",
-    "goat",
-    "deer",
-    "camel",
-)
-AFOOT = (*AFOOT, "giraffe", "elephant", "lion", "tiger", "bear", "wolf", "fox")
-ON_WHEELS: tuple[str, ...] = (
-    "car",
-    "hatchback",
-    "suv",
-    "sports-car",
-    "taxi",
-    "police-car",
-    "van",
-    "ambulance",
-)
-ON_WHEELS = (*ON_WHEELS, "bus", "truck", "fire-truck", "tractor", "motorbike", "scooter", "bicycle")
+_Stands = tuple[int, Json, float, float]  # index, element, its foot, px to a metre
 
 
 def metres(el: Json) -> tuple[float, float] | None:
@@ -89,9 +67,16 @@ def _name(el: Json) -> str:
     return str(el.get("id") or el.get("kind") or el["type"])
 
 
+def _near(a: _Stands, b: _Stands, high: float) -> bool:
+    """Whether two must be in proportion: on the same ground, or the farther one drawn larger."""
+    far, close = sorted((a, b), key=lambda o: o[2])
+    apart = (close[2] - far[2]) / high
+    return apart <= GROUND or (apart <= BEHIND and far[3] > close[3])
+
+
 def out_of_scale(elements: list[Any], high: float) -> list[tuple[int, str]]:
     """(index, what to say) of each that is out of proportion with who stands beside it."""
-    on: list[tuple[int, Json, float, float]] = []
+    on: list[_Stands] = []
     for i, el in enumerate(elements):
         at = el.get("at")
         if el.get("type") not in ("person", "vehicle", "animal") or "_held" in el or "in" in el:
@@ -101,13 +86,13 @@ def out_of_scale(elements: list[Any], high: float) -> list[tuple[int, str]]:
         if any(isinstance(v, bool) or not isinstance(v, int | float) for v in at):
             continue
         real = metres(el)
-        walks = el["type"] == "person" or el["kind"] in (*AFOOT, *ON_WHEELS)
+        walks = el["type"] == "person" or el["kind"] in REAL["ground"]
         if real and walks and max(real) >= SMALL and min(at[2:]) > 0:
             on.append((i, el, at[1] + at[3], _per_metre(el, at[2], at[3])))
     out = []
     # by who is a person first: everybody knows how big one is
     for n, (i, el, foot, each) in enumerate(on):
-        by = [o for k, o in enumerate(on) if k != n and abs(o[2] - foot) <= GROUND * high]
+        by = [o for k, o in enumerate(on) if k != n and _near(o, (i, el, foot, each), high)]
         by = [o for o in by if (o[1]["type"] == "person", -o[0]) > (el["type"] == "person", -i)]
         if not by:
             continue
