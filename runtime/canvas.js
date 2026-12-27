@@ -563,8 +563,8 @@
     // What goes by itself (def `goes`: wheels, legs). `st.trod`: how far forwards it has come, in the
     // units of its drawing, summed over a fixed grid of moments, so that it is a function of t alone
     // and that a scale or a size counts for the way made at that size; `st.pace`: units a second now, and
-    // `st.sure` 0 to 1: 0 where it stands before or after, so that legs start and stop in PACE s.
-    const goers = items.filter((it) => it.def.goes), TICK = 1 / 30, PACE = 0.25, sums = [goers.map(() => 0)];
+    // `st.sure` 0 to 1: how long ago it started and how soon it stops, as a share of EASE s.
+    const goers = items.filter((it) => it.def.goes), TICK = 1 / 30, EASE = 0.25, sums = [goers.map(() => 0)], paces = [];
     let grid = null; // the states at the last moment summed
     // The way forwards from one moment to another.
     function stride(from, to, it, dt) {
@@ -580,18 +580,27 @@
     }
     const steps = (it, way, dt) => (it.steps ? it.steps(way, Math.abs(way) / dt) : way);
     function goes(t) {
-      const n = Math.floor(t / TICK + 1e-6), at = (u) => frame(Math.max(0, u), undefined, true).st;
-      while (sums.length <= n) {
-        const last = grid || at((sums.length - 1) * TICK), next = at(sums.length * TICK), sum = sums[sums.length - 1];
-        sums.push(goers.map((it, i) => sum[i] + steps(it, stride(last, next, it, TICK), TICK)));
+      const n = Math.floor(t / TICK + 1e-6), end = Math.max(1, Math.ceil(ctx.dur / TICK - 1e-6)), at = (u) => frame(u, undefined, true).st;
+      while (sums.length <= Math.max(n, Math.min(end, n + Math.ceil(EASE / TICK) + 1))) {
+        const k = sums.length, last = grid || at((k - 1) * TICK), next = at(k * TICK), ways = goers.map((it) => stride(last, next, it, TICK));
+        paces.push(ways.map((way) => Math.abs(way) / TICK));
+        sums.push(goers.map((it, i) => sums[k - 1][i] + steps(it, ways[i], TICK)));
         grid = next;
       }
-      const rest = t - n * TICK, a = Math.min(t, PACE), b = Math.min(ctx.dur - t, PACE);
-      const from = at(n * TICK), before = at(t - a), after = at(t + b), now = at(t);
+      const rest = t - n * TICK, tick = Math.min(n, paces.length - 1), from = rest > 1e-6 && at(n * TICK), now = from && at(t);
       return goers.map((it, i) => {
-        const back = a > 1e-3 && Math.abs(stride(before, now, it, a)) / a, on = b > 1e-3 && Math.abs(stride(now, after, it, b)) / b;
-        const [low, high] = [Math.min, Math.max].map((f) => f(back === false ? on : back, on === false ? back : on));
-        return { trod: sums[n][i] + (rest > 1e-6 ? steps(it, stride(from, now, it, rest), rest) : 0), pace: +high, sure: high > 0 ? low / high : 0 };
+        const pace = (k) => paces[Math.max(0, Math.min(paces.length - 1, k))][i], goesIn = (k) => pace(k) > 0.5;
+        const way = from ? stride(from, now, it, rest) : 0;
+        let a = tick, b = tick; // the ticks it goes in without a stop; the scene's ends are none
+        while (a > 0 && tick - a < 9 && goesIn(a - 1)) a -= 1;
+        while (b < end - 1 && b - tick < 9 && goesIn(b + 1)) b += 1;
+        const since = a > 0 ? t - a * TICK : EASE, until = b < end - 1 ? (b + 1) * TICK - t : EASE;
+        const u = rest / TICK - 0.5, near = pace(tick + (u < 0 ? -1 : 1));
+        return {
+          trod: sums[n][i] + (way ? steps(it, way, Math.abs(way) / Math.max(1e-9, pace(tick))) : 0),
+          pace: pace(tick) + (goesIn(tick + (u < 0 ? -1 : 1)) ? (near - pace(tick)) * Math.abs(u) : 0),
+          sure: goesIn(tick) ? Math.max(0, Math.min(1, since / EASE, until / EASE)) : 0,
+        };
       });
     }
     function update(t) {

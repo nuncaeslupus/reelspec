@@ -50,6 +50,9 @@ FEET = """() => [...document.querySelectorAll('[data-el="v"] path')].filter((p) 
     const q = new DOMPoint(x, y).matrixTransform(p.getScreenCTM()); return [q.x, q.y]; })"""
 
 
+BODY = "() => document.querySelector('[data-el=\"v\"]').getBoundingClientRect().x"
+
+
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_kind_stands_on_its_ground_inside_its_box(session: Session, kind: str) -> None:
     _load(session, _animal(kind=kind))
@@ -153,6 +156,27 @@ def test_a_bird_flies_or_stands(session: Session, kind: str) -> None:
         session.seek(0.4)
         drawn.append(session.page.evaluate(HTML))
     assert drawn[0] != drawn[1]
+
+
+@pytest.mark.parametrize("more", [{"ease": "in-out"}, {}, {"ease": "linear", "repeat": "loop"}])
+@pytest.mark.parametrize("dur", [1, 3])
+def test_a_foot_does_not_slide_as_the_pace_changes(session: Session, dur: int, more: Any) -> None:
+    go = {"at": 0, "target": "v", "action": "animate", "to": {"at": [500, 100]}, "dur": dur}
+    if "repeat" in more:
+        path = [[300, 250], [700, 250]]
+        go = {"at": 0, "target": "v", "action": "along", "path": path, "dur": dur}
+    _load(session, _animal(), line=[go | more])
+    slid = gone = 0.0
+    last: list[Any] = []
+    was = 0.0
+    for i in range(round(dur * 0.25 * 60), round(dur * 0.75 * 60)):
+        session.seek(i / 60)
+        now = session.page.evaluate(FEET)
+        if last:
+            gone += session.page.evaluate(BODY) - was
+            slid += min(abs(a[0] - b[0]) for a, b in zip(now, last, strict=True))
+        last, was = now, session.page.evaluate(BODY)
+    assert gone > 60 and slid < 0.1 * gone, (slid, gone)
 
 
 def test_a_cut_is_no_step(session: Session) -> None:
