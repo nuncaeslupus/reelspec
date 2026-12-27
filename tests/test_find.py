@@ -219,7 +219,8 @@ def test_a_floor_plan_is_found_however_it_is_written() -> None:
     pytest.importorskip("drawspec", minversion="0.9.0")
     for said in ("a floor plan", "a floorplan", "the floor plan of a flat"):
         assert _names(said)[0] == "diagram:floorplan", said
-    assert _names("a project plan")[0] != "diagram:floorplan"
+    for other in ("a project plan", "flat colors", "layout", "from above"):  # its words are few
+        assert _names(other)[:1] != ["diagram:floorplan"], other
 
 
 def test_describe_knows_every_field_that_find_suggests() -> None:

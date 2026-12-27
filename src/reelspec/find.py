@@ -366,7 +366,7 @@ USES: dict[str, str] = {
     "diagram:gitgraph": "git branches commits merge",
     "diagram:entities": "database tables schema uml classes",
     "diagram:neuralnet": "deep learning ai layers neurons",
-    "diagram:floorplan": "floor plan flat apartment layout from above",
+    "diagram:floorplan": "floor plan apartment",
     "diagram:numberline": "maths numbers range inequality",
     "diagram:chat": "whatsapp messages phone conversation",
     "diagram:network": "router firewall lan",
