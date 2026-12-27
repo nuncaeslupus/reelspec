@@ -43,7 +43,7 @@ from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.layout import ROOTS
 from reelspec.model import BoardError, Finding, _pointer, parse, within
-from reelspec.placing import place, waits
+from reelspec.placing import in_words, place
 from reelspec.templates import (
     CANVAS,
     ID_PATTERN,
@@ -563,7 +563,7 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
         lines.append([_paced(e, texts) for e in entries])
     whole = {k: _fill(block[k], values, f"/{k}", origin) for k in WHOLE if k in block}
     part = {"elements": elements, "timeline": lines[0], "leave": lines[1]}
-    if FRAME in block and waits(part):  # a place in words that took a param
+    if FRAME in block and in_words(part):  # a place that needed a param
 
         def lost_in(keys: Ptr, message: str) -> None:
             err(at, f"block {name}, {'/'.join(map(str, keys))}: {message}")
@@ -1048,7 +1048,7 @@ def _expand(board: Any, base: Path) -> tuple[Any, Json | None, list[Finding]]:
 
         made_for = block.get(MADE_FOR) or kit.data.get("preset", out.get("preset"))
         frame = block.get("size") or design(made_for, base)[0]
-        blocks = blocks | {name: place(block, frame, lost) | {FRAME: frame}}
+        blocks = blocks | {name: place(block, frame, lost, filled=False) | {FRAME: frame}}
     kit = replace(kit, data=kit.data | {"blocks": shipped() | blocks})
     lines: dict[int, list[tuple[str, str, str]]] = {}
     scenes: list[Any] = []

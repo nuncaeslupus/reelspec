@@ -426,7 +426,7 @@
         const who = byId[it.el._held.by], { grip } = it.el._held;
         who.update(st[who.j], ctx.settle, actxOf(who.sp), who.shown);
         const at = handOf(it);
-        if (at) [it.node.style.left, it.node.style.top] = [at.x - it.node.offsetWidth * grip[0] + 'px', at.y - it.node.offsetHeight * grip[1] + 'px'];
+        if (at) [it.node.style.left, it.node.style.top] = [at.x - it.node.offsetWidth * grip[0], at.y - it.node.offsetHeight * grip[1]].map((v) => Math.round(v) + 'px');
       }
     }
     const points = new Map(); // timeline entry -> {param: centre of its target}

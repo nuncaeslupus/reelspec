@@ -250,3 +250,54 @@ def test_a_place_that_cannot_be_is_said_once() -> None:
     board["scenes"][0]["canvas"]["timeline"] = [go]
     found = resolve(board, Path(".")).findings
     assert [f.pointer for f in found] == ["/scenes/0/canvas/timeline/0/to/at"]
+
+
+BLOCKED = {"bb": {"size": [500, 500], "params": {"g": {"type": "number", "default": 5}}}}
+
+
+@pytest.mark.parametrize(
+    "els",
+    [
+        _two({"above": "nope", "size": [10, 10]}),
+        _two({"above": "b", "below": "b", "size": [10, 10]}),
+        _two({"held_by": "nope", "size": [10, 10]}),
+        [*_two([0, 0, 9, 9]), {"id": "t", "type": "text", "text": "hey", "at": {"above": "b"}}],
+        [{"id": "s", "items": [{"id": "c", "type": "shape", "at": {"above": "b"}}]}],
+        *ODD,
+    ],
+)
+def test_a_wrong_place_is_told_by_check(els: list[Any], tmp_path: Path) -> None:
+    for board in (
+        _board(*els),
+        _board({"id": "q", "type": "bb"}, blocks={"bb": BLOCKED["bb"] | {"elements": els}}),
+    ):
+        path = tmp_path / "board.yaml"
+        path.write_text(yaml.safe_dump(board), "utf-8")
+        found = [f for f in render.check(path).findings if f.severity == "error"]
+        assert found and all(f.code not in ("E-RUNTIME", "E-RENDER") for f in found), found
+
+
+def test_what_goes_by_a_param_waits_for_it() -> None:
+    low = {"id": "b", "type": "shape", "at": [0, "{{g}}", 500, 200]}
+    gone = {"id": "t", "type": "text", "text": "{{t}}", "at": [0, 300, 100, 50]}
+    size = {"size": [10, 10]}
+    els = [
+        low,
+        gone,
+        {"id": "a", "type": "shape", "at": {"below": "b", **size}},
+        {"id": "c", "type": "shape", "at": {"above": "t", **size}},
+        {"id": "d", "type": "shape", "at": {"below": "a", "gap": "{{g}}", **size}},
+    ]
+    params = BLOCKED["bb"]["params"] | {"t": {"type": "text", "default": ""}}  # type: ignore[operator]
+    block = {"size": [500, 500], "params": params, "elements": els}
+    out = resolve(_board({"id": "q", "type": "bb"}, blocks={"bb": block}), Path("."))
+    assert out.ok, out.findings
+    at = {e["id"]: e.get("at") for e in out.board["scenes"][0]["canvas"]["elements"]}
+    assert at["q-a"] == [245, 205, 10, 10] and at["q-d"] == [245, 220, 10, 10]
+    assert at["q-c"] == [45, 290, 10, 10]
+
+
+def test_a_wrong_place_in_a_block_is_said_once() -> None:
+    block = BLOCKED["bb"] | {"elements": _two({"above": "nope", "size": [10, 10]})}
+    out = resolve(_board({"id": "q", "type": "bb"}, blocks={"bb": block}), Path("."))
+    assert [f.pointer for f in out.findings] == ["/blocks/bb/elements/1/at"]

@@ -11,7 +11,7 @@ things start, not at where a timeline takes them.
 """
 
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from math import isfinite
 from typing import Any
 
@@ -39,12 +39,17 @@ PLACED["description"] = (
 )
 _VALID = Draft202012Validator(PLACED)
 Box = tuple[float, float, float, float]
+NOT_YET = "goes by an element whose own `at` or `size` is not in numbers"
 LINES = ("timeline", "leave")
 Say = Callable[[list[str | int], str], None]  # (keys below the layer, what is wrong)
 
 
 class _Wrong(Exception):
     pass
+
+
+class _Later(Exception):
+    """It goes by numbers that are not there yet: a block's param, or an `at` the schema refuses."""
 
 
 def _px(value: Any, whole: float) -> float | None:
@@ -63,25 +68,33 @@ def _round(value: float) -> float:
     return int(value) if value == int(value) else value
 
 
-def _inner(items: Any, path: list[str | int]) -> Iterator[tuple[list[str | int], Json]]:
-    """What a container holds, at any depth, and where."""
-    for j, el in enumerate(items if isinstance(items, list) else ()):
-        if isinstance(el, dict):
-            yield [*path, j], el
-            yield from _inner(el.get("items"), [*path, j, "items"])
+def _waits(value: Any) -> bool:
+    """A param is still to be filled in."""
+    if isinstance(value, dict):
+        return any(_waits(v) for v in value.values())
+    if isinstance(value, list):
+        return any(_waits(v) for v in value)
+    return isinstance(value, str) and "{{" in value
 
 
-def waits(layer: Json) -> bool:
-    """Some `at` in words is still to be worked out: in a block, one that names its params."""
+def in_words(layer: Json) -> bool:
+    """Some `at` is still in words: in a block, one that needs its params."""
     lines = [e for key in LINES for e in layer.get(key) or () if isinstance(e, dict)]
     ends = [e["to"].get("at") for e in lines if isinstance(e.get("to"), dict)]
-    return any(isinstance(at, dict) for at in ends) or any(
-        isinstance(e.get("at"), dict) for e in layer["elements"]
+    return any(isinstance(at, dict) for at in ends) or _held_in_words(layer["elements"])
+
+
+def _held_in_words(items: Any) -> bool:
+    return isinstance(items, list) and any(
+        isinstance(e, dict) and (isinstance(e.get("at"), dict) or _held_in_words(e.get("items")))
+        for e in items
     )
 
 
-def place(layer: Any, frame: tuple[float, float], say: Say) -> Any:
-    """The layer (`{elements, timeline, leave}`) with each `at` in words as numbers."""
+def place(layer: Any, frame: tuple[float, float], say: Say, filled: bool = True) -> Any:
+    """The layer (`{elements, timeline, leave}`) with each `at` in words as numbers. Not `filled`: a
+    block before its params; a place that needs one stays in words. What cannot be worked out is
+    said, and stands in the corner, so that nothing after this meets a place in words."""
     els = layer.get("elements") if isinstance(layer, dict) else None
     if not isinstance(els, list):
         return layer
@@ -95,6 +108,8 @@ def place(layer: Any, frame: tuple[float, float], say: Say) -> Any:
         if holder is None:
             return frame
         size = known.get(holder, {}).get("size") if isinstance(holder, str) else None
+        if _waits(size):
+            raise _Later
         pair = [_px(v, 0) for v in size] if isinstance(size, list) else []
         if len(pair) != 2 or pair[0] is None or pair[1] is None:
             raise _Wrong(f"{holder!r}, which it is `in`, has no `size` in px")
@@ -102,6 +117,8 @@ def place(layer: Any, frame: tuple[float, float], say: Say) -> Any:
 
     def box(el: Json) -> Box | None:
         """Where it is, when that is said in numbers."""
+        if _waits(el.get("at")) or _waits(el.get("size")):
+            raise _Later
         at = worked(el) if isinstance(el.get("at"), dict) else el.get("at")
         if el.get("type") == "group" and at is None and isinstance(el.get("items"), list):
             if id(el) in opened:
@@ -192,6 +209,8 @@ def place(layer: Any, frame: tuple[float, float], say: Say) -> Any:
             return done[key]["at"]  # type: ignore[no-any-return]
         if key in under_way:
             raise _Wrong("it and what it is placed by wait for each other")
+        if not words(el["at"]):
+            raise _Later
         under_way.append(key)
         try:
             entry = ELEMENTS.get(str(el.get("type")))
@@ -218,28 +237,47 @@ def place(layer: Any, frame: tuple[float, float], say: Say) -> Any:
                     now = box(el)
                     new = work(el, to["at"], now[2:] if now else None)
                     entry = entry | {"to": to | {"at": new if "size" in to["at"] else new[:2]}}
-                except _Wrong as exc:
-                    say([key, j, "to", "at"], str(exc))
-                    entry = entry | {"to": to | {"at": [0, 0]}}  # said once
+                except (_Wrong, _Later) as exc:
+                    if why := missing(exc):
+                        say([key, j, "to", "at"], why)
+                        entry = entry | {"to": to | {"at": [0, 0]}}
             out.append(entry)
         return out
 
-    if any(
-        isinstance(e, dict) and isinstance(e.get("at"), dict) and not words(e["at"]) for e in els
-    ):
-        return layer
+    def kept(items: list[Any], path: list[str | int], within: str) -> list[Any]:
+        """What a container holds, which it places itself: none of it in words."""
+        out = []
+        for j, el in enumerate(items):
+            if isinstance(el, dict):
+                if words(el.get("at")):
+                    why = f"a {within} places what it holds; put it outside to place it by another"
+                    say([*path, j, "at"], why)
+                    el = el | {"at": [0, 0]}
+                if isinstance(el.get("items"), list):
+                    kind = str(el.get("type", "container"))
+                    el = el | {"items": kept(el["items"], [*path, j, "items"], kind)}
+            out.append(el)
+        return out
+
+    def missing(exc: Exception) -> str | None:
+        """What to say of a place that did not work out; None: nothing yet, or not here."""
+        if isinstance(exc, _Later):
+            return None if not filled else NOT_YET
+        return str(exc)
+
     out = []
     for j, el in enumerate(els):
-        if isinstance(el, dict) and isinstance(el.get("at"), dict):
+        if isinstance(el, dict) and words(el.get("at")):
             try:
                 by_hand = "held_by" in el["at"]
                 el = el | {"at": held(el, el["at"]) if by_hand else worked(el)}
-            except _Wrong as exc:
-                say(["elements", j, "at"], str(exc))
-        for path, inner in _inner(el.get("items") if isinstance(el, dict) else None, []):
-            if words(inner.get("at")):
-                why = f"a {el['type']} places what it holds; put it outside to place it by another"
-                say(["elements", j, "items", *path, "at"], why)
+            except (_Wrong, _Later) as exc:
+                if why := missing(exc):
+                    say(["elements", j, "at"], why)
+                    el = el | {"at": [0, 0, 1, 1]}
+        if isinstance(el, dict) and isinstance(el.get("items"), list):
+            kind = str(el.get("type", "container"))
+            el = el | {"items": kept(el["items"], ["elements", j, "items"], kind)}
         out.append(el)
     lines = {key: moved(key) for key in LINES if isinstance(layer.get(key), list)}
     return layer | {"elements": out} | lines

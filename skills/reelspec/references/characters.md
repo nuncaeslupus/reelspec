@@ -18,6 +18,7 @@ Examples: `examples/explainers/figures.yaml` (kinds of people) and
 - In a hand: any element or block with `at: { held_by: ana, hand: left, size: [90, 90], align:
   [0.5, 1] }` (`hand` right by default, or `both`; `align` where it is held). List it after the
   person. Poses for it: `offer`, `carry`, `lift`, `point`.
+  An arrow, a balloon or the camera sent to it finds it where the hand ends in the scene.
 
 ## Who it is
 
