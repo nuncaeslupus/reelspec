@@ -799,7 +799,7 @@ def build_schema() -> Json:
                     ]
                 },
             },
-            "variants": VARIANTS,
+            "variants": {"$ref": "#/$defs/variants"},
             "data": {
                 "description": "The video's figures: a CSV or JSON file whose columns become lists"
                 " (price, hour), or {name: file or list}, then name.column. {{price}} fills a"
@@ -846,6 +846,7 @@ def build_schema() -> Json:
             "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}},
         },
         "$defs": {
+            "variants": VARIANTS,
             "theme": theme,
             "bg": bg_schema(),
             "asset": {
