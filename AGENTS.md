@@ -63,6 +63,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `runtime/actions/finish.js` | what `filter` puts round a drawing's outline: `border`, `texture`, `volume` (one SVG filter an element) and `shadow` (a flat copy laid on the ground, made in every frame) |
 | `src/reelspec/paints.py` | `filter`, `blend` and gradients: their fields, and `E-ELEMENT` / `E-ACTION` where one cannot be drawn; drawn by `runtime/actions/paints.js`, a scene's background again for a `blend` by `runtime/backgrounds.js` `copy`; contrast through them is `inks` in `runtime/reelspec.js` |
 | `src/reelspec/daylight.py` | a `map`'s `night`: the sun's place by date and time, sunset at a place, the grid in which `runtime/night.js` finds the edge of the night |
+| `src/reelspec/layers.py` | who is in front on a canvas (`_layers`: by who stands nearer, moment by moment) and which boats float in which `relief` (`_afloat`) |
 | `src/reelspec/real.py`, `src/reelspec/assets/real.yaml` | true sizes in metres (`size: real`, `W-SCALE`) and the natural pace of a walk (`W-PACE`) |
 | `src/reelspec/figures.py`, `src/reelspec/assets/figures.yaml` | `figure`: the pieces of a drawn person (hair, hats, clothes, what it holds); kinds in `assets/bases.yaml` |
 | `src/reelspec/variants.py` | `variants` of a board or a style: own kinds of `figure`, `gait`, `texture`, `relief`, `light`, put in their place before the schema is checked |

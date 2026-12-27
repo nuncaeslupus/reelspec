@@ -17,7 +17,7 @@ _DATA: Json = yaml.safe_load(
 )
 KINDS: Json = _DATA["kinds"]
 COLORS = tuple(_DATA["colors"])
-STANDS = ("seat", "road", "view", "wheels", "spokes", "sway", "spin", "siren", "colors")
+STANDS = ("seat", "road", "view", "wheels", "spokes", "sway", "spin", "siren", "float", "colors")
 RIDDEN = tuple(k for k, v in KINDS.items() if "seat" in v)
 Part = list[Any]
 
@@ -121,7 +121,9 @@ def vehicle_of(el: Json) -> Json:
         "rider": figure_of(el["rider"]) if "rider" in el and kind["seat"] else None,
         "colors": colors,
         "sway": el.get("sway", kind["sway"] or 0),
+        "rocks": "sway" in el,
         "speed": el.get("speed", 0),
+        "float": kind["float"],
     }
 
 
@@ -137,7 +139,8 @@ VEHICLE = Element(
     f"Something to go in, seen from the side: `kind` {', '.join(KINDS)}. It goes to the right"
     " (`flip: true`: to the left) and stands on the lower edge of its box; its wheels turn as far"
     " as `animate` or `along` takes it, or at `speed` px/s when the road moves instead. `sway` 0"
-    f" to 1 rocks it (boats and planes do); `windows` of a road one, as many as fit;"
+    " to 1 rocks it; a boat over a `sea` floats on its waves by itself; `windows` of a road one,"
+    " as many as fit;"
     f" `rider`: who is on a {', '.join(RIDDEN)}, a figure's name or settings as `person` takes;"
     f" `colors: {{{', '.join(COLORS)}}}`.",
     obj(

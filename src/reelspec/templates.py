@@ -647,6 +647,11 @@ def _canvas_defs() -> Json:
                 "description": "px to a metre, for `size: real` in an `at` in words (0.14 of the"
                 " height).",
             },
+            layers={
+                "enum": ["ground", "listed"],
+                "description": "Who is in front: whoever stands nearer, lower in the picture"
+                " (default), or as listed.",
+            },
             layout={
                 "enum": ["stack", "row", "grid", "page"],
                 "description": "Root container: elements without `at` flow in the safe area"

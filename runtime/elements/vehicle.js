@@ -3,6 +3,7 @@
 'use strict';
 (() => {
   const R = window.reelspec, { svgEl } = R.people, TAU = 2 * Math.PI;
+  const lerp = (a, b, q) => a + (b - a) * q;
   const set = (n, attrs) => { for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
 
   R.element('vehicle', {
@@ -55,7 +56,30 @@
         if (o.seat.pedal) crank = put(all, ['path', { fill: 'none', stroke: 'dark', 'stroke-width': 4, 'stroke-linecap': 'round' }]);
         ride = R.people.rider(all, o.rider, o.seat);
       }
+      const foam = o.float && g.appendChild(svgEl('path', { fill: 'none', 'stroke-linecap': 'round' }));
       return {
+        // On the water of a `relief` (relief.js `water`), whose box is at `dx`, `dy` from this one: it goes
+        // up, down and leans with the wave it is on, and what is under the water is not seen. `home`: how
+        // far it has gone down since it began; `shores`: where the water ends at the left and the right, px
+        // of that box; `sinks`: from how high it is let down on the water. Out of it, it is as any vehicle.
+        float(sea, st, t, { dx, dy, home, shores, sinks }) {
+          const wide = node.offsetWidth, high = node.offsetHeight, u = Math.min(wide / w, high / h), left = (wide - w * u) / 2, foot = high - o.float[2] * u;
+          const [a, b] = st.props.flip ? [w - o.float[1], w - o.float[0]] : o.float, Q = 8, x = (k) => left + (a + (b - a) * k / Q) * u;
+          const rest = foot + dy - home, { far } = sea.water(rest), down = far > rest && far - rest - o.float[2] * u <= sinks ? far - rest : 0, on = sea.water(foot + dy + down);
+          const wet = (px) => px >= shores[0] && px <= shores[1];
+          let sum = 0, turn = 0, size = 0, some = 0; // the straight line that fits the water under the middle of it best
+          for (let k = 2; k <= Q - 2; k++) { const y = on.at(x(k) + dx, t) - on.y; sum += y; turn += (k - Q / 2) * y; size += (k - Q / 2) ** 2; }
+          for (let k = 0; k <= Q; k++) some += wet(x(k) + dx) / (Q + 1);
+          const q = some * Math.max(0, 1 - on.off / (o.float[2] * u)); // how much of it the water carries
+          const lift = (down + q * sum / (Q - 3)) / u, slope = turn / size / ((b - a) * u / Q), sway = st.props.sway ?? o.sway, more = lerp(sway, o.rocks || st.props.sway != null ? sway : 0, q);
+          const tilt = Math.atan(slope) * 180 / Math.PI * 0.8 * q + lerp(4, 3, q) * more * Math.sin((t * TAU) / 3.1);
+          all.setAttribute('transform', `translate(0 ${lift}) rotate(${tilt} ${w / 2} ${h - o.float[2]})` + (st.props.flip ? ` translate(${w} 0) scale(-1 1)` : ''));
+          const line = [], from = -0.15 * wide, to = 1.15 * wide, step = Math.max(3, (to - from) / 160), low = 3 * high;
+          for (let px = from; px <= to; px += step) line.push([px, wet(px + dx) && on.wet ? Math.min(on.at(px + dx, t), on.near(px + dx, t)) - dy - on.wide / 2 : low]);
+          g.style.clipPath = `path('M${from} ${-low}` + line.map(([px, y]) => `L${px.toFixed(1)} ${y.toFixed(1)}`).join('') + `L${to} ${-low}Z')`;
+          const seen = line.filter(([px, y]) => px >= x(0) && px <= x(Q) && y < low), thick = Math.max(3, on.wide * 1.6);
+          set(foam, { d: seen.map(([px, y], k) => `${k ? 'L' : 'M'}${((px - left) / u).toFixed(1)} ${((y - thick / 2 - high) / u + h).toFixed(1)}`).join(''), stroke: on.crest || 'rgba(255,255,255,0.5)', 'stroke-width': thick / u, opacity: q });
+        },
         unit: (a, b) => Math.min(a / w, b / (h + head)),
         update(st, t) {
           const way = st.props.flip ? -1 : 1;

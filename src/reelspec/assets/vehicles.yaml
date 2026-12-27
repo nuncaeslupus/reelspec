@@ -191,6 +191,7 @@ kinds:
       - [path, { fill: "#b8c2cf", d: "M80 70v36l24-24z" }]
   boat:
     view: [200, 84]
+    float: [12, 184, 14]
     sway: 0.6
     parts:
       - [path, { fill: glass, d: "M92 20h40l14 22H88z" }]
@@ -200,6 +201,7 @@ kinds:
       - [rect, { fill: dark, x: 0, y: 30, width: 14, height: 30, rx: 4 }]
   sailboat:
     view: [200, 230]
+    float: [14, 186, 20]
     sway: 0.7
     colors: { trim: "#ffffff", body: "#8a4b2a" }
     parts:
@@ -210,6 +212,7 @@ kinds:
       - [path, { fill: body, d: "M6 184h188c-10 26-30 42-52 44H52C28 226 12 208 6 184z" }]
   ship:
     view: [420, 170]
+    float: [14, 406, 30]
     sway: 0.2
     colors: { trim: "#e5484d", body: "#24406b" }
     parts:
@@ -222,6 +225,7 @@ kinds:
       - [path, { fill: "#f4f7fa", d: "M5 108h409l-2 7H7z" }]
   cargo-ship:
     view: [460, 170]
+    float: [14, 446, 32]
     sway: 0.15
     colors: { body: "#8f2f2a", trim: "#f4f7fa" }
     parts:
