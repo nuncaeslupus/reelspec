@@ -211,7 +211,7 @@ def test_an_icon_is_found_by_its_name_and_by_what_people_call_it() -> None:
 
 def test_what_must_be_drawn_points_at_the_guide() -> None:
     assert "reelspec guide drawings" in text(["a sleepy dragon"])
-    alone = text(["a house"])  # an icon is no drawing
+    alone = text(["a castle"])  # an icon is no drawing
     assert "only line icons matched" in alone and "reelspec guide drawings" in alone
 
 
