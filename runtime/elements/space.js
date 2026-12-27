@@ -113,7 +113,7 @@
       return {
         lay() {
           svg.replaceChildren();
-          const w = node.offsetWidth || 1920, h = node.offsetHeight || 1080, k = 1 - (el.depth ?? 0.4), u = Math.min(w, h) / 1080;
+          const w = node.offsetWidth || 1920, h = node.offsetHeight || 1080, k = 1 - (el.far ?? 0.4), u = Math.min(w, h) / 1080;
           svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
           const eye = [w / 2, h * 0.44], back = (x, y) => [eye[0] + (x - eye[0]) * k, eye[1] + (y - eye[1]) * k]; // towards the point all lines go to
           const near = [[0, 0], [w, 0], [w, h], [0, h]], far = near.map(([x, y]) => back(x, y)), quad = (...ps) => poly(ps);

@@ -12195,7 +12195,7 @@
           },
           "then": {
             "properties": {
-              "depth": {
+              "far": {
                 "type": "number",
                 "minimum": 0.05,
                 "maximum": 0.9

@@ -41,12 +41,12 @@ SOLID = Element(
 ROOM = Element(
     "room",
     "A room seen from the front: floor, back wall, two sides and ceiling, for things to stand in."
-    " `depth` 0 to 1: how far the back wall is; `wall`, `ground`, `ceiling` colours; `floor`"
+    " `far` 0 to 1: how deep it is; `wall`, `ground`, `ceiling` colours; `floor`"
     f" {', '.join(FLOORS)}; `window` and `door` [x, y, wide, high] as shares of the back wall;"
     " `sky` behind the window.",
     obj(
         [],
-        depth={"type": "number", "minimum": 0.05, "maximum": 0.9},
+        far={"type": "number", "minimum": 0.05, "maximum": 0.9},
         wall=STR,
         ground=STR,
         ceiling=STR,

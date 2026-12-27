@@ -7,10 +7,12 @@ from typing import Any
 import pytest
 
 from reelspec.canvas import canvas_checks
+from reelspec.elements import ELEMENTS
 from reelspec.elements_space import SOLIDS
 from reelspec.find import USES
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
+from reelspec.templates import _canvas_defs
 
 
 @pytest.fixture(scope="module")
@@ -103,9 +105,9 @@ def test_only_a_solid_turns_in_space() -> None:
 
 
 @pytest.mark.parametrize("floor", ["plain", "boards", "tiles"])
-@pytest.mark.parametrize("depth", [0.05, 0.4, 0.9])
-def test_a_room_fills_its_box(session: Session, floor: str, depth: float) -> None:
-    room = {"id": "v", "type": "room", "floor": floor, "depth": depth}
+@pytest.mark.parametrize("far", [0.05, 0.4, 0.9])
+def test_a_room_fills_its_box(session: Session, floor: str, far: float) -> None:
+    room = {"id": "v", "type": "room", "floor": floor, "far": far}
     more = {"window": [0.5, 0.2, 0.3, 0.3], "door": [0.1, 0.3, 0.2, 0.7], "ground": "#336699"}
     _load(session, room | more | {"at": [0, 0, 1000, 600]})
     session.seek(1)
@@ -192,3 +194,12 @@ def test_a_field_drawn_once_cannot_be_set(kind: str, own: Any) -> None:
 def test_a_field_that_does_not_fit_is_refused(el: Any, field: str) -> None:
     (found,) = canvas_checks(_board({"id": "v", "at": [0, 0, 300, 300]} | el))
     assert found.pointer.endswith("/" + field)
+
+
+def test_no_element_takes_the_name_of_a_field_every_element_has() -> None:
+    shared = set(_canvas_defs()["element"]["properties"])
+    taken = {
+        n: found for n, e in ELEMENTS.items() if (found := shared & set(e.schema["properties"]))
+    }
+    old = {"checklist": {"style"}, "hand": {"style"}}  # theirs is older than the shared one
+    assert taken == old
