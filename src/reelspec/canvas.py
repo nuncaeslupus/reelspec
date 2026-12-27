@@ -297,7 +297,7 @@ def _clicked_field(
 FIXED = {
     "vehicle": ("kind", "colors", "windows"),
     "animal": ("kind", "colors", "size_of", "gait", *PIECES),
-    "solid": ("kind", "sides", "solidity", "edges", "stroke-width"),
+    "solid": ("kind", "sides", "solidity", "edges", "edge-width"),
     "weather": (),  # these two take no `set` at all
     "room": (),
 }

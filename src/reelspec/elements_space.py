@@ -32,7 +32,7 @@ SOLID = Element(
         solidity=SHARE,
         edges={"enum": ["none", "solid", "all"]},
         stroke=STR,
-        **{"stroke-width": {"type": "number", "minimum": 0}},
+        **{"edge-width": {"type": "number", "minimum": 0}},
     ),
     (*COMMON, "set"),
     (400, 400),
@@ -57,11 +57,6 @@ ROOM = Element(
     ),
     COMMON,
     (1920, 1080),
-    {
-        "type": "room",
-        "floor": "boards",
-        "window": [0.58, 0.18, 0.28, 0.4],
-        "at": [0, 0, 1920, 1080],
-    },
+    {"type": "room", "floor": "boards", "window": [0.58, 0.18, 0.28, 0.4]},
 )
 SPACE_ELEMENTS = [SOLID, ROOM]

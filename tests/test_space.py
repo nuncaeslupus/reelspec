@@ -174,7 +174,7 @@ def test_what_is_drawn_once_is_not_painted_later(kind: str) -> None:
 
 @pytest.mark.parametrize(
     ("kind", "own"),
-    [("weather", {"kind": "rain"}), ("room", {"wall": "#ff0000"}), ("solid", {"stroke-width": 9})],
+    [("weather", {"kind": "rain"}), ("room", {"wall": "#ff0000"}), ("solid", {"edge-width": 9})],
 )
 def test_a_field_drawn_once_cannot_be_set(kind: str, own: Any) -> None:
     el = {"id": "v", "type": kind, "at": [0, 0, 300, 300]} | PLAIN[kind]

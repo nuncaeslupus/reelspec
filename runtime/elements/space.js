@@ -33,7 +33,7 @@
       const svg = node.appendChild(svgEl('svg', { preserveAspectRatio: 'xMidYMid meet', viewBox: '-100 -100 200 200' }));
       svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible';
       const colour = R.paint(el.fill, 'var(--ac)'), shade = (q) => (q < 0 ? `color-mix(in oklab, ${colour} ${f1(100 + q * 100)}%, #000)` : `color-mix(in oklab, ${colour} ${f1(100 - q * 100)}%, #fff)`);
-      const show = el.edges ?? 'none', stroke = el.stroke ? R.paint(el.stroke) : shade(-0.6), thick = el['stroke-width'] ?? 3, solidity = el.solidity ?? (show === 'all' ? 0.55 : 1);
+      const show = el.edges ?? 'none', stroke = el.stroke ? R.paint(el.stroke) : shade(-0.6), thick = el['edge-width'] ?? 3, solidity = el.solidity ?? (show === 'all' ? 0.55 : 1);
       const back = svg.appendChild(svgEl('path', { fill: 'none', 'stroke-linecap': 'round', 'stroke-dasharray': '4 5', opacity: 0.7 })), sides = svg.insertBefore(svgEl('g', { opacity: solidity }), back);
       const front = svg.appendChild(svgEl('path', { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
       for (const n of [back, front]) { n.style.stroke = stroke; n.style.display = show === 'none' ? 'none' : ''; }

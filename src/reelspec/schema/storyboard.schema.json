@@ -12172,7 +12172,7 @@
               "stroke": {
                 "type": "string"
               },
-              "stroke-width": {
+              "edge-width": {
                 "type": "number",
                 "minimum": 0
               }
