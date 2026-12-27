@@ -64,6 +64,15 @@ def test_a_kind_stands_on_its_ground_inside_its_box(session: Session, kind: str)
         assert below < 12
 
 
+@pytest.mark.parametrize("kind", ["rabbit", "dog"])
+def test_a_hop_stays_in_the_box(session: Session, kind: str) -> None:
+    go = {"at": 0, "target": "v", "action": "animate", "to": {"at": [500, 100]}, "dur": 3}
+    _load(session, _animal(kind=kind, gait="hop"), line=[go | {"ease": "linear"}])
+    for i in range(20):
+        session.seek(1 + i / 20)
+        assert session.page.evaluate(BOX)[2] > -6, i
+
+
 @pytest.mark.parametrize("flip", [False, True])
 @pytest.mark.parametrize(("gait", "far"), [("walk", 500), ("run", 500), ("walk", 120), ("run", 60)])
 def test_a_foot_on_the_ground_does_not_slide(

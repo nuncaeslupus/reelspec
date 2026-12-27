@@ -138,10 +138,10 @@
         if (o.horns === 'antlers') for (const [d, c] of [['M8 0C10-16 22-18 24-36M13-15L30-22M20-22L33-34', '~horn'], ['M0 0C-4-16-15-20-15-40M-7-16L6-30M-14-26L-28-34M-15-33L-7-43', 'horn']]) line(face, d, c, 3.6, { transform: `translate(${n1(-h * 0.2)} ${n1(-h * 0.75)})` });
         if (o.trunk) line(face, `M${n1(h * 0.62)} ${n1(h * 0.12)}C${n1(h * 1.35)} ${n1(h * 0.4)} ${n1(h * 1.12)} ${n1(h * 1.4)} ${n1(h * 1.2)} ${n1(h * 2)}S${n1(h * 1.7)} ${n1(h * 2.55)} ${n1(h * 1.85)} ${n1(h * 2.1)}`, 'body', h * 0.38);
         path(face, skull, front);
-        const on = inside(face, skull), nx = x1 - m * 0.2, ny = m * 0.02, tip = o.mark || 'light';
+        const on = inside(face, skull), nx = x1 - m * 0.2, ny = m * 0.02;
         if (S && !wool && !o.shell && !o.disk) {
           if (o.hoof || o.hump) dot(on, x1 + m * 0.1, m * 0.45, m * 0.6 + S * 0.36, 'light', m * 1.25);
-          else { dot(on, h * 0.72 + S * 0.6, m * 1.02, S * 0.55 + h * 0.52, tip, m * 0.92); if (o.bib) dot(on, h * 0.1, h * 0.95, h * 0.75, 'light', h * 0.5); }
+          else { dot(on, h * 0.72 + S * 0.6, m * 1.02, S * 0.55 + h * 0.52, 'light', m * 0.92); if (o.bib) dot(on, h * 0.1, h * 0.95, h * 0.75, 'light', h * 0.5); }
         }
         if (o.coat === 'stripes') for (const [x, y, r] of [[-0.42, -1, 14], [-0.08, -1.02, 4], [0.24, -0.98, -8]]) path(on, 'M-2.4 0h4.8l-2.4 11z', 'mark', { transform: `translate(${n1(h * x)} ${n1(h * y)}) rotate(${r}) scale(${n1(h / 18)})` });
         if (o.coat === 'patches' && !small) dot(on, -h * 0.5, -h * 0.4, h * 0.55, 'mark', h * 0.75);
@@ -161,8 +161,8 @@
         if (o.ears === 'fan') { path(face, `M${n1(-h * 0.05)} ${n1(-h * 0.72)}C${n1(-h * 0.7)} ${n1(-h * 1.3)} ${n1(-h * 1.65)} ${n1(-h * 0.95)} ${n1(-h * 1.55)} ${n1(h * 0.1)}C${n1(-h * 1.5)} ${n1(h * 0.95)} ${n1(-h * 0.85)} ${n1(h * 1.5)} ${n1(-h * 0.5)} ${n1(h * 1.12)}C${n1(-h * 0.1)} ${n1(h * 0.8)} ${n1(h * 0.05)} ${n1(h * 0.2)} ${n1(-h * 0.05)} ${n1(-h * 0.72)}Z`, '~body'); path(face, `M${n1(-h * 0.2)} ${n1(-h * 0.55)}C${n1(-h * 0.75)} ${n1(-h * 1)} ${n1(-h * 1.42)} ${n1(-h * 0.7)} ${n1(-h * 1.35)} ${n1(h * 0.1)}C${n1(-h * 1.28)} ${n1(h * 0.75)} ${n1(-h * 0.82)} ${n1(h * 1.2)} ${n1(-h * 0.58)} ${n1(h * 0.95)}C${n1(-h * 0.25)} ${n1(h * 0.65)} ${n1(-h * 0.12)} ${n1(h * 0.15)} ${n1(-h * 0.2)} ${n1(-h * 0.55)}Z`, 'light'); } else ear(face, false);
         const lift = Math.sin(a0 * RAD), tall = -sy + (o.neck + h) * lift + h * ({ long: 2.6, tall: 2, big: 1.6 }[o.ears] || 1.5) + (o.horns === 'antlers' ? 34 : 0);
         const tailW = { bushy: 62, long: 44, thin: o.shell ? 14 : 48, up: 24, hair: 26, tuft: 14, curl: 20 }[T] || 10;
-        const x0 = -rb - tailW - legW * 0.2, xr = Math.max(L + rs + 6, sx + o.neck * Math.cos(a0 * RAD) + h * 1.3 + S + (o.trunk ? h * 1.2 : 0));
-        const height = Math.max(tall, -yc + rb + (o.hump ? rs : 0) + 6, T === 'long' || T === 'up' ? -yc + rb + 26 : 0);
+        const x0 = -rb - tailW - legW * 0.2, xr = Math.max(L + rs + 6, sx + o.neck * Math.cos(a0 * RAD) + h * 1.3 + S + (o.trunk ? h * 1.2 : 0) + (o.horns === 'antlers' ? 14 : 0));
+        const height = Math.max(tall, -yc + rb + (o.hump ? rs : 0) + 6, T === 'long' || T === 'up' ? -yc + rb + 26 : 0, o.shell ? 50 - yc - rs * 0.7 : 0) + (o.gait === 'hop' ? G * 0.9 : 0); // and room to hop
         view = [x0, -height, xr - x0, height];
         // a limb as one outline: through points, each with how thick it is there
         const limb = (p) => p.map(([x, y, w], i) => {
