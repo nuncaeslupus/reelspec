@@ -44,7 +44,8 @@ All take `at`, `dur`, a list of targets, `stagger`; two at once add up (talk and
 - `{ action: look, to: robot }`: an element (followed as it moves), a point, or `left`, `right`,
   `up`, `down`, `front`. It keeps looking there.
 - `{ action: talk, dur: 2 }`: mouth, head and hands for as long as the line lasts; `still: true`
-  for the mouth alone. Put the words in a `balloon` with `target: ana, side: top`: it goes where
+  for the mouth alone. Put the words in a `balloon` with `target: ana, side: top` (`voice: thought`,
+  `shout`, `whisper`, `radio` or `weak` for a comic one): it goes where
   its character goes.
 - `{ action: gesture, kind: nod }`: `nod`, `no`, `wave`, `clap`, `shrug`, `point`, `think`,
   `cheer`, `laugh`, `dance`, `shiver`, then back to its pose.

@@ -1,7 +1,8 @@
 # Diagrams, piece by piece
 
 Load when a diagram draws itself, moves piece by piece or turns into another. A `diagram` is a
-drawspec document; reelspec draws and moves its pieces.
+drawspec document; reelspec draws and moves its pieces. `reelspec find` knows its 50 kinds (a
+class schedule, a family tree, a chat); `reelspec describe diagram:tree` tells the fields of one.
 
 - `reveal: nodes`, `edges` or `steps` shows a `diagram` piece by piece over `dur`; `enter: draw`
   traces each piece's lines, `enter: grow` grows a bar from its base and a share from the

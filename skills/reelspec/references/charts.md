@@ -30,3 +30,5 @@ Load when a chart is a pie, a scatter or stacked, or its numbers change: the kin
 - The day, or a year, cut into named stretches is `periods`, not a chart: `{ type: periods, id: day,
   unit: h, items: [{ to: 8, text: Night }, { to: 18, text: Day }, { to: 24, text: Night }],
   highlight: 1, highlight_at: 4 }`; the same text gets the same colour, `day#1` is a target.
+- A clock whose hands turn: `{ type: clock, time: "8:00", to: "17:30", dur: 3 }`; `turns: 1` goes
+  round a whole day more, `seconds: true` adds a second hand.

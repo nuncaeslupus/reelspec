@@ -12,6 +12,7 @@ import yaml
 from reelspec import catalog, kits
 from reelspec.actions import ACTIONS
 from reelspec.cli import GUIDES, describe_any, main
+from reelspec.drawspec_kinds import kinds
 from reelspec.elements import ELEMENTS
 from reelspec.find import (
     FIELDS,
@@ -82,6 +83,14 @@ NEEDS = {
     "opening title": {"template:title"},
     "confetti when we reach the goal": {"element:particles"},
     "snow falling over the scene": {"element:particles"},
+    "a clock on the wall showing the time": {"element:clock"},
+    "hours pass on a clock": {"element:clock"},
+    "comic thought bubble": {"element:balloon"},
+    "he shouts in a comic": {"element:balloon"},
+    "family tree with grandparents": {"diagram:familytree"},
+    "what two sets have in common": {"diagram:venn"},
+    "database tables and relations": {"diagram:entities"},
+    "a thermometer going up": {"diagram:meter"},
     "ten seconds left clock": {"element:countdown"},
     "near things move faster than far ones": {"field:depth"},
     "parallax background": {"field:depth"},
@@ -142,6 +151,7 @@ def test_every_use_names_a_real_part() -> None:
     known = {f"template:{n}" for n in TEMPLATES} | {f"element:{n}" for n in ELEMENTS}
     known |= {f"action:{n}" for n in ACTIONS} | {f"field:{n}" for n in FIELDS}
     known |= {f"block:{n}" for n in kits.shipped()}
+    known |= {f"diagram:{n}" for n in kinds()}
     known |= {f"{base}:{n}" for base, presets in BASES.items() for n in presets}
     parts = catalog.catalogue(Path.cwd())
     known |= {f"{k}:{e.name}" for k in KINDS[4:-1] for e in parts[k].entries}
@@ -259,3 +269,11 @@ def test_a_preset_is_described_with_what_takes_it() -> None:
         info = describe_any(name)
         assert info and info["settings"] and takes in str(info["of"]), name
     assert describe_any("relief:moon") is None
+
+
+def test_every_kind_of_diagram_is_told_with_its_fields() -> None:
+    assert len(kinds()) >= 50
+    for name in kinds():
+        told = describe_any(f"diagram:{name}")
+        assert told and told["spec"] and told["example"]["spec"]["kind"] == name
+    assert "fields of `spec`: " in text(["family tree with grandparents and marriage"])

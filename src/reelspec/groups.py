@@ -36,7 +36,8 @@ GROUPS = {
         "drawings, pictures, shapes and icons",
         "drawings",
         template="gallery zoom layers",
-        element="image video svg shape icon logo brand-logo logo-wall sticker qr before-after",
+        element="image video svg shape icon clock logo brand-logo logo-wall sticker qr"
+        " before-after",
         action="morph become",
     ),
     "data": Group(

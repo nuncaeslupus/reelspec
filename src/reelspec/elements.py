@@ -64,6 +64,7 @@ from reelspec.elements_ai import AI_ELEMENTS, DATA_ELEMENTS  # noqa: E402
 from reelspec.elements_annotations import ANNOTATIONS  # noqa: E402
 from reelspec.elements_basic import BASIC_ELEMENTS  # noqa: E402  (entries need Element)
 from reelspec.elements_chart import CHART_ELEMENTS  # noqa: E402
+from reelspec.elements_clock import CLOCK_ELEMENTS  # noqa: E402
 from reelspec.elements_connect import CONNECT_ELEMENTS  # noqa: E402
 from reelspec.elements_diagram import DIAGRAM_ELEMENTS  # noqa: E402
 from reelspec.elements_effects import EFFECT_ELEMENTS  # noqa: E402
@@ -98,6 +99,7 @@ for _e in [
     *DIAGRAM_ELEMENTS,
     *MAP_ELEMENTS,
     *PERIODS_ELEMENTS,
+    *CLOCK_ELEMENTS,
     *RELIEF_ELEMENTS,
     *LIGHT_ELEMENTS,
 ]:  # fmt: skip

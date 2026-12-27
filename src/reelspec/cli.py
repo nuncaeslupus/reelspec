@@ -21,6 +21,7 @@ from reelspec import (
     canvas,
     capture,
     catalog,
+    drawspec_kinds,
     encode,
     find,
     framing,
@@ -310,6 +311,15 @@ def describe_any(name: str) -> Json | None:
             "as a scene": {block: kits.example(spec)},
             "as an element": f"{place} on a 1920x1080 canvas; the actions `play`"
             " and `leave` say when",
+        }
+    if pick == "diagram" and bare in (drawn := drawspec_kinds.kinds()):
+        doc, example = drawn[bare]
+        return {
+            "diagram": bare,
+            "doc": doc,
+            "spec": dict(drawspec_kinds.fields(bare)),
+            "example": example,
+            "of": "element:diagram",
         }
     if bare in BASES.get(pick, {}):  # `relief:sea`: settings, and what takes them
         whole = {"gait": "action:walk", "texture": "element:shape"}.get(pick, f"element:{pick}")

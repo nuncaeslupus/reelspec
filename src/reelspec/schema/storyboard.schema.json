@@ -3539,6 +3539,7 @@
             "diagram-piece",
             "map",
             "periods",
+            "clock",
             "relief",
             "light"
           ]
@@ -4966,6 +4967,15 @@
               },
               "stroke": {
                 "type": "string"
+              },
+              "voice": {
+                "enum": [
+                  "thought",
+                  "shout",
+                  "whisper",
+                  "radio",
+                  "weak"
+                ]
               }
             },
             "required": [
@@ -11093,6 +11103,140 @@
             },
             "required": [
               "items"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "clock"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "time": {
+                "type": "string",
+                "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
+              },
+              "turns": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30
+              },
+              "numerals": {
+                "enum": [
+                  "hours",
+                  "quarters",
+                  "none"
+                ]
+              },
+              "seconds": {
+                "type": "boolean"
+              },
+              "face": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              },
+              "accent": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
+              }
+            },
+            "required": [
+              "time"
             ]
           }
         },

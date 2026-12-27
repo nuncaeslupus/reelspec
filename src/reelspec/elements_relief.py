@@ -107,6 +107,8 @@ def alive(el: Json) -> bool:
     """Whether a resolved element of a base moves by itself all the time."""
     if el.get("type") == "light" and "_of" in el:
         return shining(el["_of"])
+    if el.get("type") == "clock":  # its second hand
+        return bool(el.get("seconds"))
     of, texture = el.get("_of") or {}, el.get("_texture") or (el.get("_of") or {}).get("texture")
     return bool(of.get("drift") or of.get("swell") or (texture and moves(texture)))
 
