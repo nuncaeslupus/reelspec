@@ -59,6 +59,7 @@ from reelspec.elements_diagram import targets as diagram_targets
 from reelspec.elements_periods import misfit as periods_misfit
 from reelspec.elements_periods import targets as periods_targets
 from reelspec.elements_run import index_errors, self_span
+from reelspec.elements_vehicles import RIDDEN
 from reelspec.model import Finding, _pointer
 from reelspec.paints import paint_errors
 from reelspec.presets import DEFAULT_PRESET, design_size, of_board
@@ -518,6 +519,11 @@ def _scene_checks(i: int, scene: Json) -> list[Finding]:
         field, why = chart_misfit(el) if el["type"] == "chart" else _kind_misfit(el)
         if el["type"] == "periods":
             field, why = periods_misfit(el)
+        if el["type"] == "vehicle" and "rider" in el and el["kind"] not in RIDDEN:
+            some = (
+                f"a rider goes on a {', '.join(RIDDEN)}; on a {el['kind']}, use a block of the two"
+            )
+            field, why = ["rider"], some
         if why:
             err([*parts, *field], "E-ELEMENT", why)
         bad, why = cutout.misfit(el)

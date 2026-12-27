@@ -221,4 +221,7 @@ def test_a_rider_can_be_a_variant_and_others_have_none(session: Session) -> None
     mine = {"figure": {"zoe": {"kind": "woman", "colors": {"shirt": "#123456"}}}}
     _load(session, _car(kind="bicycle", rider="zoe"), variants=mine)
     assert "#123456" in session.page.evaluate(HANDS)[1]
-    assert vehicle_of({"kind": "bus", "rider": "girl"})["rider"] is None
+    bus = {"size": [1000, 600], "elements": [_car(kind="bus", rider="zoe")]}
+    board = {"version": 1, "title": "t", "variants": mine, "scenes": [{"dur": 3, "canvas": bus}]}
+    said = canvas_checks(board)
+    assert len(said) == 1 and "a rider goes on a" in said[0].message

@@ -270,7 +270,7 @@
     const hand = (i) => { const m = hands[i].getScreenCTM(); return m && new DOMPoint(+hands[i].getAttribute('cx'), +hands[i].getAttribute('cy')).matrixTransform(m); };
     return { rig, hand, whole, draw: (q, face) => {
       if (D.grip) { // it holds what is over its head: the other arm does what this one would
-        const on = 1 - Math.max(q.phone, q.laptop), busy = on * clamp((Math.abs(q.right[0]) - 30) / 30);
+        const on = 1 - Math.max(q.phone, q.laptop), busy = on * clamp((Math.abs(q.right[0]) - 15) / 75);
         q = { ...q, left: q.left.map((v, i) => lerp(v, q.right[i], busy)), right: q.right.map((v, i) => lerp(v, D.grip[i], on)) };
       }
       const at = stance(q, face, own);

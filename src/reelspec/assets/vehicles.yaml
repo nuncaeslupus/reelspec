@@ -68,7 +68,7 @@ kinds:
     wheels: [[42, 82, 36], [134, 98, 20]]
   motorbike:
     view: [160, 92]
-    seat: { size: 0.8, hip: [58, 28], hand: [97, 12], foot: [86, 72], lean: 12, head: 98 }
+    seat: { size: 0.8, hip: [58, 28], hand: [97, 12], foot: [86, 72], lean: 12, head: 104 }
     parts:
       - [path, { fill: none, stroke: hub, stroke-width: 6, stroke-linecap: round, d: "M30 68L70 62M128 66L108 18" }]
       - [path, { fill: dark, d: "M56 52h46l-6 22H64z" }]
@@ -80,7 +80,7 @@ kinds:
     wheels: [[30, 70, 22], [130, 70, 22]]
   scooter:
     view: [140, 104]
-    seat: { size: 0.8, hip: [36, 40], hand: [92, 15], foot: [74, 82], lean: 4, head: 92 }
+    seat: { size: 0.8, hip: [36, 40], hand: [92, 15], foot: [74, 82], lean: 4, head: 98 }
     parts:
       - [path, { fill: body, d: "M8 58c4-16 44-18 52-2l6 24h26l12-44 10 3-10 50H20C10 84 6 72 8 58z" }]
       - [path, { fill: dark, d: "M10 48h46v9H8z" }]
@@ -89,7 +89,7 @@ kinds:
     wheels: [[32, 88, 16], [112, 88, 16]]
   bicycle:
     view: [170, 104]
-    seat: { size: 0.8, hip: [58, 20], hand: [97, 12], foot: [76, 72], pedal: 11, lean: 14, head: 106 }
+    seat: { size: 0.8, hip: [58, 20], hand: [97, 12], foot: [76, 72], pedal: 11, lean: 14, head: 112 }
     parts:
       - [path, { fill: none, stroke: body, stroke-width: 5, stroke-linecap: round, stroke-linejoin: round, d: "M34 70L58 30H112L76 72H34M58 30L76 72M136 70L110 16" }]
       - [path, { fill: none, stroke: dark, stroke-width: 6, stroke-linecap: round, d: "M46 26H68M56 32V27M110 16l-12-4" }]
@@ -98,7 +98,7 @@ kinds:
     spokes: 10
   skateboard:
     view: [150, 34]
-    seat: { size: 0.8, hip: [76, -44], foot: [78, 6], apart: 20, lean: 8, head: 168 }
+    seat: { size: 0.8, hip: [76, -44], foot: [78, 6], apart: 20, lean: 8, head: 174 }
     parts:
       - [path, { fill: none, stroke: body, stroke-width: 7, stroke-linecap: round, d: "M5 3c10 9 14 10 24 10h92c10 0 14-1 24-10" }]
       - [path, { fill: hub, d: "M34 16h14l3 8H31zM102 16h14l3 8H99z" }]

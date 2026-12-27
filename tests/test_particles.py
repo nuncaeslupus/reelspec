@@ -338,3 +338,14 @@ def test_bubbles_rise_and_the_light_under_water_moves(page: Session) -> None:
     both = [(x, y) for x, y in zip(a, b, strict=True) if x is not None and y is not None]
     assert len(both) > 5 and sum(y < x for x, y in both) >= len(both) - 2
     assert dim != lit
+
+
+@pytest.mark.parametrize("angle", [-90, 0, 90, 180])
+def test_bubbles_cross_the_picture_whichever_way_they_go(page: Session, angle: int) -> None:
+    _load(page, {"id": "b", "type": "particles", "kind": "bubbles", "count": 40, "angle": angle})
+    page.seek(2)
+    seen = page.page.evaluate("""() => [...document.querySelectorAll('[data-el="b"] path')]
+      .map((n) => n.getBoundingClientRect())
+      .filter((r) => r.width && r.right > 0 && r.left < 640
+        && r.bottom > 0 && r.top < 360).length""")
+    assert seen > 8
