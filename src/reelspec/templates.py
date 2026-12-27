@@ -554,6 +554,7 @@ def _canvas_defs() -> Json:
     from reelspec.elements import ELEMENTS
     from reelspec.layout import relation_schema, with_align_to
     from reelspec.paints import BLEND, FILTER
+    from reelspec.placing import PLACED
 
     relation_props, relation_when = relation_schema()
 
@@ -561,7 +562,10 @@ def _canvas_defs() -> Json:
     coord: Json = {"anyOf": [NUM, {"type": "string", "pattern": r"^-?\d+(\.\d+)?%$"}]}
     at: Json = {
         "description": "[x, y] or [x, y, w, h] in design-space px, or strings with %.",
-        "anyOf": [{"type": "array", "items": coord, "minItems": n, "maxItems": n} for n in (2, 4)],
+        "anyOf": [
+            *({"type": "array", "items": coord, "minItems": n, "maxItems": n} for n in (2, 4)),
+            PLACED,
+        ],
     }
     etype: Json = {"type": "string"} | ({"enum": list(ELEMENTS)} if ELEMENTS else {})
     region: Json = {"type": "array", "items": NUM, "minItems": 4, "maxItems": 4}
@@ -667,6 +671,7 @@ FIT_SCHEMA: Json = {
 
 def build_schema() -> Json:
     """Assemble the storyboard schema (draft 2020-12) from the header and the registries."""
+    from reelspec.kits import BLOCKS
     from reelspec.variants import VARIANTS  # it reads the registries
 
     names = list(TEMPLATES)
@@ -800,6 +805,9 @@ def build_schema() -> Json:
                 },
             },
             "variants": {"$ref": "#/$defs/variants"},
+            "blocks": BLOCKS
+            | {"additionalProperties": {"$ref": "#/$defs/block"}}
+            | {"description": "Objects made of elements, each used by its name as a `type`."},
             "data": {
                 "description": "The video's figures: a CSV or JSON file whose columns become lists"
                 " (price, hour), or {name: file or list}, then name.column. {{price}} fills a"
@@ -847,6 +855,7 @@ def build_schema() -> Json:
         },
         "$defs": {
             "variants": VARIANTS,
+            "block": BLOCKS["additionalProperties"],
             "theme": theme,
             "bg": bg_schema(),
             "asset": {

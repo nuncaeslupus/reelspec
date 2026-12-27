@@ -65,6 +65,8 @@ placed by a relation); boards placed by `at` alone are untouched:
   (`EDGE_MIN_PX` at least). The element sits flush against the edge; give its parent `pad`.
   Containers paint nothing of their own here, and an element with an `E-OVERFLOW` gets no
   `W-EDGE` too.
+- `I-SMALL` (info): all that a canvas scene of two elements or more draws, together, takes less than
+  `SMALL_SIDE` of the frame both ways. One small thing by itself is taken as meant.
 - `W-OVERLAP` (warning): two laid-out siblings (same parent, not an `overlay`) overlap by
   more than `FRAME_SLACK` on both axes; reported on the one a relation placed, else the later.
   On a text: an opaque box of another element hides part of it, within `COVER_SHARE`, once the
@@ -93,6 +95,7 @@ FRAME_SLACK = 1.0  # px, for subpixel layout
 SPILL_SLACK = 2.0  # px of content past an element's box, for glyph overhang and rounding
 EDGE_SHARE = 0.03  # the least margin to a frame edge, of the frame's shorter side
 EDGE_MIN_PX = 12.0
+SMALL_SIDE = 0.4  # of the frame each way: a scene whose drawings fit in less is lost in it
 CARD_SHARE = 0.014  # the least gap between a card's side and a text placed in it by hand
 
 # Elements that read as broken when the element they are `in` cuts a side off (a picture or a
@@ -242,6 +245,26 @@ def _visible(row: dict[str, Any], by_ptr: dict[str, dict[str, Any]]) -> list[flo
     return [x0, y0, x1 - x0, y1 - y0] if x1 > x0 and y1 > y0 else None
 
 
+def _small(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any], str]]:
+    """I-SMALL: the scenes whose elements, all together, leave most of the frame empty."""
+    scenes: dict[int | None, list[dict[str, Any]]] = {}
+    for r in rows:
+        if "/canvas/" in r["pointer"] and r.get("ink") and r.get("size"):
+            scenes.setdefault(_scene(r["pointer"]), []).append(r)
+    out = []
+    for held in scenes.values():
+        if len(held) < 2:
+            continue
+        inks, (fw, fh) = [r["ink"] for r in held], held[0]["size"]
+        x, y = max(0, min(i[0] for i in inks)), max(0, min(i[1] for i in inks))
+        w = min(fw, max(i[0] + i[2] for i in inks)) - x
+        h = min(fh, max(i[1] + i[3] for i in inks)) - y
+        if w < SMALL_SIDE * fw and h < SMALL_SIDE * fh:
+            msg = f"all that this scene draws fits in {w / fw:.0%} x {h / fh:.0%} of the frame;"
+            out.append((held[0], msg + " make the main thing bigger, or zoom in on it"))
+    return out
+
+
 def _name(row: dict[str, Any]) -> str:
     eid = row["element"]
     return repr(eid) if eid and not eid.startswith("_") else f"the {row['type']}"
@@ -367,6 +390,8 @@ def layout_checks(
         if need_w > w + FRAME_SLACK or need_h > h + FRAME_SLACK:
             msg = f"its content needs {need_w:.0f}x{need_h:.0f} px; the box holds {w:.0f}x{h:.0f}"
             add(c, "W-CROWDED", msg + ": grow it, wrap it, or give it fewer or smaller children")
+    for row, msg in _small(rows):
+        add(row, "I-SMALL", msg)
     return out
 
 

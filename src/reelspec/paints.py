@@ -9,10 +9,13 @@ what is under it as they look once filtered and blended, and a gradient where th
 import math
 from typing import TYPE_CHECKING, Any
 
+from reelspec.textures import TEXTURE
+
 if TYPE_CHECKING:  # these import the actions
     from reelspec.templates import Json
 
 _MANY = {"type": "number", "minimum": 0, "maximum": 10}
+_SHARE: "Json" = {"type": "number", "minimum": 0, "maximum": 1}
 _FIELDS: "Json" = {
     "blur": {"type": "number", "minimum": 0, "maximum": 200, "description": "Px of blur."},
     "brightness": {**_MANY, "description": "1 as it is, 0 black, 2 twice as bright."},
@@ -29,14 +32,51 @@ _FIELDS: "Json" = {
         },
         "description": "In shades of one `color`: all of it at `amount` 1 (default), half at 0.5.",
     },
+    "border": {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {
+            "color": {"type": "string"},
+            "width": {"type": "number", "minimum": 0, "maximum": 100},
+        },
+        "description": "A line round it, as of a sticker: `color` (white), `width` px (6).",
+    },
+    "volume": {
+        "anyOf": [
+            _SHARE,
+            {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"amount": _SHARE, "from": {"type": "number"}, "shine": _SHARE},
+            },
+        ],
+        "description": "Light from one side makes it round: 0 flat, 1 strong; or {`amount`, `from`"
+        " degrees (225, up on the left; 315 on the right), `shine` 0 to 1}.",
+    },
+    "shadow": {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {
+            "light": {"type": "string", "description": "Id of a `light` it falls away from."},
+            "lean": {"type": "number", "minimum": -4, "maximum": 4},
+            "length": {"type": "number", "minimum": 0, "maximum": 3},
+            "amount": _SHARE,
+            "soft": {"type": "number", "minimum": 0, "maximum": 100},
+            "color": {"type": "string"},
+        },
+        "description": "The shadow it casts on the ground it stands on: from a `light` by its id"
+        " (it moves with it), or by `lean` (-4 left to 4 right) and `length` (of its height);"
+        " `amount` 0 to 1, `soft` px, `color`.",
+    },
 }
 FILTER: "Json" = {
     "type": "object",
     "additionalProperties": False,
     "minProperties": 1,
-    "properties": _FIELDS,
-    "description": "How its colours look, and what it holds: `blur` px, `brightness`, `contrast`,"
-    " `saturation`, `hue`, `tint`. `animate` moves it.",
+    "properties": {**_FIELDS, "texture": TEXTURE},
+    "description": "How it looks, and what it holds: `blur` px, `brightness`, `contrast`,"
+    " `saturation`, `hue`, `tint`, a `border`, a `texture`, `volume`, a `shadow`. `animate` moves"
+    " all but the `texture`.",
 }
 _TINT_TO: "Json" = {k: v for k, v in _FIELDS["tint"].items() if k != "required"}
 FILTER_TO: "Json" = {  # under `animate`: a tint it has already keeps its colour
@@ -102,6 +142,17 @@ def paint_errors(scene: "Json") -> "list[tuple[list[str | int], str]]":
                 at = start + entry.get("stagger", 0) * n
                 tinted[t] = min(at, tinted.get(t, at))
     out += _outlined(placed, entries)
+    lights = [str(el["id"]) for _, el in placed if el.get("type") == "light" and "id" in el]
+    looks = [(path, el) for path, el in placed]
+    looks += [([*spot, *path], to) for spot, entry, _ in entries for path, to in _given(entry)]
+    for where, fields in looks:
+        look = fields.get("filter")
+        cast = look.get("shadow") if isinstance(look, dict) else None
+        lit = cast.get("light") if isinstance(cast, dict) else None
+        if lit is not None and lit not in lights:
+            named = ", ".join(lights) or "this scene has none with an `id`"
+            why = f"no `light` is called {lit!r}: {named}"
+            out.append(([*where, "filter", "shadow", "light"], why))
     for spot, entry, start in entries:
         tint = _tint(entry["to"]) if entry["action"] == "animate" else {}
         if tint and "color" not in tint:

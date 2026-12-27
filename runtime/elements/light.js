@@ -67,6 +67,7 @@
           last = key;
           const q = o.to ? R.tween.ease(o.ease)(clamp((t - o.start) / Math.max(o.dur, 1e-6))) : 0;
           const [x, y] = o.place.map((v, k) => (v + (o.to ? o.to[k] - v : 0) * q) * [w, h][k]);
+          node._lit = { x, y }; // where shadows look for it (finish.js)
           const power = o.amount * (1 - o.flicker * waver(t, seed));
           [sheet.width, sheet.height] = [w, h].map((v) => Math.max(1, Math.round(v * dpr))); // half as fine: it is soft
           const g = sheet.getContext('2d');

@@ -60,9 +60,11 @@ ANNOTATIONS: list[Element] = [
     ),
     _label(
         "balloon",
-        "A speech balloon beside its target (`side`), its tail pointing at it;"
+        "A speech balloon beside its target (`side`), its tail pointing at it, plain or with a"
+        " comic `voice`: thought (a cloud), shout (a burst), whisper, radio or weak;"
         " `width`: an outline that wide, in `stroke` (default ink); `size` its text's px (22).",
         stroke=STR,
+        voice={"enum": ["thought", "shout", "whisper", "radio", "weak"]},
     ),
     Element(
         "highlight",

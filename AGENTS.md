@@ -60,6 +60,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/actions_boil.py`, `runtime/actions/boil.js` | `boil`: an SVG filter bends the element a different way for each copy; its own state key, so it runs beside every other action |
 | `src/reelspec/cutout.py`, `runtime/actions/cutout.js`, `src/reelspec/checks/cutout.py` | `mask` of any element: an SVG `<mask>` for each masked element, under the wipes' own mask; `E-MASK` draws the element alone, with and without it |
 | `src/reelspec/depth.py` | `depth` on an element: its share of the camera's travel and zoom (`share` and `planes` in `runtime/canvas.js`); `E-ELEMENT` on what another element holds, and on what points at another depth while the camera moves |
+| `runtime/actions/finish.js` | what `filter` puts round a drawing's outline: `border`, `texture`, `volume` (one SVG filter an element) and `shadow` (a flat copy laid on the ground, made in every frame) |
 | `src/reelspec/paints.py` | `filter`, `blend` and gradients: their fields, and `E-ELEMENT` / `E-ACTION` where one cannot be drawn; drawn by `runtime/actions/paints.js`, a scene's background again for a `blend` by `runtime/backgrounds.js` `copy`; contrast through them is `inks` in `runtime/reelspec.js` |
 | `src/reelspec/daylight.py` | a `map`'s `night`: the sun's place by date and time, sunset at a place, the grid in which `runtime/night.js` finds the edge of the night |
 | `src/reelspec/figures.py`, `src/reelspec/assets/figures.yaml` | `figure`: the pieces of a drawn person (hair, hats, clothes, what it holds); kinds in `assets/bases.yaml` |
@@ -67,6 +68,9 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/elements_relief.py`, `runtime/elements/relief.js` | `relief`: layers of one wavy line, a sea or dunes by its settings; presets in `assets/bases.yaml` |
 | `src/reelspec/elements_light.py`, `runtime/elements/light.js` | `light`: a sun, a lamp, a beam or a window by its settings, and the dark round it |
 | `src/reelspec/textures.py`, `runtime/texture.js` | `texture` of a `shape` or a `relief`: grain, lines and glints; same presets file |
+| `src/reelspec/placing.py` | `at` in words (`above: table`) worked out into px before the schema |
+| `src/reelspec/elements_clock.py`, `runtime/elements/clock.js` | `clock`: a face whose hands go from `time` to `to` |
+| `src/reelspec/drawspec_kinds.py` | drawspec's kinds of drawing with their fields, for `find` and `describe diagram:KIND` |
 | `src/reelspec/elements_periods.py`, `runtime/elements/periods.js` | `periods`: a strip of named stretches (the hours of a day) with their limits, `highlight` from a time on; `<id>#<index>` is a place to point at |
 | `src/reelspec/elements_map.py`, `runtime/elements/map.js`, `scripts/build_world.py` | `map`: projections, outlines and pieces of the world (`src/reelspec/assets/world.json`, made by the script; notice in `LICENSES/world-atlas.txt`); an SVG laid out as a diagram's, so targets, cuts and `along` are the diagram's |
 | `src/reelspec/actions_flip.py`, `runtime/actions/flip.js` | `flip` and `pixelate`, on every element |

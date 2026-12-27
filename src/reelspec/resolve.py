@@ -40,6 +40,7 @@ from reelspec.look import resolve_theme
 from reelspec.maths import expand_maths
 from reelspec.model import NOT_UTF8, Finding, _validator, parse, validate
 from reelspec.parts import load_project
+from reelspec.placing import hold
 from reelspec.presets import OWN, PresetSizeError, own_entry
 from reelspec.styles import apply_style, apply_styles
 from reelspec.templates import scene_kind
@@ -380,6 +381,7 @@ def resolve(
         return Resolved(data, stamp(var_findings + found))
     if kit_notes is not None:
         data[kits.KEY] = kit_notes
+    hold(data)
     style_findings = apply_auto(data, brand.allowed(data, base, _file))
     style_findings += project_names(data, base)
     data = expand_board(layout.flatten(data), base)

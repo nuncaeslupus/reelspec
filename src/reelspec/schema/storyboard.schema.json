@@ -129,6 +129,16 @@
     "variants": {
       "$ref": "#/$defs/variants"
     },
+    "blocks": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/block"
+      },
+      "description": "Objects made of elements, each used by its name as a `type`."
+    },
     "data": {
       "description": "The video's figures: a CSV or JSON file whose columns become lists (price, hour), or {name: file or list}, then name.column. {{price}} fills a chart's data; {{= max(price) | fixed:2}} works a value out in any text.",
       "anyOf": [
@@ -986,6 +996,126 @@
       },
       "additionalProperties": false,
       "description": "Your own kinds, used by name wherever a built-in one is: `{figure: {luis: {kind: boy, hair: curly}}, gait: {proud: {energy: 0.8}}}`."
+    },
+    "block": {
+      "type": "object",
+      "properties": {
+        "use": {
+          "type": "string",
+          "description": "When to use it, and how much text fits."
+        },
+        "params": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][\\w-]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "text",
+                  "number",
+                  "image",
+                  "colour",
+                  "list",
+                  "formula",
+                  "bool"
+                ],
+                "default": "text"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "default": {
+                "description": "Its value when the author gives none."
+              },
+              "options": {
+                "type": "array",
+                "minItems": 1,
+                "description": "The only values it takes."
+              },
+              "use": {
+                "type": "string",
+                "description": "What it is for."
+              },
+              "example": {
+                "description": "Its value in the style's picture (`reelspec kit show`)."
+              }
+            }
+          }
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The [w, h] in px its elements are placed in."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "const": "fill"
+            }
+          ],
+          "description": "Its corner in a scene of its own (else centred); `fill`: it is the whole canvas there."
+        },
+        "layout": {
+          "enum": [
+            "stack",
+            "row",
+            "grid",
+            "page"
+          ],
+          "description": "The canvas `layout` of an `at: fill` block."
+        },
+        "bg": {
+          "type": [
+            "object",
+            "string"
+          ],
+          "description": "The canvas `bg` of an `at: fill` block."
+        },
+        "lead": {
+          "type": "number",
+          "minimum": 0
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 1
+        },
+        "timeline": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "leave": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "elements"
+      ]
     },
     "theme": {
       "type": "object",
@@ -3539,6 +3669,7 @@
             "diagram-piece",
             "map",
             "periods",
+            "clock",
             "relief",
             "light"
           ]
@@ -3581,6 +3712,76 @@
               },
               "minItems": 4,
               "maxItems": 4
+            },
+            {
+              "type": "object",
+              "properties": {
+                "above": {
+                  "type": "string"
+                },
+                "below": {
+                  "type": "string"
+                },
+                "left_of": {
+                  "type": "string"
+                },
+                "right_of": {
+                  "type": "string"
+                },
+                "in": {
+                  "type": "string"
+                },
+                "held_by": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\d+(\\.\\d+)?%$"
+                      }
+                    ]
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "align": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  ]
+                },
+                "gap": {
+                  "type": "number"
+                },
+                "hand": {
+                  "enum": [
+                    "left",
+                    "right",
+                    "both"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "description": "By another element: one of `above`, `below`, `left_of`, `right_of` or `in` with its id (`in: frame`, the canvas), `size` [w, h], `align` 0 to 1 along it ([x, y] for `in`), `gap`; or `held_by` a `person`, in its `hand` (right, left, both), `align` where it is held."
             }
           ]
         },
@@ -3794,9 +3995,238 @@
                 }
               },
               "description": "In shades of one `color`: all of it at `amount` 1 (default), half at 0.5."
+            },
+            "border": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "description": "A line round it, as of a sticker: `color` (white), `width` px (6)."
+            },
+            "volume": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "amount": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "from": {
+                      "type": "number"
+                    },
+                    "shine": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  }
+                }
+              ],
+              "description": "Light from one side makes it round: 0 flat, 1 strong; or {`amount`, `from` degrees (225, up on the left; 315 on the right), `shine` 0 to 1}."
+            },
+            "shadow": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "light": {
+                  "type": "string",
+                  "description": "Id of a `light` it falls away from."
+                },
+                "lean": {
+                  "type": "number",
+                  "minimum": -4,
+                  "maximum": 4
+                },
+                "length": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "soft": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "color": {
+                  "type": "string"
+                }
+              },
+              "description": "The shadow it casts on the ground it stands on: from a `light` by its id (it moves with it), or by `lean` (-4 left to 4 right) and `length` (of its height); `amount` 0 to 1, `soft` px, `color`."
+            },
+            "texture": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "water",
+                    "sand",
+                    "snow",
+                    "grass",
+                    "wood",
+                    "stone",
+                    "metal",
+                    "paper",
+                    "fabric"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "water",
+                        "sand",
+                        "snow",
+                        "grass",
+                        "wood",
+                        "stone",
+                        "metal",
+                        "paper",
+                        "fabric"
+                      ]
+                    },
+                    "grain": {
+                      "type": "object",
+                      "properties": {
+                        "size": {
+                          "type": "array",
+                          "items": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "amount": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "stretch": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "Specks: `size` [from, to] px, how many, how long."
+                    },
+                    "lines": {
+                      "type": "object",
+                      "properties": {
+                        "gap": {
+                          "type": "number",
+                          "minimum": 0.5
+                        },
+                        "width": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "wave": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "amount": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "broken": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "cross": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "Long lines `gap` px apart; `broken` into pieces, `cross`ed."
+                    },
+                    "shine": {
+                      "type": "object",
+                      "properties": {
+                        "size": {
+                          "type": "array",
+                          "items": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "amount": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "twinkle": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "stretch": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "color": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "Glints: `size` [from, to] px, how many, how much each goes out, how long it lies."
+                    },
+                    "angle": {
+                      "type": "number"
+                    },
+                    "drift": {
+                      "type": "number",
+                      "minimum": -20000,
+                      "maximum": 20000,
+                      "description": "Px a second it moves by itself."
+                    },
+                    "scale": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 20
+                    },
+                    "strength": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ],
+              "description": "What it is made of: water, sand, snow, grass, wood, stone, metal, paper, fabric, or `{kind, ...}` with settings of your own over it; it takes the colour of what it fills."
             }
           },
-          "description": "How its colours look, and what it holds: `blur` px, `brightness`, `contrast`, `saturation`, `hue`, `tint`. `animate` moves it."
+          "description": "How it looks, and what it holds: `blur` px, `brightness`, `contrast`, `saturation`, `hue`, `tint`, a `border`, a `texture`, `volume`, a `shadow`. `animate` moves all but the `texture`."
         },
         "blend": {
           "enum": [
@@ -4361,6 +4791,14 @@
               },
               "fill": {
                 "type": "string"
+              },
+              "colors": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "minProperties": 1,
+                "description": "Colours as the file writes them, and what each becomes."
               },
               "stroke": {
                 "type": "string"
@@ -4966,6 +5404,15 @@
               },
               "stroke": {
                 "type": "string"
+              },
+              "voice": {
+                "enum": [
+                  "thought",
+                  "shout",
+                  "whisper",
+                  "radio",
+                  "weak"
+                ]
               }
             },
             "required": [
@@ -7890,6 +8337,9 @@
                   "shrug",
                   "think",
                   "hips",
+                  "carry",
+                  "offer",
+                  "lift",
                   "sit",
                   "crouch",
                   "bow",
@@ -7897,14 +8347,66 @@
                 ]
               },
               "mood": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "sad",
-                  "angry",
-                  "surprised",
-                  "sleepy"
-                ]
+                "anyOf": [
+                  {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "sad",
+                      "angry",
+                      "surprised",
+                      "sleepy",
+                      "laughing",
+                      "crying",
+                      "scared",
+                      "worried",
+                      "bored",
+                      "winking"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "smile": {
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1
+                      },
+                      "brow": {
+                        "type": "number",
+                        "minimum": -40,
+                        "maximum": 40
+                      },
+                      "lift": {
+                        "type": "number",
+                        "minimum": -4,
+                        "maximum": 8
+                      },
+                      "open": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "lids": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "tears": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "wink": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "neutral, happy, sad, angry, surprised, sleepy, laughing, crying, scared, worried, bored, winking, or a face of your own: `smile` -1 to 1, `brow` degrees (below 0 sad, above 0 angry), `lift` of the brows, and 0 to 1 of `open` (its mouth), `lids`, `tears`, `wink`."
               },
               "figure": {
                 "anyOf": [
@@ -11100,6 +11602,140 @@
           "if": {
             "properties": {
               "type": {
+                "const": "clock"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "time": {
+                "type": "string",
+                "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
+              },
+              "turns": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30
+              },
+              "numerals": {
+                "enum": [
+                  "hours",
+                  "quarters",
+                  "none"
+                ]
+              },
+              "seconds": {
+                "type": "boolean"
+              },
+              "face": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              },
+              "accent": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "dur": {
+                "type": "number",
+                "minimum": 0
+              },
+              "ease": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "linear",
+                      "in",
+                      "out",
+                      "in-out",
+                      "soft",
+                      "spring",
+                      "bounce",
+                      "elastic",
+                      "ease",
+                      "ease-in",
+                      "ease-out",
+                      "ease-in-out"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^steps\\([1-9][0-9]*\\)$"
+                  },
+                  {
+                    "type": "object",
+                    "description": "A strength, 0 to 1: how far spring and elastic swing past the end, or how high bounce first rebounds, as a share of the way.",
+                    "properties": {
+                      "spring": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "bounce": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      "elastic": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1
+                  }
+                ]
+              }
+            },
+            "required": [
+              "time"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "relief"
               }
             },
@@ -13244,6 +13880,84 @@
                         },
                         "description": "In shades of one `color`: all of it at `amount` 1 (default), half at 0.5.",
                         "minProperties": 1
+                      },
+                      "border": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "color": {
+                            "type": "string"
+                          },
+                          "width": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "description": "A line round it, as of a sticker: `color` (white), `width` px (6)."
+                      },
+                      "volume": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "amount": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              "from": {
+                                "type": "number"
+                              },
+                              "shine": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              }
+                            }
+                          }
+                        ],
+                        "description": "Light from one side makes it round: 0 flat, 1 strong; or {`amount`, `from` degrees (225, up on the left; 315 on the right), `shine` 0 to 1}."
+                      },
+                      "shadow": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "light": {
+                            "type": "string",
+                            "description": "Id of a `light` it falls away from."
+                          },
+                          "lean": {
+                            "type": "number",
+                            "minimum": -4,
+                            "maximum": 4
+                          },
+                          "length": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 3
+                          },
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "soft": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "color": {
+                            "type": "string"
+                          }
+                        },
+                        "description": "The shadow it casts on the ground it stands on: from a `light` by its id (it moves with it), or by `lean` (-4 left to 4 right) and `length` (of its height); `amount` 0 to 1, `soft` px, `color`."
                       }
                     },
                     "description": "Its `filter`, moved: the fields left out stay as they are."
@@ -14154,6 +14868,9 @@
                       "shrug",
                       "think",
                       "hips",
+                      "carry",
+                      "offer",
+                      "lift",
                       "sit",
                       "crouch",
                       "bow",
@@ -14173,6 +14890,9 @@
                         "shrug",
                         "think",
                         "hips",
+                        "carry",
+                        "offer",
+                        "lift",
                         "sit",
                         "crouch",
                         "bow",
@@ -14184,14 +14904,66 @@
                 ]
               },
               "mood": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "sad",
-                  "angry",
-                  "surprised",
-                  "sleepy"
-                ]
+                "anyOf": [
+                  {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "sad",
+                      "angry",
+                      "surprised",
+                      "sleepy",
+                      "laughing",
+                      "crying",
+                      "scared",
+                      "worried",
+                      "bored",
+                      "winking"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "smile": {
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1
+                      },
+                      "brow": {
+                        "type": "number",
+                        "minimum": -40,
+                        "maximum": 40
+                      },
+                      "lift": {
+                        "type": "number",
+                        "minimum": -4,
+                        "maximum": 8
+                      },
+                      "open": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "lids": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "tears": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "wink": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "neutral, happy, sad, angry, surprised, sleepy, laughing, crying, scared, worried, bored, winking, or a face of your own: `smile` -1 to 1, `brow` degrees (below 0 sad, above 0 angry), `lift` of the brows, and 0 to 1 of `open` (its mouth), `lids`, `tears`, `wink`."
               }
             },
             "anyOf": [

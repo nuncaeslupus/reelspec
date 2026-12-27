@@ -92,6 +92,8 @@ def resolve_bases(board: Json) -> None:
                 elif own:
                     entry["_gaits"] = {k: gait_of(v) for k, v in own.items() if k}
         for path, el in elements_of(scene):
+            if "texture" in (look := el.get("filter") or {}):
+                el["filter"] = look | {"texture": texture_of(look["texture"])}
             if el.get("type") == "relief" and el.get("kind") in BASES["relief"]:
                 el["_of"] = relief_of(el)
             elif el.get("type") == "light" and el.get("kind") in BASES["light"]:
@@ -107,6 +109,8 @@ def alive(el: Json) -> bool:
     """Whether a resolved element of a base moves by itself all the time."""
     if el.get("type") == "light" and "_of" in el:
         return shining(el["_of"])
+    if el.get("type") == "clock":  # its second hand
+        return bool(el.get("seconds"))
     of, texture = el.get("_of") or {}, el.get("_texture") or (el.get("_of") or {}).get("texture")
     return bool(of.get("drift") or of.get("swell") or (texture and moves(texture)))
 

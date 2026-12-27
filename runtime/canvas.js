@@ -272,7 +272,8 @@
     }
     // What points at a figure that some entry walks, with the first entry that takes it to a
     // place of its own: from then on it goes there (a formula path starts from where it is).
-    const riders = items.filter((it) => it.fit && !it.lead && it.el.target != null && byId[it.el.target] && tl.some((x) => x.key === it.el.target && actionOf(x.e.action).walks))
+    const bearer = (id) => (byId[id] && byId[id].el._held ? byId[id].el._held.by : id); // what is held goes with who holds it
+    const riders = items.filter((it) => it.fit && !it.lead && it.el.target != null && byId[it.el.target] && tl.some((x) => x.key === bearer(it.el.target) && actionOf(x.e.action).walks))
       .map((it) => [it, tl.find((x) => x.key === it.key && (x.e.action === 'move' || (x.e.action === 'along' ? !(x.e.path || {}).pts : Array.isArray((x.e.to || x.e.props || {}).at))))]);
     // Each element's time on screen [from, to]: from its first entry's start when that is an
     // `enter` (else 0) to the end of its first later `exit` (else the scene's end). Passed to
@@ -347,6 +348,7 @@
         b.ox = at.x; b.oy = at.y;
       }
       for (const it of items) if (it.lay && !it.lead) it.lay();
+      inHand();
       for (const it of items) it.box = boxOf(it.node.getBoundingClientRect(), it.sp);
       // a diagram's parts (`<id>#<part>` targets, diagram.js): their groups' union box, at rest
       for (const it of items.filter((x) => x.parts)) {
@@ -414,6 +416,18 @@
     function settled(flowed) {
       const { st } = frame(ctx.settle);
       items.forEach((it, j) => { if (flowed.has(it) && it.update) it.update(st[j], ctx.settle, actxOf(it.sp), it.shown); });
+    }
+    // What is held rests where the hand has it at the end: what points at it finds it there.
+    function inHand() {
+      const kept = items.filter((it) => it.el._held);
+      if (!kept.length) return;
+      const { st } = frame(ctx.settle);
+      for (const it of kept) {
+        const who = byId[it.el._held.by], { grip } = it.el._held;
+        who.update(st[who.j], ctx.settle, actxOf(who.sp), who.shown);
+        const at = handOf(it);
+        if (at) [it.node.style.left, it.node.style.top] = [at.x - it.node.offsetWidth * grip[0], at.y - it.node.offsetHeight * grip[1]].map((v) => Math.round(v) + 'px');
+      }
     }
     const points = new Map(); // timeline entry -> {param: centre of its target}
     const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, box: b });
@@ -524,6 +538,25 @@
       return { st, cam };
     }
 
+    // The hand that holds it (between the two, for both), in the px of what it is in.
+    function handOf(it) {
+      const { by, hand } = it.el._held, { node } = byId[by];
+      const at = (node._hand && (hand === 'both' ? [0, 1] : [hand === 'left' ? 0 : 1]).map((i) => node._hand(i)).filter(Boolean)) || [];
+      if (!at.length) return null;
+      return new DOMPoint(...['x', 'y'].map((c) => at.reduce((n, q) => n + q[c], 0) / at.length)).matrixTransform(R.finish.plane(it.node.parentNode).inverse());
+    }
+
+    function hold(it, st) {
+      const { by, grip } = it.el._held, who = byId[by], s = st[it.j], ns = it.node.style, at = handOf(it);
+      if (!at) return;
+      const { x, y } = at, w = it.node.offsetWidth, h = it.node.offsetHeight;
+      const z = [Math.abs(s.scale * s.sx), Math.abs(s.scale * s.sy)];
+      const dx = x - it.node.offsetLeft - w / 2 - (grip[0] - 0.5) * w * z[0], dy = y - it.node.offsetTop - h / 2 - (grip[1] - 0.5) * h * z[1];
+      ns.transform = 'translate(' + dx + 'px,' + dy + 'px) ' + ns.transform;
+      ns.opacity = s.opacity * st[who.j].opacity;
+      s.tx += dx; s.ty += dy;
+    }
+
     function update(t) {
       if (tpl) tpl(t);
       const { st, cam } = frame(t);
@@ -538,7 +571,7 @@
       // What is on a figure that walks goes where the figure goes: a balloon over a `person` (at
       // rest for measure(), not out of the picture).
       for (const [it, own] of riders) {
-        const on = byId[it.el.target], s = travel(st[on.j], on, it.sp);
+        const on = byId[bearer(it.el.target)], s = travel(st[on.j], on, it.sp);
         const left = !own || t < own.start ? 1 : own.e.action === 'along' ? 0 : 1 - clock(own, t, update.still || t >= ctx.settle).p;
         if (update.still && (on.box.x + on.box.w + st[on.j].tx < 1 || on.box.x + st[on.j].tx > dw - 1)) continue;
         st[it.j].tx += s.tx * left; st[it.j].ty += s.ty * left;
@@ -571,6 +604,9 @@
         d.style.transform = x === cam.x && y === cam.y && z === 1 ? '' : 'translate(' + cam.x + 'px,' + cam.y + 'px) scale(' + z + ') translate(' + -x + 'px,' + -y + 'px)';
         d.style.zIndex = node.style.zIndex;
       }
+      // what a person holds goes where the hand is drawn
+      for (const it of items) if (it.el._held) hold(it, st);
+      R.finish.cast(items, update.still ? null : st);
       for (const it of items) if (it.after) it.after(st[it.j], t, actxOf(it.sp)); // what follows others, now that they are drawn
       // A warp (genie) draws its element as copies in a layer on top of its root layer
       // (world or fixed: not clipped by a parent), which it hides; once every element is

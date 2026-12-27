@@ -16,6 +16,8 @@ Load one when its line matches the task.
 - `maps.md`: load this for a map: countries, places on it, routes between them.
 - `places.md`: load this for a sea, a desert, hills, mountains, snow or clouds, for a sun,
   a lamp or a fire, and for what a shape is made of: wood, stone, metal, fabric.
+- `composition.md`: load this before you draw a scene freely: what goes where, places in words
+  (`above: table`), an object made of others.
 - `colour.md`: load this for a blur, a tint or black and white, for layers that mix like inks or
   lights, and for gradients.
 - `project-inputs.md`: load this when a board takes live numbers, screenshots of a real UI or

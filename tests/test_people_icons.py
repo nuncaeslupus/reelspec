@@ -110,7 +110,7 @@ def test_person_each_pose_renders_distinct_frame(session: Session) -> None:
         person = {"id": "p", "type": "person", "pose": pose, "at": [540, 200, 200, 240]}
         timeline.load(session, _board([person]))
         shots[pose] = _shot(session, 0.0)
-    assert len(set(shots.values())) == len(POSES) == 13
+    assert len(set(shots.values())) == len(POSES) == 16
 
 
 def test_person_talking_mouth_changes_with_time(session: Session) -> None:

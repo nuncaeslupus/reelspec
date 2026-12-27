@@ -19,7 +19,7 @@ from typing import Any
 
 import yaml
 
-from reelspec import catalog, figures, kits
+from reelspec import catalog, drawspec_kinds, figures, kits
 from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.elements_light import example as light_example
@@ -55,6 +55,32 @@ FIELDS: dict[str, tuple[str, Json]] = {
         "How an element's colours mix with what is behind it: `multiply`, `screen`, `overlay`...",
         {"type": "image", "src": "light.jpg", "at": [0, 0, 1280, 720], "blend": "screen"},
     ),
+    "shadow": (
+        "In `filter`, of any drawing: the shadow it casts on the ground, away from a `light` by its"
+        " id, which may move, or by `lean` and `length`.",
+        {"type": "person", "at": [300, 400, 300, 400], "filter": {"shadow": {"light": "sun"}}},
+    ),
+    "volume": (
+        "In `filter`, of any drawing: light from one side makes it round, with a `shine`.",
+        {"type": "svg", "src": "apple.svg", "at": [300, 400, 200, 200], "filter": {"volume": 0.6}},
+    ),
+    "border": (
+        "In `filter`, of any drawing: a line round its outline, as of a sticker.",
+        {
+            "type": "svg",
+            "src": "apple.svg",
+            "at": [300, 400, 200, 200],
+            "filter": {"border": {"color": "#ffffff", "width": 8}},
+        },
+    ),
+    "held_by": (
+        "In `at`: any element or block in the hand of a `person`; it goes where the hand goes.",
+        {"type": "svg", "src": "apple.svg", "at": {"held_by": "ana", "size": [90, 90]}},
+    ),
+    "above": (
+        "In `at`: standing on another element; so `below`, `left_of`, `right_of` and `in`.",
+        {"type": "svg", "src": "lamp.svg", "at": {"above": "table", "size": [120, 200]}},
+    ),
 }
 TOP = 5
 DOC_CHARS = 100
@@ -66,11 +92,13 @@ LEAST = 0.25  # of the need's weight that the best part must cover, else nothing
 UNKNOWN = 0.4  # what a word that no part has counts, against one that some part has
 CLOSE = 0.4  # of the best part's score: below it a part is not worth listing
 ICONS_AT_MOST = 3  # of 2,200, among the parts found
+STILL = 0.85  # so does a kind of diagram, against an element of reelspec's own
 ICON = 0.6  # an icon counts for less than a part of the same name: `phone` is a frame first
 
 DRAW = (
     "Say what is seen (English), or draw it: scenery, characters and props are SVG files that "
-    "actions move (`reelspec guide drawings`)"
+    "actions move (`reelspec guide drawings`); an object of simple parts goes in `blocks:` "
+    "(`reelspec guide composition`)"
 )
 
 # What people call a part, or want it for, beyond its own docs line. A key is `kind:name`.
@@ -113,7 +141,8 @@ USES: dict[str, str] = {
     "element:kbd": "keyboard shortcut key press hotkey",
     "element:arrow": "point pointing at direct attention screenshot",
     "element:callout": "point pointing at screenshot label annotate explain part of the screen",
-    "element:balloon": "speech bubble comic says character talks",
+    "element:balloon": "speech bubble comic says character talks thinks thought dream"
+    " shouts whispers phone voice",
     "element:highlight": "mark circle underline attention marker important",
     "element:badge": "new tag notification count",
     "element:footnote": "disclaimer source small print",
@@ -151,6 +180,12 @@ USES: dict[str, str] = {
     "field:depth": "parallax layers near far foreground background landscape scenery 3d",
     "field:filter": "blur defocus out of focus brightness contrast saturation black and white"
     " grayscale sepia tint colour grade look dark dim photo",
+    "field:shadow": "cast shadow ground floor sun moving light falls long evening silhouette",
+    "field:volume": "round 3d shaded shading shine shiny glossy highlight relief light side bright",
+    "field:border": "outline contour edge sticker cut-out line around stroke",
+    "field:held_by": "holding holds carry carries hand hands hold object thing give offer grab",
+    "field:above": "on top of stand stands stands on place next to beside under left right"
+    " position put object made of other objects build compose parts assemble",
     "field:blend": "multiply screen overlay mix blending light leak texture",
     "element:flow": "process flowchart pipeline boxes arrows how it works steps",
     "element:waveform": "audio voice sound podcast speaking",
@@ -225,6 +260,26 @@ USES: dict[str, str] = {
     "texture:fabric": "cloth textile linen woven",
     "element:periods": "strip band 24 hour hours of the day schedule time ranges slots zones shifts"
     " tariff phases seasons coloured segments stretches periods",
+    "element:clock": "wall watch time hands turn hours pass o'clock analogue late morning",
+    "diagram:clock": "teach tell the time worksheet",
+    "diagram:balloons": "comic strip dialogue speech thought bubbles",
+    "diagram:tree": "organisation chart org company boss family of parts taxonomy",
+    "diagram:familytree": "genealogy parents children grandparents marriage",
+    "diagram:gantt": "schedule project plan calendar tasks weeks",
+    "diagram:board": "kanban todo doing done",
+    "diagram:venn": "overlap common sets circles",
+    "diagram:journey": "customer experience emotions stages",
+    "diagram:sankey": "money energy flows budget where it goes",
+    "diagram:meter": "gauge thermometer dial speedometer level progress",
+    "diagram:funnel": "sales conversion leads stages",
+    "diagram:pyramid": "hierarchy maslow food levels",
+    "diagram:matrix": "table grid comparison timetable class schedule",
+    "diagram:gitgraph": "git branches commits merge",
+    "diagram:entities": "database tables schema uml classes",
+    "diagram:neuralnet": "deep learning ai layers neurons",
+    "diagram:numberline": "maths numbers range inequality",
+    "diagram:chat": "whatsapp messages phone conversation",
+    "diagram:network": "router firewall lan",
     "element:person": "people speaker human character mascot robot animal cartoon"
     " talking conversation office phone call",
     "element:svg": "own drawing character animal scenery cartoon illustration vector",
@@ -377,7 +432,7 @@ def _pasted(kind: str, name: str, example: Any) -> str:
         text = f"- {_flow({name: example})}"
         verb = "example " if kind == "template" else "describe block:"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec {verb}{name}`"
-    if kind in ("element", "action", "field", "icon", *BASES):
+    if kind in ("element", "action", "field", "icon", "diagram", *BASES):
         text = f"- {_flow(example)}"
         return text if len(text) <= EXAMPLE_CHARS else f"run `reelspec describe {kind}:{name}`"
     return {
@@ -429,6 +484,8 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
         yield "gait", name, "A way of walking of a `person`.", (), gait_example(name)
     for name in BASES["texture"]:
         yield "texture", name, "What a `shape` or a `relief` is made of.", (), texture_example(name)
+    for name, (doc, example) in drawspec_kinds.kinds().items():
+        yield "diagram", name, doc, (), example
     yield from _variants(root)
 
 
@@ -476,8 +533,8 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
             "doc": words(doc),
         }
         rows.append((kind, name, doc, example, fields))
-    # (that there are 2,200 icons does not make a word common)
-    parts = [row for row in rows if row[0] != "icon"]
+    # (that there are 2,200 icons, or 50 kinds of diagram, does not make a word common)
+    parts = [row for row in rows if row[0] not in ("icon", "diagram")]
     holds = {w: sum(any(w in f for f in row[4].values()) for row in parts) for w in wanted}
     unknown = UNKNOWN if sum(map(bool, holds.values())) > 1 else 1
     # a word that no part has still counts, but less, as most of a whole sentence is such words
@@ -494,6 +551,8 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
             score /= 1 + 0.004 * sum(map(len, fields.values()))
             if kind == "icon":  # `lock` before `file-lock`
                 score *= ICON / (1 + 0.05 * len(fields["name"]))
+            if kind == "diagram":  # what moves by itself goes first
+                score *= STILL
             found.append(Found(kind, name, _short(doc), _pasted(kind, name, example), score))
     found.sort(key=lambda f: -f.score)
     if not found or found[0].score < LEAST * whole:
@@ -524,6 +583,7 @@ def _more(part: Found) -> str:
         "gait": "action:walk",
         "figure": "element:person",
         "texture": "element:shape",
+        "diagram": "element:diagram",
     }  # a preset's element
     info = describe_any(whole.get(part.kind, f"{part.kind}:{part.name}")) or {}
     if part.kind in whole:
@@ -559,12 +619,17 @@ def _more(part: Found) -> str:
             lines.append(f"    on: {_pasted('element', on, example)}")
     if part.kind == "figure":  # what changes who it is, not what any person does
         lines.append(f"    any of it: figure: {{kind: {part.name}, {figures.SETTINGS_TEXT}}}")
+    elif part.kind == "diagram":
+        told = [f"{name}: {takes}" for name, takes in drawspec_kinds.fields(part.name)]
+        lines.append(f"    fields of `spec`: {'; '.join(told)}")
     elif fields:
         lines.append(f"    fields: {'; '.join(fields)}")
     if guide := next(
         (g.guide for g in GROUPS.values() if _key(part) in g.parts()),
-        {"gait": "characters", "figure": "characters"}.get(part.kind, "places")
-        if part.kind in BASES
+        {"gait": "characters", "figure": "characters", "diagram": "diagrams"}.get(
+            part.kind, "places"
+        )
+        if part.kind in (*BASES, "diagram")
         else "",
     ):
         lines.append(f"    more: `reelspec guide {guide}`")

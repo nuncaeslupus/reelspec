@@ -128,12 +128,19 @@ def run_checks(
     browser += mask_checks(session, board, tl)
     if "_locale" not in board:
         browser = [replace(f, locale=None) for f in browser]
+    placed = [to_source(board, f) for f in browser]
+    found = [*resolved.findings, *static_checks(board, anims, tl.total), *tl.findings, *placed]
+    faulty = {_scene_of(f) for f in found if f.severity != "info"}
+    # `I-SMALL`: how big a ready block draws is its own matter, and a scene's faults come first
     return [
-        *resolved.findings,
-        *static_checks(board, anims, tl.total),
-        *tl.findings,
-        *(to_source(board, f) for f in browser),
+        f
+        for f in found
+        if f.code != "I-SMALL" or ("/canvas/" in f.pointer and _scene_of(f) not in faulty)
     ]
+
+
+def _scene_of(finding: Finding) -> str:
+    return "/".join(finding.pointer.split("/")[:3])
 
 
 def _blocked(findings: list[Finding], force: bool) -> bool:

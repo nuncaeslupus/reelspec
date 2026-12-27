@@ -15,9 +15,9 @@
   const TAU = 2 * Math.PI, sin = Math.sin, rad = (d) => (d * Math.PI) / 180;
   const lim = (v) => Math.max(-1, Math.min(1, v)), lerp = (a, b, p) => a + (b - a) * p;
   const REST = { left: [0, 0], right: [0, 0], legs: [0, 0, 0, 0], look: [0, 0], ...Object.fromEntries(
-    ['swing', 'phone', 'laptop', 'head', 'lean', 'turn', 'lift', 'squash', 'smile', 'brow', 'open', 'lids', 'up'].map((k) => [k, 0])) };
-  const MOOD = ['smile', 'brow', 'open', 'lids', 'lift'];
-  const ofMood = (m) => Object.fromEntries(MOOD.map((k) => [k, (P.moods[m || 'neutral'] || {})[k] || 0]));
+    ['swing', 'phone', 'laptop', 'head', 'lean', 'turn', 'lift', 'squash', 'smile', 'brow', 'open', 'lids', 'up', 'tears', 'wink'].map((k) => [k, 0])) };
+  const MOOD = ['smile', 'brow', 'open', 'lids', 'lift', 'tears', 'wink'];
+  const ofMood = (m) => Object.fromEntries(MOOD.map((k) => [k, (m && typeof m === 'object' ? m : P.moods[m || 'neutral'] || {})[k] || 0]));
   const poseNamed = (name) => { const q = { ...REST, ...P.poses[name || 'stand'] }; for (const k of [...MOOD, 'look', 'up', 'squash']) delete q[k]; return q; };
 
   // The numbers of `b` blended in at p; what it does not speak of stays.
@@ -25,12 +25,13 @@
     Array.isArray(v) ? v.map((x, i) => (x == null ? a[k][i] : lerp(a[k][i], x, p))) : lerp(a[k], v, p)])) });
   // The figure now: its `pose` and `mood` fields, unless an entry has moved it since they were set.
   function now(st) {
-    const q = st.props._rig, pose = st.props.pose || 'stand', mood = st.props.mood || 'neutral';
+    const q = st.props._rig, pose = st.props.pose || 'stand', mood = named(st.props.mood);
     if (q && q.pose === pose && q.mood === mood) return q.at;
     const at = q ? q.at : { ...REST };
-    return { ...at, ...(q && q.pose === pose ? {} : poseNamed(pose)), ...(q && q.mood === mood ? {} : ofMood(mood)) };
+    return { ...at, ...(q && q.pose === pose ? {} : poseNamed(pose)), ...(q && q.mood === mood ? {} : ofMood(st.props.mood)) };
   }
-  const put = (st, at) => { st.props._rig = { at, pose: st.props.pose || 'stand', mood: st.props.mood || 'neutral' }; };
+  const put = (st, at) => { st.props._rig = { at, pose: st.props.pose || 'stand', mood: named(st.props.mood) }; };
+  const named = (m) => (m && typeof m === 'object' ? JSON.stringify(m) : m || 'neutral');
   const blend = (st, to, p) => put(st, mix(now(st), to, p));
   // 0 -> 1 -> 0 over an entry of `dur` s, `edge` s each way
   const swell = (s, dur, edge = 0.25) => { const e = Math.min(edge, dur / 3), u = clamp(Math.min(s, dur - s) / (e || 1)); return u * u * (3 - 2 * u); };
@@ -261,12 +262,15 @@
     const hands = [0, 1].map(() => upper.appendChild(svgEl('circle', { r: D.arm.hand, fill: colour('skin') })));
     const laptop = upper.appendChild(svgEl('g', {}));
     parts(laptop, D.props.laptop, colour);
+    const drops = at0.map(([cx, cy]) => head.appendChild(svgEl('path', { fill: '#7cc4f5', d: `M${cx} ${cy + 3}c3 5 4 7 4 9a4 4 0 0 1-8 0c0-2 1-4 4-9z` })));
     node.appendChild(g);
     const list = (pts) => pts.map((xy) => xy.join(',')).join(' '), set = (n, k, v) => n.setAttribute(k, String(v));
     const own = { mid: D.view[0] / 2, ground: D.ground, hip: D.leg.left[1], legs: [D.leg.upper, D.leg.fore], wide: 24 };
     const rig = () => ({ unit: fitted(node, D.view) * D.size, leg: D.leg.upper + D.leg.fore, hip: HIP, tall: D.view[1] });
-    return { rig, draw: (q, face) => {
+    const hand = (i) => { const m = hands[i].getScreenCTM(); return m && new DOMPoint(+hands[i].getAttribute('cx'), +hands[i].getAttribute('cy')).matrixTransform(m); };
+    return { rig, hand, draw: (q, face) => {
       const at = stance(q, face, own);
+      drops.forEach((n) => { n.style.opacity = String(q.tears); });
       set(whole, 'transform', sized(D.size, [own.mid, own.ground]) + at.whole); set(hips, 'transform', at.hips); set(upper, 'transform', at.upper);
       set(behind, 'transform', at.upper);
       ['left', 'right'].forEach((side, i) => {
@@ -283,8 +287,8 @@
       phone.style.opacity = String(q.phone); laptop.style.opacity = String(q.laptop); held.style.opacity = String(1 - Math.max(q.phone, q.laptop));
       for (const n of [head, nape]) set(n, 'transform', turned(q.head, D.neck) + sized(D.big, D.neck));
       const far = D.eyes.white ? 0.55 : 1, [lx, ly] = [q.look[0] * 5 * far, q.look[1] * 3.5 * far], curve = Math.abs(q.smile) > 0.01;
-      eyes.forEach((n, i) => { set(n, 'cx', D.eyes.at[i][0] + lx); set(n, 'cy', D.eyes.at[i][1] + ly); set(n, 'ry', D.eyes.r * Math.max(0.12, 1 - q.lids));
-        if (balls[i]) set(balls[i], 'ry', D.eyes.white * Math.max(0.12, 1 - q.lids));
+      eyes.forEach((n, i) => { set(n, 'cx', D.eyes.at[i][0] + lx); set(n, 'cy', D.eyes.at[i][1] + ly); const shut = i ? q.lids : Math.max(q.lids, q.wink); set(n, 'ry', D.eyes.r * Math.max(0.12, 1 - shut));
+        if (balls[i]) set(balls[i], 'ry', D.eyes.white * Math.max(0.12, 1 - shut));
         if (lashes[i]) { const [x, y] = [D.eyes.at[i][0] + lx, D.eyes.at[i][1] + ly - 1], k = i ? 1 : -1, l = D.eyes.lashes; set(lashes[i], 'd', 'M' + (x - k * 0.8 * l) + ' ' + (y - 0.5) + 'q' + k * l * 0.8 + ' ' + -l + ' ' + k * l * 1.6 + ' 0l' + k * l * 0.6 + ' ' + -l * 0.5); }
       });
       const [cx, cy] = [M.cx + lx * 0.8, M.cy + ly * 0.8], open = clamp(q.open);
@@ -370,7 +374,17 @@
       const m = measure(), v = g.viewBox.baseVal, long = m ? m.ground - m.hip : HIP;
       return { unit: fitted(node, v && v.width ? [v.width, v.height] : D.view), leg: long, hip: long, tall: v && v.height ? v.height : D.view[1] };
     };
-    return { rig, draw: (q, face) => {
+    // the end of an arm, as far as it goes from its shoulder at rest
+    const hand = (i) => {
+      const k = i ? 'r' : 'l', part = shell['fore-' + k] || shell['arm-' + k], j = own && own.joints['fore-' + k in shell ? 'fore-' + k : 'arm-' + k];
+      if (!part || !j) return null;
+      part.end ??= (() => { const b = part.n.getBBox(), t = part.n.transform.baseVal.consolidate(), q = part.m.inverse().transformPoint({ x: j[0], y: j[1] });
+        const ends = [[b.x, b.y + b.height / 2], [b.x + b.width, b.y + b.height / 2], [b.x + b.width / 2, b.y], [b.x + b.width / 2, b.y + b.height]].map(([x, y]) => (t ? new DOMPoint(x, y).matrixTransform(t.matrix) : new DOMPoint(x, y)));
+        return ends.reduce((a, p) => (Math.hypot(p.x - q.x, p.y - q.y) > Math.hypot(a.x - q.x, a.y - q.y) ? p : a)); })();
+      const m = part.w.getScreenCTM();
+      return m && part.end.matrixTransform(m);
+    };
+    return { rig, hand, draw: (q, face) => {
       if (!measure()) return;
       const J = own.joints, one = own.legs && !own.bends, legs = q.legs;
       const straight = one ? [aim(D.leg, legs[0], legs[0] - legs[1]), 0, aim(D.leg, legs[2], legs[2] - legs[3]), 0] : legs;
@@ -407,7 +421,8 @@
   R.element('person', {
     size: D.view,
     build(node, el) {
-      const { draw, rig } = (el.src ? skin : drawn)(node, el), seed = hash(el.id);
+      const { draw, rig, hand } = (el.src ? skin : drawn)(node, el), seed = hash(el.id);
+      node._hand = hand; // where it is on screen: 0 its left one, 1 the right (canvas.js)
       return { rig, update(st, t, ctx) { const face = (st.props._face || 1) * (st.props.flip ? -1 : 1); draw(frame(st, t, seed, face, ctx), face); } };
     },
   });

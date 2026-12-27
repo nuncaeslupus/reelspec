@@ -90,6 +90,7 @@ V05_NAMES = [
 V05_EXAMPLES = [
     "examples/explainers/flow.yaml",
     "examples/explainers/chart.yaml",
+    "examples/explainers/market.yaml",
     "examples/explainers/call.yaml",
     "examples/explainers/formula.yaml",
     "examples/explainers/text-effects.yaml",

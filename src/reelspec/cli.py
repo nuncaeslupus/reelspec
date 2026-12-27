@@ -21,6 +21,7 @@ from reelspec import (
     canvas,
     capture,
     catalog,
+    drawspec_kinds,
     encode,
     find,
     framing,
@@ -29,6 +30,7 @@ from reelspec import (
     layout,
     mcp_server,
     palettes,
+    placing,
     plugins,
     resolvers,
     timing,
@@ -70,6 +72,7 @@ GUIDES = {  # `reelspec guide TOPIC`, under SKILL_DIR
     "maps": "references/maps.md",
     "places": "references/places.md",
     "characters": "references/characters.md",
+    "composition": "references/composition.md",
     "look": "references/look.md",
     "findings": "references/findings.md",
     "verbs": "references/verbs.md",
@@ -285,7 +288,10 @@ def describe_any(name: str) -> Json | None:
         if part := project.get(part_kind, name):
             return {part_kind: name, "source": part.source, "data": part.entry}
     if name.startswith("field:") and (known := find.FIELDS.get(name[6:])):
-        takes = build_schema()["$defs"]["element"]["properties"][name[6:]]
+        own = build_schema()["$defs"]["element"]["properties"]
+        inside = own["filter"]["properties"]
+        in_words = name[6:] in placing.SIDES
+        takes = placing.PLACED if in_words else own.get(name[6:]) or inside.get(name[6:])
         return {"field": name[6:], "use": known[0], "takes": takes, "example": known[1]}
     if name.startswith(("bg:", "background:")):
         return backgrounds.describe(name.partition(":")[2])
@@ -310,6 +316,15 @@ def describe_any(name: str) -> Json | None:
             "as a scene": {block: kits.example(spec)},
             "as an element": f"{place} on a 1920x1080 canvas; the actions `play`"
             " and `leave` say when",
+        }
+    if pick == "diagram" and bare in (drawn := drawspec_kinds.kinds()):
+        doc, example = drawn[bare]
+        return {
+            "diagram": bare,
+            "doc": doc,
+            "spec": dict(drawspec_kinds.fields(bare)),
+            "example": example,
+            "of": "element:diagram",
         }
     if bare in BASES.get(pick, {}):  # `relief:sea`: settings, and what takes them
         whole = {"gait": "action:walk", "texture": "element:shape"}.get(pick, f"element:{pick}")
