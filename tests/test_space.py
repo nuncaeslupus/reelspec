@@ -115,3 +115,80 @@ def test_a_room_fills_its_box(session: Session, floor: str, depth: float) -> Non
       const p = n.ownerSVGElement.createSVGPoint(); p.x = 500; p.y = 598;
       return n.style.fill !== 'none' && n.isPointInFill(p); }).length"""
     assert session.page.evaluate(at) > 0
+
+
+@pytest.mark.parametrize("ease", ["ease-out", "elastic", {"spring": 1}])
+def test_growing_stays_inside_the_box(session: Session, ease: Any) -> None:
+    sizes = ([2, 10, 2], [2, 0.1, 2], [6, 1, 1])
+    line = [
+        {"at": i, "target": "v", "action": "animate", "to": {"dims": d}, "dur": 1, "ease": ease}
+        for i, d in enumerate(sizes)
+    ]
+    _load(session, _solid(dims=[2, 2, 2]), line=line)
+    for step in range(33):
+        session.seek(step / 10)
+        assert session.page.evaluate(SEEN)["out"] < 2, step
+
+
+@pytest.mark.parametrize("own", [{"dims": [2, 10, 2]}, {"props": {"dims": [2, 10, 2]}}])
+def test_a_size_that_is_set_stays_inside_the_box(session: Session, own: Any) -> None:
+    _load(session, _solid(dims=[2, 1, 2]), line=[{"at": 1, "target": "v", "action": "set"} | own])
+    session.seek(0)
+    low = session.page.evaluate(SEEN)
+    session.seek(2)
+    high = session.page.evaluate(SEEN)
+    assert high["out"] < 2 and high["h"] > 3 * low["h"]
+
+
+def test_four_sides_are_as_wide_as_a_box(session: Session) -> None:
+    wide = []
+    for own in ({"kind": "box"}, {"kind": "prism", "sides": 4}):
+        _load(session, _solid(dims=[2, 2.6, 2], turn=0, tilt=0, **own))
+        session.seek(0)
+        wide.append(session.page.evaluate(SEEN)["w"])
+    assert wide[0] == wide[1]
+
+
+PLAIN = {
+    "vehicle": {"kind": "car"},
+    "animal": {"kind": "cow"},
+    "weather": {"kind": "sun"},
+    "solid": {"kind": "box"},
+    "room": {},
+}
+
+
+@pytest.mark.parametrize("kind", PLAIN)
+def test_what_is_drawn_once_is_not_painted_later(kind: str) -> None:
+    el = {"id": "v", "type": kind, "at": [0, 0, 300, 300]} | PLAIN[kind]
+    for how in (
+        {"action": "animate", "to": {"fill": "#ff0000"}, "dur": 1},
+        {"action": "set", "fill": "#ff0000"},
+        {"action": "set", "props": {"fill": "#ff0000"}},
+    ):
+        (found,) = canvas_checks(_board(el, line=[{"at": 0, "target": "v"} | how]))
+        assert "second one" in found.message or "accept 'set'" in found.message
+
+
+@pytest.mark.parametrize(
+    ("kind", "own"),
+    [("weather", {"kind": "rain"}), ("room", {"wall": "#ff0000"}), ("solid", {"stroke-width": 9})],
+)
+def test_a_field_drawn_once_cannot_be_set(kind: str, own: Any) -> None:
+    el = {"id": "v", "type": kind, "at": [0, 0, 300, 300]} | PLAIN[kind]
+    go = {"at": 0, "target": "v", "action": "set", "props": own}
+    (found,) = canvas_checks(_board(el, line=[go]))
+    assert "second one" in found.message or "accept 'set'" in found.message
+
+
+@pytest.mark.parametrize(
+    ("el", "field"),
+    [
+        ({"type": "solid", "kind": "box", "sides": 5}, "sides"),
+        ({"type": "room", "window": [0.7, 0.2, 0.8, 0.5]}, "window"),
+        ({"type": "room", "door": [0.1, 0.5, 0.2, 0.7]}, "door"),
+    ],
+)
+def test_a_field_that_does_not_fit_is_refused(el: Any, field: str) -> None:
+    (found,) = canvas_checks(_board({"id": "v", "at": [0, 0, 300, 300]} | el))
+    assert found.pointer.endswith("/" + field)

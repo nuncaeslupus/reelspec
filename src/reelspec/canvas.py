@@ -297,8 +297,13 @@ def _clicked_field(
 FIXED = {
     "vehicle": ("kind", "colors", "windows"),
     "animal": ("kind", "colors", "size_of", "gait", *PIECES),
-    "solid": ("kind", "sides", "fill", "solidity", "edges", "stroke"),
+    "solid": ("kind", "sides", "solidity", "edges", "stroke-width"),
+    "weather": (),  # these two take no `set` at all
+    "room": (),
 }
+
+
+PAINTS = ("fill", "stroke", "color")  # one colour over all its shades would flatten these
 
 
 def _misfit(
@@ -318,6 +323,11 @@ def _misfit(
         if action == "along" or goes:
             held = f"{target!r} is held in a hand and goes with it: move the person or their pose,"
             return ["to", "at"] if goes else ["action"], held + " or have another one of it fly off"
+    said = set_props(entry) if action == "set" else entry["to"] if action == "animate" else {}
+    if kind.removeprefix("element:") in FIXED and (paint := [k for k in PAINTS if k in said]):
+        beside = action == "set" and paint[0] not in entry.get("props", {})
+        why = f"`{paint[0]}` of {target!r} stays as it is drawn: show a second one instead"
+        return [] if beside else ["props" if action == "set" else "to", paint[0]], why
     if action == "set" and kind.startswith("element:"):
         props = set_props(entry)
         bad = _bad_props(kind.removeprefix("element:"), props) if props else "none given"
@@ -443,7 +453,14 @@ DRAWS = re.compile(rf"\s*[Mm]{NUMBER}{NUMBER}[^\d]*?[\s,]*(?:[LlHhVvCcSsQqTtAa]{
 
 
 def _kind_misfit(el: Json) -> tuple[Parts, str]:
-    """(field, why) a `shape` has a field its kind does not take, or lacks one it needs."""
+    """(field, why) this element has a field its kind does not take, or lacks one it needs."""
+    if el.get("type") == "solid" and "sides" in el and el["kind"] not in ("prism", "pyramid"):
+        return ["sides"], f"`sides` is for `kind: prism or pyramid`, not `{el['kind']}`"
+    if el.get("type") == "room":
+        for key in ("window", "door"):
+            x, y, wide, high = el.get(key, (0, 0, 0, 0))
+            if x + wide > 1.0001 or y + high > 1.0001:
+                return [key], f"`{key}` runs off the back wall: x + wide and y + high are at most 1"
     if el.get("type") != "shape":
         return [], ""
     kind = el.get("kind", "rect")

@@ -12,7 +12,7 @@
   function mesh(kind, sides) {
     const round = kind === 'cylinder' || kind === 'cone', tip = kind === 'cone' || kind === 'pyramid';
     const n = kind === 'box' ? 4 : round ? ROUND : sides ?? (tip ? 4 : 3);
-    const wide = kind === 'box' || (kind === 'pyramid' && n === 4) ? Math.SQRT1_2 : 0.5, from = n % 2 ? 90 : 90 + 180 / n; // a flat side towards us
+    const wide = kind === 'box' || (!round && n === 4) ? Math.SQRT1_2 : 0.5, from = n % 2 ? 90 : 90 + 180 / n; // a flat side towards us
     const ring = (y) => Array.from({ length: n }, (_, i) => { const a = from * RAD - (i / n) * TAU; return [wide * Math.cos(a), y, wide * Math.sin(a)]; });
     const low = ring(-0.5), points = tip ? [...low, [0, 0.5, 0]] : [...low, ...ring(0.5)];
     const faces = Array.from({ length: n }, (_, i) => { const j = (i + 1) % n; return tip ? [i, n, j] : [i, n + i, n + j, j]; });
@@ -46,7 +46,7 @@
       }
       return {
         update(st, t) {
-          const turn = ((st.props.turn ?? 30) + (st.props.spin ?? 0) * t) * RAD, tilt = (st.props.tilt ?? 20) * RAD, dims = st.props.dims || usual;
+          const turn = ((st.props.turn ?? 30) + (st.props.spin ?? 0) * t) * RAD, tilt = (st.props.tilt ?? 20) * RAD, now = (st.props.dims || usual).map((v) => Math.max(v, radius * 0.002)), over = Math.min(1, (2 * radius) / (ball ? Math.max(...now) : Math.hypot(...now))), dims = now.map((v) => v * over); // a spring past its end stays inside
           const [ct, stn, cl, sl] = [Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)], eye = FAR * radius;
           const unit = Math.min(node.offsetWidth, node.offsetHeight) / 200 || 1, px = thick / unit, k = (94 / radius) * Math.sqrt(1 - 1 / (FAR * FAR));
           for (const n of [back, front]) n.setAttribute('stroke-width', f1(px));

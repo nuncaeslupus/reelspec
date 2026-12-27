@@ -76,6 +76,7 @@ def relief_of(el: Json) -> Json:
 
 def resolve_bases(board: Json) -> None:
     """Put in each element of a base what the page draws it from, and in each walk its gait."""
+    from reelspec.actions_inplace import set_props
     from reelspec.elements_people import gait_of
     from reelspec.figures import figure_of, said_of
 
@@ -89,11 +90,11 @@ def resolve_bases(board: Json) -> None:
                     own[el.get("id")] = said["gait"]
         for _, line in timelines_of(scene):
             for entry in line:
-                for to in (entry.get("to"), entry.get("props")):
-                    if isinstance(to, dict) and "dims" in to:
-                        named = entry.get("target")
-                        for name in named if isinstance(named, list) else [named]:
-                            grown.setdefault(str(name), []).append(to["dims"])
+                to = set_props(entry) if entry.get("action") == "set" else entry.get("to")
+                if isinstance(to, dict) and "dims" in to:
+                    named = entry.get("target")
+                    for name in named if isinstance(named, list) else [named]:
+                        grown.setdefault(str(name), []).append(to["dims"])
                 if entry.get("action") != "walk":
                     continue
                 if "gait" in entry:
