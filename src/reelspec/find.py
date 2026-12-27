@@ -588,6 +588,8 @@ def _parts(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
 class _Own(tuple[str, ...]):
     """The tags of a style's own part, which are what it is for, as `USES` of a built-in one."""
 
+    style = ""
+
 
 def _owned(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
     """The kinds and blocks of its own that each style of the project, or of home, has."""
@@ -598,6 +600,7 @@ def _owned(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
         "relief": relief_example,
         "light": light_example,
     }
+    seen: set[str] = set()
     for style in kits.found(root):
         try:
             kit = kits.load(style, root)
@@ -610,11 +613,18 @@ def _owned(root: Path) -> Iterable[tuple[str, str, str, tuple[str, ...], Any]]:
         ]
         own += [("block", name, said, kits.example(said)) for name, said in kit.blocks.items()]
         for base, name, said, example in own:
-            doc = f"{said.get('use', '').rstrip('.')}. Needs `kit: {style}`.".lstrip(". ")
+            plain = json.dumps([base, name, said], ensure_ascii=False, sort_keys=True)
+            if plain in seen:  # a style has the parts of the one it extends
+                continue
+            seen.add(plain)
+            doc = f"`kit: {style}`"
             if base == "block":
-                doc += f" Among other elements: `type: {name}`."
-                doc += f" Blanks: {', '.join(said['params'])}." if said.get("params") else ""
-            yield base, name, doc, _Own((said.get("use", ""),)), example
+                doc += f", `type: {name}` on a canvas"
+                doc += f", blanks {', '.join(said['params'])}" if said.get("params") else ""
+            tags = _Own((said.get("use", ""),))
+            tags.style = style
+            doc = f"{doc}: {said['use']}" if said.get("use") else doc
+            yield base, name, doc, tags, json.loads(json.dumps(example))
 
 
 def _uses(kind: str, name: str) -> str:
@@ -635,7 +645,7 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
             "tags": words(" ".join((*tags, kind))),
             "doc": words(doc),
         }
-        rows.append((kind, name, doc, example, fields, isinstance(tags, _Own)))
+        rows.append((kind, name, doc, example, fields, getattr(tags, "style", "")))
     # (that there are 2,200 icons, or 50 kinds of diagram, does not make a word common)
     parts = [row for row in rows if row[0] not in ("icon", "diagram")]
     holds = {w: sum(any(w in f for f in row[4].values()) for row in parts) for w in wanted}
@@ -658,7 +668,10 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
                 score *= OWN
             if kind == "diagram":  # what moves by itself goes first
                 score *= STILL
-            found.append(Found(kind, name, _short(doc), _pasted(kind, name, example), score))
+            shown = _pasted(kind, name, example)
+            if own and shown.startswith("run "):
+                shown = f"run `reelspec kit show {own}`"
+            found.append(Found(kind, name, _short(doc), shown, score))
     found.sort(key=lambda f: -f.score)
     if not found or found[0].score < LEAST * whole:
         return []

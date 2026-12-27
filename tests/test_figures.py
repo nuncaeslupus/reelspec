@@ -10,7 +10,7 @@ import pytest
 from reelspec import timeline
 from reelspec.figures import KINDS, OWN, PIECES, PLAIN, figure_of
 from reelspec.find import text
-from reelspec.kit_verbs import show_text
+from reelspec.kit_verbs import new, show_text
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
 from reelspec.variants import use_variants
@@ -260,11 +260,26 @@ def test_find_gives_a_styles_own_drawing_first(tmp_path: Path) -> None:
     (folder / "kit.yaml").write_text(json.dumps(said), encoding="utf-8")
     for need in ("our rocket flying", "a rocket"):
         first = text([need], tmp_path).splitlines()[1]
-        assert first.startswith("block rocket: Our red rocket"), first
+        assert first.startswith("block rocket: `kit: shop`") and "Our red rocket" in first, first
         assert "kit: shop" in first and "type: rocket" in first
     raw = _raw({"id": "r", "type": "rocket", "at": [100, 100, 200, 400]}, kit="shop")
     out = resolve(raw, tmp_path)
     assert out.ok, out.findings
+
+
+def test_find_gives_the_blocks_of_a_new_style_and_of_its_child_once(tmp_path: Path) -> None:
+    folder = tmp_path / "reelspec" / "kits"
+    new("mine", tmp_path)
+    (folder / "zed").mkdir()
+    (folder / "zed" / "kit.yaml").write_text("name: zed\nversion: 1\nextends: mine\n", "utf-8")
+    for need in ("opening title", "how something grows", "code with its result"):
+        told = text([need], tmp_path)
+        assert "`kit: mine`, `type: " in told and "zed" not in told, told
+    # an example too long for a line is where a command that knows the style shows it
+    blocks = {"long": {"use": "Our longest list", "params": {}, "elements": [_person("a")]}}
+    blocks["long"]["params"] = {"rows": {"type": "list", "example": ["a long row of it"] * 40}}
+    (folder / "zed" / "kit.yaml").write_text(json.dumps({"name": "zed", "blocks": blocks}))
+    assert "reelspec kit show zed" in text(["our longest list"], tmp_path)
 
 
 def test_find_gives_who_fits_with_all_its_settings() -> None:
