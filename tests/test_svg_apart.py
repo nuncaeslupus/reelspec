@@ -53,6 +53,10 @@ KINDS = {
     " outline-width: 0; fill: {c}; }} .b\\:root {{ fill: {c}; }}</style>"
     + BOX
     + ' class="b:root"/>',
+    "a rule within a rule": "<style>svg {{ #g stop {{ stop-color: {c}; }} }}</style>"
+    '<linearGradient id="g"><stop/></linearGradient>' + BOX + ' fill="url(#g)"/>',
+    "a rule that the browser drops": "<style>.a {{ fill: {c}; }} .a, .b:unknown {{ fill: #0f0; }}"
+    "</style>" + BOX + ' class="a"/>',
     "in a query": "<style>@media all {{ g > .a {{ fill: {c}; }} }}</style><g>"
     + BOX
     + ' class="a"/></g>',

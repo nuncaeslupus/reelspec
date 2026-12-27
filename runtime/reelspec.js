@@ -73,7 +73,7 @@
     if (!named.size && !styles.length) return;
     let hash = 7;
     for (const c of g.outerHTML) hash = (hash * 31 + c.charCodeAt(0)) % 2147483647;
-    const nth = (drawings.get(hash) || 0) + 1, own = 'o' + hash.toString(36) + '-' + nth + '-';
+    const nth = (drawings.get(hash) || 0) + 1, own = '_r' + hash.toString(36) + '-' + nth + '-';
     drawings.set(hash, nth);
     const urls = (v) => v.replace(/url\((\s*["']?)#([^"')]+)(["']?\s*)\)/g, (all, a, id, b) => (named.has(id.trim()) ? 'url(' + a + '#' + own + id.trim() + b + ')' : all));
     for (const n of [g, ...g.querySelectorAll('*')]) {
@@ -97,19 +97,21 @@
       if (body == null) return head;
       if (/^\s*@(media|supports|layer|container|scope|starting-style)\b/i.test(head)) return mine(head) + '{' + ask(body) + '}';
       if (/^\s*@/.test(head)) return head + '{' + body + '}';
-      return split(mine(head), ',').map((c) => (c.includes('::') ? c : ':is(' + c + ')' + mark)).join(',') + '{' + body + '}';
+      const all = split(mine(head), ','), inner = body.replace(/[^{};]+(?=\{)/g, mine); // the rules within it
+      if (!all.every((c) => c.includes('|') || CSS.supports('selector(' + c + ')'))) return ''; // the browser drops it whole
+      return all.map((c) => (c.includes('::') ? c : ':is(' + c + ')' + mark)).join(',') + '{' + inner + '}';
     }).join('\n');
     for (const n of styles) n.textContent = urls(ask(n.textContent.replace(/<!--|-->/g, '')));
   }
   // What an escaped name in a selector says.
   const plain = (id) => id.replace(/\\(?:([0-9a-f]{1,6})\s?|(.))/gi, (all, hex, c) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff)) : c));
-  const BITS = /\/\*[^]*?(?:\*\/|$)|\\[^]|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|url\(\s*[^"')\s][^)]*\)|[^]/gi; // of a style sheet: a comment, a text, an address or a letter
+  const BITS = /\/\*[^]*?(?:\*\/|$)|\\[^]|"(?:\\[^]|[^"\\]+)*"|'(?:\\[^]|[^'\\]+)*'|url\(\s*[^"')\s][^)]*\)|[^]/gi; // of a style sheet: a comment, a text, an address or a letter
   // A style sheet as [what stands before the braces, what is in them], or [an `@import`;].
   function rules(css) {
     const out = [];
     let head = '', body = null, deep = 0;
     for (const [bit] of css.matchAll(BITS)) {
-      if (bit.startsWith('/*')) continue;
+      if (bit.startsWith('/*')) { if (body != null) body += ' '; continue; }
       if (bit === '{' && deep++ === 0) { body = ''; continue; }
       if (bit === '}' && (deep = Math.max(0, deep - 1)) === 0) { if (body != null) out.push([head, body]); head = ''; body = null; continue; }
       if (body != null) body += bit; else head += bit;
