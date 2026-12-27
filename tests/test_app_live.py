@@ -68,6 +68,18 @@ def heard() -> Iterator[tuple[live.Live, Heard]]:
     assert model.VALID_SCENES is None
 
 
+def test_a_slow_save_is_not_a_mistake(heard: tuple[live.Live, Heard], tmp_path: Path) -> None:
+    worker, ear = heard
+    path = tmp_path / "one.yaml"
+    path.write_text(BOARD)
+    worker.show(path)
+    ear.next("board")
+    with path.open("w") as file:  # empty from here to the write
+        time.sleep(0.5)
+        file.write(BOARD.replace("Hello", "Hola"))
+    assert "Hola" in json.dumps(ear.next("board")["board"])
+
+
 def test_each_save_sends_the_new_video_and_a_mistake_only_says_so(
     heard: tuple[live.Live, Heard], tmp_path: Path
 ) -> None:
