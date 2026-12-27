@@ -2,6 +2,7 @@
 
 import io
 from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 import pytest
@@ -131,3 +132,16 @@ def test_a_path_among_the_defs_is_still_one_to_go_along(tmp_path: Path) -> None:
             " return [b.x + b.width / 2, b.y + b.height / 2]; })()"
         )
     assert box == [pytest.approx(300, abs=1), pytest.approx(100, abs=1)]
+
+
+def test_a_long_rule_is_read_in_no_time(tmp_path: Path) -> None:
+    long = "background: url(data:image/png;base64," + "A" * 200_000 + ")"
+    (tmp_path / "a.svg").write_text(f"{HEAD} viewBox='0 0 9 9'><style>.q {{{long}}}</style></svg>")
+    el = {"type": "image", "src": "a.svg", "at": [0, 0, 200, 200]}
+    board = {"dur": 1, "canvas": {"size": [640, 360], "elements": [el]}}
+    out = resolve({"version": 1, "title": "t", "scenes": [board]}, tmp_path)
+    with Session((640, 360)) as s:
+        s.page.set_default_timeout(10_000)
+        start = perf_counter()
+        timeline.load(s, out.board)
+        assert perf_counter() - start < 10  # it took 107 s

@@ -97,9 +97,9 @@
       if (body == null) return head;
       if (/^\s*@(media|supports|layer|container|scope|starting-style)\b/i.test(head)) return mine(head) + '{' + ask(body) + '}';
       if (/^\s*@/.test(head)) return head + '{' + body + '}';
-      const all = split(mine(head), ','), inner = body.replace(/[^{};]+(?=\{)/g, mine); // the rules within it
-      if (!all.every((c) => c.includes('|') || CSS.supports('selector(' + c + ')'))) return ''; // the browser drops it whole
-      return all.map((c) => (c.includes('::') ? c : ':is(' + c + ')' + mark)).join(',') + '{' + inner + '}';
+      const all = split(mine(head), ','), inner = body.replace(/(?<=^|[{};])[^{};]+(?=\{)/g, mine); // the rules within it
+      if (!all.every((c) => /\||^\s*[>+~]/.test(c) || CSS.supports('selector(' + c + ')'))) return ''; // the browser drops it whole
+      return all.map((c) => (/::|^\s*[>+~]/.test(c) ? c : ':is(' + c + ')' + mark)).join(',') + '{' + inner + '}';
     }).join('\n');
     for (const n of styles) n.textContent = urls(ask(n.textContent.replace(/<!--|-->/g, '')));
   }
