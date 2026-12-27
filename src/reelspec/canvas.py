@@ -706,9 +706,16 @@ def _true_to_life(i: int, scene: Json, default: tuple[float, float]) -> list[Fin
         return []
     path: list[str | int] = ["scenes", i, "canvas"]
     high = canvas.get("size", default)[1]
+    grows = {
+        str(name)
+        for e in canvas.get("timeline", [])
+        if e.get("action") == "animate" and {"at", "scale"} & set(e.get("to", {}))
+        for name in (e["target"] if isinstance(e.get("target"), list) else [e.get("target")])
+        if "scale" in e["to"] or len(e["to"]["at"]) == 4
+    }
     out = [
         Finding(_pointer([*path, "elements", j, "at"]), "W-SCALE", "warning", why, scene=i)
-        for j, why in out_of_scale(canvas["elements"], high)
+        for j, why in out_of_scale(canvas["elements"], high, grows)
     ]
     for j, entry in enumerate(canvas.get("timeline", [])):
         natural, dur = entry.get("_natural"), entry.get("dur")

@@ -130,3 +130,54 @@ def test_a_walk_in_a_hurry_is_said() -> None:
 def test_the_paces_are_in_order() -> None:
     order = ["old", "tired", "robot", "walk", "hurried", "run"]
     assert [pace(g) for g in order] == sorted(pace(g) for g in order)
+
+
+def _durs(*line: Any, more: Any = ()) -> list[float]:
+    man = {"id": "p", "type": "person", "figure": "man", "at": [200, 500, 200, 240]}
+    out = _ready(man, *more, line=[{"target": "p", "action": "walk", **e} for e in line])
+    return [e.get("dur") for e in out["scenes"][0]["canvas"]["timeline"]]
+
+
+def test_a_walk_starts_where_the_last_one_ended() -> None:
+    there, back = _durs({"at": 0, "to": [1100, 500]}, {"at": 8, "to": [300, 500]})
+    assert back == pytest.approx(there * 8 / 9, abs=0.02)
+    # written out of order, and with other things that take it elsewhere in between
+    back, there = _durs({"at": 8, "to": [300, 500]}, {"at": 0, "to": [1100, 500]})
+    assert back == pytest.approx(there * 8 / 9, abs=0.02)
+    jump = {"at": 7, "action": "jump", "by": [100, 0]}
+    assert _durs({"at": 0, "to": [1100, 500]}, jump, {"at": 8, "to": [300, 500]})[2] == there
+    put = {"at": 1, "action": "animate", "to": {"at": [1100, 500]}, "dur": 1}
+    assert _durs(put, {"at": 8, "by": [-900, 0]}, {"at": 16, "to": [1100, 500]})[1:] == [there] * 2
+    gone = {"at": 1, "action": "along", "path": "M0 0L500 90", "dur": 1}
+    assert _durs(gone, {"at": 8, "to": [300, 500]})[1] in (None, 2)
+
+
+def test_a_walk_beside_something_is_natural_too(page: Session) -> None:
+    box = {"id": "q", "type": "shape", "at": [1300, 500, 200, 240]}
+    (dur,) = _durs({"at": 0, "to": "q"}, more=(box,))
+    man = {"id": "p", "type": "person", "figure": "man", "at": [200, 500, 200, 240]}
+    go = {"at": 0, "target": "p", "action": "walk", "to": "q"}
+    page.load(_ready(man, box, line=[go]))
+    left = "() => document.querySelector('[data-el=\"p\"]').getBoundingClientRect().x"
+    page.seek(0)
+    start = page.page.evaluate(left)
+    page.seek(dur + 0.5)
+    way = page.page.evaluate(left) - start
+    assert _durs({"at": 0, "by": [round(way), 0]}) == [pytest.approx(dur, abs=0.03)]
+
+
+def test_odd_sizes_and_kinds_get_a_finding() -> None:
+    for more, size in (({"kind": ["car"]}, "real"), ({"kind": "car"}, "0x")):
+        out = resolve(
+            _board(
+                ROAD, {"id": "v", "type": "vehicle", **more, "at": {"above": "road", "size": size}}
+            ),
+            Path("."),
+        )
+        assert not out.ok
+
+
+def test_one_that_grows_is_not_out_of_proportion() -> None:
+    car = _on("vehicle", [200, 70], kind="car")
+    grow = {"at": 0, "target": "car", "action": "animate", "to": {"at": [900, 600, 665, 200]}}
+    assert _codes(ROAD, _on("person", "real"), car, line=[grow]) == []

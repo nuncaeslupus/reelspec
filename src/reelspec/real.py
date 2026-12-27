@@ -8,17 +8,19 @@ of proportion with it. A `walk` with no `dur` lasts as long as its way takes at 
 """
 
 import math
+from collections.abc import Iterable, Sequence, Set
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from reelspec.actions_inplace import set_props
 from reelspec.templates import Json
 from reelspec.textures import BASES
 
 REAL: Json = yaml.safe_load((Path(__file__).parent / "assets" / "real.yaml").read_text())
 METRE = 0.14  # of the canvas's height, when it says no `metre`
-SIZE = r"^(real|\d+(\.\d+)?x)$"  # a `size` in words
+SIZE = r"^(real|(?=.*[1-9])\d+(\.\d+)?x)$"  # a `size` in words
 SEATED = 127 * 0.8  # px of a vehicle's drawing to a metre of who rides it (person.js `rider`)
 GROUND = 0.1  # of the canvas's height: how far apart two may stand and be as near
 BEHIND = 0.25  # the same, for one that is farther and yet drawn larger: that is never so
@@ -34,6 +36,8 @@ def metres(el: Json) -> tuple[float, float] | None:
     from reelspec.elements_vehicles import KINDS, view_of
 
     kind = el.get("kind")
+    if not isinstance(kind, str | None):  # said by the schema, which reads it later
+        return None
     if el.get("type") == "person" and "src" not in el:
         w, h = REAL["person"]
         return w, h
@@ -74,14 +78,18 @@ def _near(a: _Stands, b: _Stands, high: float) -> bool:
     return apart <= GROUND or (apart <= BEHIND and far[3] > close[3])
 
 
-def out_of_scale(elements: list[Any], high: float) -> list[tuple[int, str]]:
-    """(index, what to say) of each that is out of proportion with who stands beside it."""
+def out_of_scale(
+    elements: list[Any], high: float, grows: Set[str] = frozenset()
+) -> list[tuple[int, str]]:
+    """(index, what to say) of each that is out of proportion with who stands beside it.
+
+    `grows`: the ids of those that change size, so theirs may be so for a moment."""
     on: list[_Stands] = []
     for i, el in enumerate(elements):
         at = el.get("at")
         if el.get("type") not in ("person", "vehicle", "animal") or "_held" in el or "in" in el:
             continue
-        if not isinstance(at, list) or len(at) != 4 or el.get("fly"):
+        if not isinstance(at, list) or len(at) != 4 or el.get("fly") or el.get("id") in grows:
             continue
         if any(isinstance(v, bool) or not isinstance(v, int | float) for v in at):
             continue
@@ -129,29 +137,89 @@ def pace(gait: Any) -> float:
     return float(fast)
 
 
-def natural(entry: Json, el: Json, gait: Any, wide: float) -> float | None:
-    """The seconds a `walk` takes at its natural pace; None when its way is not in numbers."""
+def _numbers(value: Any) -> bool:
+    return isinstance(value, list) and all(
+        isinstance(v, int | float) and not isinstance(v, bool) for v in value
+    )
+
+
+class Places:
+    """Where each element of a canvas is, as its timeline is read in order: the box it has and
+    how far it walked from it, or None once that can't be told in numbers."""
+
+    def __init__(self, elements: Iterable[Json], wide: float) -> None:
+        self.wide = wide
+        self.at: dict[str, tuple[float, float, float, float] | None] = {}
+        self.gone: dict[str, tuple[float, float]] = {}
+        for el in elements:
+            if isinstance(name := el.get("id"), str):
+                size = [200, 240] if el.get("type") == "person" else []
+                self._put(name, el.get("at"), size)
+
+    def _put(self, name: str, at: Any, size: Sequence[float]) -> None:
+        full = [*at[:2], *(at[2:] or size)] if _numbers(at) else []
+        self.at[name] = (full[0], full[1], full[2], full[3]) if len(full) == 4 else None
+
+    def box(self, name: Any) -> tuple[float, float, float, float] | None:
+        """Where it is by now."""
+        if not isinstance(name, str) or not (at := self.at.get(name)):
+            return None
+        dx, dy = self.gone.get(name, (0, 0))
+        return at[0] + dx, at[1] + dy, at[2], at[3]
+
+    def spot(self, to: Any, name: str) -> tuple[float, float] | None:
+        """Where a `walk` says it starts or ends, as the page has it (person.js `place`)."""
+        if (me := self.box(name)) is None:
+            return None
+        x, y, w, _ = me
+        if to in ("left", "right"):
+            return (-w * 1.1 if to == "left" else self.wide + w * 0.1), y
+        if isinstance(to, list):
+            return (to[0], to[1]) if _numbers(to) and len(to) > 1 else None
+        if (other := self.box(to)) is None:
+            return None
+        middle = other[0] + other[2] / 2
+        side = -1 if x + w / 2 < middle else 1  # the near side of it
+        return middle + side * (other[2] + w) / 2 * 0.9 - w / 2, y
+
+    def walk(self, entry: Json, name: str) -> float | None:
+        """How far a `walk` goes, in px; it is there from now on."""
+        me = self.box(name)
+        here = me and me[:2]
+        end = self.spot(entry["to"], name) if "to" in entry else here
+        if end and "to" not in entry and "by" in entry:
+            end = end[0] + entry["by"][0], end[1] + entry["by"][1]
+        start = self.spot(entry["from"], name) if "from" in entry else here
+        if end is None or me is None:
+            self.at[name] = None
+            return None
+        dx, dy = self.gone.get(name, (0, 0))
+        self.gone[name] = dx + end[0] - me[0], dy + end[1] - me[1]
+        return math.dist(start, end) if start else None
+
+    def read(self, entry: Json) -> None:
+        """What an entry that is not a `walk` does to where its targets are."""
+        does, named = entry.get("action"), entry.get("target")
+        to = set_props(entry) if does == "set" else entry.get("to")
+        for name in named if isinstance(named, list) else [named]:
+            if not isinstance(name, str) or not (at := self.at.get(name)):
+                continue
+            by = entry.get("by")
+            if does in ("move", "along"):
+                self.at[name] = None
+            elif does == "jump" and isinstance(by, list) and _numbers(by):
+                dx, dy = self.gone.get(name, (0, 0))
+                self.gone[name] = dx + by[0], dy + by[1]
+            elif does in ("animate", "set") and isinstance(to, dict) and "at" in to:
+                self._put(name, to["at"], list(at[2:]))
+
+
+def natural(way: float, el: Json, gait: Any) -> float | None:
+    """The seconds a `walk` of so many px takes at its natural pace."""
     from reelspec.figures import said_of
 
-    at = el.get("at")
-    if not isinstance(at, list) or any(not isinstance(v, int | float) for v in at):
-        return None
-    x, y, w, h = at if len(at) == 4 else (*at, 200, 240)
-    ends = {"left": -w * 1.1, "right": wide + w * 0.1}
-
-    def spot(value: Any) -> tuple[float, float] | None:
-        if isinstance(value, str) and value in ends:
-            return ends[value], y
-        if isinstance(value, list) and all(isinstance(v, int | float) for v in value):
-            return value[0], value[1]
-        return None
-
-    start = spot(entry["from"]) if "from" in entry else (x, y)
-    end = spot(entry["to"]) if "to" in entry else (x, y)
-    if start is None or end is None:
-        return None
-    by = entry.get("by", [0, 0])
-    way = math.hypot(end[0] + by[0] - start[0], end[1] + by[1] - start[1])
+    at = el["at"]
+    w, h = at[2:] if len(at) == 4 else (200, 240)
     small = 1 - 0.42 * said_of(el["figure"])["young"] if "figure" in el else 1
     each = _per_metre({"type": "person"}, w, h)
     return way / each / (pace(gait) * math.sqrt(small)) if each > 0 else None

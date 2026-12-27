@@ -42,7 +42,7 @@ All take `at`, `dur`, a list of targets, `stagger`; two at once add up (talk and
 - `{ target: ana, action: walk, from: left, dur: 2.5 }` comes in to its `at`; `to: right` leaves;
   `to: robot` stops beside it; `to: [x, y]` and `by: [300, 0]` too. The steps fit the way. Leave
   `dur` out: it goes at the natural pace of its gait and size (a grandpa is three times slower
-  than a man), and the scene has to last as long. It is seen from the side; `view: side` on the
+  than a man; 2 s after a `move` or an `along`), and the scene has to last as long. It is seen from the side; `view: side` on the
   element keeps it so when it stands.
 - Its `gait` is a way of walking: `walk`, `run`, `sneak`, `old`, `tired`, `limping`, `robot`,
   `soldier`, `monster`, `zombie`, `heavy`, `hurried`. For any other, settings from 0 to 1, over a

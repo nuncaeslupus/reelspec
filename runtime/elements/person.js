@@ -247,14 +247,14 @@
 
   // `el._figure` (figures.py): the same drawing with other pieces, colours and proportions.
   function drawn(node, el) {
-    const D = { behind: [], back: [], front: [], hold: [], big: 1, size: 1, ...P.person, ...el._figure };
+    const D = { behind: [], back: [], front: [], hold: [], big: 1, size: 1, snout: true, nape: 1, ...P.person, ...el._figure };
     const colour = colours(el, D.colors), g = box(D.view), whole = g.appendChild(svgEl('g', {})), hips = whole.appendChild(svgEl('g', {}));
     const line = (of, w) => ({ fill: 'none', stroke: colour(of), 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
     const behind = hips.appendChild(svgEl('g', {})), nape = behind.appendChild(svgEl('g', {}));
     const backs = parts(nape, D.back, colour), capes = parts(behind, D.behind, colour);
     const legs = [0, 1].map(() => hips.appendChild(svgEl('polyline', line(D.leg.fill, D.leg.width))));
     const upper = hips.appendChild(svgEl('g', {}));
-    const torso = parts(upper, D.parts, colour), head = upper.appendChild(svgEl('g', {})), snout = D.snout && head.appendChild(svgEl('ellipse', { fill: colour('skin'), cy: 52, rx: 5, ry: 4 }));
+    const torso = parts(upper, D.parts, colour), head = upper.appendChild(svgEl('g', {})), snout = D.snout && head.appendChild(svgEl('rect', { fill: colour('skin'), y: 48, width: 10, height: 8, rx: 5, ry: 4 }));
     const skull = parts(head, D.head, colour);
     const at0 = D.eyes.at, balls = at0.map(([cx, cy]) => D.eyes.white && head.appendChild(svgEl('ellipse', { cx, cy, rx: D.eyes.white, fill: '#ffffff', stroke: colour('face'), 'stroke-opacity': 0.35 })));
     const eyes = at0.map(([cx, cy]) => head.appendChild(svgEl('ellipse', { cx, cy, rx: D.eyes.r, ry: D.eyes.r, fill: colour(D.eyes.fill) })));
@@ -284,12 +284,12 @@
       sided = side;
       turners.forEach((f) => f(side));
       [eyes, balls, lashes, brows].forEach((l) => { if (l.length > 1 && l[1]) l[1].style.opacity = String(clamp(1 - 2 * side)); }); // the far eye
-      if (snout) set(snout, 'cx', lerp(108, 123, side));
+      if (snout) set(snout, 'x', lerp(103, 118, side));
       if (temple) temple.style.opacity = String(clamp(2 * side - 1));
       const far = side > 0.5;
       upper.insertBefore(arms[0], far ? upper.firstChild : arms[1]);
       upper.insertBefore(hands[0], far ? arms[0].nextSibling : hands[1]);
-      legs[0].style.filter = 'brightness(' + (1 - 0.16 * side) + ')';
+      legs[0].style.filter = side ? 'brightness(' + (1 - 0.16 * side) + ')' : '';
       arms[0].style.filter = 'brightness(' + (0.88 - 0.14 * side) + ')';
     };
     const list = (pts) => pts.map((xy) => xy.join(',')).join(' '), set = (n, k, v) => n.setAttribute(k, String(v));
