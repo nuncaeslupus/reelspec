@@ -8,7 +8,7 @@
   const R = window.reelspec;
   const { clamp } = R.util;
   const FADE = 0.4; // s
-  const NIGHT = '#0a1030', DEEP = 0.36; // each of its steps of dusk lets this much less through
+  const NIGHT = '#0a1030', DARK = 0.74; // how much less goes through once it is night, over all the steps of dusk
 
   R.element('map', {
     span: (el) => Math.max((+el.start || 0) + (+el.dur || 0), el._night ? el._night.at + el._night.dur : 0),
@@ -24,7 +24,7 @@
         borders.push(...svg.querySelectorAll('path[stroke=border]'));
         svg.style.overflow = 'hidden'; // each layer too: the land goes on past the box
         for (const n of svg.querySelectorAll('[data-water]')) n.style.fill = R.paint(el.water);
-        for (const n of svg.querySelectorAll('[data-night]')) { n.style.fill = R.paint((el.night || {}).color, NIGHT); n.style.fillOpacity = DEEP; }
+        for (const n of svg.querySelectorAll('[data-night]')) { n.style.fill = R.paint((el.night || {}).color, NIGHT); n.style.fillOpacity = 1 - (1 - DARK) ** (1 / el._night.dusk.length); }
         for (const n of svg.querySelectorAll('path[fill=land]')) n.style.cssText = 'fill:' + land + ';stroke:' + border;
         for (const [id, own] of Object.entries(el._paint)) {
           for (const n of groups.get(id)[0].children) {
