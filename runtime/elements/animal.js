@@ -53,7 +53,7 @@
       };
       // Steps are shorter as it goes slower, and as many as the way takes; all but still, it stands.
       const full = stride || o.long, long = (pace) => 0.4 + 0.6 * smooth(clamp(pace / full / 0.5));
-      const pace = (st) => long(st.pace || 0) * smooth(clamp((st.pace || 0) / full / 0.05));
+      const pace = (st) => long(st.pace || 0) * smooth(st.sure || 0) * smooth(clamp((st.pace || 0) / full / 0.03));
       let view = [0, 0, 100, 100], draw;
 
       if (o.shape === 'four') draw = four(); else if (o.shape === 'bird') draw = bird(); else if (o.shape === 'fish') draw = fish(); else draw = wings();
@@ -278,7 +278,7 @@
         update(st, t) {
           const way = st.props.flip ? -1 : 1;
           flipped.setAttribute('transform', way < 0 ? `translate(${n1(2 * view[0] + view[2])} 0) scale(-1 1)` : '');
-          draw(st, t, st.gone || 0, pace(st));
+          draw(st, t, st.trod || 0, pace(st));
         },
       };
     },

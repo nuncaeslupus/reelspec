@@ -177,3 +177,21 @@ def test_what_is_drawn_once_is_not_set_later() -> None:
         canvas = {"size": [1000, 600], "elements": [_car()], "timeline": [go]}
         board = {"version": 1, "title": "t", "scenes": [{"dur": 3, "canvas": canvas}]}
         assert (canvas_checks(board) == []) is ok
+
+
+def test_blocks_in_blocks_count_each_size(session: Session) -> None:
+    inner = {"size": [400, 200], "elements": [_car(at=[0, 0, 400, 200])]}
+    outer = {"size": [400, 200], "elements": [{"id": "i", "type": "in1", "at": [0, 0, 200, 100]}]}
+    use = {"id": "b", "type": "out1", "at": [0, 0, 800, 400]}
+    board = {"blocks": {"in1": inner, "out1": outer}}
+    _load(session, use, line=[_go("b", at=[200, 0])], **board)
+    session.seek(2)
+    got = session.page.evaluate(TURNS.replace('"v"', '"b-i-v"'))[0]
+    assert got == pytest.approx(200 / 2 / 14 * 180 / pi, rel=1e-3)  # x2 and x0.5: its own size
+
+
+def test_one_that_leaves_is_still_measured(session: Session) -> None:
+    out = {"at": 1.5, "target": "v", "action": "fade-out", "dur": 0.5}
+    _load(session, _car(), line=[_go(at=[300, 100]), out])
+    rows = [r for r in session.measure() if r["element"] == "v"]
+    assert all(isinstance(n, int | float) for n in rows[0]["frozen"])

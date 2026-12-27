@@ -54,7 +54,7 @@
         unit: (a, b) => Math.min(a / w, b / h),
         update(st, t) {
           const way = st.props.flip ? -1 : 1;
-          for (const q of wheels) q.m.setAttribute('transform', `translate(${q.x} ${q.y}) rotate(${(((st.gone || 0) / q.r) * 180) / Math.PI})`);
+          for (const q of wheels) q.m.setAttribute('transform', `translate(${q.x} ${q.y}) rotate(${(((st.trod || 0) / q.r) * 180) / Math.PI})`);
           for (const q of blades) {
             const u = t * q.rate * TAU;
             if (q.round) q.n.setAttribute('transform', `rotate(${(u * 180) / Math.PI} ${q.x} ${q.y})`);

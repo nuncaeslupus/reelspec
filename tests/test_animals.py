@@ -165,3 +165,20 @@ def test_a_cut_is_no_step(session: Session) -> None:
         now = session.page.evaluate(FEET)
         assert [y for _, y in now] == pytest.approx([y for _, y in first], abs=0.01), t
         assert now[0][0] - now[1][0] == pytest.approx(first[0][0] - first[1][0], abs=0.01), t
+
+
+@pytest.mark.parametrize("gait", ["walk", "run"])
+def test_legs_do_not_snap_as_it_starts_and_stops(session: Session, gait: str) -> None:
+    go = {"at": 1, "target": "v", "action": "animate", "to": {"at": [300, 100]}, "dur": 1}
+    _load(session, _animal(gait=gait), line=[go | {"ease": "linear"}])
+    most, last = [0.0, 0.0], None
+    for i in range(20, 80):
+        session.seek(i / 30)
+        box = 100 + 200 * min(1, max(0, i / 30 - 1))
+        feet = [x - box for x, _ in session.page.evaluate(FEET)]
+        if last:
+            step = max(abs(a - b) for a, b in zip(feet, last, strict=True))
+            mid = 1.3 < i / 30 < 1.7
+            most[mid] = max(most[mid], step)
+        last = feet
+    assert most[0] < 1.8 * most[1], most

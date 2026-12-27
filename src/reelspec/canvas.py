@@ -325,7 +325,7 @@ def _misfit(
             return [] if beside else ["props"], f"set fields do not fit {target!r}: {bad}"
         el: Json = next((e for _, e in elements_of(scene) if e.get("id") == target), {})
         if fixed := [k for k in props if k in FIXED.get(str(el.get("type")), ())]:
-            why = f"`{fixed[0]}` of a {el['type']} stays as it is drawn: show a second one instead"
+            why = f"`{fixed[0]}` of {target!r} stays as it is drawn: show a second one instead"
             return [] if fixed[0] not in entry.get("props", {}) else ["props"], why
         if el.get("type") == "shape" and props.keys() & {"kind", "hand", *KIND_FIELDS}:
             if props.get("kind", el.get("kind", "rect")) != el.get("kind", "rect"):

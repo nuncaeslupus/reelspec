@@ -44,7 +44,10 @@ def animal_of(el: Json) -> Json:
 
 def has_neck(el: Json) -> bool:
     """Its `head` goes down: not a fish's or a bee's."""
-    return el.get("type") == "animal" and KINDS[el["kind"]]["shape"] in ("four", "bird")
+    return el.get("type") == "animal" and KINDS.get(el.get("kind", ""), {}).get("shape") in (
+        "four",
+        "bird",
+    )
 
 
 def _sized(el: Json, key: str, kind: Json) -> bool:
