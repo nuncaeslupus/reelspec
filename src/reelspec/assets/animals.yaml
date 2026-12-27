@@ -3,29 +3,31 @@
 # `four`: `long` from hip to shoulder, `deep` the body, `legs` how long, `leg` how wide, `rump` and
 # `belly` more or less of it; `neck` how long and `up` its angle; `head` its radius, `snout` how
 # long and `muzzle` how thick; `ears`, `horns`, `tail`, `mane`, `coat`, `hump`: which piece.
+# `tuck`: how far the belly goes up to the flank, 0 to 1; `stop`: the step from forehead to muzzle, 0
+# to 1; `bib`: a light throat; `disk`: a pig's snout.
 # `bird`: `long`, `deep`, `up` its slope, `neck`, `head`, `beak`, `legs`, `wing`, `tail`.
 # `fish`: `long`, `deep`, `tail`, `fin`; `flat`: its tail goes up and down.
 colors: { body: "#b98a5a", light: "#f3e3cc", dark: "#3a2c22", mark: "#5b4231", nose: "#2b2220", eye: "#1f1a18", horn: "#e9dfc8" }
 kinds:
-  dog: { shape: four, long: 78, deep: 40, legs: 44, leg: 11, neck: 24, up: 48, head: 19, snout: 15, muzzle: 0.55, ears: floppy, tail: up }
-  cat: { shape: four, long: 72, deep: 34, legs: 34, leg: 9, neck: 14, up: 40, head: 18, snout: 5, muzzle: 0.45, ears: pointed, tail: long, whiskers: true, colors: { body: "#e2a45c", mark: "#c07a35" }, coat: stripes }
-  horse: { shape: four, long: 110, deep: 54, legs: 82, leg: 13, neck: 62, up: 56, head: 19, snout: 30, muzzle: 0.72, ears: small, tail: hair, mane: neck, hoof: true, colors: { body: "#8a5530", mark: "#3a2418" } }
+  dog: { shape: four, tuck: 0.5, bib: true, long: 66, deep: 40, legs: 44, leg: 11, neck: 24, up: 48, head: 19, snout: 15, muzzle: 0.55, ears: floppy, tail: up }
+  cat: { shape: four, tuck: 0.35, bib: true, long: 62, deep: 34, legs: 34, leg: 9, neck: 14, up: 40, head: 18, snout: 5, muzzle: 0.45, ears: pointed, tail: long, whiskers: true, colors: { body: "#e2a45c", mark: "#c07a35" }, coat: stripes }
+  horse: { shape: four, tuck: 0.4, long: 110, deep: 54, legs: 82, leg: 13, neck: 62, up: 56, head: 19, snout: 30, muzzle: 0.72, ears: small, tail: hair, mane: neck, hoof: true, colors: { body: "#8a5530", mark: "#3a2418" } }
   donkey: { shape: four, long: 92, deep: 48, legs: 60, leg: 12, neck: 42, up: 50, head: 18, snout: 25, muzzle: 0.75, ears: tall, tail: tuft, mane: neck, hoof: true, colors: { body: "#8f8a86", mark: "#4b4744" } }
-  zebra: { shape: four, long: 104, deep: 52, legs: 72, leg: 12, neck: 52, up: 54, head: 18, snout: 27, muzzle: 0.72, ears: small, tail: tuft, mane: neck, hoof: true, coat: stripes, colors: { body: "#f6f5f2", mark: "#23211f" } }
+  zebra: { shape: four, tuck: 0.25, long: 104, deep: 52, legs: 72, leg: 12, neck: 52, up: 54, head: 18, snout: 27, muzzle: 0.72, ears: small, tail: tuft, mane: neck, hoof: true, coat: stripes, colors: { body: "#f6f5f2", mark: "#23211f" } }
   cow: { shape: four, long: 118, deep: 66, legs: 54, leg: 15, belly: 6, neck: 30, up: 24, head: 21, snout: 22, muzzle: 0.85, ears: side, horns: short, tail: tuft, hoof: true, coat: patches, colors: { body: "#f6f3ee", mark: "#2f2a28", light: "#efb9ae" } }
-  pig: { shape: four, long: 84, deep: 62, legs: 26, leg: 14, belly: 6, neck: 14, up: 8, head: 24, snout: 16, muzzle: 0.6, ears: pointed, tail: curl, hoof: true, colors: { body: "#f2a9a5", light: "#e88984", mark: "#c9706c" } }
+  pig: { shape: four, disk: true, long: 84, deep: 62, legs: 26, leg: 14, belly: 6, neck: 14, up: 8, head: 24, snout: 16, muzzle: 0.6, ears: pointed, tail: curl, hoof: true, colors: { body: "#f2a9a5", light: "#e88984", mark: "#c9706c" } }
   sheep: { shape: four, long: 74, deep: 56, legs: 34, leg: 9, neck: 20, up: 34, head: 16, snout: 14, muzzle: 0.7, ears: side, tail: stub, hoof: true, coat: wool, colors: { body: "#f4efe6", dark: "#3b3532", head: "#3b3532", legs: "#3b3532", light: "#3b3532" } }
   goat: { shape: four, long: 76, deep: 44, legs: 46, leg: 9, neck: 34, up: 52, head: 16, snout: 18, muzzle: 0.65, ears: side, horns: back, beard: true, tail: stub, hoof: true, colors: { body: "#d9cbb6" } }
-  deer: { shape: four, long: 84, deep: 42, legs: 66, leg: 8, neck: 46, up: 62, head: 15, snout: 17, muzzle: 0.6, ears: side, horns: antlers, tail: stub, hoof: true, coat: spots, colors: { body: "#b9783f", mark: "#f3e3cc" } }
-  camel: { shape: four, long: 104, deep: 52, legs: 82, leg: 12, neck: 64, up: 42, head: 17, snout: 21, muzzle: 0.75, ears: small, tail: tuft, hump: 2, colors: { body: "#d2a468", mark: "#a87d47" } }
-  giraffe: { shape: four, long: 78, deep: 50, legs: 104, leg: 11, rump: -6, neck: 142, up: 66, head: 16, snout: 21, muzzle: 0.65, ears: side, horns: knobs, tail: tuft, hoof: true, coat: patches, colors: { body: "#f0c878", mark: "#a8652c" } }
+  deer: { shape: four, tuck: 0.45, long: 84, deep: 42, legs: 66, leg: 8, neck: 46, up: 62, head: 15, snout: 17, muzzle: 0.6, ears: side, horns: antlers, tail: stub, hoof: true, coat: spots, colors: { body: "#b9783f", mark: "#f3e3cc" } }
+  camel: { shape: four, tuck: 0.5, stop: 0.3, long: 104, deep: 52, legs: 82, leg: 12, neck: 64, up: 42, head: 17, snout: 21, muzzle: 0.75, ears: small, tail: tuft, hump: 2, colors: { body: "#d2a468", mark: "#a87d47" } }
+  giraffe: { shape: four, tuck: 0.5, long: 78, deep: 50, legs: 104, leg: 11, rump: -6, neck: 142, up: 66, head: 16, snout: 21, muzzle: 0.65, ears: side, horns: knobs, tail: tuft, hoof: true, coat: patches, colors: { body: "#f0c878", mark: "#a8652c" } }
   elephant: { shape: four, long: 118, deep: 96, legs: 58, leg: 27, belly: 6, neck: 26, up: 22, head: 35, snout: 0, ears: fan, tail: tuft, trunk: true, colors: { body: "#9aa3ad", light: "#aab3bd", mark: "#6f7782" } }
-  lion: { shape: four, long: 98, deep: 46, legs: 48, leg: 14, neck: 24, up: 36, head: 22, snout: 13, muzzle: 0.7, ears: round, tail: tuft, mane: round, colors: { body: "#dca14f", mark: "#8a4b1f" } }
-  tiger: { shape: four, long: 104, deep: 46, legs: 44, leg: 14, neck: 20, up: 26, head: 22, snout: 12, muzzle: 0.7, ears: round, tail: long, coat: stripes, whiskers: true, colors: { body: "#ec8f33", mark: "#2c211b", light: "#fff3e0" } }
+  lion: { shape: four, tuck: 0.4, long: 86, deep: 48, legs: 48, leg: 14, neck: 24, up: 36, head: 22, snout: 13, muzzle: 0.7, ears: round, tail: tuft, mane: round, colors: { body: "#dca14f", mark: "#8a4b1f" } }
+  tiger: { shape: four, tuck: 0.35, bib: true, long: 92, deep: 46, legs: 44, leg: 14, neck: 20, up: 26, head: 22, snout: 12, muzzle: 0.7, ears: round, tail: long, coat: stripes, whiskers: true, colors: { body: "#ec8f33", mark: "#2c211b", light: "#fff3e0" } }
   bear: { shape: four, long: 98, deep: 66, legs: 40, leg: 20, neck: 18, up: 14, head: 25, snout: 15, muzzle: 0.55, ears: round, tail: stub, colors: { body: "#6b4630" } }
-  wolf: { shape: four, long: 88, deep: 42, legs: 50, leg: 11, neck: 24, up: 36, head: 19, snout: 19, muzzle: 0.5, ears: pointed, tail: bushy, colors: { body: "#7d858f", light: "#e4e7ea", mark: "#565d66" } }
-  fox: { shape: four, long: 72, deep: 32, legs: 34, leg: 8, neck: 16, up: 38, head: 17, snout: 17, muzzle: 0.4, ears: pointed, tail: bushy, colors: { body: "#e07a2f", light: "#fff4e6", mark: "#33241c", legs: "#33241c" } }
-  rabbit: { shape: four, long: 40, deep: 38, legs: 18, leg: 9, rump: 8, neck: 12, up: 44, head: 16, snout: 5, muzzle: 0.55, ears: long, tail: ball, gait: hop, colors: { body: "#cdbfae", light: "#ffffff" } }
+  wolf: { shape: four, tuck: 0.55, bib: true, long: 76, deep: 42, legs: 50, leg: 11, neck: 24, up: 36, head: 19, snout: 19, muzzle: 0.5, ears: pointed, tail: bushy, colors: { body: "#7d858f", light: "#e4e7ea", mark: "#565d66" } }
+  fox: { shape: four, tuck: 0.4, bib: true, long: 60, deep: 32, legs: 34, leg: 8, neck: 16, up: 38, head: 17, snout: 17, muzzle: 0.4, ears: pointed, tail: bushy, colors: { body: "#e07a2f", light: "#fff4e6", mark: "#33241c", legs: "#33241c" } }
+  rabbit: { shape: four, long: 40, deep: 38, legs: 18, leg: 9, rump: 4, neck: 12, up: 44, head: 16, snout: 5, muzzle: 0.55, ears: long, tail: ball, gait: hop, colors: { body: "#cdbfae", light: "#ffffff" } }
   mouse: { shape: four, long: 40, deep: 30, legs: 9, leg: 6, rump: 5, neck: 8, up: 8, head: 14, snout: 10, muzzle: 0.4, ears: big, tail: thin, whiskers: true, colors: { body: "#a3a7ad", light: "#f0b7b7", nose: "#e58a8a" } }
   turtle: { shape: four, long: 62, deep: 24, legs: 15, leg: 13, neck: 22, up: 24, head: 13, snout: 3, muzzle: 0.6, ears: none, tail: thin, shell: true, colors: { body: "#7fae5a", mark: "#4f7a3a", light: "#a8703a" } }
   bird: { shape: bird, long: 46, deep: 30, up: 20, neck: 6, head: 13, beak: 11, legs: 16, wing: 34, tail: fan, flies: true, colors: { body: "#3f8fd2", light: "#f4c98a", mark: "#2b6aa3", nose: "#f0a030" } }

@@ -43,10 +43,9 @@ BOX = """() => { const n = document.querySelector('[data-el="v"]'), b = n.getBou
   return [least('left') - b.left, b.right - most('right'), least('top') - b.top,
     b.bottom - most('bottom')]; }"""
 HTML = "() => document.querySelector('[data-el=\"v\"] svg').innerHTML"
-# where the legs end, on the screen: [x, y] each
-FEET = """() => [...document.querySelectorAll('[data-el="v"] path')].filter((p) =>
-    /^M\\S+ \\S+L\\S+ \\S+L\\S+ \\S+$/.test(p.getAttribute('d')))
-  .map((p) => { const [x, y] = p.getAttribute('d').split('L').pop().split(' ').map(Number);
+# a point of each foot, on the screen: [x, y] each
+FEET = """() => [...document.querySelectorAll('[data-el="v"] .foot')].map((p) => {
+    const [x, y] = p.getAttribute('d').match(/-?[\\d.]+/g).map(Number);
     const q = new DOMPoint(x, y).matrixTransform(p.getScreenCTM()); return [q.x, q.y]; })"""
 
 
@@ -63,6 +62,15 @@ def test_a_kind_stands_on_its_ground_inside_its_box(session: Session, kind: str)
         assert min(left, right, above) > -14 and below > -10, (t, left, right, above, below)
     if KINDS[kind]["shape"] == "four":
         assert below < 12
+
+
+@pytest.mark.parametrize("kind", ["rabbit", "dog"])
+def test_a_hop_stays_in_the_box(session: Session, kind: str) -> None:
+    go = {"at": 0, "target": "v", "action": "animate", "to": {"at": [500, 100]}, "dur": 3}
+    _load(session, _animal(kind=kind, gait="hop"), line=[go | {"ease": "linear"}])
+    for i in range(20):
+        session.seek(1 + i / 20)
+        assert session.page.evaluate(BOX)[2] > -6, i
 
 
 @pytest.mark.parametrize("flip", [False, True])
@@ -193,12 +201,13 @@ def test_a_cut_is_no_step(session: Session) -> None:
 
 @pytest.mark.parametrize("gait", ["walk", "run"])
 def test_legs_do_not_snap_as_it_starts_and_stops(session: Session, gait: str) -> None:
-    go = {"at": 1, "target": "v", "action": "animate", "to": {"at": [300, 100]}, "dur": 1}
+    # farther than one stride, so that the middle of the way has a whole one to compare with
+    go = {"at": 1, "target": "v", "action": "animate", "to": {"at": [350, 100]}, "dur": 1}
     _load(session, _animal(gait=gait), line=[go | {"ease": "linear"}])
     most, last = [0.0, 0.0], None
     for i in range(20, 80):
         session.seek(i / 30)
-        box = 100 + 200 * min(1, max(0, i / 30 - 1))
+        box = 100 + 250 * min(1, max(0, i / 30 - 1))
         feet = [x - box for x, _ in session.page.evaluate(FEET)]
         if last:
             step = max(abs(a - b) for a, b in zip(feet, last, strict=True))
