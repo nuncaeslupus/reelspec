@@ -27,7 +27,7 @@ from the nearest one and change what the words ask for:
 | night, dawn, another planet | `colors` far to near, `light: { from: left, amount, color }`, `shade` 0 to 1 |
 | misty, farther away | `haze: { color, amount }`, `depth` 0 to 1 |
 | foam, snow on top | `crest: { color, width, amount }`, `cap: { color, amount }` |
-| higher in the picture | `horizon` 0 to 1 of its box, for the far layer |
+| higher in the picture | `horizon` 0 to 0.95 of its box, for the far layer |
 
 `check` cannot see how well a text reads over one, as over a picture: look at a `still`.
 
@@ -49,7 +49,8 @@ It falls on what is listed before it, so list a sun before the land and a lamp a
 - `disc` px of its face, `rays` how many, `phase` 0 to 1 of a moon (1 full).
 - `angle` (0 right, 90 down) and `spread` degrees of a cone, `turn` degrees a second.
 - `panes: [across, down]` and `size` px of a window's light, which leans by `angle`.
-- `dark` 0 to 1: how dark it is where it does not reach, in the colour `night`.
+- `dark` 0 to 1: how dark it is where it does not reach, in the colour `night`. List a text
+  after the light, or it goes dark too: `check` does not see it.
 
 ## `texture`
 

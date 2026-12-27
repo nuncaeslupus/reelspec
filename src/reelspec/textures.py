@@ -17,6 +17,7 @@ def _said(schema: Json, why: str) -> Json:
     return {**schema, "description": why}
 
 
+DRIFT: Json = {"type": "number", "minimum": -20000, "maximum": 20000}  # px a second
 SETTINGS: Json = obj(
     [],
     kind={"enum": list(BASES["texture"])},
@@ -41,7 +42,7 @@ SETTINGS: Json = obj(
         "Glints: `size` [from, to] px, how many, how much each goes out, how long it lies.",
     ),
     angle=NUM,
-    drift=_said(NUM, "Px a second it moves by itself."),
+    drift=_said(DRIFT, "Px a second it moves by itself."),
     scale={"type": "number", "minimum": 0.1, "maximum": 20},
     strength=SHARE,
     seed={"type": "integer", "minimum": 0},

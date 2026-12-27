@@ -348,7 +348,7 @@
           dashed([s], k === 1 ? dash : dash && dash.map((v) => v / k), d);
           if (el._texture) {
             const [w, h] = st.size ? R.tween.size(st.size, [node.offsetWidth, node.offsetHeight]) : [node.offsetWidth, node.offsetHeight];
-            (made ||= R.texture.over(node, el._texture, el._texture.seed ?? 1))(t, w, h, inside(s, w, h, el.radius || 0), el.kind === 'path' ? s._outline : null, d);
+            (made ||= R.texture.over(node, el._texture, el._texture.seed ?? 1))(t, w, h, inside(s, w, h, el.radius || 0), el.kind === 'path' ? s._outline : null, fill === 'none' ? 0 : d); // it lies over the fill
           }
         },
       };

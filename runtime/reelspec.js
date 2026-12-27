@@ -53,7 +53,6 @@
         : num ? '<span class="n">' + num + '</span>' : '<span class="c">' + com + '</span>'));
   }
 
-  // Let an inline <svg> scale to its box: keep its drawing area as a viewBox, drop its fixed size.
   // A copy of an element as it is now, for an effect that draws it more than once: what its
   // canvases show too, which a clone leaves out, and none of the names it is found by.
   function twin(node) {
@@ -64,6 +63,7 @@
     }
     return copy;
   }
+  // Let an inline <svg> scale to its box: keep its drawing area as a viewBox, drop its fixed size.
   function svgFit(g, css) {
     if (!g) return;
     const w = parseFloat(g.getAttribute('width')), h = parseFloat(g.getAttribute('height'));

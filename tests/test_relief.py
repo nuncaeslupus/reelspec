@@ -11,7 +11,7 @@ from PIL import Image
 from reelspec import timeline
 from reelspec.canvas import anim
 from reelspec.elements_light import light_of
-from reelspec.elements_relief import PLAIN, RELIEF, alive, relief_of
+from reelspec.elements_relief import PLAIN, RELIEF, alive, relief_of, resolve_bases
 from reelspec.model import validate
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
@@ -218,3 +218,28 @@ def test_a_texture_shines_in_the_colour_of_its_scene(session: Session) -> None:
 def test_what_would_take_for_ever_is_refused() -> None:
     assert validate(_board(type="relief", kind="sea", length=1e7))
     assert validate(_board(type="shape", texture={"lines": {"gap": 0.005}}))
+    assert validate(_board(type="relief", kind="sea", drift=1e17))
+    assert validate(_board(type="shape", texture={"kind": "water", "drift": 1e18}))
+
+
+@pytest.mark.parametrize("texture", [True, 3, None, ["a"], {"kind": ["a"]}, "water"])
+def test_a_plugins_own_texture_field_is_left_alone(texture: Any) -> None:
+    board = _board(type="slab", texture=texture)
+    resolve_bases(board)
+    el = board["scenes"][0]["canvas"]["elements"][0]
+    assert el["texture"] == texture and "_texture" not in el and not alive(el)
+
+
+def test_a_line_has_no_texture_and_so_stands_still() -> None:
+    board = _board(type="shape", kind="line", texture="water")
+    resolve_bases(board)
+    assert not alive(board["scenes"][0]["canvas"]["elements"][0])
+
+
+@pytest.mark.parametrize("more", [{"fill": "none"}, {"kind": "arc"}])
+def test_a_texture_shows_on_a_fill_alone(session: Session, more: Any) -> None:
+    el = {**WOOD, **more}
+    if "kind" in more:
+        del el["fill"]
+    plain = {k: v for k, v in el.items() if k != "texture"}
+    assert _pixels(session, el, 1).tobytes() == _pixels(session, plain, 1).tobytes()

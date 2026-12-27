@@ -3920,6 +3920,8 @@
                       },
                       "drift": {
                         "type": "number",
+                        "minimum": -20000,
+                        "maximum": 20000,
                         "description": "Px a second it moves by itself."
                       },
                       "scale": {
@@ -10096,7 +10098,7 @@
               "horizon": {
                 "type": "number",
                 "minimum": 0,
-                "maximum": 1
+                "maximum": 0.95
               },
               "sharp": {
                 "type": "number",
@@ -10139,7 +10141,9 @@
                 "maximum": 1
               },
               "drift": {
-                "type": "number"
+                "type": "number",
+                "minimum": -20000,
+                "maximum": 20000
               },
               "crest": {
                 "type": "object",
@@ -10334,6 +10338,8 @@
                       },
                       "drift": {
                         "type": "number",
+                        "minimum": -20000,
+                        "maximum": 20000,
                         "description": "Px a second it moves by itself."
                       },
                       "scale": {

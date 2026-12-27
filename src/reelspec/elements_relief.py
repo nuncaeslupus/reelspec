@@ -5,15 +5,15 @@ from reelspec.elements import Element, elements_of, timelines_of
 from reelspec.elements_basic import COMMON
 from reelspec.elements_light import alive as shining
 from reelspec.elements_light import light_of
-from reelspec.templates import NUM, POS, STR, Json, obj
-from reelspec.textures import BASES, SHARE, TEXTURE, moves, over, texture_of
+from reelspec.templates import POS, STR, Json, obj
+from reelspec.textures import BASES, DRIFT, SHARE, TEXTURE, moves, over, texture_of
 
 RELIEF = Element(
     "relief",
     f"Land, water or clouds in layers, from far to near: `kind: {'|'.join(BASES['relief'])}`,"
     " and any setting over it. 0 to 1: `sharp` (0 round, 1 a peak, -1 a bulge), `rough`,"
     " `vary` (how unlike its crests are), `shade`, `swell`, `depth`; `lean` -1 to 1. `colors`"
-    " far to near, `height` and `length` px of a crest, `layers`, `horizon` (0 top, 1 bottom)"
+    " far to near, `height` and `length` px of a crest, `layers`, `horizon` (0 top, 0.95 low)"
     " where the far one lies, `drift` px/s, `crest` its line, `cap` the snow on top, `haze`,"
     " `texture`, `light`, `seed`.",
     obj(
@@ -23,7 +23,7 @@ RELIEF = Element(
         layers={"type": "integer", "minimum": 1, "maximum": 12},
         height=POS,
         length={"type": "number", "minimum": 20, "maximum": 20000},
-        horizon=SHARE,
+        horizon={"type": "number", "minimum": 0, "maximum": 0.95},
         sharp={"type": "number", "minimum": -1, "maximum": 1},
         lean={"type": "number", "minimum": -1, "maximum": 1},
         rough=SHARE,
@@ -32,7 +32,7 @@ RELIEF = Element(
         shade=SHARE,
         swell=SHARE,
         depth=SHARE,
-        drift=NUM,
+        drift=DRIFT,
         crest=obj([], color=STR, width=POS, amount=SHARE),
         cap=obj([], color=STR, amount=SHARE),
         haze=obj([], color=STR, amount=SHARE),
@@ -87,7 +87,7 @@ def resolve_bases(board: Json) -> None:
                 if not el["_of"]["disc"] and path[0] == "canvas" and "blend" not in el:
                     el["blend"] = "hard-light"
                     el["_of"]["blended"] = True
-            elif "texture" in el:
+            elif el.get("type") == "shape" and "texture" in el and el.get("kind") != "line":
                 el["_texture"] = texture_of(el["texture"])
 
 

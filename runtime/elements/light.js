@@ -44,7 +44,7 @@
         const way = (o.angle + o.turn * t) * RAD, layers = 8; // each wider and fainter: a soft edge
         g.globalAlpha /= layers;
         for (let k = 0; k < layers; k++) {
-          const wide = (o.spread / 2) * RAD * (1 - o.soft * 0.6 + (o.soft * 1.2 * k) / (layers - 1));
+          const wide = Math.min(Math.PI, (o.spread / 2) * RAD * (1 - o.soft * 0.6 + (o.soft * 1.2 * k) / (layers - 1)));
           g.beginPath(); g.moveTo(x, y); g.arc(x, y, o.reach, way - wide, way + wide); g.closePath(); g.fill();
         }
       }
