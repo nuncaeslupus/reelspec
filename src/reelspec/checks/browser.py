@@ -65,8 +65,8 @@ placed by a relation); boards placed by `at` alone are untouched:
   (`EDGE_MIN_PX` at least). The element sits flush against the edge; give its parent `pad`.
   Containers paint nothing of their own here, and an element with an `E-OVERFLOW` gets no
   `W-EDGE` too.
-- `I-SMALL` (info): all that a canvas scene draws, together, takes less than `SMALL_SIDE` of the
-  frame both ways.
+- `I-SMALL` (info): all that a canvas scene of two elements or more draws, together, takes less than
+  `SMALL_SIDE` of the frame both ways. One small thing by itself is taken as meant.
 - `W-OVERLAP` (warning): two laid-out siblings (same parent, not an `overlay`) overlap by
   more than `FRAME_SLACK` on both axes; reported on the one a relation placed, else the later.
   On a text: an opaque box of another element hides part of it, within `COVER_SHARE`, once the
@@ -253,6 +253,8 @@ def _small(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any], str]]:
             scenes.setdefault(_scene(r["pointer"]), []).append(r)
     out = []
     for held in scenes.values():
+        if len(held) < 2:
+            continue
         inks, (fw, fh) = [r["ink"] for r in held], held[0]["size"]
         x, y = max(0, min(i[0] for i in inks)), max(0, min(i[1] for i in inks))
         w = min(fw, max(i[0] + i[2] for i in inks)) - x

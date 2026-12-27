@@ -158,7 +158,8 @@ def test_a_small_scene_is_told_and_a_full_one_is_not() -> None:
 
     assert codes(row(0, 400, 250, 100, 80), row(1, 520, 250, 60, 80)) == ["I-SMALL"]
     assert codes(row(0, 400, 250, 100, 80), row(1, 0, 500, 1000, 100)) == []
-    assert codes(row(0, 100, 250, 700, 80)) == []
+    assert codes(row(0, 100, 250, 700, 80), row(1, 100, 250, 60, 60)) == []
+    assert codes(row(0, 400, 250, 100, 80)) == []  # one alone: meant
 
 
 def test_the_guides_boards_check(tmp_path: Path) -> None:
