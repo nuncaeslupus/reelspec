@@ -30,6 +30,7 @@ from reelspec import (
     layout,
     mcp_server,
     palettes,
+    placing,
     plugins,
     resolvers,
     timing,
