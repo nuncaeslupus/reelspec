@@ -215,6 +215,13 @@ def test_what_must_be_drawn_points_at_the_guide() -> None:
     assert "only line icons matched" in alone and "reelspec guide drawings" in alone
 
 
+def test_a_floor_plan_is_found_however_it_is_written() -> None:
+    pytest.importorskip("drawspec", minversion="0.9.0")
+    for said in ("a floor plan", "a floorplan", "the floor plan of a flat"):
+        assert _names(said)[0] == "diagram:floorplan", said
+    assert _names("a project plan")[0] != "diagram:floorplan"
+
+
 def test_describe_knows_every_field_that_find_suggests() -> None:
     for name in FIELDS:
         told = describe_any(f"field:{name}")
