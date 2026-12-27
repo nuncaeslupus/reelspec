@@ -3670,6 +3670,7 @@
             "map",
             "periods",
             "clock",
+            "vehicle",
             "relief",
             "light"
           ]
@@ -11729,6 +11730,106 @@
             },
             "required": [
               "time"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "vehicle"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "car",
+                  "hatchback",
+                  "suv",
+                  "sports-car",
+                  "taxi",
+                  "police-car",
+                  "van",
+                  "ambulance",
+                  "bus",
+                  "truck",
+                  "fire-truck",
+                  "tractor",
+                  "motorbike",
+                  "scooter",
+                  "bicycle",
+                  "skateboard",
+                  "roller-skate",
+                  "train",
+                  "plane",
+                  "propeller-plane",
+                  "helicopter",
+                  "hot-air-balloon",
+                  "rocket",
+                  "paper-plane",
+                  "boat",
+                  "sailboat",
+                  "ship",
+                  "cargo-ship",
+                  "submarine"
+                ]
+              },
+              "colors": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "trim": {
+                    "type": "string"
+                  },
+                  "glass": {
+                    "type": "string"
+                  },
+                  "dark": {
+                    "type": "string"
+                  },
+                  "tyre": {
+                    "type": "string"
+                  },
+                  "hub": {
+                    "type": "string"
+                  },
+                  "lamp": {
+                    "type": "string"
+                  },
+                  "tail": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "windows": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "speed": {
+                "type": "number",
+                "minimum": -20000,
+                "maximum": 20000
+              },
+              "sway": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "flip": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind"
             ]
           }
         },

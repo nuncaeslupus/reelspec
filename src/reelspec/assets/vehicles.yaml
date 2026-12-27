@@ -1,0 +1,241 @@
+# What a `vehicle` is made of (elements_vehicles.py), seen from its left side as it goes to the
+# right. Own drawings, MIT like the rest of reelspec. A length is in the units of its `view`; what
+# stands or floats does so on the lower edge of the view.
+# `road`: a body from a few numbers. `long`, `tall`; `belt` where the windows begin and `clear`
+# where the body ends, from the ground; `cabin`: where the back window starts below and above and
+# the front one ends above and below, in parts of the length; `nose`: how much lower the front is.
+# `parts` go over it, `under` below it. A fill names a colour of the vehicle, or is one.
+# `wheels`: [x, y, radius] each; `spokes`: a thin wheel. `spin`: what turns by itself: a [x, y, w, h]
+# blade, seen from its `side`, or a flame.
+colors: { body: accent, trim: "#f4f7fa", glass: "#bfe3f2", dark: "#2b2f36", tyre: "#23262c", hub: "#c9ced6", lamp: "#ffe08a", tail: "#e5484d" }
+kinds:
+  car:
+    road: { long: 200, tall: 66, belt: 40, clear: 13, cabin: [0.13, 0.27, 0.57, 0.74], nose: 4, windows: 2 }
+    wheels: [[42, 52, 14], [156, 52, 14]]
+  hatchback:
+    road: { long: 164, tall: 70, belt: 42, clear: 13, cabin: [0.01, 0.1, 0.56, 0.76], nose: 5, windows: 2 }
+    wheels: [[32, 56, 14], [130, 56, 14]]
+  suv:
+    road: { long: 196, tall: 82, belt: 50, clear: 18, cabin: [0.01, 0.05, 0.58, 0.72], nose: 3, windows: 3 }
+    wheels: [[40, 65, 17], [152, 65, 17]]
+  sports-car:
+    road: { long: 206, tall: 50, belt: 33, clear: 9, cabin: [0.16, 0.36, 0.5, 0.72], nose: 10, windows: 1 }
+    wheels: [[42, 36, 14], [162, 36, 14]]
+    parts: [[path, { fill: body, d: "M2 17V7h22v4H12v8z" }]]
+  taxi:
+    under: car
+    colors: { body: "#f4c430" }
+    parts: [[rect, { fill: trim, x: 72, y: -9, width: 26, height: 10, rx: 2 }], [path, { fill: none, stroke: dark, stroke-width: 4, stroke-dasharray: "5 5", d: "M14 38H186" }]]
+  police-car:
+    under: car
+    colors: { body: "#f4f7fa", trim: "#2456a8" }
+    parts: [[path, { fill: trim, d: "M4 34H196V43H4z" }]]
+    siren: [74, 0]
+  van:
+    road: { long: 210, tall: 92, belt: 52, clear: 15, cabin: [0, 0.01, 0.76, 0.92], nose: 4, windows: 1, from: 0.68 }
+    wheels: [[44, 77, 15], [166, 77, 15]]
+  ambulance:
+    under: van
+    colors: { body: "#f4f7fa", trim: "#e5484d" }
+    parts: [[path, { fill: trim, d: "M0 52H208V60H0z" }], [path, { fill: trim, d: "M52 14h12v9h9v12h-9v9H52v-9h-9V23h9z" }]]
+    siren: [140, 0]
+  bus:
+    road: { long: 330, tall: 104, belt: 48, clear: 14, cabin: [0, 0.005, 0.975, 0.99], nose: 0, windows: 7 }
+    wheels: [[70, 88, 16], [262, 88, 16]]
+    parts: [[path, { fill: trim, d: "M0 66H328V71H0z" }]]
+  truck:
+    road: { long: 330, tall: 112, belt: 58, clear: 20, cabin: [0.755, 0.76, 0.9, 0.97], nose: 3, windows: 1, back: 0.75 }
+    under: [[rect, { fill: dark, x: 6, y: 88, width: 250, height: 9, rx: 3 }]]
+    parts: [[rect, { fill: trim, x: 2, y: 2, width: 240, height: 86, rx: 5 }], [path, { fill: none, stroke: dark, stroke-opacity: 0.12, stroke-width: 2, d: "M42 4V86M82 4V86M122 4V86M162 4V86M202 4V86" }]]
+    wheels: [[42, 95, 17], [82, 95, 17], [284, 95, 17]]
+  fire-truck:
+    under: truck
+    colors: { body: "#d0342c", trim: "#d0342c" }
+    parts: [[path, { fill: none, stroke: "#f4f7fa", stroke-width: 4, d: "M0-10H250M0-22H250M16-10V-22M46-10V-22M76-10V-22M106-10V-22M136-10V-22M166-10V-22M196-10V-22M226-10V-22" }], [path, { fill: "#f4f7fa", d: "M2 60H242V68H2z" }], [rect, { fill: hub, x: 20, y: 18, width: 60, height: 32, rx: 3 }], [rect, { fill: hub, x: 92, y: 18, width: 60, height: 32, rx: 3 }]]
+    siren: [264, 0]
+  tractor:
+    view: [170, 118]
+    colors: { body: "#3f8f4f" }
+    parts:
+      - [rect, { fill: dark, x: 128, y: 14, width: 6, height: 34, rx: 2 }]
+      - [path, { fill: body, d: "M66 44h78a12 12 0 0 1 12 12v28H66z" }]
+      - [path, { fill: glass, d: "M30 10h44l6 44H34z" }]
+      - [path, { fill: none, stroke: body, stroke-width: 7, stroke-linejoin: round, d: "M30 10h44l6 44H34z" }]
+      - [path, { fill: body, d: "M8 62a40 40 0 0 1 72-4v16H12z" }]
+      - [circle, { fill: lamp, cx: 151, cy: 60, r: 5 }]
+    wheels: [[42, 82, 36], [134, 98, 20]]
+  motorbike:
+    view: [160, 92]
+    parts:
+      - [path, { fill: none, stroke: hub, stroke-width: 6, stroke-linecap: round, d: "M30 68L70 62M128 66L108 18" }]
+      - [path, { fill: dark, d: "M56 52h46l-6 22H64z" }]
+      - [path, { fill: body, d: "M70 34c10-10 34-10 42 0l-6 20H62z" }]
+      - [path, { fill: dark, d: "M18 36c14-8 38-4 54 2l-4 9c-18-2-34 0-46-3z" }]
+      - [path, { fill: none, stroke: dark, stroke-width: 5, stroke-linecap: round, d: "M108 18l-12-6" }]
+      - [circle, { fill: lamp, cx: 118, cy: 30, r: 6 }]
+      - [path, { fill: none, stroke: hub, stroke-width: 6, stroke-linecap: round, d: "M80 74H34" }]
+    wheels: [[30, 70, 22], [130, 70, 22]]
+  scooter:
+    view: [140, 104]
+    parts:
+      - [path, { fill: body, d: "M8 58c4-16 44-18 52-2l6 24h26l12-44 10 3-10 50H20C10 84 6 72 8 58z" }]
+      - [path, { fill: dark, d: "M10 48h46v9H8z" }]
+      - [path, { fill: none, stroke: dark, stroke-width: 5, stroke-linecap: round, d: "M108 38l-4-20-12-4" }]
+      - [circle, { fill: lamp, cx: 109, cy: 26, r: 6 }]
+    wheels: [[32, 88, 16], [112, 88, 16]]
+  bicycle:
+    view: [170, 104]
+    parts:
+      - [path, { fill: none, stroke: body, stroke-width: 5, stroke-linecap: round, stroke-linejoin: round, d: "M34 70L58 30H112L76 72H34M58 30L76 72M136 70L110 16" }]
+      - [path, { fill: none, stroke: dark, stroke-width: 6, stroke-linecap: round, d: "M46 26H68M56 32V27M110 16l-12-4" }]
+      - [circle, { fill: none, stroke: hub, stroke-width: 4, cx: 76, cy: 72, r: 8 }]
+    wheels: [[34, 70, 32], [136, 70, 32]]
+    spokes: 10
+  skateboard:
+    view: [150, 34]
+    parts:
+      - [path, { fill: none, stroke: body, stroke-width: 7, stroke-linecap: round, d: "M5 3c10 9 14 10 24 10h92c10 0 14-1 24-10" }]
+      - [path, { fill: hub, d: "M34 16h14l3 8H31zM102 16h14l3 8H99z" }]
+    wheels: [[41, 26, 8], [109, 26, 8]]
+  roller-skate:
+    view: [110, 104]
+    colors: { trim: "#ffffff" }
+    parts:
+      - [path, { fill: body, d: "M14 4h42v38c14 6 34 6 40 16 4 6 4 12 3 18H14z" }]
+      - [path, { fill: none, stroke: trim, stroke-width: 4, stroke-linecap: round, d: "M44 14h12M44 25h12M44 36h13M55 45l8-7" }]
+      - [rect, { fill: dark, x: 10, y: 74, width: 92, height: 8, rx: 3 }]
+    wheels: [[26, 92, 12], [86, 92, 12]]
+  train:
+    view: [420, 118]
+    colors: { trim: "#f4f7fa" }
+    parts:
+      - [path, { fill: body, d: "M4 12a8 8 0 0 1 8-8h296c50 0 88 34 104 74 4 12-4 20-16 20H12a8 8 0 0 1-8-8z" }]
+      - [path, { fill: trim, d: "M4 64H406c4 6 6 10 7 14H4z" }]
+      - [path, { fill: glass, d: "M332 20c24 8 42 22 54 38h-54z" }]
+      - [rows, { fill: glass, x: 26, y: 22, width: 34, height: 28, rx: 5, step: 48, count: 6 }]
+      - [path, { fill: none, stroke: dark, stroke-width: 3, d: "M120 4l16-14h24l16 14" }]
+      - [circle, { fill: lamp, cx: 398, cy: 84, r: 5 }]
+    wheels: [[50, 104, 14], [90, 104, 14], [290, 104, 14], [330, 104, 14]]
+  plane:
+    view: [330, 130]
+    sway: 0.25
+    colors: { body: "#f4f7fa", trim: accent }
+    parts:
+      - [path, { fill: trim, d: "M10 4h30l38 46H26z" }]
+      - [path, { fill: body, d: "M14 44c60-6 180-10 240-6 40 3 66 18 66 32 0 16-40 24-84 24H110C70 92 26 72 14 44z" }]
+      - [path, { fill: trim, d: "M8 46h52l10 10H24z" }]
+      - [path, { fill: glass, d: "M276 48c16 4 28 10 34 18h-40z" }]
+      - [rows, { fill: glass, x: 86, y: 56, width: 9, height: 12, rx: 4, step: 16, count: 11 }]
+      - [rect, { fill: hub, x: 172, y: 92, width: 48, height: 20, rx: 9 }]
+      - [path, { fill: trim, d: "M128 78h74l-78 48H98z" }]
+  propeller-plane:
+    view: [250, 120]
+    sway: 0.4
+    parts:
+      - [path, { fill: body, d: "M8 22h24l16 26c50 0 110-8 150-6 24 2 36 14 36 24s-14 22-40 24c-50 4-110-4-150-22-12-6-24-18-36-46z" }]
+      - [path, { fill: trim, d: "M6 44h44l6 9H12z" }]
+      - [path, { fill: glass, d: "M112 46c10-22 48-24 62-4z" }]
+      - [path, { fill: trim, d: "M96 66h72a7 7 0 0 1 0 14H96a7 7 0 0 1 0-14z" }]
+      - [path, { fill: none, stroke: dark, stroke-width: 5, d: "M176 88l8 16M150 90l-6 14" }]
+      - [circle, { fill: dark, cx: 238, cy: 66, r: 6 }]
+    wheels: [[184, 108, 11], [144, 108, 11]]
+    spin: [{ blade: [243, 66, 7, 78], rate: 5 }]
+  helicopter:
+    view: [260, 125]
+    sway: 0.5
+    parts:
+      - [path, { fill: body, d: "M96 44c10-14 70-18 98 0 22 14 32 30 28 44-2 10-14 14-28 14h-60c-26 0-36-20-46-34L10 54V44z" }]
+      - [path, { fill: body, d: "M4 26h16l12 26H12z" }]
+      - [path, { fill: glass, d: "M164 40c26 4 44 22 50 42h-50z" }]
+      - [path, { fill: trim, d: "M112 50h38v30h-24c-8-6-12-16-14-30z" }]
+      - [path, { fill: none, stroke: dark, stroke-width: 5, stroke-linecap: round, d: "M146 30V18M122 102l-6 16M184 102l6 16M96 122H214" }]
+    spin: [{ blade: [146, 16, 210, 8], rate: 4 }, { blade: [12, 34, 34, 34], rate: 6, round: true }]
+  hot-air-balloon:
+    view: [160, 230]
+    sway: 0.5
+    colors: { trim: "#f4c430" }
+    parts:
+      - [path, { fill: none, stroke: "#7a4a24", stroke-width: 2.5, d: "M58 150l8 40M102 150l-8 40" }]
+      - [path, { fill: body, d: "M80 4c44 0 74 32 74 70 0 36-32 58-46 82H52C38 132 6 110 6 74 6 36 36 4 80 4z" }]
+      - [path, { fill: trim, d: "M80 4c20 0 32 32 32 70 0 36-14 58-20 82H68c-6-24-20-46-20-82C48 36 60 4 80 4z" }]
+      - [path, { fill: body, d: "M80 4c7 0 11 32 11 70 0 36-5 58-7 82h-8c-2-24-7-46-7-82C69 36 73 4 80 4z" }]
+      - [path, { fill: "#a5703f", d: "M60 190h40l-4 34a4 4 0 0 1-4 4H68a4 4 0 0 1-4-4z" }]
+      - [rect, { fill: "#7a4a24", x: 57, y: 187, width: 46, height: 7, rx: 3 }]
+    spin: [{ flame: [80, 172, 12, 18], rate: 7 }]
+  rocket:
+    view: [110, 260]
+    sway: 0.1
+    colors: { body: "#f4f7fa", trim: "#e5484d" }
+    parts:
+      - [path, { fill: trim, d: "M28 130L4 176v26l28-18zM82 130l24 46v26l-28-18z" }]
+      - [path, { fill: body, d: "M55 4c26 28 34 66 32 104-1 30-6 58-12 82H35c-6-24-11-52-12-82C21 70 29 32 55 4z" }]
+      - [path, { fill: trim, d: "M55 4c12 13 20 29 25 46H30C35 33 43 17 55 4z" }]
+      - [circle, { fill: hub, cx: 55, cy: 86, r: 17 }]
+      - [circle, { fill: glass, cx: 55, cy: 86, r: 12 }]
+      - [rect, { fill: dark, x: 38, y: 188, width: 34, height: 9, rx: 3 }]
+    spin: [{ flame: [55, 197, 30, 58], rate: 9, down: true }]
+  paper-plane:
+    view: [200, 110]
+    sway: 0.6
+    colors: { body: "#ffffff", trim: "#d5dce6" }
+    parts:
+      - [path, { fill: trim, d: "M196 8L70 66l10 40z" }]
+      - [path, { fill: body, d: "M196 8L4 44l66 22z" }]
+      - [path, { fill: body, d: "M196 8L80 70l62 30z" }]
+      - [path, { fill: "#b8c2cf", d: "M80 70v36l24-24z" }]
+  boat:
+    view: [200, 84]
+    sway: 0.6
+    parts:
+      - [path, { fill: glass, d: "M92 20h40l14 22H88z" }]
+      - [path, { fill: none, stroke: trim, stroke-width: 5, stroke-linejoin: round, d: "M92 20h40l14 22H88z" }]
+      - [path, { fill: trim, d: "M4 40h190l-6 12H8z" }]
+      - [path, { fill: body, d: "M8 52h180c-10 18-24 30-40 32H30C16 82 10 68 8 52z" }]
+      - [rect, { fill: dark, x: 0, y: 30, width: 14, height: 30, rx: 4 }]
+  sailboat:
+    view: [200, 230]
+    sway: 0.7
+    colors: { trim: "#ffffff", body: "#8a4b2a" }
+    parts:
+      - [path, { fill: none, stroke: "#5b3a20", stroke-width: 6, d: "M96 6V190" }]
+      - [path, { fill: trim, d: "M102 12c34 46 62 100 78 160h-78z" }]
+      - [path, { fill: trim, d: "M90 34c-22 40-46 88-74 138h74z", opacity: 0.9 }]
+      - [path, { fill: accent, d: "M96 6h-26l8 8-8 8h26z" }]
+      - [path, { fill: body, d: "M6 184h188c-10 26-30 42-52 44H52C28 226 12 208 6 184z" }]
+  ship:
+    view: [420, 170]
+    sway: 0.2
+    colors: { trim: "#e5484d", body: "#24406b" }
+    parts:
+      - [path, { fill: trim, d: "M196 8h28l4 42h-32zM250 8h28l4 42h-32z" }]
+      - [path, { fill: dark, d: "M195 6h30v10h-30zM249 6h30v10h-30z" }]
+      - [path, { fill: "#f4f7fa", d: "M80 104V78h34V50h216l14 28h20l8 26z" }]
+      - [rows, { fill: glass, x: 126, y: 58, width: 14, height: 12, rx: 3, step: 24, count: 8 }]
+      - [rows, { fill: glass, x: 94, y: 84, width: 14, height: 12, rx: 6, step: 24, count: 11 }]
+      - [path, { fill: body, d: "M4 102h412c-8 30-24 56-44 68H42C22 156 10 134 4 102z" }]
+      - [path, { fill: "#f4f7fa", d: "M5 108h409l-2 7H7z" }]
+  cargo-ship:
+    view: [460, 170]
+    sway: 0.15
+    colors: { body: "#8f2f2a", trim: "#f4f7fa" }
+    parts:
+      - [path, { fill: trim, d: "M30 104V26h62v78z" }]
+      - [rows, { fill: glass, x: 38, y: 36, width: 10, height: 10, rx: 2, step: 17, count: 3 }]
+      - [rect, { fill: accent, x: 48, y: 6, width: 20, height: 22 }]
+      - [rows, { fill: "#d98c3f", x: 108, y: 76, width: 66, height: 28, rx: 2, step: 70, count: 4 }]
+      - [rows, { fill: "#3f7fb0", x: 108, y: 46, width: 66, height: 28, rx: 2, step: 140, count: 2 }]
+      - [rows, { fill: "#4f9a6a", x: 178, y: 46, width: 66, height: 28, rx: 2, step: 140, count: 2 }]
+      - [rect, { fill: "#c8553d", x: 178, y: 16, width: 66, height: 28, rx: 2 }]
+      - [path, { fill: body, d: "M4 104h452c-8 28-22 52-42 66H34C16 154 8 130 4 104z" }]
+  submarine:
+    view: [260, 130]
+    sway: 0.4
+    colors: { body: "#f4c430", trim: "#e08a2c" }
+    parts:
+      - [path, { fill: none, stroke: dark, stroke-width: 6, stroke-linecap: round, d: "M144 34V8h16" }]
+      - [path, { fill: trim, d: "M106 58l8-26h48l8 26z" }]
+      - [path, { fill: trim, d: "M30 66L8 44v66l22-20z" }]
+      - [rect, { fill: body, x: 22, y: 48, width: 232, height: 78, rx: 39 }]
+      - [rows, { fill: hub, x: 78, y: 70, width: 30, height: 30, rx: 15, step: 46, count: 3 }]
+      - [rows, { fill: glass, x: 82, y: 74, width: 22, height: 22, rx: 11, step: 46, count: 3 }]
+    spin: [{ blade: [6, 78, 8, 50], rate: 2 }]

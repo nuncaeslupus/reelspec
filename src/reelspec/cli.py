@@ -326,6 +326,9 @@ def describe_any(name: str) -> Json | None:
             "example": example,
             "of": "element:diagram",
         }
+    if bare in find.DRAWN.get(pick, {}):  # `vehicle:car`: the element, whose `kind` it is
+        info = describe_any(f"element:{pick}") or {}
+        return info | {"example": info["example"] | {"kind": bare}}
     if bare in BASES.get(pick, {}):  # `relief:sea`: settings, and what takes them
         whole = {"gait": "action:walk", "texture": "element:shape"}.get(pick, f"element:{pick}")
         return {pick: bare, "settings": BASES[pick][bare], "of": describe_any(whole)}

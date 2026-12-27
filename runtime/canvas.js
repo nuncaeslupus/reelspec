@@ -588,6 +588,7 @@
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';
         R.letters.clear(it.node);
+        s1.far = 0; for (let q = it; q; q = q.up) s1.far += st[q.j].tx; // how far it has gone, with what it is in
         if (it.update) it.update(s1, t, actxOf(it.sp), it.shown);
         // a diagram's colours reach the pieces that are elements too, but for the ones they set
         if ('piece' in it.node.dataset) for (const k of ['fill', 'stroke', 'color']) s1[k] ??= st[it.up.j][k];
