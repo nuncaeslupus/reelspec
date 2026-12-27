@@ -173,10 +173,7 @@
     layer.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
     const op = Number(node.style.opacity || 1);
     for (const g of [...st.warp.ghosts.reverse(), { dx: 0, dy: 0, o: 1 }]) {
-      const copy = node.cloneNode(true);
-      for (const n of [copy, ...copy.querySelectorAll('[data-el],[data-pointer],[data-tip]')]) {
-        for (const a of ['data-el', 'data-pointer', 'data-tip']) n.removeAttribute(a);
-      }
+      const copy = R.util.twin(node);
       const f = g.o < 1 ? 0.5 + 0.5 * g.o : 1;
       Object.assign(copy.style, { left: S.x + g.dx + 'px', top: S.y + g.dy + 'px', transform: R.scaled(st, f) + ' rotate(' + st.rotate + 'deg)', opacity: String(op * g.o), clipPath: R.cutout.clip(node), mask: R.cutout.of(node) });
       layer.appendChild(copy);
@@ -261,10 +258,7 @@
     return r.endsWith('%') ? { ...s, radius: size * Math.min(50, parseFloat(r)) / 100 } : s;
   };
   const copy = (node, o) => {
-    const c = node.cloneNode(true);
-    for (const n of [c, ...c.querySelectorAll('[data-el],[data-pointer],[data-tip]')]) {
-      for (const a of ['data-el', 'data-pointer', 'data-tip']) n.removeAttribute(a);
-    }
+    const c = R.util.twin(node);
     Object.assign(c.style, { left: '0px', top: '0px', transform: '', clipPath: R.cutout.clip(node), mask: R.cutout.of(node), opacity: String(o) });
     return c;
   };

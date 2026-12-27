@@ -250,3 +250,10 @@ def test_a_field_that_a_part_lacks_is_told_with_those_it_takes() -> None:
 
     assert any("'to'; callout takes" in m and "side" in m for m in said(to="c"))
     assert any("quote" in m for m in said(**{"world again": None}))
+
+
+def test_a_preset_is_described_with_what_takes_it() -> None:
+    for name, takes in (("relief:sea", "relief"), ("gait:old", "walk"), ("texture:wood", "shape")):
+        info = describe_any(name)
+        assert info and info["settings"] and takes in str(info["of"]), name
+    assert describe_any("relief:moon") is None

@@ -43,6 +43,7 @@ from reelspec.icons import names as icon_names
 from reelspec.model import BoardError, Finding, findings_doc, parse
 from reelspec.parts import KINDS, load_project
 from reelspec.templates import EASES, TEMPLATES, TRANSITIONS, Json, Template, build_schema
+from reelspec.textures import BASES
 
 if TYPE_CHECKING:
     from reelspec.render import Outcome
@@ -310,6 +311,9 @@ def describe_any(name: str) -> Json | None:
             "as an element": f"{place} on a 1920x1080 canvas; the actions `play`"
             " and `leave` say when",
         }
+    if bare in BASES.get(pick, {}):  # `relief:sea`: settings, and what takes them
+        whole = {"gait": "action:walk", "texture": "element:shape"}.get(pick, f"element:{pick}")
+        return {pick: bare, "settings": BASES[pick][bare], "of": describe_any(whole)}
     kind = canvas.kind_of(name)
     if kind in CODE_KINDS:  # a bare name shared by kinds: the first, and where the others are
         info = CODE_KINDS[kind][1](name)

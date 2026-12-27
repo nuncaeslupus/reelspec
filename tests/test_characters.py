@@ -84,7 +84,9 @@ def test_a_gesture_moves_and_goes_back(page: Session, kind: str, src: str | None
     assert _shot(page, 2.6) == rest
 
 
-@pytest.mark.parametrize("gait", [*GAITS, *BASES["gait"], {"kind": "old", "limp": 1}, {}])
+@pytest.mark.parametrize(
+    "gait", [*GAITS, *BASES["gait"], {"kind": "old", "limp": 1}, {"kind": "walk", "limp": 0.3}, {}]
+)
 def test_a_foot_on_the_ground_stays_where_it_is(page: Session, gait: Any) -> None:
     """While a foot is on the ground it hardly moves, however fast the figure goes."""
     _load(page, _go("walk", by=[600, 0], dur=3, gait=gait, ease="linear"))

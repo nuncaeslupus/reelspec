@@ -22,7 +22,7 @@ All take `at`, `dur`, a list of targets, `stagger`; two at once add up (talk and
   steps fit the way, so give a time that suits it: about 1.5 s for a character's own height.
 - Its `gait` is a way of walking: `walk`, `run`, `sneak`, `old`, `tired`, `limping`, `robot`,
   `soldier`, `monster`, `zombie`, `heavy`, `hurried`. For any other, settings from 0 to 1, over a
-  `kind` or alone: `gait: { kind: old, energy: 0.4 }`. `energy` long quick steps, `weight` heavy
+  `kind` (all of these but `run` and `sneak`) or alone: `gait: { kind: old, energy: 0.4 }`. `energy` long quick steps, `weight` heavy
   ones that sway, `stiff` jerks like a machine, `bent` over, `limp` one leg drags, `arms` held out.
 - `{ action: jump, height: 80, times: 2, by: [200, 0] }`.
 - `{ action: look, to: robot }`: an element (followed as it moves), a point, or `left`, `right`,

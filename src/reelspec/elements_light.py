@@ -48,7 +48,7 @@ LIGHT = Element(
     ),
     COMMON,
     (1920, 1080),
-    {"type": "light", "kind": "lamp"},
+    {"type": "light", "kind": "sun", "place": [0.7, 0.9], "to": [0.7, 0.2]},
 )
 LIGHT_ELEMENTS = [LIGHT]
 PLAIN: Json = {  # what a preset leaves out

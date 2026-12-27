@@ -149,3 +149,72 @@ def test_a_lamp_brightens_what_is_under_it_and_darkens_the_rest(session: Session
     assert isinstance(lit, tuple) and isinstance(dark, tuple)
     assert all(a >= b - 2 for a, b in zip(lit, (0xC0, 0x40, 0x40), strict=True)) and lit[2] > 200
     assert all(a < b for a, b in zip(dark, (0xC0, 0x40, 0x40), strict=True))
+
+
+# --- on the page, with the actions and the looks that other elements take ---
+
+DUNES = {"type": "relief", "kind": "dunes", "at": [100, 60, 400, 250]}
+WOOD = {"type": "shape", "fill": "#a5703f", "texture": "wood", "at": [100, 60, 400, 250]}
+
+
+def _pixels(
+    session: Session, el: Any, t: float, *line: Any, others: Any = (), **scene: Any
+) -> Image.Image:
+    bg = {"type": "solid", "colors": ["#101010"], "motion": "none"}
+    els = [{"id": "a", **el}, *others]
+    canvas = {"size": [640, 360], "bg": bg, "elements": els, "timeline": list(line)}
+    raw = {"version": 1, "title": "t", "theme": {"accent": "#0000ff"}}
+    out = resolve({**raw, "scenes": [{"dur": 4, "canvas": canvas, **scene}]}, Path("."))
+    assert out.ok, out.findings
+    timeline.load(session, out.board)
+    session.seek(t)
+    return Image.open(io.BytesIO(session.page.screenshot())).convert("RGB")
+
+
+@pytest.mark.parametrize("el", [DUNES, WOOD])
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"action": "genie-out", "to": [300, 340]},
+        {"action": "along", "path": [[300, 185], [302, 185]], "trail": 0.5},
+        {"action": "morph", "to": "b"},
+    ],
+)
+def test_it_stays_in_an_effect_that_draws_copies(session: Session, el: Any, entry: Any) -> None:
+    other = {"id": "b", "type": "shape", "fill": "red", "at": [520, 20, 60, 60]}
+    spot = (200, 140, 400, 290)
+    line = {"at": 1, "target": "a", "dur": 2, "ease": "linear", **entry}
+    before = _pixels(session, el, 0.95, line, others=[other]).crop(spot)
+    after = _pixels(session, el, 1.02, line, others=[other]).crop(spot)
+    apart = [
+        abs(x - y) for a, b in zip(before.getdata(), after.getdata(), strict=True)
+        for x, y in zip(a, b, strict=True)
+    ]  # fmt: skip
+    assert sum(apart) / len(apart) < 12
+    assert len(set(after.getdata())) > 40  # its marks too, not a flat fill
+
+
+@pytest.mark.parametrize(
+    "el",
+    [
+        {**DUNES, "colors": ["accent"], "light": {"amount": 0}, "texture": {"grain": {}}},
+        {"type": "light", "kind": "glow", "amount": 1, "at": [0, 0, 640, 360]},
+    ],
+)
+def test_a_role_is_the_one_of_its_scene(session: Session, el: Any) -> None:
+    shot = _pixels(session, el, 1, theme={"accent": "#ff0000"}).crop((300, 250, 301, 251))
+    r, _, b = shot.tobytes()
+    assert r > 60 and r > 3 * b
+
+
+def test_a_texture_shines_in_the_colour_of_its_scene(session: Session) -> None:
+    shine = {"size": [20, 30], "amount": 1, "twinkle": 0, "color": "accent"}
+    el = {**WOOD, "fill": "#000000", "texture": {"shine": shine}}
+    shot = _pixels(session, el, 1, theme={"accent": "#ff0000"})
+    r, _, b = (max(band) for band in zip(*shot.crop((110, 70, 490, 300)).getdata(), strict=True))
+    assert r > 100 and b < 40
+
+
+def test_what_would_take_for_ever_is_refused() -> None:
+    assert validate(_board(type="relief", kind="sea", length=1e7))
+    assert validate(_board(type="shape", texture={"lines": {"gap": 0.005}}))

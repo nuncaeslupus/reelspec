@@ -43,7 +43,7 @@ GAIT: Json = {
         {"enum": [*GAITS, *BASES["gait"]]},
         obj(
             [],
-            kind={"enum": list(BASES["gait"])},
+            kind={"enum": ["walk", *BASES["gait"]]},
             energy=SHARE,
             weight=SHARE,
             stiff=SHARE,

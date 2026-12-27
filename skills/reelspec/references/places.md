@@ -29,6 +29,8 @@ from the nearest one and change what the words ask for:
 | foam, snow on top | `crest: { color, width, amount }`, `cap: { color, amount }` |
 | higher in the picture | `horizon` 0 to 1 of its box, for the far layer |
 
+`check` cannot see how well a text reads over one, as over a picture: look at a `still`.
+
 Several overlap in the order of the list: mountains, then a lake in front. `seed` gives another
 one of the same kind.
 
@@ -51,7 +53,7 @@ It falls on what is listed before it, so list a sun before the land and a lamp a
 
 ## `texture`
 
-On a `shape` (any `kind`) and on a `relief`: `water`, `sand`, `snow`, `grass`, `wood`, `stone`,
+On a `shape` (any `kind` but `line`) and on a `relief`: `water`, `sand`, `snow`, `grass`, `wood`, `stone`,
 `metal`, `paper`, `fabric`. It is light and dark marks over the `fill`, so any colour works.
 
 ```yaml

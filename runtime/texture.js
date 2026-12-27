@@ -64,8 +64,8 @@
 
   // Light that comes and goes on small spots: `size` from and to, `amount`, `twinkle` how much
   // each one goes out, `stretch` how long it lies.
-  function glints(g, w, h, t, { size = [1, 3], amount = 0.4, twinkle = 0.8, stretch = 1, color }, seed, { x, y, scale, flat }) {
-    const cell = Math.max(12, 46 * scale), rgb = R.bg.rgb(color || '#fff').join(','), low = cell * flat;
+  function glints(g, w, h, t, { size = [1, 3], amount = 0.4, twinkle = 0.8, stretch = 1 }, seed, { x, y, scale, flat, rgb }) {
+    const cell = Math.max(12, 46 * scale), low = cell * flat;
     for (let j = Math.floor(-y / low) - 1; j <= (h - y) / low; j++) {
       for (let i = Math.floor(-x / cell) - 1; i <= (w - x) / cell; i++) {
         const r = (k) => draw(seed, 9, i * 7919 + j, k);
@@ -80,8 +80,9 @@
     }
   }
 
-  function make(spec, seed = 1) {
+  function make(spec, seed = 1, node = null) {
     const { grain, lines: ruled, shine, angle = 0, drift = 0, strength = 1, scale: own = 1 } = spec;
+    const rgb = R.bg.rgb((shine && shine.color) || '#fff', node).join(','); // in the look of its scene
     let tile = null;
     if (grain || ruled) {
       tile = Object.assign(document.createElement('canvas'), { width: SIDE, height: SIDE });
@@ -93,7 +94,7 @@
     return {
       still: !lit && !drift,
       paint(g, w, h, t, { x = 0, y = 0, scale = 1, flat = 1 } = {}) {
-        const s = scale * own, to = { x: x + drift * t * s, y, scale: s, flat };
+        const s = scale * own, to = { x: x + drift * t * s, y, scale: s, flat, rgb };
         g.save();
         g.globalAlpha *= strength;
         if (tile) {
@@ -110,7 +111,7 @@
 
   // A canvas over `node` with the texture, inside the `path` of a shape `w` by `h` px.
   function over(node, spec, seed) {
-    const made = make(spec, seed), canvas = node.appendChild(document.createElement('canvas')), g = canvas.getContext('2d');
+    const made = make(spec, seed, node), canvas = node.appendChild(document.createElement('canvas')), g = canvas.getContext('2d');
     canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
     let last = null;
     return (t, w, h, path, own, shown) => { // `own`: where a path of its own units is, and its scale

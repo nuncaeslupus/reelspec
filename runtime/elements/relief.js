@@ -21,9 +21,10 @@
       const box = node.appendChild(document.createElement('div')), canvas = box.appendChild(document.createElement('canvas'));
       box.style.cssText = 'position:absolute;inset:0;overflow:hidden';
       const dpr = devicePixelRatio;
-      const g = canvas.getContext('2d'), colors = o.colors.map((c) => R.bg.rgb(c));
-      const texture = o.texture && R.texture.make(o.texture, seed), n = o.layers, side = o.light.from === 'right' ? 1 : -1;
-      const glow = o.light.color ? R.bg.rgb(o.light.color) : [255, 255, 255];
+      const rgb = (c) => R.bg.rgb(c, node), of = (x) => x && rgb(x.color); // in the look of its scene
+      const g = canvas.getContext('2d'), colors = o.colors.map(rgb), cap = of(o.cap), crest = of(o.crest), haze = of(o.haze);
+      const texture = o.texture && R.texture.make(o.texture, seed, node), n = o.layers, side = o.light.from === 'right' ? 1 : -1;
+      const glow = o.light.color ? rgb(o.light.color) : [255, 255, 255];
 
       let W = 0, H = 0, layers = [];
       const lay = () => Array.from({ length: n }, (_, i) => {
@@ -108,7 +109,7 @@
               over.forEach((p) => g.lineTo(p[0], p[1] - 1));
               for (let k = over.length - 1; k >= 0; k -= 4) g.lineTo(over[k][0], limit + (l.r(k, 7) - 0.4) * c.h * 0.3 * Math.min(1, k / 6, (over.length - k) / 6));
               g.closePath();
-              g.fillStyle = css(R.bg.rgb(o.cap.color), 0.92);
+              g.fillStyle = css(cap, 0.92);
               g.fill();
             }
           }
@@ -116,10 +117,10 @@
           if (o.crest) {
             g.beginPath();
             line.forEach((p) => g.lineTo(p[0], p[1]));
-            g.strokeStyle = css(R.bg.rgb(o.crest.color), o.crest.amount); g.lineWidth = o.crest.width * (0.4 + 0.6 * l.near);
+            g.strokeStyle = css(crest, o.crest.amount); g.lineWidth = o.crest.width * (0.4 + 0.6 * l.near);
             g.stroke();
           }
-          if (o.haze && l.near < 1) { g.fillStyle = css(R.bg.rgb(o.haze.color), o.haze.amount * (1 - l.near) * 0.5); g.fill(body); }
+          if (o.haze && l.near < 1) { g.fillStyle = css(haze, o.haze.amount * (1 - l.near) * 0.5); g.fill(body); }
         });
       };
       let last = null;

@@ -3854,7 +3854,7 @@
                         "properties": {
                           "gap": {
                             "type": "number",
-                            "exclusiveMinimum": 0
+                            "minimum": 0.5
                           },
                           "width": {
                             "type": "number",
@@ -10090,7 +10090,8 @@
               },
               "length": {
                 "type": "number",
-                "minimum": 20
+                "minimum": 20,
+                "maximum": 20000
               },
               "horizon": {
                 "type": "number",
@@ -10267,7 +10268,7 @@
                         "properties": {
                           "gap": {
                             "type": "number",
-                            "exclusiveMinimum": 0
+                            "minimum": 0.5
                           },
                           "width": {
                             "type": "number",
@@ -13247,6 +13248,7 @@
                     "properties": {
                       "kind": {
                         "enum": [
+                          "walk",
                           "old",
                           "tired",
                           "limping",

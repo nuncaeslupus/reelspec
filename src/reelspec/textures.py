@@ -25,7 +25,15 @@ SETTINGS: Json = obj(
         "Specks: `size` [from, to] px, how many, how long.",
     ),
     lines=_said(
-        obj([], gap=POS, width=POS, wave=SHARE, amount=SHARE, broken=SHARE, cross=BOOL),
+        obj(
+            [],
+            gap={"type": "number", "minimum": 0.5},
+            width=POS,
+            wave=SHARE,
+            amount=SHARE,
+            broken=SHARE,
+            cross=BOOL,
+        ),
         "Long lines `gap` px apart; `broken` into pieces, `cross`ed.",
     ),
     shine=_said(

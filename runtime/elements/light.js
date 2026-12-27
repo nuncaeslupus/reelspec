@@ -15,10 +15,10 @@
   R.element('light', {
     span: (el) => (el._of.to ? el._of.start + el._of.dur : 0),
     build(node, el) {
-      const o = el._of, seed = el.seed ?? 1, dpr = devicePixelRatio / 2, rgb = R.bg.rgb(o.color).join(',');
+      const o = el._of, seed = el.seed ?? 1, dpr = devicePixelRatio / 2, rgb = R.bg.rgb(o.color, node).join(',');
       const lights = o.blended, sheet = node.appendChild(document.createElement('canvas'));
       sheet.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%';
-      const as = (c, to) => R.bg.rgb(c).map((v) => Math.round(lights ? to(v) : v)).join(',');
+      const as = (c, to) => R.bg.rgb(c, node).map((v) => Math.round(lights ? to(v) : v)).join(',');
       const shine = as(o.color, (v) => Math.max(127.5, 51 + 0.8 * v)), night = as(o.night, (v) => v / 2); // what the colour lacks stays as it is
       const disc = node.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
       disc.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible';
