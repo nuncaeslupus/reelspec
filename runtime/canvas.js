@@ -524,6 +524,19 @@
       return { st, cam };
     }
 
+    function hold(it, st) {
+      const { by, hand, grip } = it.el._held, who = byId[by], s = st[it.j], ns = it.node.style, parent = it.node.parentNode;
+      const at = (who.node._hand && (hand === 'both' ? [0, 1] : [hand === 'left' ? 0 : 1]).map((i) => who.node._hand(i)).filter(Boolean)) || [];
+      if (!at.length) return;
+      const p = parent.getBoundingClientRect(), k = p.width / (parent.offsetWidth || 1) || 1, w = it.node.offsetWidth, h = it.node.offsetHeight;
+      const [x, y] = ['x', 'y'].map((c, i) => (at.reduce((n, q) => n + q[c], 0) / at.length - [p.left, p.top][i]) / k);
+      const z = [Math.abs(s.scale * s.sx), Math.abs(s.scale * s.sy)];
+      const dx = x - it.node.offsetLeft - w / 2 - (grip[0] - 0.5) * w * z[0], dy = y - it.node.offsetTop - h / 2 - (grip[1] - 0.5) * h * z[1];
+      ns.transform = 'translate(' + dx + 'px,' + dy + 'px) ' + ns.transform;
+      ns.opacity = s.opacity * st[who.j].opacity;
+      s.tx += dx; s.ty += dy;
+    }
+
     function update(t) {
       if (tpl) tpl(t);
       const { st, cam } = frame(t);
@@ -571,6 +584,9 @@
         d.style.transform = x === cam.x && y === cam.y && z === 1 ? '' : 'translate(' + cam.x + 'px,' + cam.y + 'px) scale(' + z + ') translate(' + -x + 'px,' + -y + 'px)';
         d.style.zIndex = node.style.zIndex;
       }
+      // what a person holds goes where the hand is drawn
+      for (const it of items) if (it.el._held) hold(it, st);
+      R.finish.cast(items, update.still ? null : st);
       for (const it of items) if (it.after) it.after(st[it.j], t, actxOf(it.sp)); // what follows others, now that they are drawn
       // A warp (genie) draws its element as copies in a layer on top of its root layer
       // (world or fixed: not clipped by a parent), which it hides; once every element is

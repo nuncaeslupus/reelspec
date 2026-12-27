@@ -1,0 +1,32 @@
+# Objects made of others (`blocks`), places in words (`above: ground`), things in a hand, and what
+# any drawing can take: a shadow that follows the sun, volume, a border, other colours.
+version: 1
+title: A morning at the market
+blocks:
+  stall:
+    params: { cloth: { type: colour, default: "#c8553d" } }
+    size: [640, 520]
+    elements:
+      - { id: left, type: shape, fill: "#7d5230", at: [30, 60, 22, 460] }
+      - { id: right, type: shape, fill: "#7d5230", at: [588, 60, 22, 460] }
+      - { id: roof, type: shape, fill: "{{cloth}}", texture: fabric, radius: 18, at: [0, 0, 640, 110] }
+      - { id: counter, type: shape, fill: "#a5703f", texture: wood, at: [10, 330, 620, 190] }
+      - { id: a1, type: svg, src: apple.svg, filter: { volume: 0.6 }, at: { above: counter, align: 0.1, size: [100, 100], gap: -10 } }
+      - { id: a2, type: svg, src: apple.svg, colors: { "#cc3333": "#e2b33c" }, filter: { volume: 0.6 }, at: { right_of: a1, gap: 10, size: [100, 100] } }
+      - { id: a3, type: svg, src: apple.svg, colors: { "#cc3333": "#7fae3f" }, filter: { volume: 0.6 }, at: { right_of: a2, gap: 10, size: [100, 100] } }
+scenes:
+  - dur: 6
+    canvas:
+      size: [1920, 1080]
+      bg: { type: gradient, angle: 90, colors: ["#bfe0ee", "#fdf1d8"], motion: none }
+      elements:
+        - { id: sun, type: light, kind: sun, place: [0.12, 0.4], to: [0.6, 0.12], dur: 5, at: [0, 0, 1920, 1080] }
+        - { id: ground, type: shape, fill: "#d9c39a", at: [0, 800, 1920, 280] }
+        - { id: stall, type: stall, filter: { shadow: { light: sun } }, at: { above: ground, align: 0.85, size: [738, 600] } }
+        - { id: ana, type: person, figure: girl, pose: stand, mood: happy, filter: { shadow: { light: sun } }, at: { above: ground, align: 0.05, size: [430, 516] } }
+        - { id: apple, type: svg, src: apple.svg, filter: { volume: 0.6, shadow: { light: sun } }, at: { held_by: ana, size: [84, 84], align: [0.5, 0.9] } }
+        - { id: price, type: svg, src: apple.svg, filter: { border: { width: 12 } }, at: { in: frame, align: [0.96, 0.05], size: [150, 150] } }
+      timeline:
+        - { at: 0.3, target: ana, action: walk, to: [560, 284], dur: 2.6 }
+        - { at: 3.1, target: ana, action: pose, pose: offer, mood: laughing }
+        - { at: 0.3, target: price, action: pop-in }

@@ -12,7 +12,12 @@ Examples: `examples/explainers/figures.yaml` (kinds of people) and
   a story keeps its moves when its drawings change.
 - `pose` (field, and an action that turns into it): `stand`, `phone-call`, `laptop`, `point`,
   `wave`, `cheer`, `shrug`, `think`, `hips`, `sit`, `crouch`, `bow`, `lie`. A list in the action goes
-  through them over its `dur`. `mood`: `neutral`, `happy`, `sad`, `angry`, `surprised`, `sleepy`.
+  through them over its `dur`. `mood`: `neutral`, `happy`, `sad`, `angry`, `surprised`, `sleepy`,
+  `laughing`, `crying`, `scared`, `worried`, `bored`, `winking`, or a face of your own:
+  `{ smile: -1, brow: 30, open: 0.5, lids: 0.2, lift: 2, tears: 1, wink: 1 }`.
+- In a hand: any element or block with `at: { held_by: ana, hand: left, size: [90, 90], align:
+  [0.5, 1] }` (`hand` right by default, or `both`; `align` where it is held). List it after the
+  person. Poses for it: `offer`, `carry`, `lift`, `point`.
 
 ## Who it is
 

@@ -92,6 +92,8 @@ def resolve_bases(board: Json) -> None:
                 elif own:
                     entry["_gaits"] = {k: gait_of(v) for k, v in own.items() if k}
         for path, el in elements_of(scene):
+            if "texture" in (look := el.get("filter") or {}):
+                el["filter"] = look | {"texture": texture_of(look["texture"])}
             if el.get("type") == "relief" and el.get("kind") in BASES["relief"]:
                 el["_of"] = relief_of(el)
             elif el.get("type") == "light" and el.get("kind") in BASES["light"]:

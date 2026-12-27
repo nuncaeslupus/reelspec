@@ -35,6 +35,11 @@ from reelspec.textures import BASES
 
 # What a person asks for: the parts of which one must be among the answers.
 NEEDS = {
+    "a girl holding an apple": {"field:held_by", "figure:girl"},
+    "shadows that move with the sun": {"field:shadow"},
+    "a sticker outline round my logo": {"field:border"},
+    "a round shiny apple": {"field:volume"},
+    "put a lamp on top of the table": {"field:above"},
     "a calm ocean at dawn": {"relief:sea", "relief:lake"},
     "a boat on a stormy sea": {"relief:storm", "relief:sea"},
     "camels crossing the desert dunes": {"relief:dunes"},

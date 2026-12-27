@@ -55,6 +55,32 @@ FIELDS: dict[str, tuple[str, Json]] = {
         "How an element's colours mix with what is behind it: `multiply`, `screen`, `overlay`...",
         {"type": "image", "src": "light.jpg", "at": [0, 0, 1280, 720], "blend": "screen"},
     ),
+    "shadow": (
+        "In `filter`, of any drawing: the shadow it casts on the ground, away from a `light` by its"
+        " id, which may move, or by `lean` and `length`.",
+        {"type": "person", "at": [300, 400, 300, 400], "filter": {"shadow": {"light": "sun"}}},
+    ),
+    "volume": (
+        "In `filter`, of any drawing: light from one side makes it round, with a `shine`.",
+        {"type": "svg", "src": "apple.svg", "at": [300, 400, 200, 200], "filter": {"volume": 0.6}},
+    ),
+    "border": (
+        "In `filter`, of any drawing: a line round its outline, as of a sticker.",
+        {
+            "type": "svg",
+            "src": "apple.svg",
+            "at": [300, 400, 200, 200],
+            "filter": {"border": {"color": "#ffffff", "width": 8}},
+        },
+    ),
+    "held_by": (
+        "In `at`: any element or block in the hand of a `person`; it goes where the hand goes.",
+        {"type": "svg", "src": "apple.svg", "at": {"held_by": "ana", "size": [90, 90]}},
+    ),
+    "above": (
+        "In `at`: standing on another element; so `below`, `left_of`, `right_of` and `in`.",
+        {"type": "svg", "src": "lamp.svg", "at": {"above": "table", "size": [120, 200]}},
+    ),
 }
 TOP = 5
 DOC_CHARS = 100
@@ -154,6 +180,12 @@ USES: dict[str, str] = {
     "field:depth": "parallax layers near far foreground background landscape scenery 3d",
     "field:filter": "blur defocus out of focus brightness contrast saturation black and white"
     " grayscale sepia tint colour grade look dark dim photo",
+    "field:shadow": "cast shadow ground floor sun moving light falls long evening silhouette",
+    "field:volume": "round 3d shaded shading shine shiny glossy highlight relief light side bright",
+    "field:border": "outline contour edge sticker cut-out line around stroke",
+    "field:held_by": "holding holds carry carries hand hands hold object thing give offer grab",
+    "field:above": "on top of stand stands stands on place next to beside under left right"
+    " position put object made of other objects build compose parts assemble",
     "field:blend": "multiply screen overlay mix blending light leak texture",
     "element:flow": "process flowchart pipeline boxes arrows how it works steps",
     "element:waveform": "audio voice sound podcast speaking",

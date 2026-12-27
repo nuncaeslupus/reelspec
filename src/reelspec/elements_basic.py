@@ -169,8 +169,20 @@ BASIC_ELEMENTS: list[Element] = [
     Element(
         "svg",
         "An SVG file drawn inline, scaled to its box; `draw` traces its strokes. `fill`,"
-        " `stroke`, `stroke-width` and `dash` restyle every path in it.",
-        obj(["src"], src=ASSET, fill=STR, **STROKE),
+        " `stroke`, `stroke-width` and `dash` restyle every path in it;"
+        " `colors: {'#cc3333': accent}` changes only those of its own colours.",
+        obj(
+            ["src"],
+            src=ASSET,
+            fill=STR,
+            colors={
+                "type": "object",
+                "additionalProperties": STR,
+                "minProperties": 1,
+                "description": "Colours as the file writes them, and what each becomes.",
+            },
+            **STROKE,
+        ),
         (*GROW, "draw"),
         (200, 200),
         {"type": "svg", "src": "diagram.svg"},

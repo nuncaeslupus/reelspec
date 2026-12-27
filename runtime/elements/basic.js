@@ -189,6 +189,10 @@
     },
   });
 
+  // a colour, however it is written
+  const seen = new Map();
+  const solid = (c) => { if (!seen.has(c)) seen.set(c, CSS.supports('color', c) ? R.tween.rgba(c, document.body).join(',') : c); return seen.get(c); };
+
   R.element('svg', {
     size: [200, 200],
     build(node, el) {
@@ -201,6 +205,11 @@
         if (el.fill != null) s.style.fill = paint(el.fill);
         if (el.stroke != null) s.style.stroke = paint(el.stroke);
         if (el['stroke-width'] != null) s.style.strokeWidth = String(el['stroke-width']);
+      }
+      if (el.colors) { // each colour of the drawing, wherever it is, by another
+        const to = new Map(Object.entries(el.colors).map(([from, c]) => [solid(from), paint(c)]));
+        const all = [...a.querySelectorAll('*')].map((s) => [s, getComputedStyle(s)]).map(([s, cs]) => [s, ['fill', 'stroke', 'stop-color'].map((k) => [k, solid(cs.getPropertyValue(k))])]);
+        for (const [s, of] of all) for (const [k, c] of of) if (to.has(c)) s.style.setProperty(k, to.get(c));
       }
       const own = shapes.map((s) => s.style.strokeWidth);
       const pic = a.querySelector('svg'), box = pic && pic.viewBox.baseVal;

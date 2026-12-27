@@ -32,7 +32,23 @@ PEOPLE: Json = yaml.safe_load((ASSETS / "people.yaml").read_text())
 POSES = tuple(PEOPLE["poses"])
 MOODS = tuple(PEOPLE["moods"])
 POSE: Json = {"enum": list(POSES)}
-MOOD: Json = {"enum": list(MOODS)}
+_SIGNED: Json = {"type": "number", "minimum": -1, "maximum": 1}
+_SHARE: Json = {"type": "number", "minimum": 0, "maximum": 1}
+MOOD: Json = {
+    "anyOf": [
+        {"enum": list(MOODS)},
+        obj(
+            [],
+            smile=_SIGNED,
+            brow={"type": "number", "minimum": -40, "maximum": 40},
+            lift={"type": "number", "minimum": -4, "maximum": 8},
+            **dict.fromkeys(("open", "lids", "tears", "wink"), _SHARE),
+        ),
+    ],
+    "description": f"{', '.join(MOODS)}, or a face of your own: `smile` -1 to 1, `brow` degrees"
+    " (below 0 sad, above 0 angry), `lift` of the brows, and 0 to 1 of `open` (its mouth),"
+    " `lids`, `tears`, `wink`.",
+}
 SIDES = ("left", "right", "up", "down", "front")
 GAITS = ("walk", "run", "sneak")
 GESTURES = (

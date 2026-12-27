@@ -362,6 +362,7 @@
     }
     for (const [sc] of builds) sc.plan = window.reelspec.reveal.plan(sc, board); // reading pace
     await window.reelspec.bg.mount(board, builds.map(([sc]) => sc), end);
+    await window.reelspec.finish.ready();
     state = { board, scenes, loop, total: end, t: 0 };
     seek(0);
     return { scenes: scenes.map((sc) => ({ id: sc.id, start: sc.start, dur: sc.dur, anim: sc.anim })), total: end };

@@ -2,6 +2,8 @@
 
 Load when you draw a scene freely on a canvas (a place, a story, an object made of others).
 
+Example: `examples/explainers/market.yaml`.
+
 ## Before placing anything
 
 1. **One main thing** a scene. Say what it is, then give it 40 to 60% of the frame's height;

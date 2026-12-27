@@ -12,6 +12,12 @@ Example: `examples/explainers/colours.yaml`.
   a picture comes into focus, or goes dark behind a title.
 - A blurred picture fades at its edges. When it fills the frame, `animate` it to `scale: 1.08`
   with `dur: 0` first.
+- On any drawing, your own SVG or PNG too, `filter` also puts, following its outline:
+  `border: { color, width }` (a sticker), `texture: wood` (any of `places.md`; it stands still),
+  `volume: 0.6` or `{ amount, from: 225, shine }` (light from one side), and `shadow` on the
+  ground: `{}`, `{ lean: -1, length: 0.5, amount, soft, color }`, or `{ light: sun }`, away from a
+  `light` with that `id`, as it moves. On a block or a group's parent, it goes round the whole.
+- `svg` takes `colors: { "#cc3333": accent }`: only those of the file's own colours change.
 - `blend` on any element of a canvas scene mixes its colours with what is behind it: `multiply`
   (inks, shadows), `screen` (lights, smoke, a photo on black), `overlay` (texture, more
   contrast), `color` (recolours what is below). Inside a group or a card, it mixes with what

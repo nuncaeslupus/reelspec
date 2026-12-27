@@ -82,6 +82,7 @@ LEAD = 0.3  # seconds of a block's scene before it starts
 FADE = 0.4  # seconds of a `leave` without a timeline of its own
 ROOM = 0.95  # share of the safe area that a block may fill in a video of another shape
 FILLS = ("text", "src", "value", "photo")  # an element without the one it was given goes
+ON_WHOLE = ("mask", "depth", "filter", "blend")  # of any element, a block too
 SCENE_REFS = ("target", "in", "scope")  # fields naming an element, on every type
 RELATIONS = ("below", "above", "beside", "near")
 WHOLE = ("layout", "bg")  # a canvas's own fields, for a block that is a whole one
@@ -672,6 +673,13 @@ def _prefix(made: _Made, prefix: str) -> None:
                 el[key] = _renamed(el[key], ids, prefix)
         if isinstance(el.get("align"), dict):
             el["align"] = {k: _renamed(v, ids, prefix) for k, v in el["align"].items()}
+        if isinstance(at := el.get("at"), dict) and "held_by" in at:
+            el["at"] = at | {"held_by": _renamed(at["held_by"], ids, prefix)}
+        look = el.get("filter")
+        cast = look.get("shadow") if isinstance(look, dict) else None
+        if isinstance(look, dict) and isinstance(cast, dict) and "light" in cast:
+            lit = {"light": _renamed(cast["light"], ids, prefix)}
+            el["filter"] = look | {"shadow": cast | lit}
         if el.get("type") == "group" and isinstance(el.get("items"), list):
             el["items"] = _renamed(el["items"], ids, prefix)
         if "id" in el:
@@ -896,7 +904,9 @@ def _layer(sc: _Scene, part: Any, path: str, bare: str, seen: tuple[str, ...] = 
             while eid in taken:
                 eid, n = f"{name}-{n}", n + 1
             taken.add(eid)
-        given = {k: v for k, v in el.items() if k not in reserved()}
+        # how the whole of it looks, unless the block has a param of that name
+        whole = set(ON_WHOLE) - set(block.get("params", {}))
+        given = {k: v for k, v in el.items() if k not in reserved() | whole}
         ptr: Ptr = [*sc.at, *(int(p) if p.isdigit() else p for p in old.split("/")[1:])]
         if any(key in block for key in WHOLE):
             sc.err(ptr, f"block {name} is a whole scene; use it as one: `- {name}: {{...}}`")
@@ -909,7 +919,7 @@ def _layer(sc: _Scene, part: Any, path: str, bare: str, seen: tuple[str, ...] = 
         uses[eid] = _Use(name, made, old, len(els) + len(added))
         added.extend(made.elements)
         size = block.get("size") or design(sc.kit.data.get("preset"), sc.kit.folder)[0]
-        common = {k: v for k, v in el.items() if k in reserved()}
+        common = {k: v for k, v in el.items() if k in reserved() | whole}
         return common | {"type": "block", "id": eid, "size": list(size)}
 
     out = [*swap(els, bare), *added]

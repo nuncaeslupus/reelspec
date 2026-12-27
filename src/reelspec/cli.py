@@ -287,7 +287,9 @@ def describe_any(name: str) -> Json | None:
         if part := project.get(part_kind, name):
             return {part_kind: name, "source": part.source, "data": part.entry}
     if name.startswith("field:") and (known := find.FIELDS.get(name[6:])):
-        takes = build_schema()["$defs"]["element"]["properties"][name[6:]]
+        own = build_schema()["$defs"]["element"]["properties"]
+        inside = own["filter"]["properties"]  # else a place in words, inside `at`
+        takes = own.get(name[6:]) or inside.get(name[6:]) or placing.PLACED
         return {"field": name[6:], "use": known[0], "takes": takes, "example": known[1]}
     if name.startswith(("bg:", "background:")):
         return backgrounds.describe(name.partition(":")[2])

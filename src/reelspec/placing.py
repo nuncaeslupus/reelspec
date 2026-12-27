@@ -4,9 +4,10 @@
 box of what it names (its own `at`, in px or %, or in words too). `above`, `below`, `left_of`,
 `right_of` and `in` take an element's id; `in: frame` is the canvas, or the block it is `in`.
 `align` 0 to 1 is where along the other's edge (0 flush with its left or top, 1 with its right or
-bottom); beside another, both stand on the same ground unless it says otherwise. `gap` px keeps them
-apart; below 0, they overlap. An `animate` `to: {at: {above: shelf}}` takes the element there. All
-this looks at where things start, not at where a timeline takes them.
+bottom); beside another, both stand on the same ground unless it says otherwise. `gap` px keeps
+them apart; below 0, they overlap. `held_by: ana` puts it in the hand of a `person`, which the page
+follows. An `animate` `to: {at: {above: shelf}}` takes the element there. All this looks at where
+things start, not at where a timeline takes them.
 """
 
 import re
@@ -15,10 +16,10 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from reelspec.elements import ELEMENTS
+from reelspec.elements import ELEMENTS, elements_of
 from reelspec.templates import NUM, STR, Json, obj
 
-SIDES = ("above", "below", "left_of", "right_of", "in")
+SIDES = ("above", "below", "left_of", "right_of", "in", "held_by")
 FRAME = "frame"
 _LONG: Json = {"anyOf": [NUM, {"type": "string", "pattern": r"^\d+(\.\d+)?%$"}]}
 _SHARE: Json = {"type": "number", "minimum": 0, "maximum": 1}
@@ -28,10 +29,12 @@ PLACED: Json = obj(
     size={"type": "array", "items": _LONG, "minItems": 2, "maxItems": 2},
     align={"anyOf": [_SHARE, {"type": "array", "items": _SHARE, "minItems": 2, "maxItems": 2}]},
     gap=NUM,
+    hand={"enum": ["left", "right", "both"]},
 )
 PLACED["description"] = (
     "By another element: one of `above`, `below`, `left_of`, `right_of` or `in` with its id"
-    " (`in: frame`, the canvas), `size` [w, h], `align` 0 to 1 along it ([x, y] for `in`), `gap`."
+    " (`in: frame`, the canvas), `size` [w, h], `align` 0 to 1 along it ([x, y] for `in`), `gap`;"
+    " or `held_by` a `person`, in its `hand` (right, left, both), `align` where it is held."
 )
 _VALID = Draft202012Validator(PLACED)
 Box = tuple[float, float, float, float]
@@ -96,7 +99,23 @@ def place(layer: Any, frame: tuple[float, float], say: Say) -> Any:
         x, y, w, h = (float(v or 0) for v in got)
         return x, y, w, h
 
+    def held(el: Json, said: Json) -> Json:
+        """In a hand: the page puts it there in every frame; what is known here is its size."""
+        name, entry = said["held_by"], ELEMENTS.get(str(el.get("type")))
+        if [k for k in SIDES if k in said] != ["held_by"] or "gap" in said:
+            raise _Wrong("`held_by` goes alone, with `hand`, `size` and `align`")
+        if known.get(name, {}).get("type") != "person":
+            raise _Wrong(f"{name!r} is not a `person` of this scene")
+        size = said.get("size") or (entry and entry.size)
+        if not size:
+            raise _Wrong("needs `size` [w, h], since it has none of its own")
+        return said | {"size": [_px(v, frame[k]) for k, v in enumerate(size)]}
+
     def work(el: Json, said: Json, own: tuple[float, float] | None) -> list[float]:
+        if "held_by" in said:
+            raise _Wrong("what goes by it is held in a hand, which moves")
+        if "hand" in said:
+            raise _Wrong("`hand` goes with `held_by`")
         sides = [k for k in SIDES if k in said]
         if len(sides) != 1:
             raise _Wrong(f"takes one of {', '.join(SIDES)}, got {', '.join(sides) or 'none'}")
@@ -163,7 +182,8 @@ def place(layer: Any, frame: tuple[float, float], say: Say) -> Any:
     for j, el in enumerate(els):
         if isinstance(el, dict) and isinstance(el.get("at"), dict):
             try:
-                el = el | {"at": worked(el)}
+                by_hand = "held_by" in el["at"]
+                el = el | {"at": held(el, el["at"]) if by_hand else worked(el)}
             except _Wrong as exc:
                 say(["elements", j, "at"], str(exc))
         out.append(el)
@@ -185,3 +205,17 @@ def place(layer: Any, frame: tuple[float, float], say: Say) -> Any:
                 say(["timeline", j, "to", "at"], str(exc))
         moved.append(entry)
     return layer | {"elements": out} | ({"timeline": moved} if moved else {})
+
+
+def hold(board: Json) -> None:
+    """What is `held_by` a person, as the page takes it (`_held`): called on a valid board."""
+    for scene in board["scenes"]:
+        for _, el in elements_of(scene):
+            if isinstance(at := el.get("at"), dict) and "held_by" in at:
+                grip = at.get("align", 0.5)
+                el["_held"] = {
+                    "by": at["held_by"],
+                    "hand": at.get("hand", "right"),
+                    "grip": grip if isinstance(grip, list) else [grip, 0.5],
+                }
+                el["at"] = [0, 0, *at["size"]]

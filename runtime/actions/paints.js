@@ -27,6 +27,7 @@
     return defs;
   }
 
+  const USUAL = { border: { width: 6 }, volume: { amount: 0.6, from: 225, shine: 0.4 }, shadow: { amount: 0.35, lean: 0.6, length: 0.35, soft: 5 } };
   const REST = { blur: 0, brightness: 1, contrast: 1, saturation: 1, hue: 0 };
   const CSS_OF = { brightness: 'brightness', contrast: 'contrast', saturation: 'saturate' };
   const tints = new WeakMap(); // node -> its tint's colour matrix
@@ -46,12 +47,23 @@
     const out = Object.entries(CSS_OF).filter(([k]) => (f[k] ?? 1) !== 1).map(([k, fn]) => fn + '(' + Math.max(0, f[k]) + ')');
     if (f.hue) out.push('hue-rotate(' + f.hue + 'deg)');
     if (f.tint && (f.tint.amount ?? 1) > 0) out.push(tint(node, f.tint));
+    const finish = R.finish.filter(node, f);
+    if (finish) out.push(finish);
     if (f.blur > 0) out.push('blur(' + f.blur + 'px)');
     return out.join(' ');
   }
   const tween = (a = {}, b, p) => {
     const out = { ...a };
     for (const [k, rest] of Object.entries(REST)) if (b[k] != null) out[k] = lerp(a[k] ?? rest, b[k], p);
+    // a border, a volume or a shadow grows from none
+    const lit = (v) => (typeof v === 'number' ? { amount: v } : v);
+    for (const [k, none] of [['border', { width: 0 }], ['volume', { amount: 0 }], ['shadow', { amount: 0 }]]) {
+      if (b[k] == null) continue;
+      const usual = USUAL[k], had = lit(a[k]), to = had ? lit(b[k]) : { ...usual, ...lit(b[k]) }, from = had || { ...to, ...none };
+      out[k] = { ...from, ...to };
+      for (const n of Object.keys(usual)) if (to[n] != null || from[n] != null) out[k][n] = lerp(from[n] ?? usual[n], to[n] ?? from[n] ?? usual[n], p);
+      if (to.color && from.color && to.color !== from.color) out[k].color = R.tween.mix(R.paint(from.color), R.paint(to.color), p);
+    }
     if (b.tint) {
       const from = a.tint || { color: b.tint.color ?? 'transparent', amount: 0 }, to = { ...a.tint, ...b.tint };
       out.tint = { color: R.tween.mix(R.paint(from.color), R.paint(to.color ?? from.color), p), amount: lerp(from.amount ?? 1, to.amount ?? 1, p) };
