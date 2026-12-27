@@ -421,8 +421,11 @@ def _holds_sum(value: Any) -> bool:
 def resolve_vars(
     raw: Any, overrides: Mapping[str, Any] | None = None
 ) -> tuple[Any, list[Finding], list[Ptr]]:
-    """Collect the vars, then fill every placeholder of the board."""
+    """Collect the vars, then fill every placeholder of the board; those in its own `blocks`
+    are params, filled where a block is used (kits.py)."""
     board = raw if isinstance(raw, dict) else {}
+    blocks = {k: v for k, v in board.items() if k == "blocks"}
+    raw = {k: v for k, v in raw.items() if k != "blocks"} if blocks else raw
     columns, data_findings = data_columns(board.get("data"))
     values, failed, findings = collect(
         board.get("vars"), overrides, _used(raw), locale=numbers_locale(raw)
@@ -435,4 +438,4 @@ def resolve_vars(
     if data_findings:
         failed = failed | {"data"}
     data, use_findings, whole = substitute(raw, columns | values, failed, numbers_locale(raw))
-    return data, data_findings + findings + use_findings, whole
+    return data | blocks if blocks else data, data_findings + findings + use_findings, whole

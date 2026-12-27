@@ -128,11 +128,13 @@ def run_checks(
     browser += mask_checks(session, board, tl)
     if "_locale" not in board:
         browser = [replace(f, locale=None) for f in browser]
+    placed = [to_source(board, f) for f in browser]
     return [
         *resolved.findings,
         *static_checks(board, anims, tl.total),
         *tl.findings,
-        *(to_source(board, f) for f in browser),
+        # how big a ready block draws is its own matter; a scene drawn by hand is told
+        *(f for f in placed if f.code != "I-SMALL" or "/canvas/" in f.pointer),
     ]
 
 

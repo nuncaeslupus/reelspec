@@ -67,6 +67,7 @@ Guide for agents and contributors working on reelspec itself. To *use* reelspec,
 | `src/reelspec/elements_relief.py`, `runtime/elements/relief.js` | `relief`: layers of one wavy line, a sea or dunes by its settings; presets in `assets/bases.yaml` |
 | `src/reelspec/elements_light.py`, `runtime/elements/light.js` | `light`: a sun, a lamp, a beam or a window by its settings, and the dark round it |
 | `src/reelspec/textures.py`, `runtime/texture.js` | `texture` of a `shape` or a `relief`: grain, lines and glints; same presets file |
+| `src/reelspec/placing.py` | `at` in words (`above: table`) worked out into px before the schema |
 | `src/reelspec/elements_clock.py`, `runtime/elements/clock.js` | `clock`: a face whose hands go from `time` to `to` |
 | `src/reelspec/drawspec_kinds.py` | drawspec's kinds of drawing with their fields, for `find` and `describe diagram:KIND` |
 | `src/reelspec/elements_periods.py`, `runtime/elements/periods.js` | `periods`: a strip of named stretches (the hours of a day) with their limits, `highlight` from a time on; `<id>#<index>` is a place to point at |

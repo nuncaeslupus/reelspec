@@ -43,6 +43,7 @@ from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.layout import ROOTS
 from reelspec.model import BoardError, Finding, _pointer, parse, within
+from reelspec.placing import place
 from reelspec.templates import (
     CANVAS,
     ID_PATTERN,
@@ -64,6 +65,7 @@ PREFIX = "kit:"
 FILE = "kit.yaml"
 KEY = "_kit"
 STARTER = Path(__file__).parent / "starter" / FILE
+IN_BOARD = "_board"  # on a block that the board itself defines
 MADE_FOR = "_preset"  # on a shipped block: the preset its `size` and `at` are px of
 LOOK = ("preset", "theme", "defaults", "styles", "variants")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
@@ -124,6 +126,11 @@ _BLOCK = obj(
     timeline=_ENTRIES,
     leave=_ENTRIES,
 )
+BLOCKS: Json = {
+    "type": "object",
+    "propertyNames": {"pattern": ID_PATTERN},
+    "additionalProperties": _BLOCK,
+}
 KIT_SCHEMA: Json = obj(
     [],
     name=STR,
@@ -136,11 +143,7 @@ KIT_SCHEMA: Json = obj(
     styles={"type": ["object", "string"]},
     variants=VARIANTS,
     lead={"type": "number", "minimum": 0},
-    blocks={
-        "type": "object",
-        "propertyNames": {"pattern": ID_PATTERN},
-        "additionalProperties": _BLOCK,
-    },
+    blocks=BLOCKS,
 )
 
 
@@ -342,14 +345,35 @@ def _load(name: str, base: Path, at_home: bool, seen: tuple[str, ...]) -> Kit:
         data = _extended(_load(parent, base, at_home, (*seen, name)).data, data)
         valid(whole=True)
     for block, spec in data.get("blocks", {}).items():
-        if block in ELEMENTS or block in TEMPLATES or block == CANVAS:
-            raise KitError(f"{path}: block {block!r} has the name of a built-in; rename it")
-        if taken := reserved() & set(spec.get("params", {})):
-            msg = f"param {min(taken)!r} is a field of every element; rename it"
-            raise KitError(f"{path}: block {block}: {msg}")
-        if spec.get("at") != "fill" and (key := next((k for k in WHOLE if k in spec), "")):
-            raise KitError(f"{path}: block {block}: `{key}` needs `at: fill`")
+        if wrong := _misnamed(block, spec):
+            raise KitError(f"{path}: {wrong}")
     return Kit(name, folder, data)
+
+
+def _misnamed(block: str, spec: Json) -> str:
+    """What is wrong with a block that the schema lets through; '' when nothing is."""
+    if block in ELEMENTS or block in TEMPLATES or block == CANVAS:
+        return f"block {block!r} has the name of a built-in; rename it"
+    if taken := reserved() & set(spec.get("params", {})):
+        return f"block {block}: param {min(taken)!r} is a field of every element; rename it"
+    if spec.get("at") != "fill" and (key := next((k for k in WHOLE if k in spec), "")):
+        return f"block {block}: `{key}` needs `at: fill`"
+    return ""
+
+
+def _board_blocks(board: Json, err: "Err") -> Json:
+    """The blocks that the board itself defines, for its own scenes."""
+    given = board.get("blocks", {})
+    wrong = next(iter(Draft202012Validator(BLOCKS).iter_errors(given)), None)
+    if wrong is not None:
+        err(["blocks", *wrong.absolute_path], wrong.message)
+        return {}
+    for name, spec in given.items():
+        if said := _misnamed(name, spec):
+            err(["blocks", name], said)
+    made_for = board.get("preset")
+    own = {MADE_FOR: made_for} if isinstance(made_for, str) else {}
+    return {name: spec | own | {IN_BOARD: True} for name, spec in given.items()}
 
 
 def load(name: Any, base: Path, at_home: bool = False) -> Kit:
@@ -519,7 +543,8 @@ class _Made:
 def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
     values = _values(name, block, given, at, err)
     for lost in _undefined(block, values):
-        err(["kit"], f"block {name} uses {{{{{lost}}}}}, which is not one of its params")
+        place = ["blocks", name] if IN_BOARD in block else ["kit"]
+        err([*place], f"block {name} uses {{{{{lost}}}}}, which is not one of its params")
     raws, gone = _pruned(block["elements"], values)
     origin: dict[str, str] = {}
     elements = _fill(raws, values, "/elements", origin)
@@ -536,6 +561,20 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
         lines.append([_paced(e, texts) for e in entries])
     whole = {k: _fill(block[k], values, f"/{k}", origin) for k in WHOLE if k in block}
     return _Made(filed(elements), filed(lines[0]), filed(lines[1]), origin, filed(whole))
+
+
+def _make_whole(sc: "_Scene", name: str, given: Json, at: Ptr, seen: tuple[str, ...]) -> _Made:
+    """`_make`, and the blocks that this one is made of. What is wrong inside is said at `at`."""
+    made = _make(name, sc.kit.blocks[name], given, at, sc.err)
+    if not any(_is_block(e, sc.kit.blocks) for e in _walk(made.elements)):
+        return made
+    if name in seen:
+        sc.err(at, f"block {name} is made of itself: {' -> '.join((*seen, name))}")
+        return replace(made, elements=[], timeline=[], leave=[])
+    within_it = _Scene(sc.kit, [], lambda _, message: sc.err(at, f"{message} (in block {name})"))
+    part = {"elements": made.elements, "timeline": made.timeline}
+    part = _layer(within_it, part, "", "/elements", (*seen, name))
+    return replace(made, elements=part["elements"], timeline=part.get("timeline", []))
 
 
 def _left(entry: Json, gone: set[str]) -> Json:
@@ -780,7 +819,7 @@ def _as_scene(sc: _Scene, scene: Json, name: str, board: Json, base: Path) -> Js
     if not isinstance(given, dict):
         sc.err([*sc.at, name], f"block {name} takes its params as a mapping, got {given!r}")
         given = {}
-    made = _make(name, block, given, [*sc.at, name], sc.err)
+    made = _make_whole(sc, name, given, [*sc.at, name], ())
     size: list[int] | None = block.get("size")
     lead: float = {"lead": LEAD, **sc.kit.data, **block}["lead"]
     if block.get("at") != "fill":
@@ -828,7 +867,7 @@ class _Use:
     played: bool = False
 
 
-def _layer(sc: _Scene, part: Any, path: str, bare: str) -> Any:
+def _layer(sc: _Scene, part: Any, path: str, bare: str, seen: tuple[str, ...] = ()) -> Any:
     """A canvas or overlay part with its block elements expanded. `bare`: the pointer of the
     author's list when overlays are given as a plain list of elements."""
     els = part.get("elements") if isinstance(part, dict) else part
@@ -861,7 +900,7 @@ def _layer(sc: _Scene, part: Any, path: str, bare: str) -> Any:
         ptr: Ptr = [*sc.at, *(int(p) if p.isdigit() else p for p in old.split("/")[1:])]
         if any(key in block for key in WHOLE):
             sc.err(ptr, f"block {name} is a whole scene; use it as one: `- {name}: {{...}}`")
-        made = _make(name, block, given, ptr, sc.err)
+        made = _make_whole(sc, name, given, ptr, seen)
         _prefix(made, f"{eid}-")
         held = _held(made.elements)
         for child in made.elements:
@@ -961,13 +1000,32 @@ def _expand(board: Any, base: Path) -> tuple[Any, Json | None, list[Finding]]:
     except KitError as exc:
         err(["kit"], str(exc))
         return board, None, findings
-    kit = replace(kit, data=kit.data | {"blocks": shipped() | kit.blocks})
     own = {k: board[k] for k in LOOK if k in board}
-    out = _looks(kit.data, board)
+    out = {k: v for k, v in _looks(kit.data, board).items() if k != "blocks"}
+    mine = _board_blocks(board, err)
+    if findings:
+        return board, None, findings
+    blocks = kit.blocks | mine
+    for name, block in blocks.items():
+
+        def lost(keys: Ptr, message: str, name: str = name) -> None:
+            here = name in mine
+            err(["blocks", name, *keys] if here else ["kit"], f"block {name}: {message}")
+
+        made_for = block.get(MADE_FOR) or kit.data.get("preset", out.get("preset"))
+        blocks = blocks | {name: place(block, block.get("size") or design(made_for, base)[0], lost)}
+    kit = replace(kit, data=kit.data | {"blocks": shipped() | blocks})
     lines: dict[int, list[tuple[str, str, str]]] = {}
     scenes: list[Any] = []
+    lost_places: list[Finding] = []
+
+    def misplaced(at: Ptr, message: str) -> None:
+        found = Finding(_pointer(at), "E-TARGET", "error", message, scene=int(at[1]))
+        lost_places.append(found)
+
     for i, scene in enumerate(board["scenes"] if isinstance(board.get("scenes"), list) else []):
         if isinstance(scene, dict):
+            scene = _placed(scene, i, design(out.get("preset"), base)[0], misplaced)
             sc = _Scene(kit, ["scenes", i], err)
             used = [k for k in scene if k in kit.blocks]
             if len(used) == 1 and not any(k in TEMPLATES or k == CANVAS for k in scene):
@@ -981,15 +1039,40 @@ def _expand(board: Any, base: Path) -> tuple[Any, Json | None, list[Finding]]:
                 scene = scene | {"overlays": _layer(sc, over, "/overlays", bare)}
             lines[i] = sorted(sc.lines, key=lambda x: -len(x[0]))
         scenes.append(scene)
-    if not styled and not any(lines.values()) and not findings:
-        return board, None, []  # it uses no block
     if scenes:
         out["scenes"] = scenes
+    if not styled and not any(lines.values()) and not findings:
+        return out, None, lost_places  # it uses no block
+    findings += lost_places
     notes: Json = {"own": own, "name": kit.name, "blocks": list(kit.blocks)}
     notes["theme"] = kit.data.get("theme")
     durs = [i for i, s in enumerate(scenes) if isinstance(s, dict) and "dur" in s]
     kit_file = str(kit.folder / FILE) if styled else ""  # no style: the look is the board's own
     return out, notes | {"scenes": lines, "durs": durs, "file": kit_file}, findings
+
+
+def _placed(scene: Json, i: int, frame: tuple[int, int], say: "Err") -> Json:
+    """The scene with every `at` in words (placing.py) as numbers."""
+    out = dict(scene)
+    for key in (CANVAS, "overlays"):
+        layer = scene.get(key)
+        bare = isinstance(layer, list)
+        part = {"elements": layer} if bare else layer
+        if not isinstance(part, dict):
+            continue
+        size = part.get("size")
+        own = (
+            isinstance(size, list) and len(size) == 2 and all(type(v) in (int, float) for v in size)
+        )
+        new = place(
+            part,
+            (size[0], size[1]) if own and isinstance(size, list) else frame,
+            lambda keys, message, key=key, bare=bare: say(  # type: ignore[misc]
+                ["scenes", i, key, *(keys[1:] if bare else keys)], message
+            ),
+        )
+        out[key] = new["elements"] if bare else new
+    return out
 
 
 def look(board: Any, base: Path) -> Any:

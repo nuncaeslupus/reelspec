@@ -129,6 +129,16 @@
     "variants": {
       "$ref": "#/$defs/variants"
     },
+    "blocks": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/block"
+      },
+      "description": "Objects made of elements, each used by its name as a `type`."
+    },
     "data": {
       "description": "The video's figures: a CSV or JSON file whose columns become lists (price, hour), or {name: file or list}, then name.column. {{price}} fills a chart's data; {{= max(price) | fixed:2}} works a value out in any text.",
       "anyOf": [
@@ -986,6 +996,126 @@
       },
       "additionalProperties": false,
       "description": "Your own kinds, used by name wherever a built-in one is: `{figure: {luis: {kind: boy, hair: curly}}, gait: {proud: {energy: 0.8}}}`."
+    },
+    "block": {
+      "type": "object",
+      "properties": {
+        "use": {
+          "type": "string",
+          "description": "When to use it, and how much text fits."
+        },
+        "params": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][\\w-]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "text",
+                  "number",
+                  "image",
+                  "colour",
+                  "list",
+                  "formula",
+                  "bool"
+                ],
+                "default": "text"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "default": {
+                "description": "Its value when the author gives none."
+              },
+              "options": {
+                "type": "array",
+                "minItems": 1,
+                "description": "The only values it takes."
+              },
+              "use": {
+                "type": "string",
+                "description": "What it is for."
+              },
+              "example": {
+                "description": "Its value in the style's picture (`reelspec kit show`)."
+              }
+            }
+          }
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The [w, h] in px its elements are placed in."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "const": "fill"
+            }
+          ],
+          "description": "Its corner in a scene of its own (else centred); `fill`: it is the whole canvas there."
+        },
+        "layout": {
+          "enum": [
+            "stack",
+            "row",
+            "grid",
+            "page"
+          ],
+          "description": "The canvas `layout` of an `at: fill` block."
+        },
+        "bg": {
+          "type": [
+            "object",
+            "string"
+          ],
+          "description": "The canvas `bg` of an `at: fill` block."
+        },
+        "lead": {
+          "type": "number",
+          "minimum": 0
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 1
+        },
+        "timeline": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "leave": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "elements"
+      ]
     },
     "theme": {
       "type": "object",
@@ -3582,6 +3712,66 @@
               },
               "minItems": 4,
               "maxItems": 4
+            },
+            {
+              "type": "object",
+              "properties": {
+                "above": {
+                  "type": "string"
+                },
+                "below": {
+                  "type": "string"
+                },
+                "left_of": {
+                  "type": "string"
+                },
+                "right_of": {
+                  "type": "string"
+                },
+                "in": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\d+(\\.\\d+)?%$"
+                      }
+                    ]
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "align": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  ]
+                },
+                "gap": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false,
+              "description": "By another element: one of `above`, `below`, `left_of`, `right_of` or `in` with its id (`in: frame`, the canvas), `size` [w, h], `align` 0 to 1 along it ([x, y] for `in`), `gap`."
             }
           ]
         },

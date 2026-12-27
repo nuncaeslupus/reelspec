@@ -61,13 +61,14 @@ Do not read these ahead, only when `find` was not enough ([the index](references
 - [effects.md](references/effects.md): confetti, snow, smoke, "Bang!", a countdown
 - [colour.md](references/colour.md): blur, tint, black and white, blend modes, gradients
 - [maps.md](references/maps.md): a map of the world or a country, places, routes
+- [composition.md](references/composition.md): placing, objects
 - [places.md](references/places.md): sea, dunes; sun, lamp; wood
 - [depth.md](references/depth.md): near and far layers
 - [look.md](references/look.md): dials, backgrounds, fonts, `styles:`, a plugin
 - [project-inputs.md](references/project-inputs.md): live numbers, screenshots of a real UI,
   brand kits, many outputs or languages
-- [verbs.md](references/verbs.md): a verb, flag or preset not named here
-- [findings.md](references/findings.md): `grep CODE` in it when a check message is not enough
+- [verbs.md](references/verbs.md): other verbs, flags, presets
+- [findings.md](references/findings.md): `grep CODE` in it
 - [elements.md](references/elements.md): every part side by side
 
 No `reelspec` command: `uv tool install reelspec` (or `pipx install reelspec`), then

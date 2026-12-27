@@ -71,7 +71,8 @@ ICON = 0.6  # an icon counts for less than a part of the same name: `phone` is a
 
 DRAW = (
     "Say what is seen (English), or draw it: scenery, characters and props are SVG files that "
-    "actions move (`reelspec guide drawings`)"
+    "actions move (`reelspec guide drawings`); an object of simple parts goes in `blocks:` "
+    "(`reelspec guide composition`)"
 )
 
 # What people call a part, or want it for, beyond its own docs line. A key is `kind:name`.

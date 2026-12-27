@@ -43,6 +43,7 @@ Load, or `grep` one code here, when a check message is not enough: what each cod
 | `E-FONT`, `W-FONT-UNEMBEDDED` | A `google:`/`system:` font not found (or not cached with `--offline`): fix the name or go online once. (`info`) A bare family: use `google:`, `system:` or a file. |
 | `W-MOTION-FAST`, `W-MOTION-CUTS` | Cursor or camera too fast, or a cursor move under 0.25 s: raise `dur`. More than one cut a second: merge scenes or use `fade`. |
 | `W-CONTRAST` | Text below 4.5:1 (3:1 at 24 px and up) on its background: change colours. |
+| `I-SMALL` | (`info`) all that a scene draws is lost in its frame: make the main thing 40 to 60% of the height, or zoom in (`reelspec guide composition`). |
 | `I-SHRUNK` | (`info`) `fit: shrink` (in `defaults` or on a scene) made text smaller to fit; it never goes below the preset's minimum, past that it is `E-OVERFLOW`. |
 | `I-SCALE-CLAMPED` | (`info`) a `scale`/`width`/`height` knob asked for more than the preset's safe area; the box is drawn at the largest zoom that fits. |
 | `I-STYLE` | (`info`) what `style: auto` picked for this seed; set a part yourself to keep it. |
