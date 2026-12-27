@@ -1,7 +1,7 @@
 """A `diagram` moved piece by piece (`elements_diagram`, `runtime/elements/diagram.js`):
 `<id>#<piece>` as the target of any action, `enter`, `hand` and `colors`.
 
-Gate: `kinds_revealed_by_piece >= 49` of drawspec's 50.
+Gate: `kinds_revealed_by_piece >= 49` of drawspec's 51.
 """
 
 from collections.abc import Iterator

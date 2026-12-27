@@ -366,6 +366,7 @@ USES: dict[str, str] = {
     "diagram:gitgraph": "git branches commits merge",
     "diagram:entities": "database tables schema uml classes",
     "diagram:neuralnet": "deep learning ai layers neurons",
+    "diagram:floorplan": "floor plan apartment",
     "diagram:numberline": "maths numbers range inequality",
     "diagram:chat": "whatsapp messages phone conversation",
     "diagram:network": "router firewall lan",
@@ -647,7 +648,7 @@ def find(need: str, root: Path | None = None, top: int = TOP) -> list[Found]:
             "doc": words(doc),
         }
         rows.append((kind, name, doc, example, fields, getattr(tags, "style", "")))
-    # (that there are 2,200 icons, or 50 kinds of diagram, does not make a word common)
+    # (that there are 2,200 icons, or 51 kinds of diagram, does not make a word common)
     parts = [row for row in rows if row[0] not in ("icon", "diagram")]
     holds = {w: sum(any(w in f for f in row[4].values()) for row in parts) for w in wanted}
     unknown = UNKNOWN if sum(map(bool, holds.values())) > 1 else 1
