@@ -227,7 +227,7 @@ USES: dict[str, str] = {
     "animal:cow": "cattle milk farm bull",
     "animal:pig": "hog piglet farm",
     "animal:sheep": "lamb wool flock farm",
-    "animal:goat": "kid farm mountain",
+    "animal:goat": "billy farm mountain",
     "animal:deer": "stag reindeer moose forest antlers",
     "animal:camel": "dromedary desert caravan",
     "animal:giraffe": "safari africa tall",
