@@ -190,11 +190,40 @@ def test_a_wrong_variant_is_said_where_it_is(own: Any) -> None:
 
 @pytest.mark.parametrize(
     "variants",
-    [None, 3, [], {"figure": 3}, {"figure": {"a": 3}}, {"texture": {"a": {"texture": "a"}}}],
+    [
+        None,
+        3,
+        [],
+        {"figure": 3},
+        {"figure": {"a": 3}},
+        {"texture": {"a": {"texture": "a"}}},
+        {"figure": {"a": {"kind": ["b"]}}},
+        {"figure": {"a": {"kind": {"b": 1}}}},
+        {"figure": {1: {"kind": "b"}}},
+    ],
 )
 def test_no_shape_of_variants_breaks_it(variants: Any) -> None:
     raw = _raw(_person("a"), {"type": "shape", "texture": "a"}, variants=variants)
     assert not resolve(raw, Path()).ok
+
+
+@pytest.mark.parametrize(
+    ("variants", "at"),
+    [
+        ({"relief": {"far": {"height": 30}}}, "/variants/relief/far/kind"),
+        ({"figure": {"tom": {"gait": "wobly"}}}, "/variants/figure/tom/gait"),
+        ({"relief": {"far": {"kind": "sea", "texture": "silk"}}}, "/variants/relief/far/texture"),
+    ],
+)
+def test_a_name_no_one_has_is_said_at_the_variant(variants: Any, at: str) -> None:
+    assert [f.pointer for f in use_variants(_raw(variants=variants))[1]] == [at]
+
+
+def test_a_variant_of_the_plain_walk_and_one_named_in_a_plugins_field() -> None:
+    own = {"gait": {"g": {"kind": "walk"}}, "texture": {"silk": {"kind": "water"}}}
+    raw = _raw({"type": "mine", "texture": "silk"}, variants=own)
+    out, wrong = use_variants(raw)
+    assert not wrong and _first(out)["texture"] == "silk"
 
 
 def _style(root: Path) -> None:

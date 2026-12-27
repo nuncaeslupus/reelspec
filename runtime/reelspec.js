@@ -81,12 +81,18 @@
         if (a.value.includes('url(')) a.value = urls(a.value);
         else if ((a.name === 'href' || a.name === 'xlink:href') && a.value[0] === '#' && named.has(a.value.slice(1))) a.value = '#' + own + a.value.slice(1);
       }
-      if (named.has(n.id) && n.matches(INNER)) n.id = own + n.id;
+      if (named.has(n.id) && n.matches(INNER)) { n.dataset.named = n.id; n.id = own + n.id; } // `along` finds it by its name
     }
+    if (!styles.length) return;
+    // A rule may name the drawing itself (`svg`, its class), so what holds it is the scope, when
+    // that holds nothing else. What no scope may hold (`@keyframes`, `@font-face`) goes before it.
+    const home = g.parentElement?.childElementCount === 1 ? g.parentElement : g;
+    home.dataset.own = own;
     for (const n of styles) {
-      const css = urls(n.textContent).replace(/#([\w-]+)(?=[^{}]*\{)/g, (all, id) => (named.has(id) ? '#' + own + id : all));
-      g.dataset.own = own;
-      n.textContent = /@(?!media|supports)/.test(css) ? css : '@scope ([data-own="' + own + '"]) {' + css + '}';
+      let loose = '';
+      const css = urls(n.textContent.replace(/\/\*[^]*?\*\//g, '')).replace(/#([\w-]+)(?=[^{}]*\{)/g, (all, id) => (named.has(id) ? '#' + own + id : all))
+        .replace(/@(?:import|charset|namespace)[^;]*;|@(?:[\w-]*keyframes|font-face|property)[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, (rule) => { loose += rule; return ''; });
+      n.textContent = loose + '@scope ([data-own="' + own + '"]) {' + css + '}';
     }
   }
   // Let an inline <svg> scale to its box: keep its drawing area as a viewBox, drop its fixed size.

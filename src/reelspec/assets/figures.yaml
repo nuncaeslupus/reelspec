@@ -157,7 +157,7 @@ hat:
     back:
       - [path, { fill: none, stroke: trim, stroke-width: 3, d: "M100 24V10" }]
       - [circle, { fill: eyes, cx: 100, cy: 8, r: 5 }]
-# `legs`: the colour of the legs under it; `loose`: from the hips down, not made wider by `build`
+# `legs`: the colour of the legs under it
 clothes:
   shirt: {}
   stripes: { over: [[path, { fill: none, stroke: trim, stroke-width: 6, d: "M76 100h48M75 116h50M74 132h52M73 148h54" }]] }

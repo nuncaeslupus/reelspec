@@ -17,8 +17,8 @@
   const colours = (el, own) => {
     const c = { ...P.defaults, ...own };
     P.roles.forEach((r, i) => { if ((el.palette || [])[i] != null) c[r] = el.palette[i]; });
-    const of = (v) => (Object.hasOwn(c, v) ? c[v] : v);
-    return (v) => paint(of(of(v)), v); // a role may be another: a hat as the shirt
+    const of = (v, left = 9) => (left && Object.hasOwn(c, v) ? of(c[v], left - 1) : v); // a role may be another: a hat as the shirt
+    return (v) => paint(of(v), v);
   };
   const parts = (into, list, colour) => list.map(([tag, a]) => {
     const n = svgEl(tag, { ...a, fill: colour(a.fill), ...(a.stroke ? { stroke: colour(a.stroke) } : {}) });

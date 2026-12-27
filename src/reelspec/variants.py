@@ -16,6 +16,7 @@ from reelspec.textures import BASES, SETTINGS, over
 USE: Json = {**STR, "description": "What it is and when to use it, in the words `find` looks for."}
 NESTED: Json = {"type": ["string", "object"]}
 FIELDS = ("figure", "gait", "texture")  # written as `figure: NAME`; the others are elements
+_TAKES = {"figure": ["person"], "gait": [], "texture": ["shape", "relief"]}  # the elements
 _SETTINGS: dict[str, Json] = {
     "figure": OWN | {"gait": NESTED},
     "gait": GAIT["anyOf"][1]["properties"],
@@ -44,20 +45,29 @@ def _settings(own: Json) -> Json:
     return {k: v for k, v in own.items() if k != "use"}
 
 
+def _known(base: str) -> list[str]:
+    return [*BASES[base], *(["walk"] if base == "gait" else [])]
+
+
+def _names(base: str, own: Json) -> str:
+    return ", ".join(map(str, [*own, *_known(base)]))
+
+
 def _whole(base: str, own: Json) -> tuple[Json, list[tuple[str, str]]]:
     """Each variant with its settings down to a built-in kind; and what is wrong, by name."""
     done: Json = {}
     wrong = []
     for name in own:
         said, seen = _settings(own[name]), {name}
-        while (kind := said.pop("kind", None)) in own and kind not in seen:
+        while isinstance(kind := said.pop("kind", None), str) and kind in own and kind not in seen:
             seen.add(kind)
             said = over(_settings(own[kind]), said)
-        if kind is not None:
+        if isinstance(kind, str):  # the schema says of any other
             said["kind"] = kind
-        if kind is not None and kind not in BASES[base]:
-            known = ", ".join([*own, *BASES[base]])
-            wrong.append((name, f"no `{base}` is called {kind!r}: {known}"))
+            if kind not in _known(base):
+                wrong.append((name, f"no `{base}` is called {kind!r}: {_names(base, own)}"))
+        elif kind is None and base in ("relief", "light"):
+            wrong.append((name, f"it needs a `kind`: {_names(base, own)}"))
         done[name] = said
     return done, wrong
 
@@ -77,6 +87,15 @@ def use_variants(board: Any) -> tuple[Any, list[Finding]]:
         for name, why in wrong:
             at = _pointer(["variants", base, name, "kind"])
             findings.append(Finding(at, "E-SCHEMA", "error", why))
+    for base, own in whole.items():  # what one names of another base
+        for name in own:
+            for field, value in given[base][name].items():
+                if field in FIELDS and isinstance(value, str):
+                    others = whole.get(field, {})
+                    if value not in others and value not in _known(field):
+                        at = _pointer(["variants", base, name, field])
+                        why = f"no `{field}` is called {value!r}: {_names(field, others)}"
+                        findings.append(Finding(at, "E-SCHEMA", "error", why))
 
     # `inside`: the bases it is in the settings of; none is in its own
     def put(base: str, said: Any, inside: tuple[str, ...]) -> Any:
@@ -96,10 +115,8 @@ def use_variants(board: Any) -> tuple[Any, list[Finding]]:
         own = whole.get(base, {}) if base in ("relief", "light") else {}
         if isinstance(kind := node.get("kind"), str) and kind in own:
             node = over(own[kind], {k: v for k, v in node.items() if k != "kind"})
-        return {
-            k: put(k, v, inside) if k in FIELDS and k not in inside else walk(v, inside)
-            for k, v in node.items()
-        }
+        takes = [k for k in FIELDS if k not in inside and (base is None or base in _TAKES[k])]
+        return {k: put(k, v, inside) if k in takes else walk(v, inside) for k, v in node.items()}
 
     if "scenes" not in board:
         return board, findings
