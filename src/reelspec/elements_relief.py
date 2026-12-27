@@ -157,7 +157,7 @@ def resolve_bases(board: Json) -> None:
                 el["_texture"] = texture_of(el["texture"])
 
         if isinstance(canvas := scene.get("canvas"), dict):
-            resolve_layers(canvas, canvas.get("size", screen))
+            resolve_layers(scene, canvas.get("size", screen))
 
 
 def alive(el: Json) -> bool:

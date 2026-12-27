@@ -187,3 +187,29 @@ def test_a_boat_that_leaves_the_water_is_whole_again(page: Session) -> None:
     away = {"at": 1, "target": "ship", "action": "animate", "to": {"at": [1100, 460]}, "dur": 2}
     page.load(_ready(half, SHIP | {"at": [80, 460, 640, 300]}, line=[away]))
     assert min(_ship(page, 0)[2]) < 300 < min(_ship(page, 4)[2])
+
+
+def test_a_loop_among_several_misses_no_change() -> None:
+    m, a, b = _man("m", 300, 200), _man("a", 340, 280), _man("b", 380, 330)
+    go = {"at": 1, "target": "m", "action": "animate", "to": {"at": [360, 560]}, "dur": 1}
+    (*_, once) = _orders(m, a, b, line=[go], dur=60)
+    changes = _orders(m, a, b, line=[go | {"repeat": "loop"}], dur=60)
+    assert once[1] == ["a", "b", "m"]
+    for n in range(1, 59):  # every pass passes both, up to the scene's end
+        orders = [names for t, names in changes if n <= t + 1e-6 < n + 1 - 1e-3]
+        assert ["a", "m", "b"] in orders and ["a", "b", "m"] in orders, n
+
+
+def test_a_label_between_them_does_not_matter() -> None:
+    label = {"id": "label", "type": "text", "text": "Hi", "at": [60, 60]}
+    sun = {"id": "sun", "type": "light", "kind": "sun"}
+    assert _orders(BOX, label, sun, _dog(1300, 980)) == [[0, ["dog", "box", "label", "sun"]]]
+
+
+def test_a_boat_goes_from_one_sea_to_another(page: Session) -> None:
+    far = SEA | {"id": "far", "at": [0, 200, 1920, 250]}
+    ship = SHIP | {"at": [300, 60, 640, 300]}
+    go = {"at": 1, "target": "ship", "action": "animate", "to": {"at": [500, 560]}, "dur": 2}
+    page.load(_ready(far, SEA, ship, line=[go]))
+    for t in (0.5, 4):
+        assert min(_ship(page, t)[2]) < 300, t

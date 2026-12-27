@@ -562,10 +562,13 @@
 
     // A boat goes with the waves of its sea (layers.py finds it).
     function float(it, st, t) {
-      const sea = items.find((o) => o.el._sea === it.el._afloat && !o.up), a = st[it.j], b = st[sea.j];
-const dx = it.node.offsetLeft + a.tx - sea.node.offsetLeft - b.tx, dy = it.node.offsetTop + a.ty - sea.node.offsetTop - b.ty;
-      const x = sea.node.offsetLeft + b.tx, w = sea.node.offsetWidth; // a sea to the edge of the picture goes on past it
-      it.float(sea, a, t, { dx, dy, home: a.ty - b.ty, shores: [x <= 0 ? -Infinity : 0, x + w >= dw ? Infinity : w], sinks: 0.08 * dh });
+      const a = st[it.j], sinks = 0.08 * dh, top = it.node.offsetTop + a.ty, left = it.node.offsetLeft + a.tx;
+      const all = items.filter((o) => !o.up && !o.lead && it.el._afloat.includes(o.el._sea)).map((o) => ({ o, x: o.node.offsetLeft + st[o.j].tx, y: o.node.offsetTop + st[o.j].ty, w: o.node.offsetWidth, h: o.node.offsetHeight }));
+      // the one it is in by now, the nearest of them; else the one whose edge is nearest
+      const foot = top + it.node.offsetHeight, away = (s) => Math.max(s.y + s.h * s.o.el._of.horizon - sinks - foot, foot - s.y - s.h, left - s.x - s.w, s.x - left - it.node.offsetWidth, 0);
+      const s = all.reduce((p, q) => (away(q) <= away(p) ? q : p));
+      // a sea to the edge of the picture goes on past it
+      it.float(s.o, a, t, { dx: left - s.x, dy: top - s.y, home: a.ty - st[s.o.j].ty, shores: [s.x <= 0 ? -Infinity : 0, s.x + s.w >= dw ? Infinity : s.w], sinks });
     }
 
     // Who is in front of whom (layers.py): the place of each element by now, or null as they are listed.
