@@ -129,6 +129,19 @@
         return Math.min(1, 2.2 * (1 - c.q));
       },
     },
+    bubbles: {
+      count: 34, size: 30, colors: ['#e9f8ff'],
+      life: (r, c) => (c.H + 2 * c.size) / (c.H * (0.13 + 0.12 * r(4))), // the larger, the faster
+      node: (g) => svgEl(g, 'path', { fill: 'none', 'stroke-linecap': 'round' }),
+      put(n, c) {
+        const a = toward(c, c.angle ?? -90, c.spread ?? (c.o ? 24 : 0)), big = c.size * (0.12 + 0.38 * c.r(4) * c.r(5) + 0.12 * c.r(4)) * (0.75 + 0.35 * c.q), far = c.q * (c.H + 2 * c.size);
+        const [x0, y0] = c.o ? inside(c) : [c.r(2) * c.W, c.H + c.size], sway = Math.sin(c.r(6) * TAU + c.s * (1.6 + 1.4 * c.r(7))) * (4 + big * 0.9);
+        const x = x0 + Math.cos(a) * far + sway + c.drift * c.s, y = y0 + Math.sin(a) * far, g = big * 0.62; // a rim, and the light on it
+        n.setAttribute('d', `M${px(x - big)} ${px(y)}a${px(big)} ${px(big)} 0 1 1 ${px(2 * big)} 0a${px(big)} ${px(big)} 0 1 1 ${px(-2 * big)} 0M${px(x - g)} ${px(y - big * 0.1)}A${px(g)} ${px(g)} 0 0 1 ${px(x - big * 0.15)} ${px(y - big * 0.6)}`);
+        n.setAttribute('stroke-width', px(Math.max(1.4, big * 0.13)));
+        return 0.8 * Math.min(1, c.q / 0.06) * Math.min(1, (1 - c.q) / 0.08);
+      },
+    },
     wind: {
       count: 9, size: 5, colors: ['ink'],
       life: (r) => 1.5 + 1.1 * r(4),

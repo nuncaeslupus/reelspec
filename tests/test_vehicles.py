@@ -195,3 +195,30 @@ def test_one_that_leaves_is_still_measured(session: Session) -> None:
     _load(session, _car(), line=[_go(at=[300, 100]), out])
     rows = [r for r in session.measure() if r["element"] == "v"]
     assert all(isinstance(n, int | float) for n in rows[0]["frozen"])
+
+
+RIDDEN = [k for k, v in KINDS.items() if "seat" in v]
+HANDS = """() => { const n = document.querySelector('[data-el="v"]'), b = n.getBoundingClientRect();
+  const all = [...n.querySelectorAll('path, circle, ellipse, rect')]
+    .map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+  return [Math.min(...all.map((r) => r.top - b.top)), n.innerHTML]; }"""
+
+
+@pytest.mark.parametrize("kind", RIDDEN)
+def test_a_rider_fits_in_the_box_and_moves(session: Session, kind: str) -> None:
+    seen = []
+    for who in ("girl", {"kind": "man", "hat": "helmet"}, {"hold": "umbrella"}):
+        _load(session, _car(kind=kind, rider=who, speed=90, at=[300, 20, 270, 270]))
+        for t in (0.2, 1.1):
+            session.seek(t)
+            top, html = session.page.evaluate(HANDS)
+            assert top > -4 and "NaN" not in html, (who, t, top)
+            seen.append(html)
+    assert len(set(seen)) == 6
+
+
+def test_a_rider_can_be_a_variant_and_others_have_none(session: Session) -> None:
+    mine = {"figure": {"zoe": {"kind": "woman", "colors": {"shirt": "#123456"}}}}
+    _load(session, _car(kind="bicycle", rider="zoe"), variants=mine)
+    assert "#123456" in session.page.evaluate(HANDS)[1]
+    assert vehicle_of({"kind": "bus", "rider": "girl"})["rider"] is None

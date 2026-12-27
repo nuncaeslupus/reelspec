@@ -214,3 +214,31 @@ def test_hidden_edges_keep_gaps(session: Session, side: int, width: int) -> None
       const [a, b] = n.getAttribute('stroke-dasharray').split(' ').map(Number);
       return [a, b, +n.getAttribute('stroke-width')]; }""")
     assert dash > line and gap > 2 * line
+
+
+@pytest.mark.parametrize("kind", SOLIDS)
+def test_what_stands_touches_the_lower_edge(session: Session, kind: str) -> None:
+    grow = {"at": 0, "target": "v", "action": "animate", "to": {"dims": [2, 3, 2]}, "dur": 2}
+    for at in ([300, 100, 400, 400], [300, 100, 200, 400], [300, 100, 400, 200]):
+        el = _solid(kind=kind, stands=True, dims=[2, 1, 2], tilt=15, spin=30, at=at)
+        _load(session, el, line=[grow])
+        for t in (0, 1, 3):
+            session.seek(t)
+            low = session.page.evaluate(LOWEST)
+            assert abs(low - min(at[2:]) * 0.015) < 3, (at, t, low)
+
+
+LOWEST = """() => { const n = document.querySelector('[data-el="v"]');
+  const all = [...n.querySelectorAll('g path, g ellipse')]
+    .filter((e) => e.style.display !== 'none');
+  return n.getBoundingClientRect().bottom
+    - Math.max(...all.map((e) => e.getBoundingClientRect().bottom)); }"""
+
+
+def test_a_door_near_the_floor_ends_on_it(session: Session) -> None:
+    bottoms = set()
+    for high in (0.66, 0.7, 0.75):
+        el = {"id": "v", "type": "room", "door": [0.1, 0.3, 0.17, high], "at": [0, 0, 1000, 600]}
+        _load(session, el)
+        bottoms.add(session.page.evaluate(FACES)[-1])
+    assert len(bottoms) == 1

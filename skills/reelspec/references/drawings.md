@@ -30,10 +30,11 @@ People are `characters.md`; a style's own blocks and SVG files come first when i
   `coat`, `colors`.
 - `solid`: `{ type: solid, kind: box, dims: [3, 2, 2], turn: 30 }`; also `sphere`, `cylinder`, `cone`,
   `prism`, `pyramid`. `animate` `to: { turn, tilt, dims }` turns it or lets it grow; `edges: all`
-  dashes the hidden ones. `room`: floor, walls, `window`, `door`; stand things on its floor, bigger
+  dashes the hidden ones; `stands: true` puts it on the lower edge of its box, with its shadow. `room`: floor, walls, `window`, `door`; stand things on its floor, bigger
   as they come nearer (example: `examples/explainers/solids.yaml`).
 - `weather`: `{ type: weather, kind: rain }`, 9 kinds that move by themselves; on a map, `maps.md`.
-- Who rides on it: a block with the two, which moves as one (`composition.md`).
+- Who rides: `rider: girl` (a figure's name or its settings) on a `bicycle`, `motorbike`, `scooter` or
+  `skateboard`: hands on the bars, feet turning the pedals. On anything else, a block with the two.
 
 ## Plan
 

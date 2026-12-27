@@ -98,6 +98,7 @@ def figure_of(figure: str | Json) -> Json:
         + hat.get("front", []),
         "hold": PIECES["hold"][it["hold"]],
         "reach": PIECES["reach"].get(it["hold"], 0),
+        "grip": PIECES["grip"].get(it["hold"]),
         "eyes": {**PERSON["eyes"], **eyes},
         "leg": leg,
         "arm": arm,

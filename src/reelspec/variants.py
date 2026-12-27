@@ -116,7 +116,10 @@ def use_variants(board: Any) -> tuple[Any, list[Finding]]:
         if isinstance(kind := node.get("kind"), str) and kind in own:
             node = over(own[kind], {k: v for k, v in node.items() if k != "kind"})
         takes = [k for k in FIELDS if k not in inside and (base is None or base in _TAKES[k])]
-        return {k: put(k, v, inside) if k in takes else walk(v, inside) for k, v in node.items()}
+        said = {k: put(k, v, inside) if k in takes else walk(v, inside) for k, v in node.items()}
+        if base == "vehicle" and "rider" in node:
+            said["rider"] = put("figure", node["rider"], inside)
+        return said
 
     if "scenes" not in board:
         return board, findings

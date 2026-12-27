@@ -32,6 +32,12 @@
       const usual = USUAL[el.kind], all = [el.dims || usual, ...(el._grown || [])], ball = el.kind === 'sphere', radius = Math.max(...all.map((d) => (ball ? Math.max(...d) : Math.hypot(...d)))) / 2; // room for the largest it grows to
       const svg = node.appendChild(svgEl('svg', { preserveAspectRatio: 'xMidYMid meet', viewBox: '-100 -100 200 200' }));
       svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible';
+      const ground = el.stands ? svg.appendChild(svgEl('path', { fill: '#000', opacity: 0.28 })) : null; // its shadow, where it touches the floor
+      if (ground) ground.style.filter = 'blur(4px)';
+      const place = (low, d) => { // its lowest point on the lower edge of the box
+        svg.style.transform = `translateY(${f1((97 - low) * Math.min(node.offsetWidth, node.offsetHeight) / 200 + Math.max(0, node.offsetHeight - node.offsetWidth) / 2)}px)`;
+        ground.setAttribute('d', d);
+      };
       const colour = R.paint(el.fill, 'var(--ac)'), shade = (q) => (q < 0 ? `color-mix(in oklab, ${colour} ${f1(100 + q * 100)}%, #000)` : `color-mix(in oklab, ${colour} ${f1(100 - q * 100)}%, #fff)`);
       const show = el.edges ?? 'none', stroke = el.stroke ? R.paint(el.stroke) : shade(-0.6), thick = el['edge-width'] ?? 3, solidity = el.solidity ?? (show === 'all' ? 0.55 : 1);
       const back = svg.appendChild(svgEl('path', { fill: 'none', 'stroke-linecap': 'round', opacity: 0.7 })), sides = svg.insertBefore(svgEl('g', { opacity: solidity }), back);
@@ -60,6 +66,7 @@
             const wide = at([1, 0, 0]), deep = at([0, 0, 1]), [w, h, d] = dims.map((v) => v / 2);
             const high = Math.hypot(h * cl, Math.hypot(w * wide[1], d * deep[1])), broad = Math.hypot(w * wide[0], d * deep[0]);
             const near = 1 / Math.sqrt(1 - Math.min(0.9, (Math.max(w, h, d) / eye) ** 2));
+            if (ground) place(high * k * near, `M${f1(-broad * k * 0.6)} ${f1(high * k * near * 0.97)}a${f1(broad * k * 0.7)} ${f1(high * k * 0.13)} 0 1 0 ${f1(broad * k * 1.4)} 0a${f1(broad * k * 0.7)} ${f1(high * k * 0.13)} 0 1 0 ${f1(-broad * k * 1.4)} 0`);
             disc.setAttribute('rx', f1(broad * k * near)); disc.setAttribute('ry', f1(high * k * near));
             const lines = [[], []], end = [];
             for (const ring of [(a) => [w * Math.cos(a), 0, d * Math.sin(a)], (a) => [w * Math.cos(a), h * Math.sin(a), 0]]) for (let i = 0; i < 64; i++) {
@@ -73,6 +80,10 @@
             return;
           }
           const space = body.points.map((p) => at(p.map((v, i) => v * dims[i]))), flat = space.map(seen);
+          if (ground) { // the foot, a little larger and to the right, away from the light
+            const foot = body.points.filter((p) => p[1] < 0).map((p) => seen(at([p[0] * dims[0] * 1.1 + 0.05 * dims[1] * ct, -dims[1] / 2, p[2] * dims[2] * 1.1 + 0.05 * dims[1] * stn])));
+            place(Math.max(...flat.map((p) => p[1])), poly(foot));
+          }
           const faces = body.faces.map((f, i) => {
             const ps = f.map((j) => flat[j]), [a, b, c] = [space[f[0]], space[f[1]], space[f[2]]];
             const area = ps.reduce((n, p, j) => { const q = ps[(j + 1) % ps.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0);
@@ -149,9 +160,13 @@
             put(`M${f1(x0 + (x + a / 2) * bw)} ${f1(y0 + y * bh)}V${f1(y0 + (y + b) * bh)}M${f1(x0 + x * bw)} ${f1(y0 + (y + b / 2) * bh)}H${f1(x0 + (x + a) * bw)}`, 'none', light(wall, 70), 9 * u);
           }
           if (el.door) {
-            put(rect(el.door, 10 * u), light(wall, 55), dim(wall, 22), 2 * u);
-            put(rect(el.door), dim(ground, 14));
-            const [x, y, a, b] = el.door, r = 9 * u, cx = x0 + (x + a * 0.87) * bw, cy = y0 + (y + b * 0.54) * bh;
+            let [x, y, a, b] = el.door; // one that comes near the floor stands on it, and its frame ends there
+            if (y + b > 0.93) b = 1 - y;
+            const by = 10 * u, foot = y + b === 1 ? 0 : by, [l, m, n, q] = [x0 + x * bw - by, x0 + (x + a) * bw + by, y0 + y * bh - by, y0 + (y + b) * bh + foot];
+            put(quad([l, n], [m, n], [m, q], [l, q]), light(wall, 55));
+            put(`M${f1(l)} ${f1(q)}V${f1(n)}H${f1(m)}V${f1(q)}${foot ? 'Z' : ''}`, 'none', dim(wall, 22), 2 * u);
+            put(rect([x, y, a, b]), dim(ground, 14));
+            const r = 9 * u, cx = x0 + (x + a * 0.87) * bw, cy = y0 + (y + b * 0.54) * bh;
             put(`M${f1(cx - r)} ${f1(cy)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0Z`, '#e3b84f');
           }
           for (const [a, b] of [[near[0], far[0]], [near[1], far[1]], [far[0], far[1]], [far[0], far[3]], [far[1], far[2]]]) put(`M${a.map(f1).join(' ')}L${b.map(f1).join(' ')}`, 'none', dim(wall, 24), 1.5 * u);

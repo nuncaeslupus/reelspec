@@ -13,7 +13,7 @@
   const TALK_HZ = 2.6, WAVE_HZ = 1.4; // mouth openings and wave sways a second
   const HIP = D.ground - D.leg.left[1]; // `up` is in the drawn figure's px: this high are its hips
   const TAU = 2 * Math.PI, sin = Math.sin, rad = (d) => (d * Math.PI) / 180;
-  const lim = (v) => Math.max(-1, Math.min(1, v)), lerp = (a, b, p) => a + (b - a) * p;
+  const within = (v, a, b) => Math.min(b, Math.max(a, v)), lim = (v) => Math.max(-1, Math.min(1, v)), lerp = (a, b, p) => a + (b - a) * p;
   const REST = { left: [0, 0], right: [0, 0], legs: [0, 0, 0, 0], look: [0, 0], ...Object.fromEntries(
     ['swing', 'phone', 'laptop', 'head', 'lean', 'turn', 'lift', 'squash', 'smile', 'brow', 'open', 'lids', 'up', 'tears', 'wink'].map((k) => [k, 0])) };
   const MOOD = ['smile', 'brow', 'open', 'lids', 'lift', 'tears', 'wink'];
@@ -268,7 +268,11 @@
     const own = { mid: D.view[0] / 2, ground: D.ground, hip: D.leg.left[1], legs: [D.leg.upper, D.leg.fore], wide: 24 };
     const rig = () => ({ unit: fitted(node, D.view) * D.size, leg: D.leg.upper + D.leg.fore, hip: HIP, tall: D.view[1] });
     const hand = (i) => { const m = hands[i].getScreenCTM(); return m && new DOMPoint(+hands[i].getAttribute('cx'), +hands[i].getAttribute('cy')).matrixTransform(m); };
-    return { rig, hand, draw: (q, face) => {
+    return { rig, hand, whole, draw: (q, face) => {
+      if (D.grip) { // it holds what is over its head: the other arm does what this one would
+        const on = 1 - Math.max(q.phone, q.laptop), busy = on * clamp((Math.abs(q.right[0]) - 30) / 30);
+        q = { ...q, left: q.left.map((v, i) => lerp(v, q.right[i], busy)), right: q.right.map((v, i) => lerp(v, D.grip[i], on)) };
+      }
       const at = stance(q, face, own);
       drops.forEach((n) => { n.style.opacity = String(q.tears); });
       set(whole, 'transform', sized(D.size, [own.mid, own.ground]) + at.whole); set(hips, 'transform', at.hips); set(upper, 'transform', at.upper);
@@ -302,6 +306,38 @@
       });
     } };
   }
+
+  // Who rides a vehicle: a drawn figure in the units of that drawing, its hips on the seat, its hands
+  // (a cane stays at home) and feet where `S` (vehicles.yaml `seat`) has them. The pedals turn with `crank`, in radians.
+  function rider(into, figure, S) {
+    const it = drawn(document.createElement('div'), { _figure: figure.reach ? { ...figure, hold: [] } : figure }), D = { size: 1, ...P.person, ...figure }, g = into.appendChild(svgEl('g', {}));
+    g.append(it.whole);
+    const k = S.size / D.size, [cx, cy] = [D.view[0] / 2, D.ground], hip = [cx, D.leg.left[1]], legs = [D.leg.upper, D.leg.fore], lean = S.lean || 0;
+    // [x, y] of the vehicle, seen from the hips, in the units of the figure
+    const from = ([x, y]) => [(x - S.hip[0]) / S.size, (y - S.hip[1]) / S.size];
+    // the two angles from straight down that bring the end of a limb there; `way`: where its joint goes
+    const bend = ([dx, dy], [u, f], way) => {
+      const d = within(Math.hypot(dx, dy), Math.abs(u - f) + 0.01, (u + f) * 0.999), a = Math.atan2(dx, dy) + way * Math.acos(within((u * u + d * d - f * f) / (2 * u * d), -1, 1));
+      const x = u * sin(a), y = u * Math.cos(a), b = Math.atan2(dx * d / (Math.hypot(dx, dy) || 1) - x, dy * d / (Math.hypot(dx, dy) || 1) - y);
+      return [a / rad(1), b / rad(1)];
+    };
+    return (crank, t) => {
+      const q = { ...REST, ...ofMood('happy'), lean, head: -lean * 0.8, look: [0.9, 0], legs: [], breath: sin(TAU * 0.28 * t) };
+      ['left', 'right'].forEach((side, i) => {
+        const way = i ? 1 : -1, foot = S.pedal ? [S.foot[0] + way * S.pedal * Math.cos(crank), S.foot[1] + way * S.pedal * sin(crank)] : [S.foot[0] + way * (S.apart || 0), S.foot[1]];
+        const at = from(foot), [a, b] = bend([at[0] - (D.leg[side][0] - cx), at[1]], legs, 1);
+        q.legs.push(a, a - b);
+        if (!S.hand) { q[side] = [62 + 5 * sin(TAU * 0.5 * t + i), 18]; return; } // for balance
+        const to = from(S.hand), c = Math.cos(rad(-lean)), s = sin(rad(-lean)), [x, y] = [to[0] * c - to[1] * s, to[0] * s + to[1] * c]; // as the leaning body sees it
+        const [m, n] = bend([(x - (D.arm[side][0] - cx)) * way, y - (D.arm[side][1] - hip[1])], [D.arm.upper, D.arm.fore], i ? -1 : 1);
+        q[side] = [m, n - m];
+      });
+      it.draw(q, 1);
+      const low = cy + (hip[1] + sunk(q, legs) - cy) * D.size; // where the hips are drawn
+      g.setAttribute('transform', 'translate(' + (S.hip[0] - k * cx) + ' ' + (S.hip[1] - k * low) + ') scale(' + k + ')');
+    };
+  }
+  R.people.rider = rider;
 
   // An SVG with parts named by `id` or `data-part`: head, body, arm-l, arm-r, leg-l, leg-r, and in
   // them, if they bend, fore-l, fore-r, shin-l, shin-r; eyes, mouth, mouth-open, mouth-<mood>. As

@@ -205,15 +205,17 @@ head:
   long: { d: "M79 44a21 22 0 0 1 42 0c0 16-8 31-21 31S79 60 79 44z" }
   square: { d: "M78 24h44a4 4 0 0 1 4 4v38a4 4 0 0 1-4 4H78a4 4 0 0 1-4-4V28a4 4 0 0 1 4-4z" }
   jaw: { d: "M81 24h38c3 8 5 14 6 26 1 14-8 23-25 23S74 64 75 50c1-12 3-18 6-26z" }
-# in the right hand, at [0, 0]; `reach`: how far down the ground is, for what stands on it
+# in the right hand, at [0, 0]; `reach`: how far down the ground is, for what stands on it; `grip`:
+# where that arm is ([shoulder, elbow] degrees) while it holds what goes over the head
 reach: { cane: 78, broom: 76 }
+grip: { umbrella: [12, 158] }
 hold:
   none: []
   cane: [[path, { fill: none, stroke: "#7a4a24", stroke-width: 4.5, stroke-linecap: round, stroke-linejoin: round, d: "M-9 2c-1-9 9-10 9-2v76" }]]
   bag: [[path, { fill: none, stroke: trim, stroke-width: 3, d: "M-7 8c0-11 14-11 14 0" }], [rect, { fill: trim, x: -17, y: 8, width: 34, height: 24, rx: 3 }]]
-  balloon: [[path, { fill: none, stroke: "#8d96a3", stroke-width: 1.4, d: "M0 0c10-28-4-52 6-82" }], [ellipse, { fill: trim, cx: 7, cy: -104, rx: 18, ry: 22 }], [path, { fill: trim, d: "M7-84l-4 6h8z" }]]
+  balloon: [[path, { fill: none, stroke: "#8d96a3", stroke-width: 1.4, d: "M0 0c20-46 8-88 30-134" }], [ellipse, { fill: trim, cx: 31, cy: -158, rx: 20, ry: 24 }], [path, { fill: trim, d: "M31-136l-4 6h8z" }]]
   flower: [[path, { fill: none, stroke: "#3a8f4d", stroke-width: 2.5, d: "M0 8V-22" }], [path, { fill: none, stroke: trim, stroke-width: 9, stroke-linecap: round, stroke-dasharray: "0 10.05", d: "M-8-30a8 8 0 1 0 16 0a8 8 0 1 0-16 0" }], [circle, { fill: "#f4c430", cx: 0, cy: -30, r: 4.5 }]]
-  umbrella: [[path, { fill: none, stroke: "#4a4f57", stroke-width: 3, d: "M0 6V-146" }], [path, { fill: trim, d: "M-46-116c4-22 24-32 46-32s42 10 46 32c-6-6-12-6-16 0-5-6-11-6-15 0-5-6-25-6-30 0-4-6-10-6-15 0-4-6-10-6-16 0z" }]]
+  umbrella: [[path, { fill: none, stroke: "#4a4f57", stroke-width: 3, stroke-linecap: round, d: "M5 20L-24-122" }], [path, { fill: trim, d: "M-91-78C-88-108-60-120-24-120S40-108 43-78c-7-7-15-7-22 0-7-7-15-7-22 0-7-7-39-7-46 0-7-7-15-7-22 0-7-7-15-7-22 0z" }]]
   sword: [[path, { fill: "#cfd6de", d: "M-3-8l1-50 2-6 2 6 1 50z" }], [path, { fill: none, stroke: "#b8860b", stroke-width: 4, stroke-linecap: round, d: "M-10-8h20M0-8V7" }]]
   wand: [[path, { fill: none, stroke: "#5b3a20", stroke-width: 3.5, stroke-linecap: round, d: "M-2 8L6-30" }], [path, { fill: "#f4c430", d: "M7-46l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z" }]]
   broom: [[path, { fill: none, stroke: "#7a4a24", stroke-width: 4, stroke-linecap: round, d: "M0-60V52" }], [path, { fill: "#d9a441", d: "M-5 50H5l8 26h-26z" }]]

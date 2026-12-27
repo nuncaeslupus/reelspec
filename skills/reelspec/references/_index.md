@@ -9,7 +9,7 @@ Load one when its line matches the task.
 - `charts.md`: load this when a chart is a pie, a donut, a scatter or stacked, or its numbers change.
 - `diagrams.md`: load this when a diagram draws itself, its pieces move one by one, or it
   turns into another.
-- `effects.md`: load this for confetti, snow, smoke, sparks, wind, a shine, a comic burst or a countdown.
+- `effects.md`: load this for confetti, snow, smoke, sparks, wind, bubbles, a shine, a comic burst or a countdown.
 - `depth.md`: load this when near and far layers move apart as the camera travels, or the camera tilts.
 - `characters.md`: load this for people, robots or animals that walk, talk, gesture, and for a
   character from an SVG.

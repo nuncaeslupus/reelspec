@@ -9,6 +9,7 @@ import yaml
 
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
+from reelspec.figures import figure_of, figure_schema
 from reelspec.templates import BOOL, STR, Json, obj
 
 _DATA: Json = yaml.safe_load(
@@ -16,7 +17,8 @@ _DATA: Json = yaml.safe_load(
 )
 KINDS: Json = _DATA["kinds"]
 COLORS = tuple(_DATA["colors"])
-STANDS = ("road", "view", "wheels", "spokes", "sway", "spin", "siren", "colors")
+STANDS = ("seat", "road", "view", "wheels", "spokes", "sway", "spin", "siren", "colors")
+RIDDEN = tuple(k for k, v in KINDS.items() if "seat" in v)
 Part = list[Any]
 
 
@@ -106,6 +108,8 @@ def vehicle_of(el: Json) -> Json:
         "spokes": kind["spokes"] or 0,
         "spin": kind["spin"] or [],
         "siren": kind["siren"],
+        "seat": kind["seat"],
+        "rider": figure_of(el["rider"]) if "rider" in el and kind["seat"] else None,
         "colors": colors,
         "sway": el.get("sway", kind["sway"] or 0),
         "speed": el.get("speed", 0),
@@ -114,7 +118,9 @@ def vehicle_of(el: Json) -> Json:
 
 def rides(of: Json) -> bool:
     """Whether a resolved vehicle moves by itself."""
-    return bool(of["sway"] or of["spin"] or of["siren"] or (of["speed"] and of["wheels"]))
+    return bool(
+        of["rider"] or of["sway"] or of["spin"] or of["siren"] or (of["speed"] and of["wheels"])
+    )
 
 
 VEHICLE = Element(
@@ -123,6 +129,7 @@ VEHICLE = Element(
     " (`flip: true`: to the left) and stands on the lower edge of its box; its wheels turn as far"
     " as `animate` or `along` takes it, or at `speed` px/s when the road moves instead. `sway` 0"
     f" to 1 rocks it (boats and planes do); `windows` of a road one, as many as fit;"
+    f" `rider`: who is on a {', '.join(RIDDEN)}, a figure's name or settings as `person` takes;"
     f" `colors: {{{', '.join(COLORS)}}}`.",
     obj(
         ["kind"],
@@ -132,6 +139,7 @@ VEHICLE = Element(
         speed={"type": "number", "minimum": -20000, "maximum": 20000},
         sway={"type": "number", "minimum": 0, "maximum": 1},
         flip=BOOL,
+        rider={**figure_schema({}), "description": "As a `person`'s `figure`."},
     ),
     (*COMMON, "set"),
     (400, 200),

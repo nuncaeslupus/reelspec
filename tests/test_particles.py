@@ -322,3 +322,19 @@ def test_a_scene_lasts_as_long_as_its_countdown() -> None:
     assert last(**{"from": 5}) == 5
     assert last(**{"from": 5, "start": 1}) == 6
     assert last(**{"from": 60, "dur": 4}) == 4
+
+
+def test_bubbles_rise_and_the_light_under_water_moves(page: Session) -> None:
+    sea = {"id": "l", "type": "light", "kind": "underwater", "at": [0, 0, 640, 360]}
+    air = {"id": "b", "type": "particles", "kind": "bubbles", "count": 12, "seed": 3}
+    _load(page, sea, air)
+    where = """() => [...document.querySelectorAll('[data-el="b"] path')].map((n) =>
+      n.style.display === 'none' ? null : +/ (-?[\\d.]+)/.exec(n.getAttribute('d'))[1])"""
+    light = "() => document.querySelector('[data-el=\"l\"] canvas').toDataURL()"
+    page.seek(1)
+    a, dim = page.page.evaluate(where), page.page.evaluate(light)
+    page.seek(1.3)
+    b, lit = page.page.evaluate(where), page.page.evaluate(light)
+    both = [(x, y) for x, y in zip(a, b, strict=True) if x is not None and y is not None]
+    assert len(both) > 5 and sum(y < x for x, y in both) >= len(both) - 2
+    assert dim != lit
