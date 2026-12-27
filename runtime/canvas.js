@@ -182,7 +182,7 @@
       if (el.mask != null) node.dataset.masked = ctx.scenePtr + spec.ptr; // for the check of what it hides
       const made = def.build(node, el, ctx, ctx.scenePtr + spec.ptr) || {};
       if (el._style) R.styles.element(node, el._style);
-      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, after: made.after, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, rig: made.rig, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
+      const item = { ...spec, key: el.id, def, node, content: made.content || node, update: made.update, after: made.after, fit: made.fit, lay: made.lay, homeOf: made.home, parts: made.parts, rig: made.rig, unit: made.unit, steps: made.steps, box: null, j: items.length, up: inOf(el) ? byId[inOf(el)] : null };
       item.sp = item.up ? (item.up.def.space ? item.up : item.up.sp) : null;
       items.push(item);
       if (item.key != null) byId[item.key] = item;
@@ -557,15 +557,43 @@
       s.tx += dx; s.ty += dy;
     }
 
-    const PACE = 0.08; // seconds before and after, to see how fast something goes
-    // how far to the side it has gone, with what it is in
-    const wentOf = (st, it) => { let x = 0; for (let q = it; q; q = q.up) x += st[q.j].tx; return x; };
-    const wentAll = (st) => items.map((it) => wentOf(st, it));
+    // What goes by itself (def `goes`: wheels, legs). `st.gone`: how far forwards it has come, in the
+    // units of its drawing, summed over a fixed grid of moments, so that it is a function of t alone
+    // and that a scale or a size counts for the way made at that size; `st.pace`: units a second now.
+    const goers = items.filter((it) => it.def.goes), TICK = 1 / 30, PACE = 0.08, sums = [goers.map(() => 0)];
+    let grid = null; // the states at the last moment summed
+    // The way forwards from one moment to another.
+    function stride(from, to, it, dt) {
+      const s = to[it.j], [w, h] = R.tween.size(s.size, [it.box.w, it.box.h]), unit = it.unit(w, h) || 1;
+      let turn = 0, k = 1, way = 0;
+      for (let q = it; q; q = q.up) {
+        const a = from[q.j], b = to[q.j];
+        turn += (b.rotate * Math.PI) / 180;
+        k *= Math.max(0.02, Math.abs(b.scale * b.sx)) * (q !== it && q.def.space ? q.zk : 1);
+        way += ((b.tx - a.tx) * Math.cos(turn) + (b.ty - a.ty) * Math.sin(turn)) / k;
+      }
+      return ((s.props.flip ? -way : way) + (s.props.speed ?? it.el._of.speed ?? 0) * dt) / unit;
+    }
+    const steps = (it, way, dt) => (it.steps ? it.steps(way, Math.abs(way) / dt) : way);
+    function goes(t) {
+      const n = Math.floor(t / TICK + 1e-6), at = (u) => frame(Math.max(0, u)).st;
+      while (sums.length <= n) {
+        const last = grid || at((sums.length - 1) * TICK), next = at(sums.length * TICK), sum = sums[sums.length - 1];
+        sums.push(goers.map((it, i) => sum[i] + steps(it, stride(last, next, it, TICK), TICK)));
+        grid = next;
+      }
+      const rest = t - n * TICK, from = at(n * TICK), before = at(t - PACE), after = at(t + PACE), now = at(t);
+      return goers.map((it, i) => {
+        const back = t > 0 ? Math.abs(stride(before, now, it, Math.min(t, PACE))) / Math.min(t, PACE) : Infinity;
+        const on = Math.abs(stride(now, after, it, PACE)) / PACE; // the lesser of the two: a cut is no run
+        return { gone: sums[n][i] + (rest > 1e-6 ? steps(it, stride(from, now, it, rest), rest) : 0), pace: Math.min(back, on) };
+      });
+    }
     function update(t) {
       if (tpl) tpl(t);
-      const paced = items.some((it) => it.def.paced), near = paced && [t - PACE, t + PACE].map((u) => wentAll(frame(Math.max(0, u)).st));
+      const went = goers.length ? goes(t) : [];
       const { st, cam } = frame(t);
-      if (paced) st.forEach((s, j) => { s.pace = Math.abs(near[1][j] - near[0][j]) / (t < PACE ? t + PACE : 2 * PACE); }); // px a second
+      goers.forEach((it, i) => Object.assign(st[it.j], went[i]));
       if (update.still) Object.assign(cam, { x: dw / 2, y: dh / 2, scale: 1, rotate: 0, jolt: [0, 0] });
       // at rest for measure(), an element an exit hid, and nothing showed again, stands where
       // it was last shown, not where the exit carried it (a sheet that slides out past the
@@ -594,7 +622,6 @@
         ns.boxShadow = s1.spot ? '0 0 0 4000px rgba(0,0,0,' + s1.spot + ')' : '';
         ns.zIndex = s1.spot ? '1' : '';
         R.letters.clear(it.node);
-        s1.far = wentOf(st, it);
         if (it.update) it.update(s1, t, actxOf(it.sp), it.shown);
         // a diagram's colours reach the pieces that are elements too, but for the ones they set
         if ('piece' in it.node.dataset) for (const k of ['fill', 'stroke', 'color']) s1[k] ??= st[it.up.j][k];

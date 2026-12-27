@@ -7,6 +7,7 @@
 
   R.element('vehicle', {
     size: [400, 200],
+    goes: true, // canvas.js tells it how far it has gone
     build(node, el) {
       const o = el._of, [w, h] = o.view, colour = (c) => (c === 'none' ? c : R.paint(o.colors[c] ?? c));
       const g = node.appendChild(svgEl('svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'xMidYMax meet' }));
@@ -50,11 +51,10 @@
         blades.push({ n, a, b, x, y, rate: s.rate, round: s.round });
       }
       return {
+        unit: (a, b) => Math.min(a / w, b / h),
         update(st, t) {
-          const unit = Math.min(node.offsetWidth / w, node.offsetHeight / h) || 1, way = st.props.flip ? -1 : 1;
-          // how far it has gone, with what carries it, in the units of the drawing
-          const gone = ((st.far || 0) + (st.props.speed ?? o.speed) * t * way) / unit / (Math.abs(st.scale * st.sx) || 1);
-          for (const q of wheels) q.m.setAttribute('transform', `translate(${q.x} ${q.y}) rotate(${(((gone * way) / q.r) * 180) / Math.PI})`);
+          const way = st.props.flip ? -1 : 1;
+          for (const q of wheels) q.m.setAttribute('transform', `translate(${q.x} ${q.y}) rotate(${(((st.gone || 0) / q.r) * 180) / Math.PI})`);
           for (const q of blades) {
             const u = t * q.rate * TAU;
             if (q.round) q.n.setAttribute('transform', `rotate(${(u * 180) / Math.PI} ${q.x} ${q.y})`);

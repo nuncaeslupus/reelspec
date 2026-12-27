@@ -26,7 +26,7 @@ PIECES: dict[str, tuple[str, ...]] = {
     "coat": ("plain", "stripes", "patches", "spots", "wool", "bands"),
 }
 GAITS = ("walk", "run", "hop")
-_SIZE: Json = {"type": "number", "minimum": 0.3, "maximum": 3}
+_SIZE: Json = {"type": "number", "minimum": 0.4, "maximum": 2}
 SIZES = {"body": "long", "legs": "legs", "neck": "neck", "head": "head", "fat": "deep"}
 
 
@@ -40,6 +40,11 @@ def animal_of(el: Json) -> Json:
     colors = {**_DATA["colors"], **kind.get("colors", {}), **el.get("colors", {})}
     more = {"speed": el.get("speed", 0), "fly": el.get("fly", bool(kind.get("flies")))}
     return {"gait": "walk", **kind, **own, **size, **more, "colors": colors}
+
+
+def has_neck(el: Json) -> bool:
+    """Its `head` goes down: not a fish's or a bee's."""
+    return el.get("type") == "animal" and KINDS[el["kind"]]["shape"] in ("four", "bird")
 
 
 def _sized(el: Json, key: str, kind: Json) -> bool:

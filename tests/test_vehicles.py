@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from reelspec.canvas import canvas_checks
 from reelspec.elements_vehicles import COLORS, KINDS, rides, vehicle_of
 from reelspec.find import USES
 from reelspec.resolve import resolve
@@ -105,3 +106,74 @@ def test_a_bus_has_the_windows_asked_for(windows: int) -> None:
     for d in panes:
         xs = [float(x) for x in re.findall(r"[ML]([\d.-]+) ", d)]
         assert min(xs) >= 0 and max(xs) <= 330 and max(xs) - min(xs) > 5
+
+
+def _turns(session: Session, line: Any, *times: float, el: Any = None, **more: Any) -> list[float]:
+    _load(session, el or _car(), line=line, **more)
+    find = TURNS.replace('"v"', '"b-v"') if el else TURNS
+    out = []
+    for t in times:
+        session.seek(t)
+        out.append(session.page.evaluate(find)[0])
+    return out
+
+
+def _go(target: str = "v", start: float = 0, dur: float = 1, **to: Any) -> dict[str, Any]:
+    return {
+        "at": start,
+        "target": target,
+        "action": "animate",
+        "to": to,
+        "dur": dur,
+        "ease": "linear",
+    }
+
+
+@pytest.mark.parametrize(("size", "scale"), [((800, 400), 1), ((400, 200), 2), ((200, 100), 0.5)])
+def test_a_block_drawn_at_another_size_turns_them_as_far(
+    session: Session, size: tuple[int, int], scale: float
+) -> None:
+    block = {"size": [400, 200], "elements": [_car(at=[0, 0, 400, 200])]}
+    use = {"id": "b", "type": "ride", "at": [0, 0, *size]}
+    line = [_go("b", dur=0, scale=scale), _go("b", 0.5, at=[200, 0])]
+    got = _turns(session, line, 0.4, 2, el=use, blocks={"ride": block})
+    drawn = 2 * size[0] / 400 * scale  # px of the canvas in a unit of the drawing
+    assert got[1] - got[0] == pytest.approx(200 / drawn / 14 * 180 / pi, rel=1e-3)
+
+
+@pytest.mark.parametrize("later", [_go(start=1.5, scale=2), _go(start=1.5, size=[200, 100])])
+def test_what_stands_does_not_turn_them(session: Session, later: Any) -> None:
+    got = _turns(session, [_go(at=[300, 100]), later], 1.4, 1.7, 2.6)
+    assert got == pytest.approx([got[0]] * 3, rel=1e-6)
+    out = {"at": 1.5, "target": "v", "action": "pop-out", "dur": 0.5}
+    got = _turns(session, [_go(at=[300, 100]), out], 1.4, 1.7, 1.95)
+    assert got == pytest.approx([got[0]] * 3, rel=1e-6)
+
+
+def test_a_road_uphill_is_as_long_as_it_is(session: Session) -> None:
+    up = {"at": 0, "target": "v", "action": "along", "path": [[300, 500], [600, 100]], "dur": 1}
+    got = _turns(session, [up | {"rotate": "auto", "ease": "linear"}], 0.2, 0.8)
+    assert got[1] - got[0] == pytest.approx(0.6 * 500 / 2 / 14 * 180 / pi, rel=1e-3)
+
+
+def test_wheels_turn_the_same_whatever_was_drawn_before(session: Session) -> None:
+    line = [_go(at=[300, 100], dur=2.3), _go(start=2.4, scale=1.7, dur=0.4)]
+    once = _turns(session, line, 2.77)
+    assert _turns(session, line, 0.3, 2.9, 1.111, 2.77)[-1] == once[0]
+
+
+@pytest.mark.parametrize("kind", [k for k, v in KINDS.items() if "road" in v])
+def test_no_pane_is_inside_out(kind: str) -> None:
+    for windows in (0, 1, 4, 20):
+        parts = vehicle_of({"kind": kind, "windows": windows})["parts"]
+        for d in [a["d"] for _, a in parts if a.get("fill") == "glass"]:
+            xs = [float(x) for x in re.findall(r"[ML]([\d.-]+) ", d)]
+            assert xs[0] <= max(xs) and max(xs) - min(xs) > 5, (windows, d)
+
+
+def test_what_is_drawn_once_is_not_set_later() -> None:
+    for props, ok in (({"speed": 90}, True), ({"kind": "bus"}, False)):
+        go = {"at": 1, "target": "v", "action": "set", "props": props}
+        canvas = {"size": [1000, 600], "elements": [_car()], "timeline": [go]}
+        board = {"version": 1, "title": "t", "scenes": [{"dur": 3, "canvas": canvas}]}
+        assert (canvas_checks(board) == []) is ok

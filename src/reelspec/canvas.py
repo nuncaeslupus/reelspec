@@ -48,6 +48,7 @@ from reelspec.actions_motion import TO
 from reelspec.canvas_presets.build import Space
 from reelspec.depth import depth_errors
 from reelspec.elements import ELEMENTS, Parts, elements_of, timelines_of
+from reelspec.elements_animals import PIECES, has_neck
 from reelspec.elements_basic import KIND_FIELDS
 from reelspec.elements_chart import data_misfit
 from reelspec.elements_chart import misfit as chart_misfit
@@ -292,6 +293,13 @@ def _clicked_field(
     return el.get("type") in TYPED
 
 
+# what `set` cannot change: the page draws it once
+FIXED = {
+    "vehicle": ("kind", "colors", "windows"),
+    "animal": ("kind", "colors", "size_of", "gait", *PIECES),
+}
+
+
 def _misfit(
     scene: Json, entries: list[Json], j: int, target: Any, kind: str, types: dict[str, str]
 ) -> tuple[Parts, str]:
@@ -316,6 +324,9 @@ def _misfit(
             beside = set(props) - set(entry.get("props", {})) or not props
             return [] if beside else ["props"], f"set fields do not fit {target!r}: {bad}"
         el: Json = next((e for _, e in elements_of(scene) if e.get("id") == target), {})
+        if fixed := [k for k in props if k in FIXED.get(str(el.get("type")), ())]:
+            why = f"`{fixed[0]}` of a {el['type']} stays as it is drawn: show a second one instead"
+            return [] if fixed[0] not in entry.get("props", {}) else ["props"], why
         if el.get("type") == "shape" and props.keys() & {"kind", "hand", *KIND_FIELDS}:
             if props.get("kind", el.get("kind", "rect")) != el.get("kind", "rect"):
                 return [], "`set` cannot change a shape's `kind`; `morph` with `outline: true` does"
@@ -328,8 +339,8 @@ def _misfit(
         if why or "width" not in entry["to"]:
             return ["to", "data"], why
         return ["to", "width"], NO_LINE.format(target)
-    elif action == "animate" and "head" in entry["to"] and kind != "element:animal":
-        return ["to", "head"], f"{target!r} is no `animal`: it has no head to lower"
+    elif action == "animate" and "head" in entry["to"] and not has_neck(own):
+        return ["to", "head"], f"{target!r} has no head to lower, as an `animal` with a neck has"
     elif (
         action == "animate"
         and "width" in entry["to"]

@@ -53,6 +53,7 @@ def _road(road: Json, windows: int | None) -> tuple[list[float], list[Part]]:
     at_back = max(road.get("from", 0) * long, x0)
     left = [max(a + slope_b * (belt - y) + pad, at_back) for y in (belt, top)]
     right = [d - slope_f * (belt - y) - pad for y in (belt, top)]
+    count = min(count, max(1, int((right[1] - left[1]) / 14)))  # as many as fit
     for i in range(count):  # posts stand upright between the slanted ends
         wide = (right[1] - left[1]) / count
         x1 = left if i == 0 else [left[1] + wide * i + 2] * 2
@@ -121,7 +122,7 @@ VEHICLE = Element(
     f"Something to go in, seen from the side: `kind` {', '.join(KINDS)}. It goes to the right"
     " (`flip: true`: to the left) and stands on the lower edge of its box; its wheels turn as far"
     " as `animate` or `along` takes it, or at `speed` px/s when the road moves instead. `sway` 0"
-    f" to 1 rocks it (boats and planes do); `windows` of a road one;"
+    f" to 1 rocks it (boats and planes do); `windows` of a road one, as many as fit;"
     f" `colors: {{{', '.join(COLORS)}}}`.",
     obj(
         ["kind"],

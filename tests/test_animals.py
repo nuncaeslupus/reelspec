@@ -63,9 +63,11 @@ def test_a_kind_stands_on_its_ground_inside_its_box(session: Session, kind: str)
 
 
 @pytest.mark.parametrize("flip", [False, True])
-@pytest.mark.parametrize("gait", ["walk", "run"])
-def test_a_foot_on_the_ground_does_not_slide(session: Session, gait: str, flip: bool) -> None:
-    to = [0, 100] if flip else [500, 100]
+@pytest.mark.parametrize(("gait", "far"), [("walk", 500), ("run", 500), ("walk", 120), ("run", 60)])
+def test_a_foot_on_the_ground_does_not_slide(
+    session: Session, gait: str, far: int, flip: bool
+) -> None:
+    to = [500 - far, 100] if flip else [far, 100]
     go = {"at": 0, "target": "v", "action": "animate", "to": {"at": to}, "dur": 3}
     way = {"at": [500, 100, 400, 300]} if flip else {}
     _load(session, _animal(gait=gait, flip=flip, **way), line=[go | {"ease": "linear"}])
@@ -77,9 +79,9 @@ def test_a_foot_on_the_ground_does_not_slide(session: Session, gait: str, flip: 
             frames.append(session.page.evaluate(FEET))
         ground = max(y for _, y in frames[0])
         for (x0, y0), (x1, y1) in zip(*frames, strict=True):
-            if abs(y0 - ground) < 0.6 and abs(y1 - ground) < 0.6:
+            if abs(y0 - ground) < 0.15 and abs(y1 - ground) < 0.15:
                 seen += 1
-                still += abs(x1 - x0) < 0.35  # the whole of it goes 1.67 px
+                still += abs(x1 - x0) < 0.2 * far / 300  # the whole of it goes far / 300 px
     assert seen > 20 and still / seen > 0.9, (still, seen)
 
 
@@ -151,3 +153,15 @@ def test_a_bird_flies_or_stands(session: Session, kind: str) -> None:
         session.seek(0.4)
         drawn.append(session.page.evaluate(HTML))
     assert drawn[0] != drawn[1]
+
+
+def test_a_cut_is_no_step(session: Session) -> None:
+    go = {"at": 2, "target": "v", "action": "animate", "to": {"at": [500, 100]}, "dur": 0}
+    _load(session, _animal(), line=[go])
+    session.seek(1)
+    first = session.page.evaluate(FEET)
+    for t in (1.95, 2, 2.05):
+        session.seek(t)
+        now = session.page.evaluate(FEET)
+        assert [y for _, y in now] == pytest.approx([y for _, y in first], abs=0.01), t
+        assert now[0][0] - now[1][0] == pytest.approx(first[0][0] - first[1][0], abs=0.01), t

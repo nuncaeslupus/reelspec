@@ -73,7 +73,12 @@ TO = obj(
         "description": "A chart's new values, as many as it has; `series` match by name.",
     },
     y={**NUM, "description": "A chart ref line's value (on `<chart id>.ref`)."},
-    head={**NUM, "description": "Degrees an `animal` lowers its head: 80 to eat."},
+    head={
+        "type": "number",
+        "minimum": -60,
+        "maximum": 100,
+        "description": "Degrees an `animal` lowers its head: 80 to eat.",
+    },
 )
 
 

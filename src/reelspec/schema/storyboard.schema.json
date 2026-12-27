@@ -11950,28 +11950,28 @@
                 "properties": {
                   "body": {
                     "type": "number",
-                    "minimum": 0.3,
-                    "maximum": 3
+                    "minimum": 0.4,
+                    "maximum": 2
                   },
                   "legs": {
                     "type": "number",
-                    "minimum": 0.3,
-                    "maximum": 3
+                    "minimum": 0.4,
+                    "maximum": 2
                   },
                   "neck": {
                     "type": "number",
-                    "minimum": 0.3,
-                    "maximum": 3
+                    "minimum": 0.4,
+                    "maximum": 2
                   },
                   "head": {
                     "type": "number",
-                    "minimum": 0.3,
-                    "maximum": 3
+                    "minimum": 0.4,
+                    "maximum": 2
                   },
                   "fat": {
                     "type": "number",
-                    "minimum": 0.3,
-                    "maximum": 3
+                    "minimum": 0.4,
+                    "maximum": 2
                   }
                 },
                 "additionalProperties": false
@@ -14355,6 +14355,8 @@
                   },
                   "head": {
                     "type": "number",
+                    "minimum": -60,
+                    "maximum": 100,
                     "description": "Degrees an `animal` lowers its head: 80 to eat."
                   }
                 },

@@ -9,7 +9,7 @@
 
   R.element('animal', {
     size: [400, 300],
-    paced: true, // canvas.js tells it how fast it goes
+    goes: true, // canvas.js tells it how far it has gone, and how fast it goes
     build(node, el) {
       const o = el._of, C = o.colors;
       const shade = (c, by) => `color-mix(in srgb, ${R.paint(c)} ${100 - by}%, #000)`;
@@ -51,8 +51,9 @@
         const s = (u - DUTY) / (1 - DUTY);
         return [amp * reach * (2 * smooth(s) - 1), -amp * (o.legs || 0) * 0.3 * Math.sin(Math.PI * s)];
       };
-      const pace = (st) => { const u = clamp(Math.max(st.pace || 0, Math.abs(o.speed)) / unit() / Math.max(stride, 1) / 0.5); return smooth(u); };
-      const unit = () => Math.min(node.offsetWidth / view[2], node.offsetHeight / view[3]) || 1;
+      // Steps are shorter as it goes slower, and as many as the way takes; all but still, it stands.
+      const full = stride || o.long, long = (pace) => 0.4 + 0.6 * smooth(clamp(pace / full / 0.5));
+      const pace = (st) => long(st.pace || 0) * smooth(clamp((st.pace || 0) / full / 0.05));
       let view = [0, 0, 100, 100], draw;
 
       if (o.shape === 'four') draw = four(); else if (o.shape === 'bird') draw = bird(); else if (o.shape === 'fish') draw = fish(); else draw = wings();
@@ -146,7 +147,7 @@
         const height = Math.max(tall, -yc + rb + (o.hump ? rs : 0) + 6, T === 'long' || T === 'up' ? -yc + rb + 26 : 0);
         view = [x0, -height, x1 - x0, height];
         return (st, t, gone, amp) => {
-          const c = gone / Math.max(stride, 1), hop = o.gait === 'hop', run = o.gait === 'run';
+          const c = gone, hop = o.gait === 'hop', run = o.gait === 'run';
           const jump = hop ? -amp * G * 0.9 * Math.max(0, Math.sin(Math.PI * clamp((wrap(c) - DUTY) / (1 - DUTY)))) : -amp * G * (run ? 0.1 : 0.03) * (0.5 - 0.5 * Math.cos(2 * TAU * c));
           const tilt = run || hop ? -amp * 4 * Math.sin(TAU * c) : 0;
           for (const q of legs) {
@@ -159,7 +160,8 @@
           const breath = Math.sin((t * TAU) / 3.4) * 0.6;
           for (const g of [body, neckG]) g.setAttribute('transform', `translate(0 ${n1(jump)}) rotate(${n1(tilt)} ${L / 2} ${n1(yc)})`);
           move(tail, -rb * 0.86, yc - rs * 0.5 + jump, (T === 'up' ? 14 * Math.sin(t * TAU * 1.6) : 6 * Math.sin((t * TAU) / 2.2)) + (T === 'tuft' || T === 'hair' ? amp * 14 : 0));
-          const down = st.props.head ?? el.head ?? 0, nod = amp * 3 * Math.sin(2 * TAU * c) + breath, a = -a0 + down * (o.neck > 30 ? 1 : 0.6) + nod;
+          const down = (st.props.head ?? el.head ?? 0) * (o.trunk ? 0.4 : 1), // a trunk reaches down by itself
+             nod = amp * 3 * Math.sin(2 * TAU * c) + breath, a = -a0 + down * (o.neck > 30 ? 1 : 0.6) + nod;
           move(neck, sx, sy, a);
           const [px, py] = [sx + o.neck * Math.cos(a * RAD), sy + o.neck * Math.sin(a * RAD)];
           headG.setAttribute('transform', `translate(0 ${n1(jump)}) rotate(${n1(tilt)} ${L / 2} ${n1(yc)}) translate(${n1(px)} ${n1(py)}) rotate(${n1((o.hoof && o.neck > 25 ? 24 : 4) + down * 0.55 - nod * 0.6)})`);
@@ -167,7 +169,7 @@
       }
 
       function bird() {
-        const L = o.long, D = o.deep, G = o.legs, h = o.head, a = -o.up, fly = o.fly, yc = -G - Math.max(D / 2, (L / 2) * Math.sin(o.up * RAD)) + 2, W = o.wing;
+        const L = o.long, D = o.deep, G = o.legs, h = o.head, a = -o.up, yc = -G - Math.max(D / 2, (L / 2) * Math.sin(o.up * RAD)) + 2, W = o.wing;
         const farWing = group(all), legs = [0, 1].map((i) => ({ i, bone: line(all, '', 'nose', 3.2), toes: line(all, '', 'nose', 3.2) }));
         const rump = group(all), body = group(all), tip = -L / 2;
         const feather = (g, c) => path(g, `M0 0C${W * 0.1} ${-W * 0.35} ${-W * 0.5} ${-W * 0.42} ${-W} ${-W * 0.06}C${-W * 0.7} ${W * 0.12} ${-W * 0.25} ${W * 0.22} 0 0Z`, c);
@@ -186,10 +188,11 @@
         eye(head, h * 0.35, -h * 0.15, Math.max(2, h * 0.16));
         const wing = group(all);
         feather(farWing, '~mark'); feather(wing, 'mark');
-        const room = fly ? W * 0.95 : 0, high = -yc + D / 2 + o.neck + h * 2 + room;
-        view = [-L / 2 - 28, -high, L + 28 + h * 2 + o.beak + 6, high + (fly ? Math.max(0, W * 0.62 - G) : 1)];
+        const room = o.fly ? W * 0.95 : 0, high = -yc + D / 2 + o.neck + h * 2 + room;
+        view = [-L / 2 - 28, -high, L + 28 + h * 2 + o.beak + 6, high + (o.fly ? Math.max(0, W * 0.62 - G) : 1)];
         return (st, t, gone, amp) => {
-          const c = gone / Math.max(stride, 1), beat = Math.sin(t * TAU * (W > 50 ? 1.6 : 3)), bob = fly ? -4 * beat : -amp * 2 * (0.5 - 0.5 * Math.cos(2 * TAU * c)), q = (fly ? a * 0.3 : a) * RAD;
+          const fly = st.props.fly ?? o.fly;
+          const c = gone, beat = Math.sin(t * TAU * (W > 50 ? 1.6 : 3)), bob = fly ? -4 * beat : -amp * 2 * (0.5 - 0.5 * Math.cos(2 * TAU * c)), q = (fly ? a * 0.3 : a) * RAD;
           const waddle = o.up > 60 ? amp * 6 * Math.sin(TAU * c) : 0, at = (x, y) => { const [u, v] = turn(x, y, q + waddle * RAD); return [u, v + yc + bob]; };
           for (const g of [rump, body]) move(g, 0, yc + bob, q / RAD + waddle);
           const [wx, wy] = at(L * 0.12, -D * 0.12);
@@ -270,10 +273,12 @@
       const flipped = svgEl('g', {});
       svg.append(flipped); flipped.append(all);
       return {
+        unit: (a, b) => Math.min(a / view[2], b / view[3]),
+        steps: (way, pace) => way / full / long(pace), // from units to steps
         update(st, t) {
-          const way = st.props.flip ? -1 : 1, k = unit() * (Math.abs(st.scale * st.sx) || 1);
+          const way = st.props.flip ? -1 : 1;
           flipped.setAttribute('transform', way < 0 ? `translate(${n1(2 * view[0] + view[2])} 0) scale(-1 1)` : '');
-          draw(st, t, (((st.far || 0) + o.speed * way * t) / k) * way, pace(st));
+          draw(st, t, st.gone || 0, pace(st));
         },
       };
     },
