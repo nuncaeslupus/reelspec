@@ -74,14 +74,34 @@ def relief_of(el: Json) -> Json:
     return all_ | {"texture": said and texture_of(said)}
 
 
+def in_order(line: list[Json]) -> list[Json]:
+    """A timeline by the moment each entry starts, as the page plays it."""
+    at = [entry.get("at", 0) for entry in line]
+    return sorted(line, key=lambda e: e.get("at", 0)) if all(map(_number, at)) else line
+
+
+def _number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
 def resolve_bases(board: Json) -> None:
     """Put in each element of a base what the page draws it from, and in each walk its gait."""
     from reelspec.actions_inplace import set_props
     from reelspec.elements_people import gait_of
     from reelspec.figures import figure_of, said_of
+    from reelspec.presets import design_size, of_board
+    from reelspec.real import Places, natural
 
+    preset = of_board(board)
+    screen = design_size(preset) if preset else (0, 0)
     for scene in board["scenes"]:
         own: Json = {}  # the way of walking of each figure
+        people = {
+            el["id"]: el
+            for _, el in elements_of(scene)
+            if el.get("type") == "person" and "id" in el
+        }
+        wide = (scene.get("canvas") or {}).get("size", screen)[0]
         grown: Json = {}  # every size a solid takes later
         for _, el in elements_of(scene):
             if el.get("type") == "person" and "figure" in el:
@@ -89,18 +109,31 @@ def resolve_bases(board: Json) -> None:
                 if "gait" in (said := said_of(el["figure"])):
                     own[el.get("id")] = said["gait"]
         for _, line in timelines_of(scene):
-            for entry in line:
+            there = Places((el for _, el in elements_of(scene)), wide)
+            for entry in in_order(line):
                 to = set_props(entry) if entry.get("action") == "set" else entry.get("to")
                 if isinstance(to, dict) and "dims" in to:
                     named = entry.get("target")
                     for name in named if isinstance(named, list) else [named]:
                         grown.setdefault(str(name), []).append(to["dims"])
                 if entry.get("action") != "walk":
+                    there.read(entry)
                     continue
                 if "gait" in entry:
                     entry["_gait"] = gait_of(entry["gait"])
                 elif own:
                     entry["_gaits"] = {k: gait_of(v) for k, v in own.items() if k}
+                named = entry.get("target")
+                takes = [
+                    natural(way, people[k], entry.get("gait") or own.get(k) or "walk")
+                    for k in (named if isinstance(named, list) else [named])
+                    if isinstance(k, str) and k in people and (way := there.walk(entry, k))
+                ]
+                if known := [s for s in takes if s]:
+                    entry["_natural"] = max(known)
+                    if "dur" not in entry:
+                        entry["_paced"] = True
+                        entry["dur"] = round(max(0.4, max(known)), 2)
         for path, el in elements_of(scene):
             if "texture" in (look := el.get("filter") or {}):
                 el["filter"] = look | {"texture": texture_of(look["texture"])}

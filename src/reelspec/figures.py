@@ -96,6 +96,12 @@ def figure_of(figure: str | Json) -> Json:
         + hair.get("front", [])
         + PIECES["glasses"][it["glasses"]]
         + hat.get("front", []),
+        # seen from the side: a nose on a round head, and hair down the back of it, over the
+        # hair of the front but under a hat (1 more than the pieces it goes over; 0: no hair)
+        "snout": it["head"] == "round" and it["nose"] in ("none", "small", "long"),
+        "nape": 1 + len(PIECES["nose"][it["nose"]] + hair.get("front", []))
+        if hair.get("front") and it["hair"] not in ("balding", "mohawk")
+        else 0,
         "hold": PIECES["hold"][it["hold"]],
         "reach": PIECES["reach"].get(it["hold"], 0),
         "grip": PIECES["grip"].get(it["hold"]),

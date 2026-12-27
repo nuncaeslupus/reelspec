@@ -3745,20 +3745,28 @@
                   "type": "string"
                 },
                 "size": {
-                  "type": "array",
-                  "items": {
-                    "anyOf": [
-                      {
-                        "type": "number"
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^\\d+(\\.\\d+)?%$"
+                          }
+                        ]
                       },
-                      {
-                        "type": "string",
-                        "pattern": "^\\d+(\\.\\d+)?%$"
-                      }
-                    ]
-                  },
-                  "minItems": 2,
-                  "maxItems": 2
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^(real|(?=.*[1-9])\\d+(\\.\\d+)?x)$"
+                    }
+                  ]
                 },
                 "align": {
                   "anyOf": [
@@ -3791,7 +3799,7 @@
                 }
               },
               "additionalProperties": false,
-              "description": "By another element: one of `above`, `below`, `left_of`, `right_of` or `in` with its id (`in: frame`, the canvas), `size` [w, h], `align` 0 to 1 along it ([x, y] for `in`), `gap`; or `held_by` a `person`, in its `hand` (right, left, both), `align` where it is held."
+              "description": "By another element: one of `above`, `below`, `left_of`, `right_of` or `in` with its id (`in: frame`, the canvas), `size` [w, h], or for a person, vehicle or animal `real` (its true size, `metre` px of the canvas to a metre) or `1.5x` that; `align` 0 to 1 along it ([x, y] for `in`), `gap`; or `held_by` a `person`, in its `hand` (right, left, both), `align` where it is held."
             }
           ]
         },
@@ -8739,6 +8747,12 @@
               },
               "flip": {
                 "type": "boolean"
+              },
+              "view": {
+                "enum": [
+                  "front",
+                  "side"
+                ]
               },
               "palette": {
                 "type": "array",
@@ -16122,6 +16136,11 @@
         },
         "bg": {
           "$ref": "#/$defs/bg"
+        },
+        "metre": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "px to a metre, for `size: real` in an `at` in words (0.14 of the height)."
         },
         "layout": {
           "enum": [

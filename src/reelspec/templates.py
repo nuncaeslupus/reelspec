@@ -642,6 +642,11 @@ def _canvas_defs() -> Json:
             ["elements"],
             size={"type": "array", "items": POS, "minItems": 2, "maxItems": 2},
             bg={"$ref": "#/$defs/bg"},
+            metre={
+                **POS,
+                "description": "px to a metre, for `size: real` in an `at` in words (0.14 of the"
+                " height).",
+            },
             layout={
                 "enum": ["stack", "row", "grid", "page"],
                 "description": "Root container: elements without `at` flow in the safe area"

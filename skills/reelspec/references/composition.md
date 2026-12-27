@@ -33,8 +33,10 @@ Example: `examples/explainers/market.yaml`.
 
 - One of `above`, `below`, `left_of`, `right_of`, `in`. `align` 0 to 1 goes along the other thing
   (0 its left or top, 1 its right or bottom; `[x, y]` for `in`). `gap` px, below 0 to overlap.
-- `size` is in px, or `"40%"` of the thing it goes by; left out, the
-  element's usual one. `in: frame` is the canvas.
+- `size` is in px, or `"40%"` of the thing it goes by; left out, the element's usual one. People,
+  vehicles and animals take `size: real`, their true size beside each other, and `1.4x` that for
+  one that is nearer; the canvas's `metre: 150` is how many px a metre is. `W-SCALE` names one out
+  of proportion. `in: frame` is the canvas.
 - What it goes by needs an `id` and a place of its own, in numbers or in words.
 - `{ at: 2, target: cup, action: animate, to: { at: { above: table } } }` moves it there.
 

@@ -18,6 +18,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from reelspec.elements import ELEMENTS, elements_of
+from reelspec.real import SIZE, boxed
 from reelspec.templates import NUM, STR, Json, obj
 
 SIDES = ("above", "below", "left_of", "right_of", "in", "held_by")
@@ -27,14 +28,21 @@ _SHARE: Json = {"type": "number", "minimum": 0, "maximum": 1}
 PLACED: Json = obj(
     [],
     **dict.fromkeys(SIDES, STR),
-    size={"type": "array", "items": _LONG, "minItems": 2, "maxItems": 2},
+    size={
+        "anyOf": [
+            {"type": "array", "items": _LONG, "minItems": 2, "maxItems": 2},
+            {"type": "string", "pattern": SIZE},
+        ]
+    },
     align={"anyOf": [_SHARE, {"type": "array", "items": _SHARE, "minItems": 2, "maxItems": 2}]},
     gap=NUM,
     hand={"enum": ["left", "right", "both"]},
 )
 PLACED["description"] = (
     "By another element: one of `above`, `below`, `left_of`, `right_of` or `in` with its id"
-    " (`in: frame`, the canvas), `size` [w, h], `align` 0 to 1 along it ([x, y] for `in`), `gap`;"
+    " (`in: frame`, the canvas), `size` [w, h], or for a person, vehicle or animal `real` (its"
+    " true size, `metre` px of the canvas to a metre) or `1.5x` that; `align` 0 to 1"
+    " along it ([x, y] for `in`), `gap`;"
     " or `held_by` a `person`, in its `hand` (right, left, both), `align` where it is held."
 )
 _VALID = Draft202012Validator(PLACED)
@@ -146,6 +154,17 @@ def place(layer: Any, frame: tuple[float, float], say: Say, filled: bool = True)
         x, y, w, h = (float(v or 0) for v in got)
         return x, y, w, h
 
+    def told(el: Json, said: Json) -> tuple[float, float] | None:
+        """A `size` in words, in px."""
+        if not isinstance(size := said.get("size"), str):
+            return None
+        if _waits(el.get("kind")) or _waits(el.get("rider")):
+            raise _Later
+        got = boxed(el, size, layer, frame[1])
+        if got is None:
+            raise _Wrong(f"`size: {size}` is for a drawn person, a vehicle or an animal")
+        return got
+
     def held(el: Json, said: Json) -> Json:
         """In a hand: the page puts it there in every frame; what is known here is its size."""
         name, entry = said["held_by"], ELEMENTS.get(str(el.get("type")))
@@ -153,7 +172,7 @@ def place(layer: Any, frame: tuple[float, float], say: Say, filled: bool = True)
             raise _Wrong("`held_by` goes alone, with `hand`, `size` and `align`")
         if known.get(name, {}).get("type") != "person":
             raise _Wrong(f"{name!r} is not a `person` of this scene")
-        size = said.get("size") or (entry and entry.size)
+        size = told(el, said) or said.get("size") or (entry and entry.size)
         if not size:
             raise _Wrong("needs `size` [w, h], since it has none of its own")
         return said | {"size": [_round(_px(v, frame[k]) or 0) for k, v in enumerate(size)]}
@@ -181,7 +200,9 @@ def place(layer: Any, frame: tuple[float, float], say: Say, filled: bool = True)
         if there is None:
             raise _Wrong(f"{name!r} has no `at` with a size in numbers to go by")
         tx, ty, tw, th = there
-        if "size" in said:
+        if in_metres := told(el, said):
+            w, h = in_metres
+        elif "size" in said:
             w, h = (_px(v, (tw, th)[k]) or 0 for k, v in enumerate(said["size"]))
         elif own:
             w, h = own

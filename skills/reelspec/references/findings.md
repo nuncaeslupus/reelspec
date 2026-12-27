@@ -41,6 +41,8 @@ Load, or `grep` one code here, when a check message is not enough: what each cod
 | `I-LOOK` | Info for a look (`theme: {name, palette, tone, ...}`): the theme, its dials and each part with its source. |
 | `I-BRAND-MAP` | Info from `brand import`: which token filled each palette role and font, and which were left unset (the `default` theme's value applies). |
 | `E-FONT`, `W-FONT-UNEMBEDDED` | A `google:`/`system:` font not found (or not cached with `--offline`): fix the name or go online once. (`info`) A bare family: use `google:`, `system:` or a file. |
+| `W-SCALE` | A person, a vehicle or an animal is out of proportion with who stands beside it: `at: { above: road, size: real }` for both, or the [w, h] it says. |
+| `W-PACE` | A `walk` far faster than its `gait` and size: leave `dur` out, start nearer, or `gait: run`. |
 | `W-MOTION-FAST`, `W-MOTION-CUTS` | Cursor or camera too fast, or a cursor move under 0.25 s: raise `dur`. More than one cut a second: merge scenes or use `fade`. |
 | `W-CONTRAST` | Text below 4.5:1 (3:1 at 24 px and up) on its background: change colours. |
 | `I-SMALL` | (`info`) all that a scene draws is lost in its frame: make the main thing 40 to 60% of the height, or zoom in (`reelspec guide composition`). |

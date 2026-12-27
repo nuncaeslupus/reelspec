@@ -108,7 +108,8 @@ PEOPLE_ELEMENTS: list[Element] = [
         "person",
         "A figure that moves by itself: `figure` (who it is: man, girl, king, robot, or its"
         " hair, clothes, eyes, build), `pose` (default stand), `mood` (its face), `idle: true`"
-        " (it breathes and blinks), `talking: true`, `flip: true` (it faces left), `palette:"
+        " (it breathes and blinks), `talking: true`, `flip: true` (it faces left), `view: side`"
+        " (as it is when it walks), `palette:"
         " [skin, hair, shirt]` (theme tokens or CSS colours). `src`: an SVG of any character in"
         " place of the drawn one, its parts named (guide `characters`). Actions: `walk`, `jump`,"
         " `look`, `talk`, `gesture`, `pose`.",
@@ -120,6 +121,7 @@ PEOPLE_ELEMENTS: list[Element] = [
             talking=BOOL,
             idle=BOOL,
             flip=BOOL,
+            view={"enum": ["front", "side"]},
             palette=PALETTE,
             src=ASSET,
         ),
@@ -163,7 +165,7 @@ PEOPLE_ACTIONS = [
         "A `person` walks `from` or `to` a place: left or right (out of the picture), [x, y] of its"
         " box, or beside an element; or `by` [dx, dy] px. `from` alone: it comes in to its `at`."
         " `gait` is its way of walking. It turns the way it goes, and its steps fit it."
-        " Natural: 1 to 2 s for a way as long as it is tall.",
+        " With no `dur` it goes at the natural pace of its `gait` and size.",
         {
             **obj(
                 [],

@@ -18,7 +18,8 @@ that suits it.
 People are `characters.md`; a style's own blocks and SVG files come first when it has them.
 
 - `vehicle`: `reelspec find vehicle` lists 29 kinds, from a bus to a paper plane (example:
-  `examples/explainers/traffic.yaml`). It stands on the lower edge of its box: `at: { above: road }`.
+  `examples/explainers/traffic.yaml`). It stands on the lower edge of its box: `at: { above: road, size: real }`,
+  in proportion with people and animals.
   Move it with `animate` or `along`: its wheels turn as far as it goes. When the road moves and it
   stays, give it `speed` px/s. `flip: true` goes to the left; `sway` 0 to 1 rocks it.
 - Any of its `colors` changes (`body`, `trim`, `glass`, `dark`, `tyre`, `hub`, `lamp`, `tail`), and

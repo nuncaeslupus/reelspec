@@ -1,0 +1,21 @@
+# How big things are, in metres (real.py): the box each drawing fills, for `size: real`, for the
+# check that what stands side by side is in proportion, and for the pace of a walk.
+# A `person` box: an adult of 1.75 m. A figure that is `young` is smaller inside it.
+person: [1.57, 1.89]
+# How long each vehicle is; its drawing says how high.
+vehicle:
+  { car: 4.4, hatchback: 3.8, suv: 4.7, sports-car: 4.4, taxi: 4.6, police-car: 4.6, van: 5.5, ambulance: 5.8, bus: 11, truck: 12,
+    fire-truck: 9, tractor: 4, motorbike: 2.1, scooter: 1.8, bicycle: 1.75, skateboard: 0.8, roller-skate: 0.3, train: 14, plane: 35,
+    propeller-plane: 9, helicopter: 12, hot-air-balloon: 17, rocket: 21, paper-plane: 0.3, boat: 5, sailboat: 9, ship: 120,
+    cargo-ship: 200, submarine: 70 }
+# Each animal from its nose to its tail, and as high as it is drawn (its antlers, its hop).
+animal:
+  { dog: [1.2, 0.85], cat: [0.75, 0.43], horse: [2.7, 2.08], donkey: [2, 1.53], zebra: [2.5, 1.91], cow: [2.8, 1.5], pig: [1.6, 0.74],
+    sheep: [1.4, 0.84], goat: [1.4, 1.03], deer: [1.9, 1.9], camel: [3.1, 2.35], giraffe: [3.5, 4.7], elephant: [5.3, 3.04],
+    lion: [2.4, 1.61], tiger: [2.8, 1.44], bear: [2.2, 1.19], wolf: [1.7, 0.91], fox: [1.2, 0.58], rabbit: [0.45, 0.44], mouse: [0.13, 0.04],
+    turtle: [0.6, 0.29], bird: [0.22, 0.21], eagle: [0.9, 1.07], duck: [0.55, 0.4], chicken: [0.45, 0.44], penguin: [0.9, 0.6],
+    fish: [0.3, 0.18], shark: [4, 2.09], dolphin: [2.6, 1.14], whale: [14, 8], butterfly: [0.08, 0.09], bee: [0.03, 0.03] }
+# What stands on the ground, so its size is compared with who stands beside it.
+ground:
+  [ car, hatchback, suv, sports-car, taxi, police-car, van, ambulance, bus, truck, fire-truck, tractor, motorbike, scooter, bicycle,
+    dog, horse, donkey, zebra, cow, pig, sheep, goat, deer, camel, giraffe, elephant, lion, tiger, bear, wolf, fox ]
