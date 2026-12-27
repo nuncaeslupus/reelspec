@@ -58,7 +58,7 @@
         return mask;
       }
       let last = null;
-      const still = !o.flicker && !o.turn && !o.rays && !o.to;
+      const still = !o.flicker && !o.turn && !o.rays && !o.shafts && !o.to;
       return {
         update(st, t) {
           const [w, h] = st.size ? R.tween.size(st.size, [node.offsetWidth, node.offsetHeight]) : [node.offsetWidth, node.offsetHeight];
@@ -89,7 +89,19 @@
               g.beginPath(); g.moveTo(x, y); g.arc(x, y, o.reach, a - half, a + half); g.closePath(); g.fill();
             }
           }
-          g.drawImage(lit(x, y, w, h, t), 0, 0, w, h);
+          if (o.shafts) { // from the surface down, each swaying and fading at its own pace
+            g.save();
+            g.filter = `blur(${10 * o.soft * dpr * 2}px)`;
+            for (let k = 0; k < o.shafts; k++) {
+              const r = (i) => R.texture.draw(seed, k, i), wide = (w / o.shafts) * (0.2 + 0.45 * r(1)), x0 = w * (-0.05 + (1.1 * (k + 0.2 + 0.6 * r(2))) / o.shafts);
+              const a = (Math.max(30, Math.min(150, o.angle)) + 9 * (r(3) - 0.5) + 2.5 * Math.sin(t * (0.35 + 0.3 * r(4)) + TAU * r(5))) * RAD, far = o.reach * (0.65 + 0.35 * r(6)), dx = far * Math.cos(a) / Math.sin(a);
+              const down = g.createLinearGradient(0, y, 0, y + far), on = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * (0.5 + 0.6 * r(7)) + TAU * r(8)));
+              for (const [at, v] of [[0, 0.75], [0.4, 0.36], [1, 0]]) down.addColorStop(at, `rgba(${shine},${v * on})`);
+              g.fillStyle = down;
+              g.beginPath(); g.moveTo(x0, y - 30); g.lineTo(x0 + wide, y - 30); g.lineTo(x0 + wide * 1.9 + dx, y + far); g.lineTo(x0 - wide * 0.6 + dx, y + far); g.closePath(); g.fill();
+            }
+            g.restore();
+          } else g.drawImage(lit(x, y, w, h, t), 0, 0, w, h);
           if (face) face.setAttribute('d', round(x, y, o.disc));
         },
       };

@@ -1,21 +1,21 @@
 # Effects
 
-Load this for confetti, snow, smoke, sparks, wind, light around a thing, a comic "Bang!" or a
+Load this for confetti, snow, smoke, sparks, wind, bubbles, light around a thing, a comic "Bang!" or a
 countdown. One or two a video say more than one a scene. Example: `examples/explainers/effects.yaml`.
 
 ## `particles`
 
-`kind: confetti|snow|smoke|sparks|wind`. They cover the whole canvas, or the area `at`; no `at`
+`kind: confetti|snow|smoke|sparks|wind|bubbles`. They cover the whole canvas, or the area `at`; no `at`
 is the usual way. List them after what they pass in front of.
 
 | Field | Meaning |
 |-------|---------|
-| `target` | where they come out of: an id, a diagram's piece (`plan#server`) or a point `[x, y]`; it is read where the target rests, not as it moves. Without it, confetti, snow and sparks fall from the top, smoke rises from the bottom, wind crosses |
+| `target` | where they come out of: an id, a diagram's piece (`plan#server`) or a point `[x, y]`; it is read where the target rests, not as it moves. Without it, confetti, snow and sparks fall from the top, smoke and bubbles rise from the bottom, wind crosses |
 | `count`, `size`, `speed` | how many (up to 400), px, and how fast (1) |
 | `colors` | a list of roles or CSS colours, taken in turn |
 | `angle`, `spread` | the way they go in degrees (0 right, 90 down, -90 up) and how wide |
 | `drift` | px a second sideways |
-| `start`, `dur` | when they are let go. Confetti and sparks go once, over `dur` s; snow, smoke and wind go on, or for `dur` s. With no `start`, snow is already falling at the first frame |
+| `start`, `dur` | when they are let go. Confetti and sparks go once, over `dur` s; snow, smoke, wind and bubbles go on, or for `dur` s. With no `start`, snow is already falling at the first frame |
 | `seed` | another number, another draw; the same board always gives the same frames |
 
 Two cannons, from the lower corners:

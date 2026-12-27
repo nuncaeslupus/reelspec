@@ -287,3 +287,17 @@ def test_find_gives_who_fits_with_all_its_settings() -> None:
     assert "figure: boy" in told and "curly" in told and "colors: {skin" in told
     assert "figure: grandma" in text(["an old woman with a cane"], top=1)
     assert "figure: grandpa" in text(["an old man walking"])
+
+
+def test_an_umbrella_is_over_the_head_whatever_the_arms_do(page: Session) -> None:
+    where = """() => { const n = document.querySelector('[data-el="p"]');
+      const up = n.querySelector('path[d^="M-91-78"]').getBoundingClientRect();
+      const b = n.getBoundingClientRect();
+      return [up.left - b.left, up.right - b.left, b.width]; }"""
+    wave = {"at": 0.2, "target": "p", "action": "gesture", "kind": "wave", "dur": 2}
+    for line in ((), (wave,)):
+        _load(page, _raw(_person({"kind": "woman", "hold": "umbrella"}, id="p"), line=line))
+        for t in (0, 1.1):
+            page.seek(t)
+            left, right, wide = page.page.evaluate(where)
+            assert left < wide * 0.4 and right > wide * 0.6, (left, right, wide)

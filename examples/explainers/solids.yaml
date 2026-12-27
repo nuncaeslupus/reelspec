@@ -21,4 +21,4 @@ scenes:
       elements:
         - { id: room, type: room, floor: boards, window: [0.58, 0.18, 0.28, 0.4], door: [0.1, 0.3, 0.17, 0.7], at: [0, 0, 1920, 1080] }
         - { id: ana, type: person, figure: girl, mood: happy, at: [760, 480, 360, 520] }
-        - { id: gift, type: solid, kind: box, dims: [2, 1.6, 2], fill: "#e5484d", spin: 40, tilt: 15, at: [1180, 700, 260, 260] }
+        - { id: gift, type: solid, kind: box, dims: [2, 1.6, 2], fill: "#e5484d", stands: true, spin: 40, tilt: 15, at: [1180, 700, 260, 260] }

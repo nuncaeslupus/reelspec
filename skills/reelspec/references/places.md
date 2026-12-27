@@ -37,7 +37,8 @@ one of the same kind.
 ## `light`
 
 It falls on what is listed before it, so list a sun before the land and a lamp after the room.
-`kind`: `sun`, `sunset`, `moon`, `lamp`, `beam`, `fire`, `window`, `glow`.
+`kind`: `sun`, `sunset`, `moon`, `lamp`, `beam`, `fire`, `window`, `glow`, `underwater` (its `shafts`
+sway down from the surface; add `particles` of `kind: bubbles`).
 
 ```yaml
 - { type: light, kind: sun, place: [0.7, 0.9], to: [0.7, 0.2], dur: 5, at: [0, 0, 1920, 1080] }  # it rises

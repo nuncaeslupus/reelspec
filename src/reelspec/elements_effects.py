@@ -3,7 +3,7 @@
 the same frame).
 
 - `particles`: many small pieces over the whole canvas, or over the area `at`. `confetti` and
-  `sparks` are let go once, over `dur` s; `snow`, `smoke` and `wind` go on, or for `dur` s.
+  `sparks` are let go once, over `dur` s; the others go on, or for `dur` s.
   `target` (an element, or a point or box `[x, y, w, h]`) is where they come out of.
 - `shine`: turning `rays` or short beating `lines` around its `target`.
 - `bang`: a comic burst with a word in it; the `burst` action shoots it out.
@@ -25,15 +25,17 @@ COLORS: Json = {
     "minItems": 1,
     "description": "Theme colour roles or CSS colours, taken in turn.",
 }
-KINDS = ("confetti", "snow", "smoke", "sparks", "wind")
+KINDS = ("confetti", "snow", "smoke", "sparks", "wind", "bubbles")
 FACES = ("digits", "ring", "clock")
 
 EFFECT_ELEMENTS: list[Element] = [
     Element(
         "particles",
-        "`kind: confetti|snow|smoke|sparks|wind` over the whole canvas, or over the area `at`."
+        "`kind: confetti|snow|smoke|sparks|wind|bubbles` over the whole canvas, or over the"
+        " area `at`."
         " `target` (an element, or `[x, y]`) is where they come out of; else confetti, snow"
-        " and sparks fall from the top, smoke rises from the bottom, wind crosses. `count`,"
+        " and sparks fall from the top, smoke and bubbles rise from the bottom, wind"
+        " crosses. `count`,"
         " `size` px, `speed` (1), `colors`, `seed`; `angle` the way they go (0 right, 90"
         " down), `spread` degrees, `drift` px/s sideways. Let go from `start`: confetti and"
         " sparks once, over `dur` s; the rest go on, or for `dur` s.",

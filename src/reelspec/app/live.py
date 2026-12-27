@@ -40,6 +40,7 @@ MOST_FILES = 1000  # files looked at, at most
 MOST_FOLDERS = 200  # folders walked for one name with a pattern in it
 MOST_FOUND = 250  # files and folders one such name may stand for
 POLL = 0.12  # seconds between looks at the files
+EMPTY = 10  # looks at an empty file before it is called a mistake
 LOOK_FOR = 3.0  # seconds to look for storyboards
 Json = dict[str, Any]
 
@@ -329,9 +330,12 @@ class Live(threading.Thread):
                 self._drop()  # its browser ended, not the board's fault: once more
                 self._ready(path, turn)
         except (BoardError, FileNotFoundError) as exc:
-            time.sleep(POLL)
-            if _stamp({path}) != [s for s in self._seen if s[0] == str(path)]:
-                return  # it was read half written; `run` reads it again
+            # an empty one is most likely being saved, which takes longer on a busy machine
+            empty = any(s[0] == str(path) and s[2] == 0 for s in self._seen)
+            for _ in range(EMPTY if empty else 1):
+                time.sleep(POLL)
+                if _stamp({path}) != [s for s in self._seen if s[0] == str(path)]:
+                    return  # it was read half written; `run` reads it again
             mistakes = [Finding("", "E-RUNTIME", "error", f"{path.name} is not there")]
             self._problem(path, turn, exc.findings if isinstance(exc, BoardError) else mistakes)
         except (UsageError, BrowserMissing, OSError) as exc:
@@ -367,6 +371,8 @@ class Live(threading.Thread):
         # without the network a font can't come: the video is still worth seeing
         stops = [f for f in resolved.findings if f.severity == "error" and f.code != "E-FONT"]
         if stops:
+            if not text.strip():
+                raise BoardError(stops)  # it is perhaps being saved
             self._problem(path, turn, stops)
             return
         board = page_board(resolved.board, preset)

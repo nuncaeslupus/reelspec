@@ -19,7 +19,8 @@ LIGHT: Element = Element(
     " over it. `place` [x, y] in parts of its box, and `to` another over `dur` s (a sun that"
     " rises); `color`, `amount` 0 to 1, `reach` px, `disc` px of its face, `rays`, `phase` of a"
     " moon, `soft`, `flicker`; `angle` and `spread` degrees of a cone, which `turn`s so many a"
-    " second; `panes` [across, down] and `size` of a window's; `dark` 0 to 1 is how dark it is"
+    " second; `shafts`, how many come down through water; `panes` [across, down] and `size`"
+    " of a window's; `dark` 0 to 1 is how dark it is"
     " elsewhere, in the colour `night`.",
     obj(
         ["kind"],
@@ -49,6 +50,7 @@ LIGHT: Element = Element(
         start=SECONDS,
         dur=SECONDS,
         ease=EASE,
+        shafts={"type": "integer", "minimum": 0, "maximum": 30},
         seed={"type": "integer", "minimum": 0},
     ),
     COMMON,
@@ -57,7 +59,8 @@ LIGHT: Element = Element(
 )
 LIGHT_ELEMENTS = [LIGHT]
 PLAIN: Json = {  # what a preset leaves out
-    "to": None, "disc": 0, "rays": 0, "phase": None, "soft": 0.5, "flicker": 0, "angle": 0,
+    "to": None, "disc": 0, "rays": 0, "shafts": 0, "phase": None, "soft": 0.5, "flicker": 0,
+    "angle": 0,
     "spread": 360, "turn": 0, "panes": None, "size": [400, 400], "reach": 400, "dark": 0,
     "night": "#060a1c", "start": 0, "dur": 3, "ease": "in-out",
 }  # fmt: skip
@@ -71,7 +74,7 @@ def light_of(el: Json) -> Json:
 
 def alive(of: Json) -> bool:
     """Whether a light moves by itself all the time."""
-    return bool(of["flicker"] or of["turn"] or of["rays"])
+    return bool(of["flicker"] or of["turn"] or of["rays"] or of["shafts"])
 
 
 def example(kind: str) -> Json:

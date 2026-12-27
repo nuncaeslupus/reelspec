@@ -345,8 +345,9 @@ def test_a_text_that_can_not_be_drawn_does_not_stop_other_changes(
     page.wait_for_selector("#side h2:text-is('Text')")
     assert page.input_value("#side textarea") == "Hello {{name}}"
     page.fill("#side textarea", "Hola")
+    both = BOARD.replace("#00aa00", "#0000aa").replace("Hello", '"Hola"')
+    wait(page, lambda: path.read_text() == both)  # a colour is tried out before it is saved
     wait(page, lambda: has(page, (0, 0, 170)))
-    assert path.read_text() == BOARD.replace("#00aa00", "#0000aa").replace("Hello", '"Hola"')
     wait(page, lambda: page.locator("#notice").is_hidden())
 
 

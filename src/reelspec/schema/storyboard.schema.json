@@ -981,6 +981,11 @@
                   }
                 ]
               },
+              "shafts": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30
+              },
               "seed": {
                 "type": "integer",
                 "minimum": 0
@@ -6828,7 +6833,8 @@
                   "snow",
                   "smoke",
                   "sparks",
-                  "wind"
+                  "wind",
+                  "bubbles"
                 ]
               },
               "target": {
@@ -11843,6 +11849,248 @@
               },
               "flip": {
                 "type": "boolean"
+              },
+              "rider": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "man",
+                      "woman",
+                      "boy",
+                      "girl",
+                      "baby",
+                      "grandpa",
+                      "grandma",
+                      "executive",
+                      "doctor",
+                      "chef",
+                      "builder",
+                      "farmer",
+                      "police",
+                      "soldier",
+                      "king",
+                      "queen",
+                      "wizard",
+                      "witch",
+                      "pirate",
+                      "hero",
+                      "astronaut",
+                      "clown",
+                      "robot",
+                      "monster",
+                      "zombie",
+                      "alien",
+                      "cat",
+                      "bear"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "man",
+                          "woman",
+                          "boy",
+                          "girl",
+                          "baby",
+                          "grandpa",
+                          "grandma",
+                          "executive",
+                          "doctor",
+                          "chef",
+                          "builder",
+                          "farmer",
+                          "police",
+                          "soldier",
+                          "king",
+                          "queen",
+                          "wizard",
+                          "witch",
+                          "pirate",
+                          "hero",
+                          "astronaut",
+                          "clown",
+                          "robot",
+                          "monster",
+                          "zombie",
+                          "alien",
+                          "cat",
+                          "bear"
+                        ]
+                      },
+                      "head": {
+                        "enum": [
+                          "round",
+                          "long",
+                          "square",
+                          "jaw"
+                        ]
+                      },
+                      "hair": {
+                        "enum": [
+                          "short",
+                          "none",
+                          "side",
+                          "long",
+                          "bob",
+                          "bun",
+                          "ponytail",
+                          "braids",
+                          "curly",
+                          "spiky",
+                          "mohawk",
+                          "balding"
+                        ]
+                      },
+                      "beard": {
+                        "enum": [
+                          "none",
+                          "stubble",
+                          "full",
+                          "long",
+                          "moustache",
+                          "goatee"
+                        ]
+                      },
+                      "ears": {
+                        "enum": [
+                          "none",
+                          "round",
+                          "pointed",
+                          "cat",
+                          "bear"
+                        ]
+                      },
+                      "nose": {
+                        "enum": [
+                          "none",
+                          "small",
+                          "long",
+                          "clown",
+                          "animal"
+                        ]
+                      },
+                      "eyes": {
+                        "enum": [
+                          "dots",
+                          "round",
+                          "lashes",
+                          "big",
+                          "one",
+                          "glowing"
+                        ]
+                      },
+                      "glasses": {
+                        "enum": [
+                          "none",
+                          "round",
+                          "square",
+                          "sun",
+                          "patch"
+                        ]
+                      },
+                      "hat": {
+                        "enum": [
+                          "none",
+                          "cap",
+                          "beanie",
+                          "top-hat",
+                          "crown",
+                          "hard-hat",
+                          "chef",
+                          "pointed",
+                          "straw",
+                          "peaked",
+                          "tricorn",
+                          "headscarf",
+                          "helmet",
+                          "headband",
+                          "bow",
+                          "horns",
+                          "antenna"
+                        ]
+                      },
+                      "clothes": {
+                        "enum": [
+                          "shirt",
+                          "stripes",
+                          "uniform",
+                          "suit",
+                          "dress",
+                          "gown",
+                          "skirt",
+                          "coat",
+                          "robe",
+                          "apron",
+                          "overalls",
+                          "vest",
+                          "cape",
+                          "panel",
+                          "rags"
+                        ]
+                      },
+                      "hold": {
+                        "enum": [
+                          "none",
+                          "cane",
+                          "bag",
+                          "balloon",
+                          "flower",
+                          "umbrella",
+                          "sword",
+                          "wand",
+                          "broom",
+                          "book",
+                          "flag"
+                        ]
+                      },
+                      "build": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "young": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "colors": {
+                        "type": "object",
+                        "properties": {
+                          "skin": {
+                            "type": "string"
+                          },
+                          "hair": {
+                            "type": "string"
+                          },
+                          "shirt": {
+                            "type": "string"
+                          },
+                          "legs": {
+                            "type": "string"
+                          },
+                          "hat": {
+                            "type": "string"
+                          },
+                          "trim": {
+                            "type": "string"
+                          },
+                          "eyes": {
+                            "type": "string"
+                          },
+                          "face": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "gait": {}
+                    },
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "As a `person`'s `figure`."
               }
             },
             "required": [
@@ -12161,6 +12409,9 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "stands": {
+                "type": "boolean"
               },
               "edges": {
                 "enum": [
@@ -12616,6 +12867,7 @@
                   "beam",
                   "fire",
                   "window",
+                  "underwater",
                   "glow"
                 ]
               },
@@ -12791,6 +13043,11 @@
                     "maxProperties": 1
                   }
                 ]
+              },
+              "shafts": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30
               },
               "seed": {
                 "type": "integer",

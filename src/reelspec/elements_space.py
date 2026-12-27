@@ -4,7 +4,7 @@ from numbers by runtime/elements/space.js, so they turn, tilt and grow with a fr
 from reelspec.elements import Element
 from reelspec.elements_basic import COMMON
 from reelspec.paints import PAINT
-from reelspec.templates import NUM, POS, STR, Json, obj
+from reelspec.templates import BOOL, NUM, POS, STR, Json, obj
 
 SOLIDS = ("box", "sphere", "cylinder", "cone", "prism", "pyramid")
 DIMS: Json = {"type": "array", "items": POS, "minItems": 3, "maxItems": 3}
@@ -19,7 +19,8 @@ SOLID = Element(
     " fills its box at its largest, however it turns; `turn` and `tilt` in degrees, `spin`"
     " degrees a second. `animate` `to: {turn, tilt, dims}` turns it or lets it grow. `sides` of a"
     " prism or a pyramid (3 and 4); `edges`: `none`, `solid`, or `all`, with the hidden ones"
-    " dashed, over a `fill` as see-through as `solidity` (1) says.",
+    " dashed, over a `fill` as see-through as `solidity` (1) says. `stands: true`: on the lower"
+    " edge of its box, with its shadow on the floor.",
     obj(
         ["kind"],
         kind={"enum": list(SOLIDS)},
@@ -30,6 +31,7 @@ SOLID = Element(
         sides={"type": "integer", "minimum": 3, "maximum": 24},
         fill=STR,
         solidity=SHARE,
+        stands=BOOL,
         edges={"enum": ["none", "solid", "all"]},
         stroke=STR,
         **{"edge-width": {"type": "number", "minimum": 0}},

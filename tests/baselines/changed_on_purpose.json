@@ -19,6 +19,8 @@
  "examples/stories/growth-story.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
  "tests/fixtures/kits/video.yaml": "a line that a sweep draws keeps its round end while it grows (asked for by the owner, 2026-12-24)",
  "examples/explainers/places.yaml": "Chromium draws one row of pixels of its wall in two ways, whichever code asks; the wall now goes on behind the floor, which stops it",
- "examples/explainers/farm.yaml": "the animals are drawn anew: jointed legs, one outline from the neck to the back, better heads (asked for by the owner, 2026-12-27)",
- "element-animal": "the animals are drawn anew: jointed legs, one outline from the neck to the back, better heads (asked for by the owner, 2026-12-27)"
+ "examples/explainers/farm.yaml": "the hind leg is one shape down to the hock, and knees bend as far as the foot asks (asked for by the owner, 2026-12-27)",
+ "element-animal": "the hind leg is one shape down to the hock, and knees bend as far as the foot asks (asked for by the owner, 2026-12-27)",
+ "examples/explainers/traffic.yaml": "a rider on the skateboard and on a new bicycle, in place of a block (asked for by the owner, 2026-12-27)",
+ "examples/explainers/solids.yaml": "the door ends on the floor and the box stands on it, with its shadow (asked for by the owner, 2026-12-27)"
 }

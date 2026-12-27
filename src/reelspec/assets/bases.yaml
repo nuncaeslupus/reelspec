@@ -30,6 +30,7 @@ light:
   beam: { color: "#fff6d8", reach: 1600, angle: 20, spread: 16, soft: 0.5, amount: 0.8, dark: 0.6, place: [0.1, 0.3] }
   fire: { color: "#ff8f3f", reach: 560, flicker: 0.45, amount: 0.8, dark: 0.55, place: [0.5, 0.75] }
   window: { color: "#fff0c4", panes: [2, 3], size: [420, 520], angle: -28, soft: 0.25, amount: 0.55, place: [0.5, 0.5] }
+  underwater: { color: "#c8f4ff", shafts: 7, angle: 100, reach: 900, amount: 0.75, dark: 0, place: [0.5, 0] }
   glow: { color: "accent", reach: 360, amount: 0.6, place: [0.5, 0.5] }
 
 # ways of walking: every setting is 0 to 1

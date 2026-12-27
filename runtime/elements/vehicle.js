@@ -9,8 +9,8 @@
     size: [400, 200],
     goes: true, // canvas.js tells it how far it has gone
     build(node, el) {
-      const o = el._of, [w, h] = o.view, colour = (c) => (c === 'none' ? c : R.paint(o.colors[c] ?? c));
-      const g = node.appendChild(svgEl('svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'xMidYMax meet' }));
+      const o = el._of, [w, h] = o.view, head = o.rider ? o.seat.head + (o.rider.grip ? 36 : 0) : 0, colour = (c) => (c === 'none' ? c : R.paint(o.colors[c] ?? c));
+      const g = node.appendChild(svgEl('svg', { viewBox: `0 ${-head} ${w} ${h + head}`, preserveAspectRatio: 'xMidYMax meet' }));
       g.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible';
       const all = g.appendChild(svgEl('g', {})), body = svgEl('g', {});
       const put = (to, [tag, attrs]) => {
@@ -50,11 +50,21 @@
         const [x, y, a, b] = s.blade, n = put(body, ['ellipse', { fill: 'dark', cx: x, cy: y, rx: a / 2, ry: s.round ? 2.5 : b / 2 }]);
         blades.push({ n, a, b, x, y, rate: s.rate, round: s.round });
       }
+      let ride = null, crank = null;
+      if (o.rider) {
+        if (o.seat.pedal) crank = put(all, ['path', { fill: 'none', stroke: 'dark', 'stroke-width': 4, 'stroke-linecap': 'round' }]);
+        ride = R.people.rider(all, o.rider, o.seat);
+      }
       return {
-        unit: (a, b) => Math.min(a / w, b / h),
+        unit: (a, b) => Math.min(a / w, b / (h + head)),
         update(st, t) {
           const way = st.props.flip ? -1 : 1;
           for (const q of wheels) q.m.setAttribute('transform', `translate(${q.x} ${q.y}) rotate(${(((st.trod || 0) / q.r) * 180) / Math.PI})`);
+          if (ride) {
+            const turn = o.seat.pedal ? 0.5 + (st.trod || 0) / (o.wheels[0][2] * 2.2) : 0, [x, y] = o.seat.foot; // one turn of the pedals, two and a bit of the wheels
+            if (crank) { const [a, b] = [o.seat.pedal * Math.cos(turn), o.seat.pedal * Math.sin(turn)]; crank.setAttribute('d', `M${x - a - 5} ${y - b}h10M${x - a} ${y - b}L${x + a} ${y + b}m-5 0h10`); }
+            ride(turn, t);
+          }
           for (const q of blades) {
             const u = t * q.rate * TAU;
             if (q.round) q.n.setAttribute('transform', `rotate(${(u * 180) / Math.PI} ${q.x} ${q.y})`);

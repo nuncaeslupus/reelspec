@@ -4,7 +4,7 @@
 'use strict';
 (() => {
   const R = window.reelspec, { svgEl } = R.people, { clamp } = R.util, TAU = 2 * Math.PI, RAD = Math.PI / 180;
-  const n1 = (v) => +v.toFixed(2), smooth = (u) => u * u * (3 - 2 * u), wrap = (u) => ((u % 1) + 1) % 1;
+  const n1 = (v) => +v.toFixed(2), lerp = (a, b, k) => a + (b - a) * k, within = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (u) => u * u * (3 - 2 * u), wrap = (u) => ((u % 1) + 1) % 1;
   let count = 0;
 
   R.element('animal', {
@@ -173,7 +173,7 @@
         }).join('');
         // where two bones from [x, y] to [u, v] meet, to the front
         const knee = (x, y, u, v, up, down) => {
-          const dx = u - x, dy = v - y, d = clamp(Math.hypot(dx, dy), Math.abs(up - down) + 0.01, (up + down) * 0.999), a = Math.atan2(dy, dx) - Math.acos(clamp((up * up + d * d - down * down) / (2 * up * d), -1, 1));
+          const dx = u - x, dy = v - y, d = within(Math.hypot(dx, dy), Math.abs(up - down) + 0.01, (up + down) * 0.999), a = Math.atan2(dy, dx) - Math.acos(within((up * up + d * d - down * down) / (2 * up * d), -1, 1));
           return [x + up * Math.cos(a), y + up * Math.sin(a)];
         };
         return (st, t, gone, amp) => {
@@ -191,7 +191,8 @@
               joint = [...knee(q.x, hy, mid[0], mid[1], high * 0.36, high * 0.35), Math.max(legW * 1.35, thigh * 0.62)];
             } else { joint = [...knee(q.x, hy, X, Y, high * 0.52, high * 0.485), legW * 1.12]; mid = null; }
             const w0 = q.hind ? thigh : arm;
-            q.top.setAttribute('d', limb([[q.x, hy, w0], joint, ...(shin === 'body' && mid ? [mid] : [])]));
+            q.top.setAttribute('d', limb([[q.x, hy, w0], joint, ...(shin === 'body' && mid ? [mid] : [])])
+              + (mid ? limb([[q.x - rb * 0.32, hy, rb * 1.1], [lerp(q.x, mid[0], 0.62), lerp(hy, mid[1], 0.62), legW * 1.7], [mid[0], mid[1], legW]]) : '')); // the back of the thigh, down to the hock
             q.low.setAttribute('d', limb([mid || joint, [X, Y, wAnkle]]) + (mid && shin !== 'body' ? limb([[joint[0], joint[1], legW * 1.2], mid]) : ''));
             if (o.hoof) { const w = wAnkle / 2; q.end.setAttribute('d', `M${n1(X - w)} ${n1(y - legW * 0.6)}h${n1(2 * w)}L${n1(X + w + legW * 0.2)} ${n1(y)}H${n1(X - w - 0.5)}Z`); }
             else { const f = legW * (o.gait === 'hop' && q.hind ? 1.9 : 1.02), r = legW * 0.5; q.end.setAttribute('d', `M${n1(X - r)} ${n1(y - r * 0.5)}C${n1(X - r)} ${n1(y - legW)} ${n1(X + f)} ${n1(y - legW * 1.05)} ${n1(X + f)} ${n1(y - r * 0.6)}Q${n1(X + f)} ${n1(y)} ${n1(X + f - r * 0.7)} ${n1(y)}H${n1(X - r * 0.6)}Q${n1(X - r)} ${n1(y)} ${n1(X - r)} ${n1(y - r * 0.5)}Z`); }
