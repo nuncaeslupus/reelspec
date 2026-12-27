@@ -12,7 +12,8 @@ RELIEF = Element(
     "relief",
     f"Land, water or clouds in layers, from far to near: `kind: {'|'.join(BASES['relief'])}`,"
     " and any setting over it. 0 to 1: `sharp` (0 round, 1 a peak, -1 a bulge), `rough`,"
-    " `vary` (how unlike its crests are), `shade`, `swell`, `depth`; `lean` -1 to 1. `colors`"
+    " `vary` (how unlike its crests are), `shade`, `swell`, `recede` (how much smaller the"
+    " far layers are); `lean` -1 to 1. `colors`"
     " far to near, `height` and `length` px of a crest, `layers`, `horizon` (0 top, 0.95 low)"
     " where the far one lies, `drift` px/s, `crest` its line, `cap` the snow on top, `haze`,"
     " `texture`, `light`, `seed`.",
@@ -21,7 +22,7 @@ RELIEF = Element(
         kind={"enum": list(BASES["relief"])},
         colors={"type": "array", "items": STR, "minItems": 1, "maxItems": 6},
         layers={"type": "integer", "minimum": 1, "maximum": 12},
-        height=POS,
+        height={"type": "number", "exclusiveMinimum": 0, "maximum": 20000},
         length={"type": "number", "minimum": 20, "maximum": 20000},
         horizon={"type": "number", "minimum": 0, "maximum": 0.95},
         sharp={"type": "number", "minimum": -1, "maximum": 1},
@@ -31,7 +32,7 @@ RELIEF = Element(
         steps={"type": "integer", "minimum": 0, "maximum": 12},
         shade=SHARE,
         swell=SHARE,
-        depth=SHARE,
+        recede=SHARE,
         drift=DRIFT,
         crest=obj([], color=STR, width=POS, amount=SHARE),
         cap=obj([], color=STR, amount=SHARE),
@@ -47,7 +48,7 @@ RELIEF = Element(
 RELIEF_ELEMENTS = [RELIEF]
 PLAIN: Json = {  # what a preset leaves out
     "horizon": 0.15, "sharp": 0, "lean": 0, "rough": 0, "vary": 0.6, "steps": 0, "shade": 0,
-    "swell": 0, "depth": 0.5, "drift": 0, "light": {"from": "left", "amount": 0.5},
+    "swell": 0, "recede": 0.5, "drift": 0, "light": {"from": "left", "amount": 0.5},
     "crest": None, "cap": None, "haze": None, "texture": None,
 }  # fmt: skip
 WHOLE: Json = {  # of those that take several, what one leaves out

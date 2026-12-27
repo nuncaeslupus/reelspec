@@ -348,7 +348,7 @@
           dashed([s], k === 1 ? dash : dash && dash.map((v) => v / k), d);
           if (el._texture) {
             const [w, h] = st.size ? R.tween.size(st.size, [node.offsetWidth, node.offsetHeight]) : [node.offsetWidth, node.offsetHeight];
-            (made ||= R.texture.over(node, el._texture, el._texture.seed ?? 1))(t, w, h, inside(s, w, h, el.radius || 0), el.kind === 'path' ? s._outline : null, fill === 'none' ? 0 : d); // it lies over the fill
+            (made ||= R.texture.over(node, el._texture, el._texture.seed ?? 1))(t, w, h, inside(s, w, h, el.radius || 0), el.kind === 'path' ? s._outline : null, fill === 'none' || fill === 'transparent' ? 0 : d, line ? parseFloat(s.style.strokeWidth) : 0); // it lies over the fill
           }
         },
       };
@@ -357,8 +357,8 @@
   // A shape's outline as path data, in px of its own box.
   function inside(s, w, h, radius) {
     if (s.tagName === 'ellipse') return `M0 ${h / 2}a${w / 2} ${h / 2} 0 1 0 ${w} 0a${w / 2} ${h / 2} 0 1 0 ${-w} 0Z`;
-    const r = Math.min(radius, w / 2, h / 2);
-    if (s.tagName === 'rect') return `M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w} ${r}V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`;
+    const x = Math.min(radius, w / 2), y = Math.min(radius, h / 2), turn = `A${x} ${y} 0 0 1 `; // each side by itself, as a rect does
+    if (s.tagName === 'rect') return `M${x} 0H${w - x}${turn}${w} ${y}V${h - y}${turn}${w - x} ${h}H${x}${turn}0 ${h - y}V${y}${turn}${x} 0Z`;
     return s.getAttribute('d');
   }
 

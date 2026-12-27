@@ -114,9 +114,9 @@
     const made = make(spec, seed, node), canvas = node.appendChild(document.createElement('canvas')), g = canvas.getContext('2d');
     canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
     let last = null;
-    return (t, w, h, path, own, shown) => { // `own`: where a path of its own units is, and its scale
+    return (t, w, h, path, own, shown, edge = 0) => { // `own`: where a path of its own units is, and its scale; `edge`: how wide its border is
       canvas.style.opacity = shown == null ? '' : String(shown); // as the fill of a shape that is being drawn
-      const at = [made.still || t, w, h, path].join(' ');
+      const at = [made.still || t, w, h, path, edge].join(' ');
       if (at === last || !(w > 0 && h > 0)) return;
       last = at;
       const k = devicePixelRatio, size = [Math.round(w * k), Math.round(h * k)];
@@ -131,6 +131,7 @@
       line.addPath(new Path2D(path), new DOMMatrix(own ? [own.k, 0, 0, own.k, own.x, own.y] : [1, 0, 0, 1, 0, 0]));
       g.clip(line);
       made.paint(g, w, h, t);
+      if (edge) { g.globalCompositeOperation = 'destination-out'; g.lineWidth = edge * (own ? own.k : 1); g.stroke(line); } // the border stays clean
       g.restore();
     };
   }

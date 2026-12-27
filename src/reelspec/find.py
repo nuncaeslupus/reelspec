@@ -170,7 +170,7 @@ USES: dict[str, str] = {
     "relief:clouds": "sky above banks of cloud fog",
     "element:light": "lighting illuminate bright shadow dark night",
     "light:sun": "sunny sunrise morning day sky rays rises",
-    "light:sunset": "dusk evening dawn golden sky",
+    "light:sunset": "sun setting sets over the sea horizon dusk evening dawn golden sky",
     "light:moon": "night crescent moonlight full sky",
     "light:lamp": "lamp streetlight ceiling bulb spotlight cone room",
     "light:beam": "lighthouse torch flashlight searchlight headlights projector",

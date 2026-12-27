@@ -25,7 +25,7 @@ from the nearest one and change what the words ask for:
 | rocky, more regular | `rough` 0 to 1, `vary` 0 to 1 |
 | terraces | `steps` |
 | night, dawn, another planet | `colors` far to near, `light: { from: left, amount, color }`, `shade` 0 to 1 |
-| misty, farther away | `haze: { color, amount }`, `depth` 0 to 1 |
+| misty, farther away | `haze: { color, amount }`, `recede` 0 to 1 (`depth` is the camera's, as on any element) |
 | foam, snow on top | `crest: { color, width, amount }`, `cap: { color, amount }` |
 | higher in the picture | `horizon` 0 to 0.95 of its box, for the far layer |
 

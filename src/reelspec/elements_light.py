@@ -6,7 +6,12 @@ from reelspec.elements_basic import COMMON
 from reelspec.templates import EASE, NUM, POS, STR, Json, obj
 from reelspec.textures import BASES, SHARE, over
 
-PLACE: Json = {"type": "array", "items": NUM, "minItems": 2, "maxItems": 2}
+PLACE: Json = {
+    "type": "array",
+    "items": {"type": "number", "minimum": -10, "maximum": 10},
+    "minItems": 2,
+    "maxItems": 2,
+}
 SECONDS: Json = {"type": "number", "minimum": 0}
 LIGHT = Element(
     "light",

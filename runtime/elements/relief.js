@@ -28,7 +28,7 @@
 
       let W = 0, H = 0, layers = [];
       const lay = () => Array.from({ length: n }, (_, i) => {
-        const near = n > 1 ? i / (n - 1) : 1, size = Math.max(0.08, 1 - o.depth * (1 - near));
+        const near = n > 1 ? i / (n - 1) : 1, size = Math.max(0.08, 1 - o.recede * (1 - near));
         const len = o.length * size, high = o.height * size, move = o.drift * size * (1 + 0.15 * (i % 2));
         const lie = H * (o.horizon + (1 - o.horizon) * (n > 1 ? (i / n) ** 1.25 : 0)) + high;
         const r = (k, m) => draw(seed, i + 1, k, m), edge = (k) => (k + 0.7 * o.vary * (r(k, 0) - 0.5)) * len + r(0, 9) * len;

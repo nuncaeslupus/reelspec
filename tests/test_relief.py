@@ -131,7 +131,7 @@ def test_a_sun_rises_to_its_place_and_the_scene_waits_for_it(session: Session) -
 
 @pytest.mark.parametrize("kind", BASES["relief"])
 def test_any_setting_at_its_end_draws(session: Session, kind: str) -> None:
-    for ends in ({"depth": 1, "vary": 1, "sharp": 1, "lean": 1}, {"depth": 0, "sharp": -1}):
+    for ends in ({"recede": 1, "vary": 1, "sharp": 1, "lean": 1}, {"recede": 0, "sharp": -1}):
         _shots(session, [1], type="relief", kind=kind, **ends)
     _shots(session, [1], type="shape", texture={"kind": "sand", "scale": 0.1})
 
@@ -243,3 +243,48 @@ def test_a_texture_shows_on_a_fill_alone(session: Session, more: Any) -> None:
         del el["fill"]
     plain = {k: v for k, v in el.items() if k != "texture"}
     assert _pixels(session, el, 1).tobytes() == _pixels(session, plain, 1).tobytes()
+
+
+def test_a_reliefs_far_layers_and_the_cameras_depth_are_two_settings(session: Session) -> None:
+    board = _board(type="relief", kind="hills", depth=2, recede=0.2)
+    assert validate(board) == []
+    out = resolve(board, Path(".")).board
+    assert out["scenes"][0]["canvas"]["elements"][0]["_of"]["recede"] == 0.2
+    shots = [
+        _pixels(session, {"type": "relief", "kind": "hills", "at": [0, 0, 640, 360], **more}, 1)
+        for more in ({}, {"depth": 2}, {"recede": 1})
+    ]
+    drawn = [shot.tobytes() for shot in shots]
+    assert drawn[0] == drawn[1] != drawn[2]
+
+
+@pytest.mark.parametrize("spread", [360, 60])
+def test_a_light_with_a_dark_fades_out_over_all_its_reach(session: Session, spread: int) -> None:
+    under = {"type": "shape", "fill": "#101010", "at": [0, 0, 640, 360]}
+    lamp = {"type": "light", "kind": "lamp", "angle": 0, "spread": spread, "reach": 500,
+            "place": [0.05, 0.5], "at": [0, 0, 640, 360]}  # fmt: skip
+    board = _board(**lamp)
+    board["scenes"][0]["canvas"]["elements"] = [under, lamp]
+    timeline.load(session, resolve(board, Path(".")).board)
+    session.seek(1)
+    shot = Image.open(io.BytesIO(session.page.screenshot())).convert("L")
+    along = [shot.getpixel((32 + k * 50, 180)) for k in range(1, 11)]
+    assert all(isinstance(v, int) for v in along)
+    assert all(a >= b for a, b in zip(along, along[1:], strict=False)), along  # type: ignore[operator]
+    assert along[6] > along[9] + 6, along  # type: ignore[operator]
+
+
+def test_a_texture_keeps_inside_a_wide_radius_and_off_the_border(session: Session) -> None:
+    el = {**WOOD, "at": [100, 100, 400, 60], "radius": 200, "stroke": "#00ff00", "stroke-width": 12}
+    plain = {k: v for k, v in el.items() if k != "texture"}
+    a, b = _pixels(session, el, 1), _pixels(session, plain, 1)
+    was, now = b.load(), a.load()
+    assert was is not None and now is not None and a.tobytes() != b.tobytes()
+    off = [
+        max(abs(m - n) for m, n in zip(was[x, y], now[x, y], strict=True))  # type: ignore[arg-type]
+        for x in range(640)
+        for y in range(90, 170)
+        if was[x, y] in ((0, 255, 0), (16, 16, 16))
+    ]
+    assert len(off) > 5000
+    assert max(off) < 20  # what the smoothing of two edges over each other leaves

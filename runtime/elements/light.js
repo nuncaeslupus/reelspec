@@ -1,7 +1,8 @@
 // light (elements_light.py): one source, whose settings (el._of) make it a sun, a lamp, a beam or
-// a window: one sheet with the dark, a hole in it where the light falls, and the light. What has
-// no face is blended as light on what is under it (`hard-light` darkens below the middle grey and
-// brightens above it); a sun or a moon is painted, as its face has a colour of its own.
+// a window: one sheet with the light and, past its reach, the dark. What has no face is blended
+// as light on what is under it (`hard-light` darkens below the middle grey and brightens above
+// it), so the two never share a place: a mix of both would be a grey that does neither, and cut
+// the light short. A sun or a moon is painted, as its face has a colour of its own.
 'use strict';
 (() => {
   const R = window.reelspec, { clamp } = R.util, TAU = 2 * Math.PI, RAD = Math.PI / 180;
@@ -11,6 +12,8 @@
     const at = (rate, k) => { const u = t * rate, i = Math.floor(u), f = u - i, s = f * f * (3 - 2 * f); return R.texture.draw(seed, i, k) * (1 - s) + R.texture.draw(seed, i + 1, k) * s; };
     return 0.6 * at(5, 1) + 0.4 * at(11, 2);
   }
+
+  const ease = (u) => { const v = clamp(u); return v * v * (3 - 2 * v); };
 
   R.element('light', {
     span: (el) => (el._of.to ? el._of.start + el._of.dur : 0),
@@ -27,26 +30,32 @@
       // a round, or a moon with that share of it lit
       const round = (x, y, r) => `M${x} ${y - r}A${r} ${r} 0 0 1 ${x} ${y + r}` + (o.phase == null ? `A${r} ${r} 0 0 1 ${x} ${y - r}` : `A${Math.abs(1 - 2 * o.phase) * r} ${r} 0 0 ${o.phase > 0.5 ? 1 : 0} ${x} ${y - r}`) + 'Z';
 
-      // What is lit, full where it is bright: the same for the light and for the hole in the dark.
-      function lit(g, x, y, w, h, t, paint) {
+      // Where the light falls, full where it is bright. With `hole`, almost all it reaches and a soft edge
+      // outside of that: what the dark leaves free.
+      const mask = document.createElement('canvas');
+      function lit(x, y, w, h, t, hole) {
+        mask.width = sheet.width; mask.height = sheet.height;
+        const g = mask.getContext('2d');
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (o.panes) {
           const [cols, rows] = o.panes, [pw, ph] = o.size, bar = Math.min(pw / cols, ph / rows) * 0.12;
           g.filter = `blur(${o.soft * 40 * dpr}px)`;
           g.transform(1, 0, Math.tan(o.angle * RAD), 1, x, y);
-          g.fillStyle = paint(1);
-          for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) g.fillRect(-pw / 2 + (c * pw) / cols + bar / 2, -ph / 2 + (r * ph) / rows + bar / 2, pw / cols - bar, ph / rows - bar);
-          return;
+          g.fillStyle = `rgb(${shine})`;
+          for (let n = hole ? 6 : 1; n--;) for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) g.fillRect(-pw / 2 + (c * pw) / cols + bar / 2, -ph / 2 + (r * ph) / rows + bar / 2, pw / cols - bar, ph / rows - bar);
+          return mask;
         }
-        const fall = g.createRadialGradient(x, y, 0, x, y, o.reach);
-        for (let k = 0; k <= 8; k++) fall.addColorStop(k / 8, paint((1 - k / 8) ** (1 + 2 * o.soft)));
-        g.fillStyle = fall;
-        if (o.spread >= 360) { g.fillRect(0, 0, w, h); return; }
-        const way = (o.angle + o.turn * t) * RAD, layers = 8; // each wider and fainter: a soft edge
-        g.globalAlpha /= layers;
-        for (let k = 0; k < layers; k++) {
-          const wide = Math.min(Math.PI, (o.spread / 2) * RAD * (1 - o.soft * 0.6 + (o.soft * 1.2 * k) / (layers - 1)));
-          g.beginPath(); g.moveTo(x, y); g.arc(x, y, o.reach, way - wide, way + wide); g.closePath(); g.fill();
-        }
+        const far = hole ? o.reach * 1.35 : o.reach, fall = g.createRadialGradient(x, y, 0, x, y, far);
+        for (let k = 0; k <= 12; k++) fall.addColorStop(k / 12, `rgba(${shine},${hole ? 1 - ease((k / 12 - 2 / 3) * 3) : (1 - k / 12) ** (1 + 2 * o.soft)})`);
+        g.fillStyle = fall; g.fillRect(0, 0, w, h);
+        if (o.spread >= 360) return mask;
+        // Only the cone stays, from full inside its edge to nothing outside: one pass, so no steps show.
+        const way = (o.angle + o.turn * t) * RAD, half = o.spread / 720, edge = half * o.soft * 0.6;
+        const full = Math.min(0.498, hole ? half + edge : half - edge), wide = Math.min(0.5, hole ? full + half * 0.2 + edge : half + edge + 1e-3);
+        const cone = g.createConicGradient(way - Math.PI, x, y);
+        for (const [at, a] of [[0.5 - wide, 0], [0.5 - full, 1], [0.5 + full, 1], [0.5 + wide, 0]]) cone.addColorStop(clamp(at), `rgba(0,0,0,${a})`);
+        g.globalCompositeOperation = 'destination-in'; g.fillStyle = cone; g.fillRect(0, 0, w, h);
+        return mask;
       }
       let last = null;
       const still = !o.flicker && !o.turn && !o.rays && !o.to;
@@ -65,8 +74,8 @@
           if (o.dark) {
             g.fillStyle = `rgba(${night},${o.dark})`; g.fillRect(0, 0, w, h);
             g.save();
-            g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1 - o.flicker * waver(t, seed);
-            lit(g, x, y, w, h, t, (a) => `rgba(0,0,0,${a})`);
+            g.globalCompositeOperation = 'destination-out';
+            g.drawImage(lit(x, y, w, h, t, true), 0, 0, w, h);
             g.restore();
           }
           g.globalAlpha = power;
@@ -79,7 +88,7 @@
               g.beginPath(); g.moveTo(x, y); g.arc(x, y, o.reach, a - half, a + half); g.closePath(); g.fill();
             }
           }
-          lit(g, x, y, w, h, t, (a) => `rgba(${shine},${a})`);
+          g.drawImage(lit(x, y, w, h, t), 0, 0, w, h);
           if (face) face.setAttribute('d', round(x, y, o.disc));
         },
       };
