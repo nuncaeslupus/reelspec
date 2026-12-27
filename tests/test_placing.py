@@ -170,3 +170,83 @@ def test_the_guides_boards_check(tmp_path: Path) -> None:
     path = tmp_path / "board.yaml"
     path.write_text(yaml.safe_dump(board), "utf-8")
     assert [f for f in render.check(path).findings if f.severity == "error"] == []
+
+
+def _two(at: Any) -> list[dict[str, Any]]:
+    return [
+        {"id": "b", "type": "shape", "at": [0, 300, 500, 200]},
+        {"id": "a", "type": "shape", "at": at},
+    ]
+
+
+def test_a_place_in_a_block_takes_its_params() -> None:
+    block = {
+        "size": [500, 500],
+        "params": {"g": {"type": "number", "default": 5}},
+        "elements": _two({"above": "b", "size": [10, 10], "gap": "{{g}}"}),
+        "timeline": [
+            {"at": 0, "target": "b", "action": "animate", "to": {"at": {"in": "frame"}}},
+        ],
+    }
+    for more, y in (({}, 285), ({"g": 40}, 250)):
+        use = {"id": "q", "type": "bb", "at": [0, 0, 500, 500], **more}
+        out = resolve(_board(use, blocks={"bb": block}), Path("."))
+        assert out.ok, out.findings
+        els = {e["id"]: e for e in out.board["scenes"][0]["canvas"]["elements"]}
+        assert els["q-a"]["at"] == [245, y, 10, 10]
+
+
+ODD = [
+    [{"id": "g", "type": "group", "items": ["g"]}, *_two({"above": "g", "size": [9, 9]})],
+    [{"id": "k", "type": "card", "at": [1, 2], "size": [1, 2, 3]}, *_two({"above": "k"})],
+    _two({"above": "b", "size": [10, 10], "gap": float("inf")}),
+    _two({"above": "b", "size": [10, 10], "gap": float("nan")}),
+    [
+        {
+            "id": "s",
+            "type": "stack",
+            "at": [0, 0, 400, 400],
+            "items": [{"id": "c", "type": "shape", "at": {"above": "b", "size": [9, 9]}}],
+        },
+        *_two([0, 0, 9, 9]),
+    ],
+]
+
+
+@pytest.mark.parametrize("els", ODD)
+def test_an_odd_place_is_a_finding_and_no_crash(els: list[Any]) -> None:
+    out = resolve(_board(*els), Path("."))
+    assert [f for f in out.findings if f.severity == "error"]
+
+
+def test_a_block_leaves_with_what_it_is_made_of() -> None:
+    inner = {
+        "size": [100, 100],
+        "elements": [{"id": "x", "type": "shape", "at": [0, 0, 9, 9]}],
+        "leave": [{"at": 0, "target": "x", "action": "fade-out", "dur": 0.3}],
+    }
+    outer = {
+        "size": [500, 500],
+        "elements": [{"id": "i", "type": "inner", "at": [0, 0, 100, 100]}, *_two([0, 0, 9, 9])],
+        "leave": [
+            {"at": 0, "target": "i", "action": "leave"},
+            {"at": 0, "target": "a", "action": "animate", "to": {"at": {"above": "b"}}},
+        ],
+    }
+    board = _board(
+        {"id": "q", "type": "outer", "at": [0, 0, 500, 500]},
+        blocks={"inner": inner, "outer": outer},
+    )
+    board["scenes"][0]["canvas"]["timeline"] = [{"at": 1, "target": "q", "action": "leave"}]
+    out = resolve(board, Path("."))
+    assert out.ok, out.findings
+    line = out.board["scenes"][0]["canvas"]["timeline"]
+    assert [(e["target"], e["action"]) for e in line] == [("q-i-x", "fade-out"), ("q-a", "animate")]
+
+
+def test_a_place_that_cannot_be_is_said_once() -> None:
+    board = _board(*_two([0, 0, 9, 9]))
+    go = {"at": 0, "target": "a", "action": "animate", "to": {"at": {"above": "zz"}}}
+    board["scenes"][0]["canvas"]["timeline"] = [go]
+    found = resolve(board, Path(".")).findings
+    assert [f.pointer for f in found] == ["/scenes/0/canvas/timeline/0/to/at"]

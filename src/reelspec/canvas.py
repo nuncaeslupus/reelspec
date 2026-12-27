@@ -302,6 +302,13 @@ def _misfit(
         return ["action"], f"{target!r} does not accept {action!r}"
     if "unit" in entry and kind != "element:text":
         return ["unit"], f"`unit` takes a `text` apart; {target!r} is no `text`"
+    own: Json = next((e for _, e in elements_of(scene) if e.get("id") == target), {})
+    if "_held" in own or (isinstance(own.get("at"), dict) and "held_by" in own["at"]):
+        to = entry.get("to")
+        goes = isinstance(to, dict) and "at" in to
+        if action == "along" or goes:
+            held = f"{target!r} is held in a hand and goes with it: move the person or their pose,"
+            return ["to", "at"] if goes else ["action"], held + " or have another one of it fly off"
     if action == "set" and kind.startswith("element:"):
         props = set_props(entry)
         bad = _bad_props(kind.removeprefix("element:"), props) if props else "none given"

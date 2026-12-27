@@ -83,18 +83,29 @@
   function foot(node) {
     const svg = node.querySelector('svg');
     if (!svg || !svg.getBBox || node.querySelector('[data-el]')) return node.offsetHeight;
-    const m = svg.getScreenCTM(), b = svg.getBBox(), box = node.getBoundingClientRect();
-    if (!m || !(box.height > 0)) return node.offsetHeight;
-    return Math.min(node.offsetHeight, ((b.y + b.height) * m.d + m.f - box.top) / box.height * node.offsetHeight);
+    const m = svg.getScreenCTM(), b = svg.getBBox();
+    if (!m || !(node.offsetHeight > 0)) return node.offsetHeight;
+    const y = new DOMPoint(b.x + b.width / 2, b.y + b.height).matrixTransform(m).matrixTransform(plane(node).inverse()).y;
+    return Number.isFinite(y) ? Math.min(node.offsetHeight, y) : node.offsetHeight;
+  }
+
+  // From the px of an element to those of the page, however it and what it is in are turned.
+  function plane(node) {
+    const probe = svgEl('svg', { width: 1, height: 1 });
+    probe.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;margin:0;pointer-events:none';
+    node.append(probe);
+    const m = probe.getScreenCTM();
+    probe.remove();
+    return m ? DOMMatrix.fromMatrix(m).translate(-node.clientLeft, -node.clientTop) : new DOMMatrix();
   }
 
   const within = (v, a, b) => Math.max(a, Math.min(b, v));
   // How far a shadow leans to a side and how long it is, by where the light stands: {lean, length, amount}.
   function away(light, parent, x, y) {
-    const at = light.node._lit, sheet = light.node.getBoundingClientRect(), k = sheet.width / (light.node.offsetWidth || 1);
-    const p = parent.getBoundingClientRect(), z = p.width / (parent.offsetWidth || 1) || 1;
+    const at = light.node._lit;
     if (!at) return {};
-    const dx = p.left + x * z - (sheet.left + at.x * k), up = p.top + y * z - (sheet.top + at.y * k);
+    const l = new DOMPoint(at.x, at.y).matrixTransform(plane(light.node)).matrixTransform(plane(parent).inverse());
+    const dx = x - l.x, up = y - l.y;
     if (up <= 0) return { amount: 0 }; // below the ground: it has set
     return { lean: within(dx / up, -4, 4), length: within(0.3 * Math.hypot(dx, up) / up, 0.3, 1.2), fade: within(up / 60, 0, 1) };
   }
@@ -106,10 +117,10 @@
       const st = states[it.j], said = st.props.filter && st.props.filter.shadow;
       if (!said || !(st.opacity > 0.001) || it.node.style.opacity === '0') continue;
       const node = it.node, parent = node.parentNode, left = node.offsetLeft, top = node.offsetTop;
-      it.foot ??= foot(node);
-      const x = left + node.offsetWidth / 2 + st.tx, y = top + node.offsetHeight / 2 + st.ty + (it.foot - node.offsetHeight / 2) * Math.abs(st.scale * st.sy);
+      const ends = foot(node); // in every frame: a frame must not depend on those before it
+      const x = left + node.offsetWidth / 2 + st.tx, y = top + node.offsetHeight / 2 + st.ty + (ends - node.offsetHeight / 2) * Math.abs(st.scale * st.sy);
       const who = it.el._held && items.find((o) => o.el.id === it.el._held.by); // in a hand: on the ground of who holds it
-      const stand = who ? who.node.offsetTop + (who.foot ??= foot(who.node)) + states[who.j].ty : y;
+      const stand = who ? who.node.offsetTop + foot(who.node) + states[who.j].ty : y;
       const light = said.light && items.find((o) => o.el.id === said.light);
       const by = light ? away(light, parent, x, stand) : {}, lean = by.lean ?? said.lean ?? 0.6, length = by.length ?? said.length ?? 0.35;
       const amount = (said.amount ?? 0.35) * (by.amount ?? 1) * (by.fade ?? 1) * st.opacity;
@@ -139,5 +150,5 @@
     return 'url(#' + it.flat.id + ')';
   }
 
-  R.finish = { filter, ready, cast, foot };
+  R.finish = { filter, ready, cast, plane };
 })();

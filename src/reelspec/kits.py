@@ -43,7 +43,7 @@ from reelspec.actions import ACTIONS
 from reelspec.elements import ELEMENTS
 from reelspec.layout import ROOTS
 from reelspec.model import BoardError, Finding, _pointer, parse, within
-from reelspec.placing import place
+from reelspec.placing import place, waits
 from reelspec.templates import (
     CANVAS,
     ID_PATTERN,
@@ -65,6 +65,7 @@ PREFIX = "kit:"
 FILE = "kit.yaml"
 KEY = "_kit"
 STARTER = Path(__file__).parent / "starter" / FILE
+FRAME = "_frame"  # on a block: the box its places in words are in
 IN_BOARD = "_board"  # on a block that the board itself defines
 MADE_FOR = "_preset"  # on a shipped block: the preset its `size` and `at` are px of
 LOOK = ("preset", "theme", "defaults", "styles", "variants")
@@ -544,8 +545,8 @@ class _Made:
 def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
     values = _values(name, block, given, at, err)
     for lost in _undefined(block, values):
-        place = ["blocks", name] if IN_BOARD in block else ["kit"]
-        err([*place], f"block {name} uses {{{{{lost}}}}}, which is not one of its params")
+        spot: Ptr = ["blocks", name] if IN_BOARD in block else ["kit"]
+        err([*spot], f"block {name} uses {{{{{lost}}}}}, which is not one of its params")
     raws, gone = _pruned(block["elements"], values)
     origin: dict[str, str] = {}
     elements = _fill(raws, values, "/elements", origin)
@@ -561,7 +562,15 @@ def _make(name: str, block: Json, given: Json, at: Ptr, err: "Err") -> _Made:
         entries = _fill(kept, values, f"/{key}", origin)
         lines.append([_paced(e, texts) for e in entries])
     whole = {k: _fill(block[k], values, f"/{k}", origin) for k in WHOLE if k in block}
-    return _Made(filed(elements), filed(lines[0]), filed(lines[1]), origin, filed(whole))
+    part = {"elements": elements, "timeline": lines[0], "leave": lines[1]}
+    if FRAME in block and waits(part):  # a place in words that took a param
+
+        def lost_in(keys: Ptr, message: str) -> None:
+            err(at, f"block {name}, {'/'.join(map(str, keys))}: {message}")
+
+        part = place(part, block[FRAME], lost_in)
+    line, leave = filed(part["timeline"]), filed(part["leave"])
+    return _Made(filed(part["elements"]), line, leave, origin, filed(whole))
 
 
 def _make_whole(sc: "_Scene", name: str, given: Json, at: Ptr, seen: tuple[str, ...]) -> _Made:
@@ -573,9 +582,10 @@ def _make_whole(sc: "_Scene", name: str, given: Json, at: Ptr, seen: tuple[str, 
         sc.err(at, f"block {name} is made of itself: {' -> '.join((*seen, name))}")
         return replace(made, elements=[], timeline=[], leave=[])
     within_it = _Scene(sc.kit, [], lambda _, message: sc.err(at, f"{message} (in block {name})"))
-    part = {"elements": made.elements, "timeline": made.timeline}
+    part = {"elements": made.elements, "timeline": made.timeline, "leave": made.leave}
     part = _layer(within_it, part, "", "/elements", (*seen, name))
-    return replace(made, elements=part["elements"], timeline=part.get("timeline", []))
+    lines = {k: part.get(k, []) for k in ("timeline", "leave")}
+    return replace(made, elements=part["elements"], **lines)
 
 
 def _left(entry: Json, gone: set[str]) -> Json:
@@ -675,11 +685,7 @@ def _prefix(made: _Made, prefix: str) -> None:
             el["align"] = {k: _renamed(v, ids, prefix) for k, v in el["align"].items()}
         if isinstance(at := el.get("at"), dict) and "held_by" in at:
             el["at"] = at | {"held_by": _renamed(at["held_by"], ids, prefix)}
-        look = el.get("filter")
-        cast = look.get("shadow") if isinstance(look, dict) else None
-        if isinstance(look, dict) and isinstance(cast, dict) and "light" in cast:
-            lit = {"light": _renamed(cast["light"], ids, prefix)}
-            el["filter"] = look | {"shadow": cast | lit}
+        _relit(el, ids, prefix)
         if el.get("type") == "group" and isinstance(el.get("items"), list):
             el["items"] = _renamed(el["items"], ids, prefix)
         if "id" in el:
@@ -689,6 +695,20 @@ def _prefix(made: _Made, prefix: str) -> None:
         for key in ("target", "path", *(action.targets if action else ())):
             if key in entry:
                 entry[key] = _renamed(entry[key], ids, prefix)
+        for key in ("to", "props"):  # `animate` and `set` change a `filter` too
+            if isinstance(entry.get(key), dict):
+                entry[key] = dict(entry[key])
+                _relit(entry[key], ids, prefix)
+        _relit(entry, ids, prefix)
+
+
+def _relit(fields: Json, ids: set[str], prefix: str) -> None:
+    """The light that a shadow falls away from, under its new name."""
+    look = fields.get("filter")
+    cast = look.get("shadow") if isinstance(look, dict) else None
+    if isinstance(look, dict) and isinstance(cast, dict) and "light" in cast:
+        lit = {"light": _renamed(cast["light"], ids, prefix)}
+        fields["filter"] = look | {"shadow": cast | lit}
 
 
 def _later(entries: list[Json], by: float) -> list[Json]:
@@ -932,16 +952,20 @@ def _layer(sc: _Scene, part: Any, path: str, bare: str, seen: tuple[str, ...] = 
         spots = {f"/elements/{j}": f"{path}/elements/{use.first + j}" for j in range(n)}
         sc.fields(use.made, use.name, spots, use.old)
     rest = {k: v for k, v in part.items()} if isinstance(part, dict) else {}
+    if rest.get("leave"):  # of the block this layer is: its own blocks leave with it
+        rest["leave"] = _timeline(sc, rest["leave"], path, uses, leaving=True)
     return rest | {"elements": out} | ({"timeline": entries} if entries else {})
 
 
-def _timeline(sc: _Scene, entries: list[Any], path: str, uses: dict[str, _Use]) -> list[Json]:
+def _timeline(
+    sc: _Scene, entries: list[Any], path: str, uses: dict[str, _Use], leaving: bool = False
+) -> list[Json]:
     """The author's timeline with each `play` and `leave` as the block's own entries; a block
-    without a `play` starts with the scene."""
+    without a `play` starts with the scene. `leaving`: what a block does as it leaves."""
     out: list[Any] = []
     playing = {_target(e) for e in entries if isinstance(e, dict) and e.get("action") == "play"}
     for eid, use in uses.items():
-        if eid not in playing:
+        if eid not in playing and not leaving:
             for j, _ in enumerate(use.made.timeline):
                 sc.tell(f"{path}/timeline/{len(out) + j}", use.old, f"block {use.name}")
             out += _later(use.made.timeline, 0)
@@ -966,7 +990,7 @@ def _timeline(sc: _Scene, entries: list[Any], path: str, uses: dict[str, _Use]) 
             sc.err([*at, "at"], f"{action} needs its time: seconds, or '+s' after the entry above")
             continue
         if action == "play":
-            if use.played:
+            if use.played or leaving:
                 sc.err(at, f"block {eid!r} plays once; add a second one to play it again")
                 continue
             use.played = True
@@ -1023,7 +1047,8 @@ def _expand(board: Any, base: Path) -> tuple[Any, Json | None, list[Finding]]:
             err(["blocks", name, *keys] if here else ["kit"], f"block {name}: {message}")
 
         made_for = block.get(MADE_FOR) or kit.data.get("preset", out.get("preset"))
-        blocks = blocks | {name: place(block, block.get("size") or design(made_for, base)[0], lost)}
+        frame = block.get("size") or design(made_for, base)[0]
+        blocks = blocks | {name: place(block, frame, lost) | {FRAME: frame}}
     kit = replace(kit, data=kit.data | {"blocks": shipped() | blocks})
     lines: dict[int, list[tuple[str, str, str]]] = {}
     scenes: list[Any] = []

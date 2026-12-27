@@ -176,3 +176,96 @@ def test_a_face(session: Session, mood: Any) -> None:
     assert session.page.evaluate(blue) == [float(tears)] * 2
     session.seek(2)
     assert session.page.evaluate(blue) == [0, 0]
+
+
+CAST = "() => document.querySelector('[data-cast]').style.transform"
+LOW = {"html": SVG.format('<rect width="10" height="7" fill="#cc3333"/>')}
+
+
+def test_a_shadow_does_not_depend_on_what_was_drawn_before(session: Session) -> None:
+    low = _ball(shadow={}) | {"src": LOW}
+    _load(session, _board(low))
+    session.seek(0)
+    rest = session.page.evaluate(CAST)
+    for go in (
+        {"at": 1, "target": "ball", "action": "animate", "to": {"rotate": 180}, "dur": 0.5},
+        {"at": 1, "target": "camera", "action": "turn", "rotate": 90, "dur": 0.5},
+    ):
+        _load(session, _board(low, line=[go]))
+        for t in (0, 2, 0.5, 2.5):
+            session.seek(t)
+            assert session.page.evaluate(CAST) == rest, (go, t)
+
+
+def test_a_turning_camera_leaves_a_light_where_it_is(session: Session) -> None:
+    lit = _ball(shadow={"light": "sun"})
+    seen = []
+    for line in ([], [{"at": 0, "target": "camera", "action": "turn", "rotate": 45, "dur": 1}]):
+        _load(session, _board(SUN | {"place": [0.1, 0.1]}, lit, line=line))
+        session.seek(2)
+        seen.append([float(n) for n in session.page.evaluate(CAST)[7:-1].split(",")])
+    assert seen[0] == pytest.approx(seen[1], abs=0.05)
+
+
+ANA = {"id": "ana", "type": "person", "at": [300, 200, 300, 360]}
+KEPT = {"id": "kept", "type": "svg", "src": BALL, "at": {"held_by": "ana", "size": [40, 40]}}
+OFF = """(id) => { const at = (n) => { const r = n.getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const el = (x) => document.querySelector(`[data-el="${x}"]`), a = at(el(id + 'kept'));
+  const h = el(id + 'ana')._hand(1); return Math.hypot(a[0] - h.x, a[1] - h.y); }"""
+
+
+@pytest.mark.parametrize("how", ["camera", "block", "flip"])
+def test_what_is_held_stays_there_when_all_is_turned(session: Session, how: str) -> None:
+    held = [ANA, KEPT]
+    if how == "camera":
+        go = {"at": 0, "target": "camera", "action": "turn", "rotate": 70, "dur": 1}
+        board = _board(*held, line=[go])
+    else:
+        both = {"size": [1000, 600], "elements": held}
+        to = {"rotate": 90, "scale": 0.5}
+        go = {"at": 0, "target": "b", "action": "animate", "to": to, "dur": 1}
+        if how == "flip":
+            go = {"at": 0, "target": "b", "action": "flip", "dur": 1}
+        use = {"id": "b", "type": "both", "at": [0, 0, 1000, 600]}
+        board = _board(use, line=[go], blocks={"both": both})
+    _load(session, board)
+    for t in (0, 0.4, 2):
+        session.seek(t)
+        assert session.page.evaluate(OFF, "" if how == "camera" else "b-") < 3, t
+
+
+def test_what_points_at_a_held_thing_finds_it(session: Session) -> None:
+    arrow = {"id": "to", "type": "arrow", "from": [900, 100], "to": "kept"}
+    go = {"at": 0, "target": "camera", "action": "zoom-to", "to": "kept", "scale": 2, "dur": 1}
+    _load(session, _board(ANA, KEPT, arrow))
+    session.seek(1)
+    off = """() => { const at = (s) => document.querySelector(s).getBoundingClientRect();
+      const a = at('[data-el="to"] path'), k = at('[data-el="kept"]');
+      return [a.left - k.right, a.bottom - k.top]; }"""
+    dx, dy = session.page.evaluate(off)
+    assert abs(dx) < 30 and abs(dy) < 40, (dx, dy)
+    _load(session, _board(ANA, KEPT, line=[go]))
+    session.seek(2)
+    box = """() => { const r = document.querySelector('[data-el="kept"]').getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2]; }"""
+    assert session.page.evaluate(box) == pytest.approx([500, 300], abs=4)
+
+
+def test_a_held_thing_is_not_moved_by_itself() -> None:
+    for go in (
+        {"action": "animate", "to": {"at": [100, 100]}},
+        {"action": "along", "path": [[0, 0], [50, 50]]},
+    ):
+        out = resolve(_board(ANA, KEPT, line=[{"at": 0, "target": "kept", **go}]), Path("."))
+        found = [*out.findings, *canvas_checks(out.board)]
+        assert any("held in a hand" in f.message for f in found), go
+
+
+def test_a_shadow_in_a_block_may_take_its_light_later() -> None:
+    to = {"filter": {"shadow": {"light": "sun"}}}
+    go = {"at": 0, "target": "ball", "action": "animate", "to": to}
+    block = {"size": [1000, 600], "elements": [SUN, _ball(shadow={})], "timeline": [go]}
+    out = resolve(_board({"id": "q", "type": "bb"}, blocks={"bb": block}), Path("."))
+    assert out.ok, out.findings
+    assert canvas_checks(out.board) == []
