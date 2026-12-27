@@ -84,16 +84,39 @@
       if (named.has(n.id) && n.matches(INNER)) { n.dataset.named = n.id; n.id = own + n.id; } // `along` finds it by its name
     }
     if (!styles.length) return;
-    // A rule may name the drawing itself (`svg`, its class), so what holds it is the scope, when
-    // that holds nothing else. What no scope may hold (`@keyframes`, `@font-face`) goes before it.
-    const home = g.parentElement?.childElementCount === 1 ? g.parentElement : g;
-    home.dataset.own = own;
+    // Each rule is read by the browser and asks for the mark of this drawing too, on the element
+    // that it styles: so it holds in a copy that a <use> shows, and weighs what it did.
+    const mark = ':where([data-own="' + own + '"])', reader = document.implementation.createHTMLDocument('');
+    for (const n of [g, ...g.querySelectorAll('*')]) n.dataset.own = own;
+    g.dataset.top = own;
+    const mine = (sel) => sel.replace(/#((?:\\[0-9a-f]{1,6}\s?|\\.|[\w-]|[^\0-\x7f])+)/gi, (all, id) => { const name = plain(id); return named.has(name) ? '#' + CSS.escape(own + name) : all; })
+      .replace(/\[id="((?:\\.|[^"\\])*)"/g, (all, id) => (named.has(plain(id)) ? '[data-named="' + id + '"' : all))
+      .replace(/:root\b/g, '[data-top="' + own + '"]');
+    const ask = (rules) => {
+      for (const r of rules) {
+        if (r.selectorText && r.style) r.selectorText = choices(mine(r.selectorText)).map((c) => (c.includes('::') ? c : ':is(' + c + ')' + mark)).join(',');
+        if (r.cssRules) ask(r.cssRules);
+      }
+    };
     for (const n of styles) {
-      let loose = '';
-      const css = urls(n.textContent.replace(/\/\*[^]*?\*\//g, '')).replace(/#([\w-]+)(?=[^{}]*\{)/g, (all, id) => (named.has(id) ? '#' + own + id : all))
-        .replace(/@(?:import|charset|namespace)[^;]*;|@(?:[\w-]*keyframes|font-face|property)[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, (rule) => { loose += rule; return ''; });
-      n.textContent = loose + '@scope ([data-own="' + own + '"]) {' + css + '}';
+      const sheet = reader.head.appendChild(reader.createElement('style'));
+      sheet.textContent = n.textContent;
+      ask(sheet.sheet.cssRules);
+      n.textContent = urls([...sheet.sheet.cssRules].map((r) => r.cssText).join('\n'));
     }
+  }
+  // What an escaped name in a selector says.
+  const plain = (id) => id.replace(/\\(?:([0-9a-f]{1,6})\s?|(.))/gi, (all, hex, c) => (hex ? String.fromCodePoint(parseInt(hex, 16)) : c));
+  // The choices of a selector list: split at the commas that are in no brackets and no quotes.
+  function choices(list) {
+    const out = [''];
+    let deep = 0;
+    for (const [bit] of list.matchAll(/\\.|"(?:\\.|[^"\\])*"|[^]/g)) {
+      if (bit === '(' || bit === '[') deep++;
+      if (bit === ')' || bit === ']') deep--;
+      if (bit === ',' && !deep) out.push(''); else out[out.length - 1] += bit;
+    }
+    return out;
   }
   // Let an inline <svg> scale to its box: keep its drawing area as a viewBox, drop its fixed size.
   function svgFit(g, css) {

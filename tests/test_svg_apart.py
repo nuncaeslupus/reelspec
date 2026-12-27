@@ -30,6 +30,26 @@ KINDS = {
     + BOX
     + ' class="a"/>',
     "the tag": "<style>svg {{ fill: {c}; }}</style>" + BOX + "/>",
+    "a class in a copy": '<style>.a {{ fill: {c}; }}</style><defs><g id="r"><rect class="a"'
+    ' width="100" height="100"/></g></defs><use xlink:href="#r"/>',
+    "a class in a symbol": '<style>.a {{ fill: {c}; }}</style><symbol id="r" viewBox="0 0 9 9">'
+    '<rect class="a" width="9" height="9"/></symbol><use href="#r" width="100" height="100"/>',
+    "the root's variable": "<style>:root {{ --c: {c}; }} .a, .b {{ fill: var(--c); }}</style>"
+    + BOX
+    + ' class="a"/>',
+    "after an import": "<style>@import url(data:text/css;a;b); .a {{ fill: {c}; }}</style>"
+    + BOX
+    + ' class="a"/>',
+    "odd names": "<style>#oto\u00f1o stop {{ stop-color: {c}; }} #a\\.b {{ opacity: 1; }}</style>"
+    '<linearGradient id="oto\u00f1o"><stop/></linearGradient>' + BOX + ' fill="url(#oto\u00f1o)"/>',
+    "a name as a field": '<style>[id="g"] stop {{ stop-color: {c}; }}</style>'
+    '<linearGradient id="g"><stop/></linearGradient>' + BOX + ' fill="url(#g)"/>',
+    "the heavier rule": "<style>#box {{ fill: {c}; }} .a, #no {{ fill: #00ff00; }}</style>"
+    + BOX
+    + ' class="a"/>',
+    "in a query": "<style>@media all {{ g > .a {{ fill: {c}; }} }}</style><g>"
+    + BOX
+    + ' class="a"/></g>',
     "use": '<defs><rect id="r" width="100" height="100" fill="{c}"/></defs><use xlink:href="#r"/>',
     "clip": '<clipPath id="c"><rect width="100" height="100"/></clipPath>'
     + BOX
