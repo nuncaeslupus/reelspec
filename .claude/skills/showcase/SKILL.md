@@ -49,7 +49,7 @@ scaffolded check must turn `PASS`.
 
 Do these by hand; the audit only checks they exist.
 
-- **Badges row** at the top of the README: CI (the workflow's own
+- **Badges row** under the README's hero image, never above it: CI (the workflow's own
   `badge.svg`, so it turns red when the build does), Scorecard
   (`api.scorecard.dev/projects/github.com/OWNER/REPO/badge`), DeepWiki
   (`img.shields.io/badge/Ask-DeepWiki-blue`; `deepwiki.com/badge.svg` does not
@@ -69,7 +69,7 @@ Do these by hand; the audit only checks they exist.
   XML from users refuse `<!DOCTYPE`/`<!ENTITY` before ElementTree runs.
 - **CodeQL** (`github/codeql-action`, pinned, `build-mode: none`) on push and
   pull request: Scorecard's SAST check scores 0 without it.
-- **Hero image**: one wide still (PNG/SVG) under the badges that shows the
+- **Hero image**: one wide still (PNG/SVG) under the one-line pitch that shows the
   result at a glance, rendered from the tool's own output where it can be.
   `scaffold --hero` writes `tools/hero.py`: the bundled engineering sheet, filled
   from `docs/hero.toml`, or `--hero <path>` to copy the owner's own generator
@@ -80,8 +80,8 @@ Do these by hand; the audit only checks they exist.
 - **"Why this, not X"** section: a table of the real alternatives, what each
   does better, and an honest *pick X instead when* row for each. A table that
   never recommends a rival reads as marketing and is ignored.
-- **README order**: title, badges, hero, one-line pitch, demo GIF, short intro,
-  then Quick start, Example, Use with AI agents, How it works, Why this, not X.
+- **README order**: title, one-line pitch, hero (these three fit on one screen),
+  badges, demo GIF, short intro, then Quick start, Example, Use with AI agents, How it works, Why this, not X.
   Load [README layout](references/readme-layout.md) when writing or reordering one.
 - **Demo image or GIF** near the top, showing the result, not the install.
   For one that stays current, see Step 4.
@@ -135,8 +135,8 @@ video, not a terminal recording: large type, the result shown as what it is.
   one commit, and the README embeds
   `https://raw.githubusercontent.com/OWNER/REPO/demo/demo.gif`, so releases add no
   binary history. Push the first render yourself so the image works at merge.
-- **Put the GIF high in the README**: right under the title, badges, hero and
-  one-line pitch, above the first `##` section, so a visitor sees it without
+- **Put the GIF high in the README**: right under the title, pitch, hero and
+  badges, above the first `##` section, so a visitor sees it without
   scrolling. `audit` flags it as `demo placement` when it sits lower.
 - **CI** sets up each engine only when its file exists; pin `REELSPEC` in
   `demo.yml` to a release, and add the repo's own setup when `make demo` needs it.
