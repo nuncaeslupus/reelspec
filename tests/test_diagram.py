@@ -524,6 +524,14 @@ def test_a_drawspec_without_a_maths_face_still_draws(monkeypatch: pytest.MonkeyP
     assert out.board["_fonts"] == []
 
 
+def test_a_piece_named_like_a_drawing_is_still_only_a_finding(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(faces, "MATH_FAMILY", "M", raising=False)
+    out = _resolve(_board([_diagram(colors={"_svg": "red"})]))
+    assert [f.code for f in out.findings] == ["E-DIAGRAM"]
+
+
 def test_the_maths_face_is_cut_to_the_signs_drawn(monkeypatch: pytest.MonkeyPatch) -> None:
     """With any drawspec: what is asked of its `font_faces`, for the maths spans alone."""
     asked: list[Any] = []

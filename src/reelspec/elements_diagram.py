@@ -440,19 +440,12 @@ def resolve_diagrams(board: Json, base: Path, file_of: FileOf) -> list[Any]:
     return out
 
 
-def _drawings(x: Any) -> list[str]:
-    """The SVG of every diagram in `x`, those a `become` turns one into too."""
-    if isinstance(x, dict):
-        own = [x["_svg"]] if x.get("_svg") else []
-        return own + [svg for v in x.values() for svg in _drawings(v)]
-    return [svg for v in x for svg in _drawings(v)] if isinstance(x, list) else []
-
-
 def maths_faces(board: Json) -> list[Json]:
     """The @font-face entry of the face drawspec sets maths in (`$x_1$` in a label), cut to
     what the board's diagrams use; none without maths, or before drawspec had the face."""
     found = [el for scene in board["scenes"] for _, el in elements_of(scene)]
-    drawings = _drawings([el for el in found if el.get("type") == "diagram"])
+    drawn = [d for el in found if el.get("type") == "diagram" for d in (el, *el.get("_become", ()))]
+    drawings = [d["_svg"] for d in drawn if d.get("_svg")]
     if not drawings:
         return []
     faces = import_module("drawspec.text.faces")
