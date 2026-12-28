@@ -18,6 +18,8 @@ class schedule, a family tree, a chat); `reelspec describe diagram:tree` tells t
   piece is not followed.
 - `hand: true` draws it by hand (a number: another hand); `boil` keeps the lines alive.
   `colors: {api: accent2}` colours a piece from the start.
+- Simple maths goes in any label between dollars: `$x_1$`, `$\sigma^2$`, `$x_{max}$` (needs
+  drawspec newer than 0.10.0; fractions and matrices are the `math` element's).
 - `{ action: become, target: job, spec: { … }, at: 4 }` turns the diagram into another (`src` for a
   file), of any kind: pieces of the same name slide and change shape, new ones come in, missing
   ones leave. Start it once the first is all there. The same `id` in both documents is what

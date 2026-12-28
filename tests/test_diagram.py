@@ -8,6 +8,7 @@ Gate: `diagram_groups_missing == 0`, every node and edge of the documents below 
 `<g data-id>` group, in the SVG and on the page.
 """
 
+import base64
 import contextlib
 import hashlib
 import io
@@ -23,11 +24,12 @@ import pytest
 from reelspec import timeline
 from reelspec.checks.static import static_checks
 from reelspec.cli import main
-from reelspec.elements_diagram import _steps
+from reelspec.elements_diagram import _steps, maths_faces
 from reelspec.resolve import resolve
 from reelspec.runtime import Session
 
 drawspec = pytest.importorskip("drawspec", reason="drawspec (reelspec[drawspec]) is not installed")
+faces = pytest.importorskip("drawspec.text.faces")
 
 SIZE = (1280, 720)
 Json = dict[str, Any]
@@ -479,3 +481,69 @@ def test_label_text_that_looks_like_an_item_tag_is_kept() -> None:
         out = _resolve(_board([_diagram(spec=doc)]))
         svg = out.board["scenes"][0]["canvas"]["elements"][0]["_svg"]
         assert "region:7" in re.sub(r"<[^>]+>", " ", svg)
+
+
+MATHS: Json = {
+    "kind": "flow",
+    "nodes": [{"id": "a", "text": "Step $x_1$"}, {"id": "b", "text": "$\\sigma^2$"}],
+    "edges": [{"from": "a", "to": "b"}],
+}
+
+
+def _signs_of(face: Json) -> set[str]:
+    """The characters the embedded font `face` can draw."""
+    TTFont = pytest.importorskip("fontTools.ttLib").TTFont
+
+    data = base64.b64decode(face["src"].partition(",")[2])
+    return {chr(c) for c in TTFont(io.BytesIO(data)).getBestCmap()}
+
+
+@pytest.mark.skipif(not hasattr(faces, "MATH_FAMILY"), reason="drawspec draws no maths yet")
+def test_maths_in_a_label_brings_its_face_to_the_page(session: Session) -> None:
+    turned = {**MATHS, "nodes": [{"id": "a", "text": "$\\theta$"}], "edges": []}
+    become = {"action": "become", "target": "d", "at": 2, "spec": turned}
+    out = _resolve(_board([_diagram(spec=MATHS)], [become]))
+    assert out.ok, out.findings
+    (face,) = out.board["_fonts"]
+    assert face["family"] == faces.MATH_FAMILY
+    assert {"\U0001d465", "\U0001d70e", "\U0001d703"} <= _signs_of(face)  # x, sigma, theta
+    timeline.load(session, out.board)
+    session.seek(1)
+    loaded = "(f) => [...document.fonts].filter((x) => x.family.includes(f)).map((x) => x.status)"
+    assert session.page.evaluate(loaded, faces.MATH_FAMILY) == ["loaded"]
+
+
+def test_a_diagram_without_maths_brings_no_face() -> None:
+    assert _resolve(_board([_diagram()])).board["_fonts"] == []
+
+
+def test_a_drawspec_without_a_maths_face_still_draws(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delattr(faces, "MATH_FAMILY", raising=False)
+    out = _resolve(_board([_diagram(spec=MATHS)]))
+    assert out.ok, out.findings
+    assert out.board["_fonts"] == []
+
+
+def test_a_piece_named_like_a_drawing_is_still_only_a_finding(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(faces, "MATH_FAMILY", "M", raising=False)
+    out = _resolve(_board([_diagram(colors={"_svg": "red"})]))
+    assert [f.code for f in out.findings] == ["E-DIAGRAM"]
+
+
+def test_the_maths_face_is_cut_to_the_signs_drawn(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With any drawspec: what is asked of its `font_faces`, for the maths spans alone."""
+    asked: list[Any] = []
+
+    def font_faces(used: Any) -> str:
+        asked.append(used)
+        return "<style>@font-face{font-family:'M';src:url(data:font/ttf;base64,AA==)}</style>"
+
+    monkeypatch.setattr(faces, "MATH_FAMILY", "M", raising=False)
+    monkeypatch.setattr(faces, "font_faces", font_faces)
+    svg = "<svg xmlns='http://www.w3.org/2000/svg'><text>no<tspan font-family='M, serif'>x</tspan>"
+    svg += "<tspan font-weight='bold'>no</tspan></text></svg>"
+    board = _board([{"type": "diagram", "_svg": svg}])
+    assert maths_faces(board) == [{"family": "M", "src": "data:font/ttf;base64,AA=="}]
+    assert asked == [{("M", "normal"): ["x"]}]
