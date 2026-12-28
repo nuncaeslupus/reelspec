@@ -180,6 +180,51 @@ def readme_order_problem(readme: str) -> str | None:
     return None
 
 
+BADGE_URL = re.compile(r"badge|shields\.io|scorecard|deepwiki|codecov|/workflows/", re.I)
+
+
+def image_urls(text: str) -> list[str]:
+    """Every image in ``text``, Markdown or HTML, badges included."""
+    return re.findall(r"!\[[^\]]*\]\(([^)\s]+)", text) + re.findall(
+        r"<img[^>]+src=[\"']([^\"']+)", text, re.I
+    )
+
+
+TITLE = re.compile(r"^# [^\n]*|<h1\b.*?</h1>|^\S[^\n]*\n=+[ \t]*$", re.M | re.S | re.I)
+IMAGE_REF = re.compile(
+    r"\[?!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])(?:\](?:\([^)]*\)|\[[^\]]*\]))?"
+    r"|^\[[^\]]+\]:.*$",
+    re.M,
+)
+
+
+def readme_opening_problem(readme: str) -> str | None:
+    """Say what breaks title, one-line pitch, picture, badges; None when nothing does."""
+    text = re.sub(r"<!--.*?-->|^(```|~~~).*?^\1[^\n]*$", "", readme, flags=re.S | re.M)
+    title = TITLE.search(text)
+    text = text[title.end() :] if title else text
+    if section := re.search(r"^## ", text, re.M):
+        text = text[: section.start()]
+    first: dict[str, int] = {}
+    for at, block in enumerate(re.split(r"\n\s*\n", text)):
+        urls = image_urls(block)
+        if any(not BADGE_URL.search(u) for u in urls):
+            first.setdefault("picture", at)
+        if any(BADGE_URL.search(u) for u in urls):
+            first.setdefault("badges", at)
+        # Prose is what is left once images, links around them and tags are gone.
+        prose = re.sub(r"<[^>]+>", "", IMAGE_REF.sub("", block))
+        if re.search(r"\w", prose):
+            first.setdefault("pitch", at)
+    if "pitch" not in first:
+        return "no one-line pitch under the title"
+    order = [k for k in ("pitch", "picture", "badges") if k in first]
+    for a, b in itertools.pairwise(order):
+        if first[a] > first[b]:
+            return f"the {b} come{'s' if b == 'picture' else ''} before the {a}"
+    return None
+
+
 def audit(root: Path) -> list[Result]:
     res: list[Result] = []
 
@@ -344,6 +389,14 @@ def audit(root: Path) -> list[Result]:
         "no 'Why this, not X' or alternatives heading in the README",
     )
 
+    opening = readme_opening_problem(readme)
+    add(
+        opening is None,
+        "readme opening",
+        "title, pitch, picture, then badges",
+        f"{opening}; the first screen is title, one-line pitch, picture, with the badges"
+        " below (references/readme-layout.md)",
+    )
     order = readme_order_problem(readme)
     add(
         order is None,
@@ -352,12 +405,7 @@ def audit(root: Path) -> list[Result]:
         f"{order}; see references/readme-layout.md",
     )
 
-    imgs = [
-        u
-        for u in re.findall(r"!\[[^\]]*\]\(([^)\s]+)", readme)
-        + re.findall(r"<img[^>]+src=[\"']([^\"']+)", readme, re.I)
-        if not re.search(r"badge|shields\.io|scorecard|deepwiki|codecov|/workflows/", u, re.I)
-    ]
+    imgs = [u for u in image_urls(readme) if not BADGE_URL.search(u)]
     add(bool(imgs), "demo image", imgs[0] if imgs else "", "no demo image or GIF in the README")
     top = readme[: m.start()] if (m := re.search(r"^## ", readme, re.M)) else readme
     hero = [u for u in imgs if u in top and not re.search(r"\.(gif|mp4|webm)(\?|$)", u, re.I)]
@@ -365,7 +413,7 @@ def audit(root: Path) -> list[Result]:
         bool(hero),
         "hero image",
         hero[0] if hero else "",
-        "no still hero image above the first ## section (title, badges, hero, pitch, demo GIF;"
+        "no still hero image above the first ## section (title, pitch, hero, badges, demo GIF;"
         " references/readme-layout.md): `scaffold --hero` writes a generator for one",
     )
     dep = first_existing(
@@ -431,7 +479,7 @@ def audit(root: Path) -> list[Result]:
                 heading is None or gif_at < heading.start(),
                 "demo placement",
                 "the demo GIF sits above the first ## section",
-                "move the demo GIF up, right under the title, badges and one-line pitch, "
+                "move the demo GIF up, right under the title, pitch, hero and badges, "
                 "above the first ## section, so a visitor sees it without scrolling",
             )
 
