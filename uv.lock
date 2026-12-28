@@ -295,14 +295,14 @@ wheels = [
 
 [[package]]
 name = "drawspec"
-version = "0.9.0"
+version = "0.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fonttools" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a7/7e/01fe006a0f82e4d580e3bcdf5f146ce8bd99e3beb364234ba7b8199d8222/drawspec-0.9.0.tar.gz", hash = "sha256:6962624056bbb78526a7438f5bf9220f68747c9b52780f12d560a791288aff3c", size = 8709898, upload-time = "2026-12-27T10:12:54.802Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f9/9e/ac894df056f2056c138b9e3e174338f01a762bfa767a17caf34688420948/drawspec-0.11.0.tar.gz", hash = "sha256:ab5162c40af04fe1cddc24e7e4c4c37890144f6c2dadd828617ac0ce1f82314c", size = 8629958, upload-time = "2026-12-28T22:16:36.009Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9c/3e/02865929f3dde84d0d5db35be06f5d34c266b9a1aba19547c6af6f035de8/drawspec-0.9.0-py3-none-any.whl", hash = "sha256:46d39638ca3646df9a8bc55b640b4f6f42b1fe349672caeb54cfe1682e7042e1", size = 2148277, upload-time = "2026-12-27T10:12:52.937Z" },
+    { url = "https://files.pythonhosted.org/packages/1f/51/7bf0b5193deaf930fecb57b15063545bed458c6c6d9efa36c1ce09784ec2/drawspec-0.11.0-py3-none-any.whl", hash = "sha256:8339e36e687534eb5bc5268c0e2e5e3ea124d46d77b814a0979141c314fcbaa9", size = 2349315, upload-time = "2026-12-28T22:16:34.539Z" },
 ]
 
 [[package]]
@@ -1264,7 +1264,7 @@ wheels = [
 
 [[package]]
 name = "reelspec"
-version = "0.13.0"
+version = "0.14.0"
 source = { editable = "." }
 dependencies = [
     { name = "imageio-ffmpeg" },
