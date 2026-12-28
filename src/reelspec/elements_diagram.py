@@ -46,6 +46,8 @@
 - A venn's regions get parts too (`_regions`): what one set holds alone is part of that set's
   own id, what several share is `<set>+<set>` (as its `in` lists them) and shows with the last
   of its sets.
+- Maths in a label (`$x_1$`) is set in drawspec's own maths face: `maths_faces` gives the page
+  that face, cut to the signs the board's diagrams use.
 - `weight: bold` draws for a video seen small or over footage: every stroke `BOLD_LINE` and
   every type size `BOLD_TEXT` times drawspec's, bold text with a soft shadow and
   closed shapes on a translucent fill, both in the ground's colour, and each set of a venn in a
@@ -58,6 +60,7 @@ import warnings
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager, nullcontext
+from importlib import import_module
 from pathlib import Path
 from typing import Any
 
@@ -435,6 +438,34 @@ def resolve_diagrams(board: Json, base: Path, file_of: FileOf) -> list[Any]:
                     entry.pop("src", None)
         _cut(scene)
     return out
+
+
+def _drawings(x: Any) -> list[str]:
+    """The SVG of every diagram in `x`, those a `become` turns one into too."""
+    if isinstance(x, dict):
+        own = [x["_svg"]] if x.get("_svg") else []
+        return own + [svg for v in x.values() for svg in _drawings(v)]
+    return [svg for v in x for svg in _drawings(v)] if isinstance(x, list) else []
+
+
+def maths_faces(board: Json) -> list[Json]:
+    """The @font-face entry of the face drawspec sets maths in (`$x_1$` in a label), cut to
+    what the board's diagrams use; none without maths, or before drawspec had the face."""
+    found = [el for scene in board["scenes"] for _, el in elements_of(scene)]
+    drawings = _drawings([el for el in found if el.get("type") == "diagram"])
+    if not drawings:
+        return []
+    faces = import_module("drawspec.text.faces")
+    if (family := getattr(faces, "MATH_FAMILY", None)) is None:
+        return []
+    signs = [
+        span.text or ""
+        for svg in drawings
+        for span in ET.fromstring(svg).iter(f"{{{SVG}}}tspan")
+        if family in span.get("font-family", "")
+    ]
+    rule = re.search(r"src:url\((data:[^)]+)\)", faces.font_faces({(family, "normal"): signs}))
+    return [{"family": family, "src": rule[1]}] if rule else []
 
 
 def _drawn(

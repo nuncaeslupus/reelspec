@@ -25,7 +25,7 @@ from reelspec.cutout import no_box
 from reelspec.elements import elements_of
 from reelspec.elements_chart import chart_refs
 from reelspec.elements_chart import prepare as prepare_charts
-from reelspec.elements_diagram import resolve_diagrams
+from reelspec.elements_diagram import maths_faces, resolve_diagrams
 from reelspec.elements_extra import qr_matrices
 from reelspec.elements_flow import expand_flows
 from reelspec.elements_frames import resolve_skins, trim_sources
@@ -416,6 +416,7 @@ def resolve(
     skin_findings += resolve_icons(data) + person_sources(data)
     resolve_boxes(data, base, _media_file)
     board, asset_findings = inline_assets(data, base, font_mode)
+    board["_fonts"] += maths_faces(board)
     if localised:
         board["_locale"] = loc
         asset_findings += i18n.fallback_fonts(board, base, font_mode, loc)
