@@ -215,6 +215,14 @@ def test_what_must_be_drawn_points_at_the_guide() -> None:
     assert "only line icons matched" in alone and "reelspec guide drawings" in alone
 
 
+def test_the_kinds_for_maths_are_found_in_plain_words() -> None:
+    pytest.importorskip("drawspec", minversion="0.10.0")
+    said = {"sine wave": "waves", "shortest path in a graph": "vertices", "random walk": "walk"}
+    said |= {"normal distribution": "distribution", "gradient descent": "contour"}
+    for words, kind in said.items():
+        assert f"diagram:{kind}" in _names(words)[:3], words
+
+
 def test_a_floor_plan_is_found_however_it_is_written() -> None:
     pytest.importorskip("drawspec", minversion="0.9.0")
     for said in ("a floor plan", "a floorplan", "the floor plan of a flat"):
