@@ -349,6 +349,18 @@ def test_readme_shows_the_video_as_its_board_is_now() -> None:
         assert (here / name).stat().st_size <= 10_000_000
 
 
+def test_docs_count_of_diagram_kinds() -> None:
+    """Every place that says how many kinds of diagram there are says what drawspec has now."""
+    pytest.importorskip("drawspec")
+    from reelspec.drawspec_kinds import kinds
+
+    board = yaml.safe_load((ROOT / "examples" / "everything" / "board.yaml").read_text())
+    told = {"README video": board["vars"]["diagrams"]["value"]}
+    for doc in (LLMS, SKILL.parent / "references" / "diagrams.md"):
+        told[doc.name] = int(re.findall(r"(\d+) kinds", doc.read_text())[0])
+    assert told == dict.fromkeys(told, len(kinds()))
+
+
 def _choices(verb: str) -> list[str]:
     """The choices of `verb`'s first positional argument (`new` kinds, `options` parts)."""
     sub = next(a for a in build_parser()._actions if isinstance(a, argparse._SubParsersAction))
