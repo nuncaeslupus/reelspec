@@ -274,13 +274,7 @@ scenes:
         - { id: "c1", type: "connector", from: "who.right", to: "d#ask", route: "curve", stroke: "#ff6b5b", stroke-width: 4 }
         - { id: "c2", type: "connector", from: "d#db", to: "srv.left", route: "curve", stroke: "#3dd6c4", stroke-width: 4 }
         - { id: "x0", type: "shape", kind: "ellipse", fill: "#ff6b5b", at: [241, 266, 18, 18] }
-        - { id: "x1", type: "shape", kind: "ellipse", fill: "#ff6b5b", at: [241, 266, 18, 18] }
-        - { id: "x2", type: "shape", kind: "ellipse", fill: "#ff6b5b", at: [241, 266, 18, 18] }
-        - { id: "x3", type: "shape", kind: "ellipse", fill: "#ff6b5b", at: [241, 266, 18, 18] }
         - { id: "y0", type: "shape", kind: "ellipse", fill: "#3dd6c4", at: [711, 501, 18, 18] }
-        - { id: "y1", type: "shape", kind: "ellipse", fill: "#3dd6c4", at: [711, 501, 18, 18] }
-        - { id: "y2", type: "shape", kind: "ellipse", fill: "#3dd6c4", at: [711, 501, 18, 18] }
-        - { id: "y3", type: "shape", kind: "ellipse", fill: "#3dd6c4", at: [711, 501, 18, 18] }
       timeline:
         - { at: 0.15, target: "title", action: "slide-in", from: "top", by: 60, dur: 0.5, ease: { elastic: 0.3 } }
         - { at: 1.1, target: "title", action: "fade-out", dur: 0.3 }
@@ -294,15 +288,9 @@ scenes:
         - { at: 5.5, target: "srv", action: "pop-in", dur: 0.6, ease: { elastic: 0.4 } }
         - { at: 6, target: ["c1", "c2"], action: "draw", dur: 0.6 }
         - { at: 6.6, target: "x0", action: "fade-in", dur: 0.05 }
-        - { at: 6.6, target: "x1", action: "fade-in", dur: 0.05 }
-        - { at: 6.6, target: "x2", action: "fade-in", dur: 0.05 }
-        - { at: 6.6, target: "x3", action: "fade-in", dur: 0.05 }
         - { at: 6.6, target: "y0", action: "fade-in", dur: 0.05 }
-        - { at: 6.6, target: "y1", action: "fade-in", dur: 0.05 }
-        - { at: 6.6, target: "y2", action: "fade-in", dur: 0.05 }
-        - { at: 6.6, target: "y3", action: "fade-in", dur: 0.05 }
-        - { at: 6.6, target: ["x0", "x1", "x2", "x3"], action: "along", path: "c1", dur: 1.2, stagger: 0.3, repeat: "loop" }
-        - { at: 6.6, target: ["y0", "y1", "y2", "y3"], action: "along", path: "c2", dur: 1.2, stagger: 0.3, repeat: "loop" }
+        - { at: 6.6, target: "x0", action: "along", path: "c1", dur: 1.2, repeat: "loop" }
+        - { at: 6.6, target: "y0", action: "along", path: "c2", dur: 1.2, repeat: "loop" }
 
   - id: kinds
     dur: 21.7
@@ -782,7 +770,7 @@ scenes:
         - { id: "title", type: "text", text: "This video is one YAML file, written by an AI", font: "heading", size: 42, weight: 800, align: "center", at: [40, 30, 1200, 64] }
         - { id: "ed", type: "frame-window", skin: "macos-dark", title: "board.yaml", at: [60, 118, 1160, 560] }
         - { id: "pane", type: "card", at: [60, 150, 1160, 528] }
-        - { id: "code", type: "html", src: "code.html", in: "pane", at: [0, 0, 1120, 30780] }
+        - { id: "code", type: "html", src: "code.html", in: "pane", at: [0, 0, 1120, 30420] }
         - { id: "track", type: "shape", kind: "rect", fill: "#ffffff1c", at: [1200, 160, 8, 506], radius: 4 }
         - { id: "thumb", type: "shape", kind: "rect", fill: "#b8adcf", at: [1200, 160, 8, 40], radius: 4 }
         - { id: "m0", type: "shape", kind: "rect", fill: "#ff6b5b30", at: [72, 198, 1112, 176], radius: 10, stroke: "#ff6b5b", stroke-width: 3 }
@@ -809,7 +797,7 @@ scenes:
         - { at: 0.15, target: "title", action: "slide-in", from: "top", by: 60, dur: 0.5, ease: { elastic: 0.3 } }
         - { at: 0.2, target: ["ed", "pane"], action: "slide-in", from: "bottom", by: 500, dur: 0.6, ease: { elastic: 0.15 } }
         - { at: 0.7, target: ["track", "thumb"], action: "fade-in", dur: 0.3 }
-        - { at: 1.6, target: "pane", action: "scroll", by: 30292, dur: 6, ease: [0.7, 0, 0.12, 1] }
+        - { at: 1.6, target: "pane", action: "scroll", by: 29932, dur: 6, ease: [0.7, 0, 0.12, 1] }
         - { at: 1.6, target: "thumb", action: "animate", to: { at: [1200, 625] }, dur: 6, ease: [0.7, 0, 0.12, 1] }
         - { at: 7.4, target: "title", action: "fade-out", dur: 0.25 }
         - { at: 7.7, target: "shade", action: "fade-in", dur: 0.35 }
