@@ -141,80 +141,108 @@ scenes:
         - { at: 5.2, target: "camera", action: "zoom-to", to: "lap", scale: 1.45, dur: 1.2 }
 
   - id: app
-    dur: 7
+    dur: 8.8
     transition: "zoom"
-    bg: { type: "gradient", colors: ["#7a2f63", "#2a1650"], angle: 120 }
+    bg: { type: "gradient", colors: ["#bfe6f2", "#fdf1d8"], angle: 90, motion: "none" }
     canvas:
       size: [1280, 720]
       elements:
-        - { id: "title", type: "text", text: "Promote your app", font: "heading", size: 54, weight: 800, align: "center", at: [40, 36, 1200, 80] }
-        - { id: "br", type: "frame-browser", skin: "chrome", url: "sunny.example.com", title: "Sunny", at: [70, 140, 820, 540] }
-        - { id: "h", type: "text", text: "Good morning, Mia", font: "heading", size: 38, weight: 800, align: "left", at: [110, 250, 500, 54], color: "#241a3d" }
-        - { id: "kc", type: "shape", kind: "rect", fill: "#2a1f47", at: [104, 312, 342, 190], radius: 18 }
-        - { id: "k1", type: "kpi", value: 1284, label: "Watts now", trend: "up", delta: "+12%", start: 0.8, dur: 1.2, at: [110, 320, 330, 170] }
-        - { id: "li", type: "list", items: [{ text: "Kitchen", meta: "320 W", color: "#ff6b5b" }, { text: "Office", meta: "210 W", color: "#8b7cf6" }, { text: "Car", meta: "Waiting", color: "#ffc857" }], at: [480, 320, 370, 144] }
-        - { id: "btn", type: "button", text: "Charge the car", at: [110, 560, 260, 64] }
-        - { id: "to", type: "toast", text: "Car is charging", kind: "success", at: [500, 570, 320, 64] }
-        - { id: "ph", type: "frame-device", skin: "iphone", at: [960, 150, 250, 510] }
-        - { id: "pt", type: "text", text: "Sunny", font: "heading", size: 32, weight: 800, align: "center", at: [985, 215, 200, 50], color: "#241a3d" }
-        - { id: "ring", type: "shape", kind: "ellipse", fill: "none", stroke: "#ffc857", at: [1005, 300, 160, 160], stroke-width: 14 }
-        - { id: "ic", type: "icon", name: "star", color: "#ff6b5b", width: 6, at: [1045, 340, 80, 80] }
-        - { id: "pp", type: "text", text: "82%", font: "heading", size: 44, weight: 800, align: "center", at: [985, 490, 200, 60], color: "#241a3d" }
-        - { id: "cur", type: "cursor", kind: "pointer", at: [700, 660] }
+        - { id: "hills", type: "relief", kind: "hills", drift: 0, at: [0, 330, 1280, 260] }
+        - { id: "grass", type: "shape", fill: "#8fbf63", at: [0, 560, 1280, 160] }
+        - { id: "title", type: "text", text: "Promote your app", font: "heading", size: 54, weight: 800, align: "center", at: [40, 28, 1200, 80], color: "#241a3d" }
+        - { id: "ph", type: "frame-device", skin: "iphone", at: [80, 116, 290, 590] }
+        - { id: "logo", type: "text", text: "Walkies", font: "heading", size: 46, weight: 800, align: "center", at: [100, 190, 250, 62], color: "#d9402f" }
+        - { id: "face", type: "animal", kind: "dog", at: [120, 280, 210, 158] }
+        - { id: "ask", type: "text", text: "Rex needs a walk", font: "heading", size: 27, weight: 700, align: "center", at: [96, 462, 258, 42], color: "#241a3d" }
+        - { id: "btn", type: "shape", kind: "rect", fill: "#ff6b5b", radius: 20, at: [100, 540, 250, 76] }
+        - { id: "bt", type: "text", text: "Find a walker", font: "heading", size: 28, weight: 800, align: "center", at: [105, 558, 240, 42], color: "#171026" }
+        - { id: "rex", type: "animal", kind: "dog", at: [440, 460, 270, 202] }
+        - { id: "ana", type: "person", figure: { kind: "girl", colors: { shirt: "#ff6b5b" } }, mood: "happy", idle: true, at: [720, 250, 340, 415] }
+        - { id: "no", type: "balloon", text: "I'm bored!", target: "rex", side: "top", size: 34, width: 5, stroke: "#ff6b5b" }
+        - { id: "yes", type: "balloon", text: "Walk time, Rex!", target: "ana", side: "top", size: 34, width: 5, stroke: "#ff6b5b" }
+        - { id: "cta", type: "text", text: "Walkies: a dog walker in one tap", font: "heading", size: 40, weight: 800, align: "center", at: [400, 150, 840, 60], color: "#241a3d" }
+        - { id: "cur", type: "cursor", kind: "pointer", at: [470, 690] }
       timeline:
-        - { at: 0.1, target: "br", action: "slide-in", from: "left", by: 500, dur: 0.7, ease: { elastic: 0.15 } }
         - { at: 0.15, target: "title", action: "slide-in", from: "top", by: 60, dur: 0.5, ease: { elastic: 0.3 } }
-        - { at: 0.3, target: "ph", action: "slide-in", from: "right", by: 400, dur: 0.7, ease: { elastic: 0.2 } }
-        - { at: 0.6, target: "h", action: "fade-in", dur: 0.3 }
-        - { at: 0.6, target: "kc", action: "pop-in", dur: 0.3 }
-        - { at: 0.7, target: "k1", action: "fade-in", dur: 0.2 }
-        - { at: 0.8, target: "li", action: "slide-in", from: "bottom", by: 40, dur: 0.4 }
-        - { at: 0.9, target: ["pt", "pp"], action: "fade-in", dur: 0.3 }
-        - { at: 0.9, target: "ring", action: "draw", dur: 1.2 }
-        - { at: 0.9, target: "ic", action: "pop-in", dur: 0.4 }
-        - { at: 1, target: "btn", action: "pop-in", dur: 0.3 }
-        - { at: 2.6, target: "cur", action: "move", to: "btn", dur: 0.7 }
-        - { at: 2.6, target: "camera", action: "zoom-to", to: "btn", scale: 1.7, dur: 0.9 }
-        - { at: 3.7, target: "cur", action: "click" }
-        - { at: 3.8, target: "btn", action: "pulse", dur: 0.3 }
-        - { at: 4.1, target: "camera", action: "zoom-to", to: [640, 360], scale: 1, dur: 0.8 }
-        - { at: 4.3, target: "to", action: "slide-in", from: "bottom", by: 80, dur: 0.4, ease: "spring" }
-        - { at: 5, target: "ring", action: "pulse", scale: 1.12, dur: 0.7, repeat: 2 }
-        - { at: 5, target: "ic", action: "animate", to: { rotate: 180 }, dur: 1.4 }
+        - { at: 0.2, target: ["ph", "logo", "face", "ask", "btn", "bt"], action: "slide-in", from: "left", by: 420, dur: 0.6 }
+        - { at: 0.7, target: "no", action: "pop-in", dur: 0.3 }
+        - { at: 1.3, target: "cur", action: "move", to: "btn", dur: 0.7 }
+        - { at: 2.1, target: "cur", action: "click" }
+        - { at: 2.3, target: "cur", action: "fade-out", dur: 0.2 }
+        - { at: 2.1, target: "btn", action: "pulse", dur: 0.3 }
+        - { at: 2.2, target: "btn", action: "animate", to: { fill: "#8fbf63" }, dur: 0.4 }
+        - { at: 2.2, target: "bt", action: "flip", text: "Ana is coming", dur: 0.4 }
+        - { at: 2.2, target: "ask", action: "flip", text: "Walker found!", dur: 0.4 }
+        - { at: 2.5, target: "no", action: "pop-out", dur: 0.2 }
+        - { at: 2.6, target: "ana", action: "walk", from: "right", dur: 1.7 }
+        - { at: 4.3, target: "yes", action: "pop-in", dur: 0.3 }
+        - { at: 4.4, target: "ana", action: "gesture", kind: "wave", dur: 1 }
+        - { at: 5.7, target: "yes", action: "pop-out", dur: 0.2 }
+        - { at: 5.7, target: "cta", action: "slide-in", from: "bottom", by: 40, dur: 0.5 }
+        - { at: 6, target: "ana", action: "walk", by: [260, 0], dur: 2.8 }
+        - { at: 6, target: "rex", action: "animate", to: { at: [700, 460] }, dur: 2.8, ease: "linear" }
 
   - id: youtube
-    dur: 7.4
+    dur: 9.6
     transition: "push"
-    bg: { type: "gradient", colors: ["#4a1f2f", "#171026"], angle: 150 }
+    bg: { type: "gradient", colors: ["#2f6c7c", "#1c4557"], angle: 90, motion: "none" }
     canvas:
       size: [1280, 720]
+      layers: "listed"
       elements:
-        - { id: "title", type: "text", text: "Add graphics to your YouTube videos", font: "heading", size: 46, weight: 800, align: "center", at: [40, 22, 1200, 80] }
-        - { id: "film", type: "shape", kind: "rect", fill: "#2f6f8f", radius: 20, at: [140, 106, 1000, 563] }
-        - { id: "wall", type: "shape", kind: "rect", fill: "#1d4b63", at: [140, 106, 1000, 563], radius: 20 }
-        - { id: "lamp", type: "shape", kind: "rect", fill: "#8fc7dd", at: [860, 150, 230, 140], radius: 8, stroke: "#e8e2d4", stroke-width: 10 }
-        - { id: "desk", type: "shape", kind: "rect", fill: "#5b3a2a", at: [140, 590, 1000, 79], radius: 20 }
-        - { id: "yt", type: "person", pose: "stand", talking: true, palette: ["#f0c8a0", "#5a3825", "#8b7cf6"], at: [540, 215, 270, 390] }
-        - { id: "lt", type: "shape", kind: "rect", fill: "#ff6b5b", at: [180, 530, 330, 76], radius: 12 }
-        - { id: "nm", type: "text", text: "Leo Martin", font: "heading", size: 30, weight: 800, align: "left", at: [196, 536, 300, 40], color: "#171026" }
-        - { id: "rl", type: "text", text: "Math nerd", font: "heading", size: 20, weight: 600, align: "left", at: [196, 572, 300, 30], color: "#171026" }
-        - { id: "w1", type: "text", text: "ANTIPRIMES", font: "heading", size: 60, weight: 800, align: "center", at: [180, 157, 520, 76], color: "#ffc857" }
-        - { id: "hc", type: "shape", kind: "ellipse", hand: true, fill: "none", stroke: "#f3eefc", width: 7, at: [165, 122, 550, 146] }
-        - { id: "fm", type: "math", text: "12 = 2^2 \\cdot 3", at: [870, 330], size: 50, weight: 800, color: "#f3eefc" }
-        - { id: "tb", type: "shape", kind: "rect", fill: "#ffffff44", at: [160, 646, 960, 6], radius: 3 }
-        - { id: "tp", type: "shape", kind: "rect", fill: "#ff3b30", at: [160, 646, 10, 6], radius: 3 }
+        - { id: "shelf", type: "shape", fill: "#a5703f", texture: "wood", at: [40, 270, 300, 16] }
+        - { id: "b1", type: "shape", fill: "#ff6b5b", radius: 3, at: [62, 178, 28, 92] }
+        - { id: "b2", type: "shape", fill: "#ffc857", radius: 3, at: [92, 192, 22, 78] }
+        - { id: "b3", type: "shape", fill: "#8b7cf6", radius: 3, at: [116, 170, 32, 100] }
+        - { id: "b4", type: "shape", fill: "#3dd6c4", radius: 3, at: [150, 200, 24, 70] }
+        - { id: "ball", type: "solid", kind: "box", dims: [2, 2, 2], fill: "#ffc857", spin: 25, tilt: 20, at: [220, 180, 92, 92] }
+        - { id: "lamp", type: "light", kind: "glow", place: [0.3, 0.45], reach: 520, amount: 0.5, at: [0, 0, 1280, 720] }
+        - { id: "eva", type: "person", figure: { kind: "woman", hair: "curly", glasses: "round", clothes: "stripes", colors: { skin: "#c98d62", hair: "#2b1a16", shirt: "#ffc857", trim: "#ff6b5b" } }, mood: "happy", idle: true, depth: 0, at: [110, 122, 640, 768] }
+        - { id: "desk", type: "shape", fill: "#8a5a34", texture: "wood", at: [0, 610, 1280, 110] }
+        - { id: "strip", type: "shape", fill: "#171026", at: [0, 0, 1280, 108] }
+        - { id: "title", type: "text", text: "Add graphics to your YouTube videos", font: "heading", size: 46, weight: 800, align: "center", at: [40, 18, 1200, 76] }
+        - { id: "lt", type: "shape", kind: "rect", fill: "#ff6b5b", at: [60, 560, 330, 92], radius: 14 }
+        - { id: "nm", type: "text", text: "Eva Martin", font: "heading", size: 34, weight: 800, align: "left", at: [84, 566, 290, 46], color: "#171026" }
+        - { id: "rl", type: "text", text: "Loves numbers", font: "heading", size: 23, weight: 600, align: "left", at: [84, 610, 290, 34], color: "#171026" }
+        - { id: "big", type: "text", text: "12", font: "heading", size: 160, weight: 800, align: "center", at: [730, 112, 500, 178], color: "#ffc857" }
+        - { id: "by", type: "text", text: "can be divided by", font: "heading", size: 32, weight: 700, align: "center", at: [730, 286, 500, 46] }
+        - { id: "d0", type: "shape", kind: "ellipse", fill: "#ff6b5b", at: [732, 345, 76, 76] }
+        - { id: "t0", type: "text", text: "1", font: "heading", size: 36, weight: 800, align: "center", at: [732, 358, 76, 50], color: "#171026" }
+        - { id: "d1", type: "shape", kind: "ellipse", fill: "#ffc857", at: [816, 345, 76, 76] }
+        - { id: "t1", type: "text", text: "2", font: "heading", size: 36, weight: 800, align: "center", at: [816, 358, 76, 50], color: "#171026" }
+        - { id: "d2", type: "shape", kind: "ellipse", fill: "#3dd6c4", at: [900, 345, 76, 76] }
+        - { id: "t2", type: "text", text: "3", font: "heading", size: 36, weight: 800, align: "center", at: [900, 358, 76, 50], color: "#171026" }
+        - { id: "d3", type: "shape", kind: "ellipse", fill: "#8b7cf6", at: [984, 345, 76, 76] }
+        - { id: "t3", type: "text", text: "4", font: "heading", size: 36, weight: 800, align: "center", at: [984, 358, 76, 50], color: "#171026" }
+        - { id: "d4", type: "shape", kind: "ellipse", fill: "#ff6b5b", at: [1068, 345, 76, 76] }
+        - { id: "t4", type: "text", text: "6", font: "heading", size: 36, weight: 800, align: "center", at: [1068, 358, 76, 50], color: "#171026" }
+        - { id: "d5", type: "shape", kind: "ellipse", fill: "#ffc857", at: [1152, 345, 76, 76] }
+        - { id: "t5", type: "text", text: "12", font: "heading", size: 36, weight: 800, align: "center", at: [1152, 358, 76, 50], color: "#171026" }
+        - { id: "why", type: "text", text: "No smaller number has so many", font: "heading", size: 32, weight: 700, align: "center", at: [690, 436, 580, 46] }
+        - { id: "anti", type: "text", text: "ANTIPRIME", font: "heading", size: 62, weight: 800, align: "center", at: [730, 494, 500, 80], color: "#ffc857" }
+        - { id: "hc", type: "shape", kind: "ellipse", hand: true, fill: "none", stroke: "#f3eefc", width: 6, at: [720, 486, 520, 98] }
+        - { id: "tb", type: "shape", kind: "rect", fill: "#ffffff44", at: [0, 710, 1280, 10] }
+        - { id: "tp", type: "shape", kind: "rect", fill: "#ff3b30", at: [0, 710, 10, 10] }
       timeline:
         - { at: 0.15, target: "title", action: "slide-in", from: "top", by: 60, dur: 0.5, ease: { elastic: 0.3 } }
-        - { at: 0.2, target: "tp", action: "grow", to: 760, axis: "x", origin: "left", dur: 7, ease: "linear" }
-        - { at: 0.7, target: "yt", action: "pose", pose: "wave" }
-        - { at: 0.8, target: "lt", action: "wipe-in", from: "left", dur: 0.5 }
-        - { at: 1.1, target: "nm", action: "slide-in", from: "left", by: 40, dur: 0.4 }
-        - { at: 1.25, target: "rl", action: "slide-in", from: "left", by: 40, dur: 0.4 }
-        - { at: 1.8, target: "yt", action: "pose", pose: "point" }
-        - { at: 2, target: "w1", action: "drop-in", dur: 0.8 }
-        - { at: 2.9, target: "hc", action: "draw", dur: 0.7 }
-        - { at: 3.7, target: "fm", action: "scatter-in", dur: 0.8 }
-        - { at: 5.3, target: "w1", action: "flip", text: "5040", dur: 0.6 }
+        - { at: 0.2, target: "tp", action: "grow", to: 1000, axis: "x", origin: "left", dur: 9.2, ease: "linear" }
+        - { at: 0.5, target: "eva", action: "gesture", kind: "wave", dur: 1.2 }
+        - { at: 0.5, target: "eva", action: "talk", dur: 7.6 }
+        - { at: 1, target: "lt", action: "wipe-in", from: "left", dur: 0.5 }
+        - { at: 1.3, target: ["nm", "rl"], action: "slide-in", from: "left", by: 40, dur: 0.4, stagger: 0.15 }
+        - { at: 2.2, target: "eva", action: "look", to: "right" }
+        - { at: 2.2, target: "big", action: "drop-in", dur: 0.7 }
+        - { at: 3, target: "by", action: "fade-in", dur: 0.3 }
+        - { at: 3.3, target: ["d0", "t0"], action: "pop-in", dur: 0.3 }
+        - { at: 3.6, target: ["d1", "t1"], action: "pop-in", dur: 0.3 }
+        - { at: 3.9, target: ["d2", "t2"], action: "pop-in", dur: 0.3 }
+        - { at: 4.2, target: ["d3", "t3"], action: "pop-in", dur: 0.3 }
+        - { at: 4.5, target: ["d4", "t4"], action: "pop-in", dur: 0.3 }
+        - { at: 4.8, target: ["d5", "t5"], action: "pop-in", dur: 0.3 }
+        - { at: 5.6, target: "why", action: "slide-in", from: "bottom", by: 30, dur: 0.4 }
+        - { at: 6.7, target: "anti", action: "scatter-in", dur: 0.7 }
+        - { at: 7.4, target: "hc", action: "draw", dur: 0.7 }
+        - { at: 8.1, target: "eva", action: "look", to: "front" }
 
   - id: numbers
     dur: 6.2
@@ -240,7 +268,7 @@ scenes:
         - { id: "title", type: "html", src: { html: "<div style='font:800 54px/80px var(--font-heading),sans-serif;color:#f3eefc;text-align:center;white-space:nowrap'>Explain with <span style='color:#f2f8ff'>draw</span><span style='color:#ffb547'>spec</span> diagrams</div>" }, at: [40, 36, 1200, 80] }
         - { id: "d", type: "diagram", spec: { version: 1, kind: "flow", nodes: [{ id: "ask", text: "Request" }, { id: "api", text: "API", role: "emphasis" }, { id: "cache", text: "Cached?", role: "decision" }, { id: "db", text: "Database" }, { id: "page", text: "Answer" }], edges: [{ from: "ask", to: "api" }, { from: "api", to: "cache" }, { from: "cache", to: "page", label: "yes" }, { from: "cache", to: "db", label: "no" }, { from: "db", to: "page" }] }, reveal: "steps", order: ["ask", "api", "cache", "db", "page"], start: 0.8, dur: 3.6, weight: "bold", at: [340, 125, 600, 565] }
         - { id: "hl", type: "highlight", kind: "circle", hand: true, target: "d#cache", color: "#ffc857", width: 5, pad: 0 }
-        - { id: "who", type: "person", pose: "wave", at: [70, 150, 170, 250] }
+        - { id: "who", type: "person", figure: { kind: "man", hair: "curly", clothes: "stripes", colors: { shirt: "#ff6b5b", trim: "#ffc857" } }, mood: "happy", pose: "wave", at: [70, 150, 170, 250] }
         - { id: "srv", type: "icon", name: "database", color: "#3dd6c4", width: 6, at: [1010, 440, 140, 140] }
         - { id: "c1", type: "connector", from: "who.right", to: "d#ask", route: "curve", stroke: "#ff6b5b", stroke-width: 4 }
         - { id: "c2", type: "connector", from: "d#db", to: "srv.left", route: "curve", stroke: "#3dd6c4", stroke-width: 4 }
@@ -307,7 +335,7 @@ scenes:
         - { id: "network-dot5", type: "shape", kind: "ellipse", fill: "#ffc857", at: [0, 0, 16, 16] }
         - { id: "network-dot6", type: "shape", kind: "ellipse", fill: "#ffc857", at: [0, 0, 16, 16] }
         - { id: "network-dot7", type: "shape", kind: "ellipse", fill: "#ffc857", at: [0, 0, 16, 16] }
-        - { id: "title", type: "text", text: "50 kinds of diagram", font: "heading", size: 180, weight: 800, align: "center", at: [260, 280, 3200, 280] }
+        - { id: "title", type: "text", text: "51 kinds of diagram", font: "heading", size: 180, weight: 800, align: "center", at: [260, 280, 3200, 280] }
       timeline:
         - { at: 0, target: "camera", action: "zoom-to", to: [640, 1010], scale: 2.91, dur: 0.01 }
         - { at: 0.25, target: ["sankey#grid", "sankey#solar"], action: "slide-in", from: "left", by: 40, dur: 0.4, ease: "out" }
@@ -412,6 +440,98 @@ scenes:
         - { at: 1, target: "p2", action: "along", path: { circle: [960, 400, 230] }, dur: 5.2, repeat: "loop", trail: 0.5 }
         - { at: 1, target: "sun", action: "glow", dur: 2, repeat: 2 }
 
+  - id: map
+    dur: 6
+    transition: "slide"
+    bg: { type: "gradient", colors: ["#12304a", "#171026"], angle: 90, motion: "none" }
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: "title", type: "text", text: "Put it on a map", font: "heading", size: 54, weight: 800, align: "center", at: [40, 36, 1200, 80] }
+        - { id: "trip", type: "map", fill: "#3f7f78", stroke: "#12304a", start: 0.5, dur: 4.2, text_size: 24, at: [20, 120, 1240, 590], points: [{ id: "madrid", lat: 40.4, lon: -3.7, text: "Madrid", side: "left" }, { id: "newyork", lat: 40.7, lon: -74, text: "New York", side: "left" }, { id: "tokyo", lat: 35.7, lon: 139.7, text: "Tokyo", side: "bottom" }, { id: "sydney", lat: -33.9, lon: 151.2, text: "Sydney", side: "left" }], routes: [{ from: "newyork", to: "madrid", color: "#ffc857" }, { from: "madrid", to: "tokyo", bend: 0.25, color: "#ff6b5b" }, { from: "tokyo", to: "sydney", color: "#ffc857" }] }
+        - { id: "plane", type: "svg", src: "plane.svg", at: [0, 0, 60, 60] }
+      timeline:
+        - { at: 0.15, target: "title", action: "slide-in", from: "top", by: 60, dur: 0.5, ease: { elastic: 0.3 } }
+        - { at: 0.92, target: "plane", action: "pop-in", dur: 0.15 }
+        - { at: 0.92, target: "plane", action: "along", path: "trip#newyork->madrid", rotate: "auto", dur: 0.84, ease: "in-out" }
+        - { at: 2.18, target: "plane", action: "along", path: "trip#madrid->tokyo", rotate: "auto", dur: 0.84, ease: "in-out" }
+        - { at: 3.44, target: "plane", action: "along", path: "trip#tokyo->sydney", rotate: "auto", dur: 0.84, ease: "in-out" }
+
+  - id: desert
+    dur: 2.8
+    transition: "iris"
+    bg: { type: "gradient", colors: ["#f0a96b", "#fdebd0"], angle: 90, motion: "none" }
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - { id: "sun", type: "light", kind: "sun", place: [0.7, 0.75], to: [0.7, 0.3], dur: 2.8, at: [0, 0, 1920, 1080] }
+        - { id: "land", type: "relief", kind: "dunes", at: [0, 380, 1920, 700] }
+        - { id: "camel", type: "animal", kind: "camel", colors: { body: "#8f5a2c", mark: "#5f3818", light: "#c08a55" }, at: [0, 520, 552, 480] }
+        - { id: "title", type: "text", text: "Build any world", font: "heading", size: 81, weight: 800, align: "center", at: [60, 54, 1800, 120], color: "#5a2f12" }
+      timeline:
+        - { at: 0.15, target: "title", action: "slide-in", from: "top", by: 90, dur: 0.5, ease: { elastic: 0.3 } }
+        - { at: 0, target: "camel", action: "animate", to: { at: [900, 520] }, dur: 2.8, ease: "linear" }
+
+  - id: storm
+    dur: 2.4
+    transition: "cut"
+    bg: { type: "gradient", colors: ["#16213f", "#3c4f78"], angle: 90, motion: "none" }
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - { id: "moon", type: "light", kind: "moon", place: [0.2, 0.34], at: [0, 0, 1920, 1080] }
+        - { id: "land", type: "relief", kind: "storm", at: [0, 430, 1920, 650] }
+        - { id: "ship", type: "vehicle", kind: "ship", sway: 1, at: [560, 370, 768, 360] }
+        - { id: "title", type: "text", text: "Build any world", font: "heading", size: 81, weight: 800, align: "center", at: [60, 54, 1800, 120], color: "#f4f7fb" }
+      timeline:
+        - { at: 0, target: "ship", action: "animate", to: { at: [760, 370] }, dur: 2.4, ease: "linear" }
+
+  - id: under
+    dur: 3
+    transition: "cut"
+    bg: { type: "gradient", colors: ["#1d6f98", "#0a3553"], angle: 90, motion: "none" }
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - { id: "whale", type: "animal", kind: "whale", flip: true, at: [1300, 210, 860, 430] }
+        - { id: "shark", type: "animal", kind: "shark", at: [-100, 600, 520, 240] }
+        - { id: "f1", type: "animal", kind: "fish", at: [260, 330, 200, 130] }
+        - { id: "f2", type: "animal", kind: "fish", colors: { body: "#8a4fc4" }, at: [60, 260, 150, 100] }
+        - { id: "sub", type: "vehicle", kind: "submarine", flip: true, at: [1700, 700, 484, 264] }
+        - { id: "sand", type: "shape", fill: "#d9c08a", texture: "sand", at: [0, 1000, 1920, 80] }
+        - { id: "rays", type: "light", kind: "underwater", at: [0, 0, 1920, 1080] }
+        - { id: "air", type: "particles", kind: "bubbles", count: 26 }
+        - { id: "title", type: "text", text: "Build any world", font: "heading", size: 81, weight: 800, align: "center", at: [60, 54, 1800, 120], color: "#eaf6fb" }
+      timeline:
+        - { at: 0, target: "whale", action: "animate", to: { at: [900, 210] }, dur: 3, ease: "linear" }
+        - { at: 0, target: "shark", action: "animate", to: { at: [500, 620] }, dur: 3, ease: "linear" }
+        - { at: 0, target: "f1", action: "animate", to: { at: [640, 370] }, dur: 3, ease: "linear" }
+        - { at: 0, target: "f2", action: "animate", to: { at: [480, 280] }, dur: 3, ease: "linear" }
+        - { at: 0, target: "sub", action: "animate", to: { at: [1100, 720] }, dur: 3, ease: "linear" }
+
+  - id: cast
+    dur: 5.4
+    transition: "wipe"
+    bg: { type: "gradient", colors: ["#bfe0ee", "#fdf1d8"], angle: 90, motion: "none" }
+    canvas:
+      size: [1920, 1080]
+      elements:
+        - { id: "floor", type: "shape", fill: "#c9b79c", at: [0, 900, 1920, 180] }
+        - { id: "title", type: "text", text: "Choose who stars in it", font: "heading", size: 81, weight: 800, align: "center", at: [60, 54, 1800, 120], color: "#241a3d" }
+        - { id: "gp", type: "person", figure: "grandpa", mood: "happy", at: [150, 380, 460, 552] }
+        - { id: "rb", type: "person", figure: "robot", at: [470, 380, 460, 552] }
+        - { id: "mo", type: "person", figure: "monster", mood: "happy", at: [790, 380, 460, 552] }
+        - { id: "kg", type: "person", figure: "king", mood: "happy", at: [1110, 380, 460, 552] }
+        - { id: "as", type: "person", figure: "astronaut", mood: "happy", at: [1430, 380, 460, 552] }
+      timeline:
+        - { at: 0.15, target: "title", action: "slide-in", from: "top", by: 90, dur: 0.5, ease: { elastic: 0.3 } }
+        - { at: 0, target: "gp", action: "walk", from: [-200, 380], gait: "old", dur: 3.2 }
+        - { at: 0, target: "rb", action: "walk", from: [120, 380], gait: "robot", dur: 3.2 }
+        - { at: 0, target: "mo", action: "walk", from: [440, 380], gait: "monster", dur: 3.2 }
+        - { at: 0, target: "kg", action: "walk", from: [1460, 380], dur: 3.2 }
+        - { at: 0, target: "as", action: "walk", from: [1780, 380], dur: 3.2 }
+        - { at: 3.5, target: ["gp", "rb", "mo", "kg", "as"], action: "gesture", kind: "wave", dur: 1.4, stagger: 0.08 }
+
   - id: people
     dur: 5.8
     transition: "fade"
@@ -420,7 +540,7 @@ scenes:
       size: [960, 540]
       elements:
         - { id: "title", type: "text", text: "Tell a story", font: "heading", size: 42, weight: 800, align: "center", at: [30, 24, 900, 60] }
-        - { id: "who", type: "person", pose: "stand", at: [70, 130, 260, 382] }
+        - { id: "who", type: "person", figure: { kind: "man", hair: "curly", clothes: "stripes", colors: { shirt: "#ff6b5b", trim: "#ffc857" } }, mood: "happy", pose: "stand", at: [70, 130, 260, 382] }
         - { id: "ph", type: "frame-device", skin: "iphone", screen: "call", caller: "Grandma", timer: 58, at: [690, 100, 212, 424] }
         - { id: "wv", type: "waveform", bars: 28, level: 0.7, at: [340, 300, 310, 110] }
         - { id: "bl", type: "balloon", text: "I made you a video!", target: [262, 190], side: "right", width: 5, stroke: "#ff6b5b" }
@@ -630,6 +750,28 @@ scenes:
         - { at: 4.65, target: "vb2", action: "grow", to: 424, axis: "x", origin: "left", dur: 0.8, ease: "out" }
         - { at: 4.7, target: "vn2", action: "pop-in", dur: 0.4, ease: { elastic: 0.4 } }
 
+  - id: edit
+    dur: 7.4
+    transition: "zoom"
+    bg: { type: "gradient", colors: ["#3a2a66", "#171026"], angle: 140 }
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: "title", type: "text", text: "Change anything with a click", font: "heading", size: 54, weight: 800, align: "center", at: [40, 28, 1200, 80] }
+        - { id: "win", type: "shape", kind: "rect", fill: "#0c0818", at: [126, 114, 1028, 582], radius: 14 }
+        - { id: "vid", type: "video", src: "edit.mp4", fit: "cover", at: [132, 120, 1016, 570] }
+        - { id: "cur", type: "cursor", kind: "pointer", at: [760, 560] }
+      timeline:
+        - { at: 0.15, target: "title", action: "slide-in", from: "top", by: 60, dur: 0.5, ease: { elastic: 0.3 } }
+        - { at: 0.8, target: "cur", action: "move", to: [505, 268], dur: 0.7 }
+        - { at: 1.6, target: "cur", action: "click" }
+        - { at: 1.9, target: "cur", action: "move", to: [1070, 226], dur: 0.5 }
+        - { at: 2.4, target: "cur", action: "click" }
+        - { at: 3.5, target: "cur", action: "move", to: [1028, 261], dur: 0.5 }
+        - { at: 4.1, target: "cur", action: "click" }
+        - { at: 4.5, target: "cur", action: "move", to: [1036, 291], dur: 0.4 }
+        - { at: 5.1, target: "cur", action: "move", to: [1055, 291], dur: 0.6, ease: "linear" }
+
   - id: file
     dur: 14.9
     transition: "fade"
@@ -639,7 +781,7 @@ scenes:
         - { id: "title", type: "text", text: "This video is one YAML file, written by an AI", font: "heading", size: 42, weight: 800, align: "center", at: [40, 30, 1200, 64] }
         - { id: "ed", type: "frame-window", skin: "macos-dark", title: "board.yaml", at: [60, 118, 1160, 560] }
         - { id: "pane", type: "card", at: [60, 150, 1160, 528] }
-        - { id: "code", type: "html", src: "code.html", in: "pane", at: [0, 0, 1120, 26490] }
+        - { id: "code", type: "html", src: "code.html", in: "pane", at: [0, 0, 1120, 30750] }
         - { id: "track", type: "shape", kind: "rect", fill: "#ffffff1c", at: [1200, 160, 8, 506], radius: 4 }
         - { id: "thumb", type: "shape", kind: "rect", fill: "#b8adcf", at: [1200, 160, 8, 40], radius: 4 }
         - { id: "m0", type: "shape", kind: "rect", fill: "#ff6b5b30", at: [72, 198, 1112, 176], radius: 10, stroke: "#ff6b5b", stroke-width: 3 }
@@ -666,7 +808,7 @@ scenes:
         - { at: 0.15, target: "title", action: "slide-in", from: "top", by: 60, dur: 0.5, ease: { elastic: 0.3 } }
         - { at: 0.2, target: ["ed", "pane"], action: "slide-in", from: "bottom", by: 500, dur: 0.6, ease: { elastic: 0.15 } }
         - { at: 0.7, target: ["track", "thumb"], action: "fade-in", dur: 0.3 }
-        - { at: 1.6, target: "pane", action: "scroll", by: 26002, dur: 6, ease: [0.7, 0, 0.12, 1] }
+        - { at: 1.6, target: "pane", action: "scroll", by: 30262, dur: 6, ease: [0.7, 0, 0.12, 1] }
         - { at: 1.6, target: "thumb", action: "animate", to: { at: [1200, 625] }, dur: 6, ease: [0.7, 0, 0.12, 1] }
         - { at: 7.4, target: "title", action: "fade-out", dur: 0.25 }
         - { at: 7.7, target: "shade", action: "fade-in", dur: 0.35 }

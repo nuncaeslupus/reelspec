@@ -21,7 +21,7 @@ text file, and reelspec checks it and turns it into a GIF or MP4.**
 [![Built with claude-arsenal](https://img.shields.io/badge/built%20with-claude--arsenal-d97756)](https://github.com/nuncaeslupus/claude-arsenal)
 <!-- /claude-arsenal:attribution -->
 
-[![reelspec demo: titles, code that comes alive, an app promo, graphics over a YouTube video, charts, animated diagrams, people, hand-drawn lines and one file filled with variables, then the YAML file that made it all](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/examples/everything/everything.webp)](https://github.com/nuncaeslupus/reelspec/blob/main/examples/everything/everything.mp4)
+[![reelspec demo: titles, code that comes alive, an app promo, graphics over a YouTube video, charts, animated diagrams, a map, a desert, a sea, people, hand-drawn lines, one file filled with variables and the editing window, then the YAML file that made it all](https://raw.githubusercontent.com/nuncaeslupus/reelspec/main/examples/everything/everything.webp)](https://github.com/nuncaeslupus/reelspec/blob/main/examples/everything/everything.mp4)
 
 This video ([full quality](https://github.com/nuncaeslupus/reelspec/blob/main/examples/everything/everything.mp4)) was made with reelspec from
 [one YAML file](https://github.com/nuncaeslupus/reelspec/blob/main/examples/everything/board.yaml) that an AI wrote, with
