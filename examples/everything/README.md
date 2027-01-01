@@ -1,7 +1,7 @@
 # Everything
 
 The video at the top of the main README, made with reelspec from `board.yaml`: most of what
-reelspec can draw and move, in 2 minutes 17 seconds.
+reelspec can draw and move, in 2 minutes 46 seconds.
 
 | File | What it is |
 |---|---|
@@ -9,6 +9,8 @@ reelspec can draw and move, in 2 minutes 17 seconds.
 | `code.html` | the storyboard's own text, coloured by `code.py`, for the scene that scrolls through it |
 | `name.svg` | the wordmark |
 | `promo.mp4` | the clip in the laptop, rendered from [`../showcase/thirsty-looks.yaml`](../showcase/thirsty-looks.yaml) |
+| `edit.mp4` | pictures of the real `reelspec app` with `edit.yaml` open, its title changed step by step: words, colour, size |
+| `plane.svg` | the plane on the map |
 
 It has drawspec diagrams, so it needs `reelspec[drawspec]` (Python 3.12 or later).
 

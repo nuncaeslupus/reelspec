@@ -1,0 +1,24 @@
+# The small video that `edit.mp4` shows open in `reelspec app` (README.md beside it).
+version: 1
+title: "Walkies"
+preset: "youtube"
+theme: { extends: "night", accent: "#ff6b5b", type: { set: "grotesk", weight: "bold" }, fonts: { heading: "google:Inter:100..900" } }
+defaults: { pace: "hold", transition: "cut" }
+scenes:
+  - id: rex
+    dur: 6
+    bg: { type: "gradient", colors: ["#bfe6f2", "#fdf1d8"], angle: 90, motion: "none" }
+    canvas:
+      size: [1280, 720]
+      elements:
+        - { id: hills, type: relief, kind: hills, drift: 0, at: [0, 330, 1280, 260] }
+        - { id: grass, type: shape, fill: "#8fbf63", at: [0, 560, 1280, 160] }
+        - { id: title, type: text, text: "Rex is bored", font: heading, size: 110, weight: 800, align: center, color: "#241a3d", at: [90, 90, 1100, 150] }
+        - { id: rex, type: animal, kind: dog, at: [440, 340, 420, 315] }
+  - id: walk
+    dur: 5
+    bg: { type: "gradient", colors: ["#bfe6f2", "#fdf1d8"], angle: 90, motion: "none" }
+    canvas: { size: [1280, 720], elements: [ { id: t, type: text, text: "Walk time!", size: 90, color: "#241a3d", at: [90, 90, 1100, 130] } ] }
+  - id: end
+    dur: 4
+    canvas: { size: [1280, 720], elements: [ { id: t, type: text, text: "Walkies", size: 90, at: [90, 290, 1100, 130] } ] }
